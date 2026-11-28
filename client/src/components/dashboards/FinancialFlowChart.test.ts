@@ -75,11 +75,11 @@ describe('FinancialFlowChart', () => {
     document.documentElement.removeAttribute('style')
   })
 
-  it('draws one column per period, named by the month it ends in, with no calendar months', () => {
+  it('draws one column per period, named as it was registered, with no calendar months', () => {
     const { bar } = render()
 
     const data = bar().props('data')
-    expect(data.labels).toEqual(['set/26', 'out/26'])
+    expect(data.labels).toEqual(['Setembro', 'Outubro'])
     expect(data.datasets.map((dataset: { label: string }) => dataset.label)).toEqual([
       'Receitas',
       'Despesas',
@@ -117,7 +117,7 @@ describe('FinancialFlowChart', () => {
     ])
 
     const data = bar().props('data')
-    expect(data.labels).toEqual(['out/26', 'nov/26'])
+    expect(data.labels).toEqual(['Primeira quinzena', 'Do meio de outubro ao meio de novembro'])
     expect(data.datasets[0].data).toEqual([100, 200])
     const { title } = bar().props('options').plugins.tooltip.callbacks
     expect(title([{ dataIndex: 1 }])).toEqual([
@@ -154,6 +154,46 @@ describe('FinancialFlowChart', () => {
     expect(y.ticks.font.size({ chart: { width: 720 } })).toBe(11)
     expect(x.ticks.font.size({ chart: { width: 200 } })).toBe(10)
     expect(x.ticks.font.size({ chart: { width: 2000 } })).toBe(16)
+  })
+
+  it('cuts a name that does not fit its column with an ellipsis', () => {
+    const { bar } = render([
+      {
+        ...periods[0]!,
+        financialPeriod: { ...periods[0]!.financialPeriod, name: 'Nov a meio de dez' },
+      },
+      periods[1]!,
+    ])
+
+    const { callback } = bar().props('options').scales.x.ticks
+    const scale = (width: number) => ({
+      chart: { width },
+      width,
+      getLabelForValue: (value: number) => bar().props('data').labels[value],
+    })
+    expect(callback.call(scale(720), 0)).toBe('Nov a meio de dez')
+    expect(callback.call(scale(60), 0)).toBe('Nov…')
+    expect(callback.call(scale(150), 1)).toBe('Outubro')
+  })
+
+  it('gives a sparse label the width of three columns', () => {
+    const many: OverviewPeriod[] = Array.from({ length: 19 }, (_, index) => ({
+      financialPeriod: {
+        id: `p-${index}`,
+        name: 'Nov a meio de dez',
+        startingAt: '2025-01-01',
+        endingAt: '2025-01-28',
+      },
+      revenues: 10,
+      expenses: 5,
+      result: 5,
+      recorded: true,
+    }))
+    const { bar } = render(many)
+
+    const { callback } = bar().props('options').scales.x.ticks
+    const scale = { chart: { width: 608 }, width: 608, getLabelForValue: () => 'Nov a meio de dez' }
+    expect(callback.call(scale, 0)).toBe('Nov a meio de dez')
   })
 
   it('marks the provisional period for the plugin and names the period and its dates in the tooltip', () => {
@@ -242,7 +282,7 @@ describe('FinancialFlowChart', () => {
     })
 
     const bar = wrapper.findComponent({ name: 'BarChartStub' })
-    expect(bar.props('data').labels.slice(0, 4)).toEqual(['jan/25', '', '', 'abr/25'])
+    expect(bar.props('data').labels.slice(0, 4)).toEqual(['P0', '', '', 'P3'])
     expect(bar.props('options').scales.x.ticks.autoSkip).toBe(false)
   })
 

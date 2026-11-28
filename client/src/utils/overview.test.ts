@@ -3,12 +3,13 @@ import type { OverviewPeriod } from '@/types'
 import {
   axisScale,
   cutOf,
+  fitLabel,
   flowPeriods,
   formatRate,
   formatShare,
   hasMovement,
+  labelSpan,
   monthLabel,
-  periodLabel,
   periodRange,
   reserveMeterWidth,
   reserveShare,
@@ -38,9 +39,17 @@ describe('overview utils', () => {
     expect(monthLabel('2026-09-30', 'en-US')).toBe('sep')
   })
 
-  it('writes the period as the month and the year', () => {
-    expect(periodLabel('2026-11-30', 'pt-BR')).toBe('Nov/2026')
-    expect(periodLabel('2026-05-31', 'pt-BR')).toBe('Mai/2026')
+  it('lets a label take three columns once the chart is sparse', () => {
+    expect(labelSpan(18)).toBe(1)
+    expect(labelSpan(19)).toBe(3)
+  })
+
+  it('keeps a label that fits and cuts one that does not with an ellipsis', () => {
+    expect(fitLabel('Janeiro', 100, 10)).toBe('Janeiro')
+    expect(fitLabel('Nov a meio de dez', 55, 10)).toBe('Nov a mei…')
+    expect(fitLabel('Nov a meio de dez', 5, 10)).toBe('N…')
+    expect(fitLabel('', 5, 10)).toBe('')
+    expect(fitLabel('Nov a meio de dez', 0, 10)).toBe('N…')
   })
 
   it('tells a period with movement from an empty one', () => {
@@ -66,7 +75,7 @@ describe('overview utils', () => {
     expect(periodRange('2026-10-15', '2026-11-14', 'en-US')).toBe('10/15 – 11/14')
   })
 
-  it('gives one slot per period, named by month and year, with the dates of the period', () => {
+  it('gives one slot per period, named as it was registered, with the dates of the period', () => {
     const slots = flowPeriods(
       [period('Dez', '2025-12-31', 100, 40), period('Jan', '2026-01-31', 0, 0, false)],
       'pt-BR',
@@ -74,7 +83,7 @@ describe('overview utils', () => {
 
     expect(slots).toEqual([
       {
-        label: 'dez/25',
+        label: 'Dez',
         revenues: 100,
         expenses: 40,
         recorded: true,
@@ -83,7 +92,7 @@ describe('overview utils', () => {
         empty: false,
       },
       {
-        label: 'jan/26',
+        label: 'Jan',
         revenues: 0,
         expenses: 0,
         recorded: false,
@@ -121,7 +130,35 @@ describe('overview utils', () => {
 
     expect(slots.map((slot) => slot.periodNames)).toEqual([['First'], ['Second']])
     expect(slots.map((slot) => slot.range)).toEqual(['01/10 – 14/10', '15/10 – 14/11'])
-    expect(slots.map((slot) => slot.label)).toEqual(['out/26', 'nov/26'])
+    expect(slots.map((slot) => slot.label)).toEqual(['First', 'Second'])
+  })
+
+  it('tells two periods that end in the same month apart by their names', () => {
+    const slots = flowPeriods(
+      [
+        {
+          ...period('Nov a meio de dez', '2026-12-14', 10, 1),
+          financialPeriod: {
+            id: 'a',
+            name: 'Nov a meio de dez',
+            startingAt: '2026-11-15',
+            endingAt: '2026-12-14',
+          },
+        },
+        {
+          ...period('Fim de dezembro', '2026-12-31', 10, 1),
+          financialPeriod: {
+            id: 'b',
+            name: 'Fim de dezembro',
+            startingAt: '2026-12-15',
+            endingAt: '2026-12-31',
+          },
+        },
+      ],
+      'pt-BR',
+    )
+
+    expect(slots.map((slot) => slot.label)).toEqual(['Nov a meio de dez', 'Fim de dezembro'])
   })
 
   it('draws nothing for a year without periods', () => {
@@ -140,7 +177,7 @@ describe('overview utils', () => {
 
     const labels = flowPeriods(periods, 'pt-BR').map((slot) => slot.label)
 
-    expect(labels.slice(0, 4)).toEqual(['jan/25', '', '', 'abr/25'])
+    expect(labels.slice(0, 4)).toEqual(['P0', '', '', 'P3'])
     expect(flowPeriods(periods.slice(0, 18), 'pt-BR').every((slot) => slot.label !== '')).toBe(true)
   })
 

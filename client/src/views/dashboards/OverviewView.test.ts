@@ -36,7 +36,12 @@ function period(
   recorded: boolean,
 ): OverviewPeriod {
   return {
-    financialPeriod: { id, name: id, startingAt: `${endingAt.slice(0, 8)}01`, endingAt },
+    financialPeriod: {
+      id,
+      name: `Period ${id}`,
+      startingAt: `${endingAt.slice(0, 8)}01`,
+      endingAt,
+    },
     revenues,
     expenses,
     result: revenues - expenses,
@@ -295,13 +300,13 @@ describe('OverviewView', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
     expect(rows[0]!.findAll('td').map((cell) => cell.text())).toEqual([
-      'Out/2026',
+      'Period p-1001/10 – 31/10',
       '800,00',
       '300,00',
       'provisório500,00',
     ])
     expect(rows[1]!.findAll('td').map((cell) => cell.text())).toEqual([
-      'Set/2026',
+      'Period p-901/09 – 30/09',
       '1.000,00',
       '400,00',
       '600,00',
@@ -403,7 +408,7 @@ describe('OverviewView', () => {
     const cards = wrapper.findAll('[data-slot="period-card"]')
     expect(cards).toHaveLength(2)
     expect(cards[0]!.text()).toMatch(
-      /^Out\/2026\s*provisório500,00\s*Receitas\s*800,00\s*Despesas\s*300,00$/,
+      /^Period p-1001\/10 – 31\/10\s*provisório500,00\s*Receitas\s*800,00\s*Despesas\s*300,00$/,
     )
     expect(cards[1]!.find('[data-slot="badge"]').exists()).toBe(false)
 
@@ -469,7 +474,7 @@ describe('OverviewView', () => {
     expect(wrapper.find('[data-slot="summary"] h2').text()).toBe('Resultado de todos os períodos')
     expect(wrapper.find('button[aria-label="Ano"]').text()).toBe('Todos os períodos')
     const [flow, year] = wrapper.findAllComponents({ name: 'BarChartStub' })
-    expect(flow!.props('data').labels).toEqual(['set/26', 'out/26'])
+    expect(flow!.props('data').labels).toEqual(['Period p-9', 'Period p-10'])
     expect(
       year!
         .props('options')

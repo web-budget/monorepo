@@ -7,6 +7,7 @@ import {
   Tooltip,
   type ChartData,
   type ChartOptions,
+  type Scale,
   type TooltipItem,
 } from 'chart.js'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -15,7 +16,7 @@ import { useI18n } from 'vue-i18n'
 import { flowMarksPlugin } from '@/components/dashboards/flowMarksPlugin'
 import { useAppearanceStore } from '@/stores/appearance'
 import type { OverviewPeriod } from '@/types'
-import { axisScale, flowPeriods } from '@/utils/overview'
+import { axisScale, fitLabel, flowPeriods, labelSpan } from '@/utils/overview'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
@@ -114,6 +115,11 @@ const options = computed<ChartOptions<'bar'>>(() => ({
         font: scaledFont(12),
         maxRotation: 0,
         autoSkip: !slots.value.some((slot) => slot.label === ''),
+        callback(this: Scale, value) {
+          const fontSize = scaledFont(12).size({ chart: this.chart })
+          const width = (this.width / slots.value.length) * labelSpan(slots.value.length)
+          return fitLabel(this.getLabelForValue(Number(value)), width, fontSize)
+        },
       },
     },
     y: {

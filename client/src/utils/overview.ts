@@ -17,6 +17,8 @@ const FIRST_YEAR = 1900
 const LAST_YEAR = 9999
 const SPARSE_LABELS_AFTER = 18
 const SPARSE_LABELS_STEP = 3
+const AVERAGE_CHARACTER_WIDTH = 0.55
+const ELLIPSIS = '…'
 
 /** Short month name in the locale without the abbreviation dot: "ago", "set". */
 export function monthLabel(date: string, locale: string): string {
@@ -26,13 +28,16 @@ export function monthLabel(date: string, locale: string): string {
     .toLowerCase()
 }
 
-function capitalized(text: string): string {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+/** How many columns each label may take: one, or three once the chart is sparse. */
+export function labelSpan(periodCount: number): number {
+  return periodCount > SPARSE_LABELS_AFTER ? SPARSE_LABELS_STEP : 1
 }
 
-/** The period as the table shows it: "Nov/2026". */
-export function periodLabel(endingAt: string, locale: string): string {
-  return `${capitalized(monthLabel(endingAt, locale))}/${endingAt.slice(0, 4)}`
+/** The label cut with an ellipsis when it does not fit the width, at about half a font size per letter. */
+export function fitLabel(label: string, width: number, fontSize: number): string {
+  const capacity = Math.max(1, Math.floor(width / (fontSize * AVERAGE_CHARACTER_WIDTH)))
+  if (label.length <= capacity) return label
+  return `${label.slice(0, Math.max(1, capacity - 1)).trimEnd()}${ELLIPSIS}`
 }
 
 export function hasMovement(period: OverviewPeriod): boolean {
@@ -52,11 +57,11 @@ export function periodRange(startingAt: string, endingAt: string, locale: string
 }
 
 /**
- * One slot per period, in the order they start, named by the month they end in: "mai/26". Past
- * eighteen periods only every third one is named, so the labels do not pile up.
+ * One slot per period, in the order they start, named as it was registered. Past eighteen periods
+ * only every third one is named, so the labels do not pile up.
  */
 export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot[] {
-  const sparse = periods.length > SPARSE_LABELS_AFTER
+  const sparse = labelSpan(periods.length) > 1
   const ordered = [...periods].sort((first, second) =>
     first.financialPeriod.startingAt.localeCompare(second.financialPeriod.startingAt),
   )
@@ -64,7 +69,7 @@ export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot
     const named = !sparse || index % SPARSE_LABELS_STEP === 0
     const { startingAt, endingAt, name } = period.financialPeriod
     return {
-      label: named ? `${monthLabel(endingAt, locale)}/${endingAt.slice(2, 4)}` : '',
+      label: named ? name : '',
       revenues: period.revenues,
       expenses: period.expenses,
       recorded: period.recorded,
