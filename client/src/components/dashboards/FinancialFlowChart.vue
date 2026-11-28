@@ -106,9 +106,9 @@ function scaledFont(size: number) {
 
 const labelledCount = computed(() => slots.value.filter((slot) => slot.label !== '').length)
 
-function axisLabel(value: string | number, chartWidth: number) {
+function axisLabel(value: string | number, axisWidth: number, chartWidth: number) {
   const label = slots.value[Number(value)]?.label ?? ''
-  const room = chartWidth / Math.max(1, labelledCount.value)
+  const room = axisWidth / Math.max(1, labelledCount.value)
   const glyph = fontSizeAt(LABEL_FONT_SIZE, chartWidth) * GLYPH_WIDTH
   return truncateLabel(label, Math.max(MIN_LABEL_LENGTH, room / glyph))
 }
@@ -124,8 +124,8 @@ const options = computed<ChartOptions<'bar'>>(() => ({
         font: scaledFont(12),
         maxRotation: 0,
         autoSkip: !slots.value.some((slot) => slot.label === ''),
-        callback(this: { chart: { width: number } }, value) {
-          return axisLabel(value, this.chart.width)
+        callback(this: { width: number; chart: { width: number } }, value) {
+          return axisLabel(value, this.width, this.chart.width)
         },
       },
     },

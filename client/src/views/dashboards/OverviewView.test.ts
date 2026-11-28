@@ -294,6 +294,9 @@ describe('OverviewView', () => {
     ])
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
+    const firstPeriod = rows[0]!.findAll('td')[0]!.findAll('span')
+    expect(firstPeriod.map((line) => line.text())).toEqual(['p-10', '01/10 – 31/10'])
+    expect(firstPeriod[1]!.classes()).toContain('text-muted-foreground')
     expect(rows[0]!.findAll('td').map((cell) => cell.text())).toEqual([
       'p-1001/10 – 31/10',
       '800,00',
@@ -405,6 +408,9 @@ describe('OverviewView', () => {
     expect(cards[0]!.text()).toMatch(
       /^p-10\s*01\/10 – 31\/10\s*provisório500,00\s*Receitas\s*800,00\s*Despesas\s*300,00$/,
     )
+    const cardLines = cards[0]!.findAll('span.block')
+    expect(cardLines.map((line) => line.text())).toEqual(['p-10', '01/10 – 31/10'])
+    expect(cardLines[1]!.classes()).toContain('text-muted-foreground')
     expect(cards[1]!.find('[data-slot="badge"]').exists()).toBe(false)
 
     await cards[1]!.trigger('click')

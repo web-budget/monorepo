@@ -8,11 +8,11 @@ import {
   formatShare,
   hasMovement,
   monthLabel,
-  truncateLabel,
   periodRange,
   reserveMeterWidth,
   reserveShare,
   resultScale,
+  truncateLabel,
 } from '@/utils/overview'
 
 function period(
