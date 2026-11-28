@@ -439,6 +439,60 @@ describe('MailSettingsView', () => {
       )
     })
 
+    it('warns in red, without blocking the save, that the saved password goes with another user', async () => {
+      vi.mocked(mailSettingsApi.update).mockResolvedValue({
+        ...SAVED,
+        username: 'outro@example.com',
+        passwordSet: false,
+      })
+      const { wrapper } = await render()
+
+      await field(wrapper, 'username').setValue('outro@example.com')
+      await settle()
+
+      const hint = wrapper.find('[data-slot="password-hint"]')
+      expect(hint.text()).toBe('A senha salva sai ao salvar com outro usuário.')
+      expect(hint.classes()).toContain('text-destructive')
+      expect(field(wrapper, 'password').element.disabled).toBe(false)
+
+      await submit(wrapper)
+
+      expect(mailSettingsApi.update).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'outro@example.com', password: null }),
+      )
+    })
+
+    it('warns about the other user when a password is saved but the saved user is missing', async () => {
+      const { wrapper } = await render({ ...SAVED, username: null })
+
+      await field(wrapper, 'username').setValue('outro@example.com')
+      await settle()
+
+      expect(wrapper.find('[data-slot="password-hint"]').text()).toBe(
+        'A senha salva sai ao salvar com outro usuário.',
+      )
+    })
+
+    it('drops the other user warning once a password is typed', async () => {
+      const { wrapper } = await render()
+
+      await field(wrapper, 'username').setValue('outro@example.com')
+      await field(wrapper, 'password').setValue('nova')
+
+      expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(false)
+    })
+
+    it('keeps the saved password hint when only the case and the spaces of the user change', async () => {
+      const { wrapper } = await render()
+
+      await field(wrapper, 'username').setValue(`  ${SAVED.username!.toUpperCase()} `)
+      await settle()
+
+      expect(wrapper.find('[data-slot="password-hint"]').text()).toBe(
+        'Senha salva. Em branco, ela é mantida.',
+      )
+    })
+
     it('shows no hint and disables the field for a server without authentication', async () => {
       const { wrapper } = await render({
         ...SAVED,

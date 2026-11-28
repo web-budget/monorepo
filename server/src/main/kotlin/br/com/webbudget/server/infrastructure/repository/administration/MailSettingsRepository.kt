@@ -21,7 +21,7 @@ class MailSettingsRepository(
             .toMailSettings()
     }
 
-    fun updateServer(settings: MailSettings): MailSettings {
+    fun updateServer(settings: MailSettings, clearPassword: Boolean): MailSettings {
 
         val update = dsl.update(MAIL_SETTINGS)
             .set(MAIL_SETTINGS.HOST, settings.host)
@@ -33,7 +33,7 @@ class MailSettingsRepository(
             .set(MAIL_SETTINGS.REPLY_TO_ADDRESS, settings.replyToAddress)
             .set(MAIL_SETTINGS.LAST_UPDATE, LocalDateTime.now())
 
-        if (settings.username == null) {
+        if (clearPassword) {
             update.setNull(MAIL_SETTINGS.PASSWORD_CIPHERTEXT)
         } else if (settings.passwordCiphertext != null) {
             update.set(MAIL_SETTINGS.PASSWORD_CIPHERTEXT, settings.passwordCiphertext)

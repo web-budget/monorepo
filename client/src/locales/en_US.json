@@ -632,7 +632,8 @@
     },
     "password": {
       "saved": "Password saved. Left blank, it is kept.",
-      "removed": "The saved password is removed when saving without a user."
+      "removed": "The saved password is removed when saving without a user.",
+      "user-changed": "The saved password is removed when saving with another user."
     },
     "test": {
       "recipient": "Recipient",
