@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { computed } from 'vue'
 import {
@@ -34,6 +35,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ pageChanged: [event: ItemsTablePageEvent] }>()
 
+const compact = useMediaQuery('(max-width: 767px)')
+
 const firstRecord = computed(() =>
   props.totalElements === 0 ? 0 : props.currentPage * props.pageSize + 1,
 )
@@ -64,7 +67,7 @@ function changePageSize(value: unknown) {
         })
       }}
     </span>
-    <div class="flex items-center gap-2">
+    <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <Select
         v-if="showPageSize"
         :model-value="String(props.pageSize)"
@@ -87,13 +90,13 @@ function changePageSize(value: unknown) {
         :total="props.totalElements"
         :items-per-page="props.pageSize"
         :page="props.currentPage + 1"
-        :sibling-count="1"
+        :sibling-count="compact ? 0 : 1"
         show-edges
         class="mx-0 w-auto"
         @update:page="changePage"
       >
         <PaginationContent v-slot="{ items }">
-          <PaginationFirst :aria-label="$t('items-table.pagination.first')">
+          <PaginationFirst v-if="!compact" :aria-label="$t('items-table.pagination.first')">
             <ChevronsLeft />
           </PaginationFirst>
           <PaginationPrevious :aria-label="$t('items-table.pagination.previous')">
@@ -112,7 +115,7 @@ function changePageSize(value: unknown) {
           <PaginationNext :aria-label="$t('items-table.pagination.next')">
             <ChevronRight />
           </PaginationNext>
-          <PaginationLast :aria-label="$t('items-table.pagination.last')">
+          <PaginationLast v-if="!compact" :aria-label="$t('items-table.pagination.last')">
             <ChevronsRight />
           </PaginationLast>
         </PaginationContent>

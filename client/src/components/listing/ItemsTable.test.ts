@@ -366,6 +366,25 @@ describe('ItemsTable', () => {
     expect(wrapper.find('[data-slot="pagination-ellipsis"]').exists()).toBe(true)
   })
 
+  it('keeps the first and last page buttons and the page neighbours on wide screens', () => {
+    const wrapper = render({ totalElements: 120, currentPage: 3 })
+
+    expect(wrapper.find('button[aria-label="Primeira página"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Última página"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-slot="pagination-content"] > *')).toHaveLength(11)
+  })
+
+  it('trims the pagination on compact screens so it fits the viewport', () => {
+    useCompactViewport(true)
+    const wrapper = render({ totalElements: 120, currentPage: 3 })
+
+    expect(wrapper.find('button[aria-label="Primeira página"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Última página"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Próxima página"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Página anterior"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-slot="pagination-content"] > *').length).toBeLessThanOrEqual(7)
+  })
+
   it('goes back to the first page when the page size changes', () => {
     const wrapper = render({ totalElements: 100, currentPage: 3 })
 
