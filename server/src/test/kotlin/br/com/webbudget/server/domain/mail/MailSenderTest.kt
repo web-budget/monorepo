@@ -7,7 +7,9 @@ import br.com.webbudget.server.domain.entities.administration.Language.PT_BR
 import br.com.webbudget.server.domain.entities.administration.MailSecurity
 import br.com.webbudget.server.domain.entities.administration.MailSettings
 import br.com.webbudget.server.domain.exceptions.MailDeliveryFailedException
+import br.com.webbudget.server.domain.exceptions.MailEncryptionKeyMissingException
 import br.com.webbudget.server.domain.exceptions.MailNotConfiguredException
+import br.com.webbudget.server.domain.exceptions.MailPasswordUnreadableException
 import br.com.webbudget.server.domain.services.administration.MailSettingsService
 import br.com.webbudget.server.infrastructure.config.MailTemplateConfiguration
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
@@ -94,6 +96,20 @@ class MailSenderTest : BaseIntegrationTest() {
         fromName = fromName,
         replyToAddress = replyToAddress
     )
+
+    private fun saveServerWithPasswordEncryptedBy(encryptionKey: String): String {
+
+        mailSettingsService.update(server(username = "mailer"), "secret")
+
+        val ciphertext = MailPasswordCipher(encryptionKey).encrypt("secret")
+
+        dsl.update(MAIL_SETTINGS)
+            .set(MAIL_SETTINGS.PASSWORD_CIPHERTEXT, ciphertext)
+            .where(MAIL_SETTINGS.ID.eq(1))
+            .execute()
+
+        return ciphertext
+    }
 
     @Test
     fun `should send HTML with a plain text alternative and the subject in Portuguese`() {
@@ -212,14 +228,58 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should not deliver when the saved password cannot be decrypted without a key`() {
+    fun `should skip the sending and warn when the saved password cannot be used without a key`(output: CapturedOutput) {
 
-        mailSender.send(approvedAccount(PT_BR))
-        greenMail.purgeEmailFromAllMailboxes()
+        mailSettingsService.update(server(username = "mailer"), "secret")
 
         senderWith(cipher = MailPasswordCipher("")).send(approvedAccount(PT_BR))
 
         assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(output.all).contains("The saved e-mail password cannot be used without the encryption key")
+    }
+
+    @Test
+    fun `should skip the sending and warn when the saved password cannot be read with the current key`(output: CapturedOutput) {
+
+        val ciphertext = saveServerWithPasswordEncryptedBy(OTHER_ENCRYPTION_KEY)
+
+        mailSender.send(approvedAccount(PT_BR))
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(output.all).contains("The saved e-mail password cannot be read with the current encryption key")
+        assertThat(output.all).doesNotContain(ciphertext)
+    }
+
+    @Test
+    fun `should refuse the test e-mail when the saved password cannot be used without a key`() {
+
+        mailSettingsService.update(server(username = "mailer"), "secret")
+
+        assertThatThrownBy {
+            senderWith(cipher = MailPasswordCipher("")).sendTest(MailMessage(listOf("admin@webbudget.com.br"), "mail-test", PT_BR.locale))
+        }
+            .isInstanceOf(MailEncryptionKeyMissingException::class.java)
+            .hasFieldOrPropertyWithValue("error", "mail-encryption-key-missing")
+    }
+
+    @Test
+    fun `should refuse the test e-mail when the saved password was encrypted with another key`() {
+
+        saveServerWithPasswordEncryptedBy(OTHER_ENCRYPTION_KEY)
+
+        assertThatThrownBy { mailSender.sendTest(MailMessage(listOf("admin@webbudget.com.br"), "mail-test", PT_BR.locale)) }
+            .isInstanceOf(MailPasswordUnreadableException::class.java)
+            .hasFieldOrPropertyWithValue("error", "mail-password-unreadable")
+    }
+
+    @Test
+    fun `should refuse the test e-mail when the saved password is not valid base64`() {
+
+        mailSettingsService.update(server(username = "mailer"), "secret")
+        dsl.update(MAIL_SETTINGS).set(MAIL_SETTINGS.PASSWORD_CIPHERTEXT, "not base64!").where(MAIL_SETTINGS.ID.eq(1)).execute()
+
+        assertThatThrownBy { mailSender.sendTest(MailMessage(listOf("admin@webbudget.com.br"), "mail-test", PT_BR.locale)) }
+            .isInstanceOf(MailPasswordUnreadableException::class.java)
     }
 
     @Test
@@ -337,5 +397,9 @@ class MailSenderTest : BaseIntegrationTest() {
         assertThat(MailSender.describe(withoutMessaging)).isEqualTo("inner")
         assertThat(MailSender.describe(withBlankCause)).isEqualTo("outer")
         assertThat(MailSender.describe(withoutMessage)).isEqualTo("IllegalStateException")
+    }
+
+    companion object {
+        private const val OTHER_ENCRYPTION_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
     }
 }

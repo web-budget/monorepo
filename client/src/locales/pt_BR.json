@@ -106,6 +106,7 @@
       "insufficient-compartment-balance": "O resgate passa do saldo do cofrinho, que é {balance}.",
       "mail-not-configured": "Salve o servidor de e-mail antes de enviar o teste.",
       "mail-encryption-key-missing": "Falta a chave de cifra do e-mail. Defina a MAIL_ENCRYPTION_KEY no server e reinicie-o.",
+      "mail-password-unreadable": "A senha salva não pode ser lida com a chave atual. Digite a senha de novo.",
       "mail-delivery-failed": "Falha no envio: {reason}"
     },
     "not-found": {

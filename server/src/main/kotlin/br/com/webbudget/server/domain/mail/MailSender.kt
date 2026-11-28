@@ -3,7 +3,9 @@ package br.com.webbudget.server.domain.mail
 import br.com.webbudget.server.domain.entities.administration.MailSecurity
 import br.com.webbudget.server.domain.entities.administration.MailSettings
 import br.com.webbudget.server.domain.exceptions.MailDeliveryFailedException
+import br.com.webbudget.server.domain.exceptions.MailEncryptionKeyMissingException
 import br.com.webbudget.server.domain.exceptions.MailNotConfiguredException
+import br.com.webbudget.server.domain.exceptions.MailPasswordUnreadableException
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.mail.MessagingException
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component
 import org.thymeleaf.TemplateEngine
 import org.thymeleaf.context.Context
 import java.nio.charset.StandardCharsets.UTF_8
+import java.security.GeneralSecurityException
 import java.util.Properties
 
 private val logger = KotlinLogging.logger {}
@@ -46,7 +49,15 @@ class MailSender(
                     "The e-mail sending is turned off, so the sending of [${message.templateName}] was skipped"
                 }
 
-                else -> deliver(settings, message)
+                else -> deliver(settings, message, passwordOf(settings))
+            }
+        } catch (exception: MailEncryptionKeyMissingException) {
+            logger.warn {
+                "The saved e-mail password cannot be used without the encryption key, so the sending of [${message.templateName}] was skipped"
+            }
+        } catch (exception: MailPasswordUnreadableException) {
+            logger.warn {
+                "The saved e-mail password cannot be read with the current encryption key, so the sending of [${message.templateName}] was skipped"
             }
         } catch (exception: Exception) {
             logger.warn(exception) {
@@ -63,14 +74,16 @@ class MailSender(
             throw MailNotConfiguredException()
         }
 
+        val password = passwordOf(settings)
+
         try {
-            deliver(settings, message)
+            deliver(settings, message, password)
         } catch (exception: Exception) {
             throw MailDeliveryFailedException(describe(exception), exception)
         }
     }
 
-    private fun deliver(settings: MailSettings, message: MailMessage) {
+    private fun deliver(settings: MailSettings, message: MailMessage, password: String?) {
 
         val subject = mailMessageSource
             .getMessage("${message.messageKey}.subject", message.subjectArgs.toTypedArray(), message.locale)
@@ -78,7 +91,7 @@ class MailSender(
 
         val html = render(message, subject)
 
-        val javaMailSender = javaMailSenderFor(settings, passwordOf(settings))
+        val javaMailSender = javaMailSenderFor(settings, password)
         val mimeMessage = javaMailSender.createMimeMessage()
 
         MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, UTF_8.name()).apply {
@@ -94,9 +107,22 @@ class MailSender(
         logger.debug { "E-mail [${message.templateName}] sent to ${message.to.map { it.withoutLineBreaks() }}" }
     }
 
-    private fun passwordOf(settings: MailSettings): String? = settings.passwordCiphertext
-        ?.takeIf { settings.username != null && mailPasswordCipher.isAvailable() }
-        ?.let(mailPasswordCipher::decrypt)
+    private fun passwordOf(settings: MailSettings): String? {
+
+        val ciphertext = settings.passwordCiphertext?.takeIf { settings.username != null } ?: return null
+
+        if (!mailPasswordCipher.isAvailable()) {
+            throw MailEncryptionKeyMissingException()
+        }
+
+        try {
+            return mailPasswordCipher.decrypt(ciphertext)
+        } catch (exception: GeneralSecurityException) {
+            throw MailPasswordUnreadableException()
+        } catch (exception: IllegalArgumentException) {
+            throw MailPasswordUnreadableException()
+        }
+    }
 
     private fun render(message: MailMessage, subject: String): String {
 

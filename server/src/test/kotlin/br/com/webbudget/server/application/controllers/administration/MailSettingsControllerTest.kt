@@ -298,6 +298,25 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should answer bad request when the saved password cannot be read with the current key`() {
+
+        put(validBody(host = "127.0.0.1", port = greenMail.smtp.port, security = "NONE", password = PLAIN_PASSWORD))
+            .expectStatus().isOk
+
+        dsl.update(MAIL_SETTINGS)
+            .set(MAIL_SETTINGS.PASSWORD_CIPHERTEXT, MailPasswordCipher(OTHER_ENCRYPTION_KEY).encrypt(PLAIN_PASSWORD))
+            .where(MAIL_SETTINGS.ID.eq(1))
+            .execute()
+
+        postTest("""{"recipient": "admin@example.com"}""")
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("mail-password-unreadable")
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+    }
+
+    @Test
     fun `should validate the recipient of the test e-mail`() {
 
         postTest("{}")
@@ -374,5 +393,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     companion object {
         private const val ENDPOINT_URL = "/private/v1/administration/mail-settings"
         private const val PLAIN_PASSWORD = "s3cr3t-smtp-password"
+        private const val OTHER_ENCRYPTION_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
     }
 }
