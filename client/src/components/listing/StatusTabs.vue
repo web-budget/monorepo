@@ -1,18 +1,39 @@
 <script setup lang="ts">
+import { onMounted, useTemplateRef, watch } from 'vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 
-defineProps<{
+const props = defineProps<{
   status: string
   options: StatusOption[]
   counts?: Record<string, number | null | undefined>
 }>()
 
 const emit = defineEmits<{ select: [status: string] }>()
+
+const group = useTemplateRef<HTMLElement>('group')
+
+function revealSelectedTab() {
+  const container = group.value!
+  const selected = container.querySelector('[aria-pressed="true"]')
+  if (!selected) return
+  const containerBox = container.getBoundingClientRect()
+  const selectedBox = selected.getBoundingClientRect()
+  if (selectedBox.left < containerBox.left) {
+    container.scrollLeft -= containerBox.left - selectedBox.left
+  } else if (selectedBox.right > containerBox.right) {
+    container.scrollLeft += selectedBox.right - containerBox.right
+  }
+}
+
+onMounted(revealSelectedTab)
+
+watch(() => props.status, revealSelectedTab, { flush: 'post' })
 </script>
 
 <template>
   <div
-    class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+    ref="group"
+    class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
     role="group"
     :aria-label="$t('search-control.status')"
   >
