@@ -36,7 +36,7 @@ import {
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useOverviewStore } from '@/stores/overview'
 import type { OverviewPeriod } from '@/types'
-import { cutOf, formatRate, hasMovement, periodLabel } from '@/utils/overview'
+import { cutOf, formatRate, hasMovement, periodRange } from '@/utils/overview'
 import { queryValue } from '@/utils/queryValue'
 
 const route = useRoute()
@@ -100,6 +100,11 @@ watch(requestedCut, load, { immediate: true })
 function changeYear(value: unknown) {
   const next = String(value) === String(currentYear) ? undefined : String(value)
   return router.replace({ query: { ...route.query, year: next } })
+}
+
+function rangeOf(period: OverviewPeriod) {
+  const { startingAt, endingAt } = period.financialPeriod
+  return periodRange(startingAt, endingAt, locale.value)
 }
 
 function openMovements(period: OverviewPeriod) {
@@ -256,7 +261,10 @@ function createPeriod() {
               @click="openMovements(period)"
               @keydown.enter="openMovements(period)"
             >
-              <TableCell>{{ periodLabel(period.financialPeriod.endingAt, locale) }}</TableCell>
+              <TableCell>
+                <span class="block break-words">{{ period.financialPeriod.name }}</span>
+                <span class="text-muted-foreground block text-xs">{{ rangeOf(period) }}</span>
+              </TableCell>
               <TableCell class="text-right">
                 <CurrencyDisplay :value="period.revenues" tone="income" bare />
               </TableCell>
@@ -285,8 +293,9 @@ function createPeriod() {
             @keydown.enter="openMovements(period)"
           >
             <div class="flex items-start justify-between gap-3">
-              <span class="font-medium">
-                {{ periodLabel(period.financialPeriod.endingAt, locale) }}
+              <span class="min-w-0">
+                <span class="block font-medium break-words">{{ period.financialPeriod.name }}</span>
+                <span class="text-muted-foreground block text-xs">{{ rangeOf(period) }}</span>
               </span>
               <span class="inline-flex items-center justify-end gap-2 font-medium">
                 <Badge v-if="!period.recorded" variant="highlight">

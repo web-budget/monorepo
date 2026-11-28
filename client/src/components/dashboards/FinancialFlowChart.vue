@@ -15,7 +15,7 @@ import { useI18n } from 'vue-i18n'
 import { flowMarksPlugin } from '@/components/dashboards/flowMarksPlugin'
 import { useAppearanceStore } from '@/stores/appearance'
 import type { OverviewPeriod } from '@/types'
-import { axisScale, flowPeriods } from '@/utils/overview'
+import { axisScale, flowPeriods, truncateLabel } from '@/utils/overview'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
@@ -25,6 +25,9 @@ const DESIGN_WIDTH = 720
 const PROVISIONAL_OPACITY = 45
 const MIN_FONT_SIZE = 10
 const MAX_FONT_SIZE = 16
+const LABEL_FONT_SIZE = 12
+const GLYPH_WIDTH = 0.6
+const MIN_LABEL_LENGTH = 4
 
 const props = defineProps<{ periods: OverviewPeriod[] }>()
 
@@ -93,14 +96,21 @@ const data = computed<ChartData<'bar'>>(() => ({
   ],
 }))
 
+function fontSizeAt(size: number, width: number) {
+  return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round((size * width) / DESIGN_WIDTH)))
+}
+
 function scaledFont(size: number) {
-  return {
-    size: (context: { chart: { width: number } }) =>
-      Math.min(
-        MAX_FONT_SIZE,
-        Math.max(MIN_FONT_SIZE, Math.round((size * context.chart.width) / DESIGN_WIDTH)),
-      ),
-  }
+  return { size: (context: { chart: { width: number } }) => fontSizeAt(size, context.chart.width) }
+}
+
+const labelledCount = computed(() => slots.value.filter((slot) => slot.label !== '').length)
+
+function axisLabel(value: string | number, axisWidth: number, chartWidth: number) {
+  const label = slots.value[Number(value)]?.label ?? ''
+  const room = axisWidth / Math.max(1, labelledCount.value)
+  const glyph = fontSizeAt(LABEL_FONT_SIZE, chartWidth) * GLYPH_WIDTH
+  return truncateLabel(label, Math.max(MIN_LABEL_LENGTH, room / glyph))
 }
 
 const options = computed<ChartOptions<'bar'>>(() => ({
@@ -114,6 +124,9 @@ const options = computed<ChartOptions<'bar'>>(() => ({
         font: scaledFont(12),
         maxRotation: 0,
         autoSkip: !slots.value.some((slot) => slot.label === ''),
+        callback(this: { width: number; chart: { width: number } }, value) {
+          return axisLabel(value, this.width, this.chart.width)
+        },
       },
     },
     y: {

@@ -75,11 +75,11 @@ describe('FinancialFlowChart', () => {
     document.documentElement.removeAttribute('style')
   })
 
-  it('draws one column per period, named by the month it ends in, with no calendar months', () => {
+  it('draws one column per period, named as registered, with no calendar months', () => {
     const { bar } = render()
 
     const data = bar().props('data')
-    expect(data.labels).toEqual(['set/26', 'out/26'])
+    expect(data.labels).toEqual(['Setembro', 'Outubro'])
     expect(data.datasets.map((dataset: { label: string }) => dataset.label)).toEqual([
       'Receitas',
       'Despesas',
@@ -117,13 +117,104 @@ describe('FinancialFlowChart', () => {
     ])
 
     const data = bar().props('data')
-    expect(data.labels).toEqual(['out/26', 'nov/26'])
+    expect(data.labels).toEqual(['Primeira quinzena', 'Do meio de outubro ao meio de novembro'])
     expect(data.datasets[0].data).toEqual([100, 200])
     const { title } = bar().props('options').plugins.tooltip.callbacks
     expect(title([{ dataIndex: 1 }])).toEqual([
       'Do meio de outubro ao meio de novembro',
       '15/10 – 14/11',
     ])
+  })
+
+  it('gives two periods that end in the same month their own names on the axis', () => {
+    const { bar } = render([
+      {
+        financialPeriod: {
+          id: 'long',
+          name: 'Nov a meio de dez',
+          startingAt: '2026-11-15',
+          endingAt: '2026-12-14',
+        },
+        revenues: 100,
+        expenses: 10,
+        result: 90,
+        recorded: true,
+      },
+      {
+        financialPeriod: {
+          id: 'day',
+          name: 'Dia 15/12',
+          startingAt: '2026-12-15',
+          endingAt: '2026-12-15',
+        },
+        revenues: 20,
+        expenses: 5,
+        result: 15,
+        recorded: true,
+      },
+    ])
+
+    expect(bar().props('data').labels).toEqual(['Nov a meio de dez', 'Dia 15/12'])
+  })
+
+  it('cuts the name on the axis with an ellipsis when the column is too narrow for it', () => {
+    const { bar } = render([
+      {
+        financialPeriod: {
+          id: 'a',
+          name: 'Do meio de outubro ao meio de novembro',
+          startingAt: '2026-10-15',
+          endingAt: '2026-11-14',
+        },
+        revenues: 100,
+        expenses: 10,
+        result: 90,
+        recorded: true,
+      },
+      {
+        financialPeriod: {
+          id: 'b',
+          name: 'Dia 15/11',
+          startingAt: '2026-11-15',
+          endingAt: '2026-11-15',
+        },
+        revenues: 20,
+        expenses: 5,
+        result: 15,
+        recorded: true,
+      },
+    ])
+
+    const { callback } = bar().props('options').scales.x.ticks
+    const wide = { width: 680, chart: { width: 720 } }
+    const narrow = { width: 160, chart: { width: 200 } }
+    const tiny = { width: 10, chart: { width: 200 } }
+    expect(callback.call(wide, 0, 0, [])).toBe('Do meio de outubro ao meio de novembro')
+    expect(callback.call(narrow, 0, 0, [])).toBe('Do meio de o…')
+    expect(callback.call(narrow, 1, 0, [])).toBe('Dia 15/11')
+    expect(callback.call(tiny, 0, 1, [])).toBe('Do…')
+    expect(callback.call(narrow, 5, 5, [])).toBe('')
+  })
+
+  it('shares the axis only among the labels that show when every third period is named', () => {
+    const many: OverviewPeriod[] = Array.from({ length: 19 }, (_, index) => ({
+      financialPeriod: {
+        id: `p-${index}`,
+        name: `Periodo longo ${index}`,
+        startingAt: '2025-01-01',
+        endingAt: '2025-01-28',
+      },
+      revenues: 10,
+      expenses: 5,
+      result: 5,
+      recorded: true,
+    }))
+    const { bar } = render(many)
+
+    const { callback } = bar().props('options').scales.x.ticks
+    const axis = { width: 700, chart: { width: 720 } }
+    expect(callback.call(axis, 0, 0, [])).toBe('Periodo long…')
+    expect(callback.call(axis, 1, 1, [])).toBe('')
   })
 
   it('takes the colors from the tokens, with the provisional period at 45% of the color', () => {
@@ -242,7 +333,7 @@ describe('FinancialFlowChart', () => {
     })
 
     const bar = wrapper.findComponent({ name: 'BarChartStub' })
-    expect(bar.props('data').labels.slice(0, 4)).toEqual(['jan/25', '', '', 'abr/25'])
+    expect(bar.props('data').labels.slice(0, 4)).toEqual(['P0', '', '', 'P3'])
     expect(bar.props('options').scales.x.ticks.autoSkip).toBe(false)
   })
 
