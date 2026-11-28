@@ -26,13 +26,10 @@ export function monthLabel(date: string, locale: string): string {
     .toLowerCase()
 }
 
-function capitalized(text: string): string {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
-}
-
-/** The period as the table shows it: "Nov/2026". */
-export function periodLabel(endingAt: string, locale: string): string {
-  return `${capitalized(monthLabel(endingAt, locale))}/${endingAt.slice(0, 4)}`
+export function truncateLabel(text: string, limit: number): string {
+  const size = Math.max(1, Math.floor(limit))
+  if (text.length <= size) return text
+  return `${text.slice(0, size - 1).trimEnd()}…`
 }
 
 export function hasMovement(period: OverviewPeriod): boolean {
@@ -52,8 +49,8 @@ export function periodRange(startingAt: string, endingAt: string, locale: string
 }
 
 /**
- * One slot per period, in the order they start, named by the month they end in: "mai/26". Past
- * eighteen periods only every third one is named, so the labels do not pile up.
+ * One slot per period, in the order they start, labelled with the name it was registered with.
+ * Past eighteen periods only every third one is labelled, so the labels do not pile up.
  */
 export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot[] {
   const sparse = periods.length > SPARSE_LABELS_AFTER
@@ -64,7 +61,7 @@ export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot
     const named = !sparse || index % SPARSE_LABELS_STEP === 0
     const { startingAt, endingAt, name } = period.financialPeriod
     return {
-      label: named ? `${monthLabel(endingAt, locale)}/${endingAt.slice(2, 4)}` : '',
+      label: named ? name : '',
       revenues: period.revenues,
       expenses: period.expenses,
       recorded: period.recorded,
