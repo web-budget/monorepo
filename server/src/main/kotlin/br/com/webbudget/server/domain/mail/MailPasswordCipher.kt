@@ -12,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec
 
 @Component
 class MailPasswordCipher(
-    @param:Value($$"${web-budget.mail.encryption-key}")
+    @Value($$"${web-budget.mail.encryption-key}")
     encryptionKey: String
 ) {
 
@@ -39,7 +39,11 @@ class MailPasswordCipher(
         val bytes = Base64.getDecoder().decode(ciphertext)
 
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.DECRYPT_MODE, requireKey(), GCMParameterSpec(TAG_LENGTH_BITS, bytes, 0, INITIALIZATION_VECTOR_LENGTH))
+            init(
+                Cipher.DECRYPT_MODE,
+                requireKey(),
+                GCMParameterSpec(TAG_LENGTH_BITS, bytes, 0, INITIALIZATION_VECTOR_LENGTH)
+            )
         }
 
         val plain = cipher.doFinal(bytes, INITIALIZATION_VECTOR_LENGTH, bytes.size - INITIALIZATION_VECTOR_LENGTH)

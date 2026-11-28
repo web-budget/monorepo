@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 
 @Component
 class MailDateFormatter(
-    @param:Value($$"${web-budget.mail.time-zone}")
+    @Value($$"${web-budget.mail.time-zone}")
     timeZone: String
 ) {
 
