@@ -91,12 +91,12 @@ function changePageSize(value: unknown) {
         :items-per-page="props.pageSize"
         :page="props.currentPage + 1"
         :sibling-count="compact ? 0 : 1"
-        show-edges
+        :show-edges="!compact"
         class="mx-0 w-auto"
         @update:page="changePage"
       >
         <PaginationContent v-slot="{ items }">
-          <PaginationFirst v-if="!compact" :aria-label="$t('items-table.pagination.first')">
+          <PaginationFirst :aria-label="$t('items-table.pagination.first')">
             <ChevronsLeft />
           </PaginationFirst>
           <PaginationPrevious :aria-label="$t('items-table.pagination.previous')">
@@ -115,7 +115,7 @@ function changePageSize(value: unknown) {
           <PaginationNext :aria-label="$t('items-table.pagination.next')">
             <ChevronRight />
           </PaginationNext>
-          <PaginationLast v-if="!compact" :aria-label="$t('items-table.pagination.last')">
+          <PaginationLast :aria-label="$t('items-table.pagination.last')">
             <ChevronsRight />
           </PaginationLast>
         </PaginationContent>

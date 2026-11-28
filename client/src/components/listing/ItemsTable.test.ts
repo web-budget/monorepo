@@ -366,23 +366,29 @@ describe('ItemsTable', () => {
     expect(wrapper.find('[data-slot="pagination-ellipsis"]').exists()).toBe(true)
   })
 
-  it('keeps the first and last page buttons and the page neighbours on wide screens', () => {
+  function pageNumbers(wrapper: ReturnType<typeof render>) {
+    return wrapper.findAll('[data-slot="pagination-item"]').map((item) => item.text())
+  }
+
+  function hasNavigationButtons(wrapper: ReturnType<typeof render>) {
+    return ['Primeira página', 'Página anterior', 'Próxima página', 'Última página'].every(
+      (label) => wrapper.find(`button[aria-label="${label}"]`).exists(),
+    )
+  }
+
+  it('shows the edges and the neighbours of the current page on wide screens', () => {
     const wrapper = render({ totalElements: 120, currentPage: 3 })
 
-    expect(wrapper.find('button[aria-label="Primeira página"]').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="Última página"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-slot="pagination-content"] > *')).toHaveLength(11)
+    expect(hasNavigationButtons(wrapper)).toBe(true)
+    expect(pageNumbers(wrapper)).toEqual(['1', '2', '3', '4', '5', '8'])
   })
 
-  it('trims the pagination on compact screens so it fits the viewport', () => {
+  it('shows only the current page between the navigation buttons on compact screens', () => {
     useCompactViewport(true)
     const wrapper = render({ totalElements: 120, currentPage: 3 })
 
-    expect(wrapper.find('button[aria-label="Primeira página"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Última página"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Próxima página"]').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="Página anterior"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-slot="pagination-content"] > *').length).toBeLessThanOrEqual(7)
+    expect(hasNavigationButtons(wrapper)).toBe(true)
+    expect(pageNumbers(wrapper)).toEqual(['4'])
   })
 
   it('goes back to the first page when the page size changes', () => {
