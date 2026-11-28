@@ -97,7 +97,7 @@ function resetFilter() {
     </form>
     <div
       v-if="props.statusOptions.length > 0 || $slots.default"
-      class="flex flex-wrap items-center gap-3"
+      class="flex flex-wrap items-center gap-3 max-md:w-full max-md:min-w-0"
     >
       <StatusTabs
         v-if="props.statusOptions.length > 0"

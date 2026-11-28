@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { createTestPlugins } from '@/test/mounting'
 
@@ -8,10 +8,14 @@ const options = [
   { label: 'search-control.all', value: 'ALL' },
 ]
 
-function render(counts?: Record<string, number | null>) {
+function render(counts?: Record<string, number | null>, status = 'ACTIVE') {
   const { plugins } = createTestPlugins()
-  return mount(StatusTabs, { props: { status: 'ACTIVE', options, counts }, global: { plugins } })
+  return mount(StatusTabs, { props: { status, options, counts }, global: { plugins } })
 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('StatusTabs', () => {
   it('marks the current status and counts the tabs that have a count', () => {
@@ -30,5 +34,48 @@ describe('StatusTabs', () => {
 
     expect(wrapper.find('[data-slot="status-count"]').exists()).toBe(false)
     expect(wrapper.emitted('select')).toEqual([['ALL']])
+  })
+
+  it('scrolls the group sideways inside its own container on small screens', () => {
+    const group = render().get('[role="group"]')
+
+    expect(group.classes()).toEqual(
+      expect.arrayContaining([
+        'max-md:w-full',
+        'max-md:max-w-full',
+        'max-md:min-w-0',
+        'max-md:overflow-x-auto',
+        'max-md:[scrollbar-width:none]',
+        'max-md:[&::-webkit-scrollbar]:hidden',
+      ]),
+    )
+  })
+
+  it('keeps every tab on one line without letting it shrink', () => {
+    const tabs = render().findAll('button')
+
+    for (const tab of tabs) {
+      expect(tab.classes()).toEqual(
+        expect.arrayContaining(['whitespace-nowrap', 'max-md:shrink-0']),
+      )
+    }
+  })
+
+  it('brings the chosen tab into the visible area on mount', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+    const wrapper = render(undefined, 'ALL')
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView).toHaveBeenCalledWith({ inline: 'nearest', block: 'nearest' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(wrapper.findAll('button')[1]!.element)
+  })
+
+  it('does not scroll when no tab is chosen', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+    render(undefined, 'MISSING')
+
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 })
