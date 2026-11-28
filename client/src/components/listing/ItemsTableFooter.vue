@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { computed } from 'vue'
 import {
@@ -34,6 +35,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ pageChanged: [event: ItemsTablePageEvent] }>()
 
+const compact = useMediaQuery('(max-width: 767px)')
+
 const firstRecord = computed(() =>
   props.totalElements === 0 ? 0 : props.currentPage * props.pageSize + 1,
 )
@@ -64,7 +67,7 @@ function changePageSize(value: unknown) {
         })
       }}
     </span>
-    <div class="flex items-center gap-2">
+    <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <Select
         v-if="showPageSize"
         :model-value="String(props.pageSize)"
@@ -87,8 +90,8 @@ function changePageSize(value: unknown) {
         :total="props.totalElements"
         :items-per-page="props.pageSize"
         :page="props.currentPage + 1"
-        :sibling-count="1"
-        show-edges
+        :sibling-count="compact ? 0 : 1"
+        :show-edges="!compact"
         class="mx-0 w-auto"
         @update:page="changePage"
       >
