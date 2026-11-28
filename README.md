@@ -3,9 +3,9 @@
 O webBudget é um sistema livre e de código aberto para controle de finanças pessoais: carteiras, cartões, centros de custo, classificações, períodos financeiros e os movimentos do dia a dia, com usuários e permissões por área. A interface está em português do Brasil e em inglês.
 
 - **Site:** https://webbudget.com.br/
-- **Versão estável:** a 3, em [arthurgregorio/web-budget](https://github.com/arthurgregorio/web-budget)
+- **Versão 3:** continua no repositório [arthurgregorio/web-budget](https://github.com/arthurgregorio/web-budget)
 
-> A versão 4 está em desenvolvimento: os alphas só organizaram o trabalho, e a partir do `v4.0.0-rc1` cada versão sai como release do GitHub, com imagens Docker no `ghcr.io` ([Lançamentos](https://github.com/web-budget/monorepo/wiki/Lancamentos)).
+> A versão 4 sai em release candidates (`v4.0.0-rc1`, `v4.0.0-rc2`...) até o `v4.0.0`. Cada versão é uma release do GitHub, com imagens Docker no `ghcr.io` ([Lançamentos](https://github.com/web-budget/monorepo/wiki/Lancamentos)).
 
 ## Instalação (imagens Docker)
 
@@ -15,11 +15,11 @@ A partir do `v4.0.0-rc1`, cada versão publica as imagens `ghcr.io/web-budget/se
 git clone https://github.com/web-budget/docker.git webbudget
 cd webbudget
 cp example.env .env
-# no .env, informe a versão (WEBBUDGET_VERSION=v4.0.0-rc1) e os dados do SMTP
+# no .env, informe a versão (WEBBUDGET_VERSION=v4.0.0-rc1) e a MAIL_ENCRYPTION_KEY (openssl rand -base64 32)
 docker compose up -d
 ```
 
-Abra **http://localhost:8080**. Na primeira subida, o usuário `admin@webbudget.com.br` é criado com a senha de `ADMIN_DEFAULT_PASSWORD` ou com uma aleatória, que aparece no log (`docker compose logs server`). A página [Instalação com Docker](https://github.com/web-budget/monorepo/wiki/Instalacao-com-Docker) traz os detalhes (e-mail, fuso, backup e atualização). Para rodar a `main` ainda não lançada, o `web-budget/docker` tem a pasta `build-from-source/`: veja [Compilar a partir do código-fonte](https://github.com/web-budget/monorepo/wiki/Compilar-do-codigo-fonte).
+Abra **http://localhost:8080**. Na primeira subida, o usuário `admin@webbudget.com.br` é criado com a senha de `ADMIN_DEFAULT_PASSWORD` ou com uma aleatória, que aparece no log (`docker compose logs server`). O servidor de e-mail se configura depois, na tela Configurações → E-mail. A página [Instalação com Docker](https://github.com/web-budget/monorepo/wiki/Instalacao-com-Docker) traz os detalhes (e-mail, fuso, backup e atualização). Para rodar a `main` ainda não lançada, o `web-budget/docker` tem a pasta `build-from-source/`: veja [Compilar a partir do código-fonte](https://github.com/web-budget/monorepo/wiki/Compilar-do-codigo-fonte).
 
 ## Início rápido (desenvolvimento)
 
