@@ -261,7 +261,7 @@ function createPeriod() {
               @click="openMovements(period)"
               @keydown.enter="openMovements(period)"
             >
-              <TableCell>
+              <TableCell class="whitespace-normal">
                 <span class="block">{{ period.financialPeriod.name }}</span>
                 <span class="text-muted-foreground block text-xs">{{ rangeOf(period) }}</span>
               </TableCell>

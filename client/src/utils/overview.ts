@@ -28,16 +28,14 @@ export function monthLabel(date: string, locale: string): string {
     .toLowerCase()
 }
 
-/** How many columns each label may take: one, or three once the chart is sparse. */
 export function labelSpan(periodCount: number): number {
   return periodCount > SPARSE_LABELS_AFTER ? SPARSE_LABELS_STEP : 1
 }
 
-/** The label cut with an ellipsis when it does not fit the width, at about half a font size per letter. */
 export function fitLabel(label: string, width: number, fontSize: number): string {
   const capacity = Math.max(1, Math.floor(width / (fontSize * AVERAGE_CHARACTER_WIDTH)))
   if (label.length <= capacity) return label
-  return `${label.slice(0, Math.max(1, capacity - 1)).trimEnd()}${ELLIPSIS}`
+  return `${label.slice(0, capacity - 1).trimEnd()}${ELLIPSIS}`
 }
 
 export function hasMovement(period: OverviewPeriod): boolean {
@@ -56,10 +54,6 @@ export function periodRange(startingAt: string, endingAt: string, locale: string
   return `${format.format(parseLocalDate(startingAt))} – ${format.format(parseLocalDate(endingAt))}`
 }
 
-/**
- * One slot per period, in the order they start, named as it was registered. Past eighteen periods
- * only every third one is named, so the labels do not pile up.
- */
 export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot[] {
   const sparse = labelSpan(periods.length) > 1
   const ordered = [...periods].sort((first, second) =>

@@ -47,9 +47,9 @@ describe('overview utils', () => {
   it('keeps a label that fits and cuts one that does not with an ellipsis', () => {
     expect(fitLabel('Janeiro', 100, 10)).toBe('Janeiro')
     expect(fitLabel('Nov a meio de dez', 55, 10)).toBe('Nov a mei…')
-    expect(fitLabel('Nov a meio de dez', 5, 10)).toBe('N…')
+    expect(fitLabel('Nov a meio de dez', 5, 10)).toBe('…')
     expect(fitLabel('', 5, 10)).toBe('')
-    expect(fitLabel('Nov a meio de dez', 0, 10)).toBe('N…')
+    expect(fitLabel('Nov a meio de dez', 0, 10)).toBe('…')
   })
 
   it('tells a period with movement from an empty one', () => {
