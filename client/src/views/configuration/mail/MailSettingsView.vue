@@ -77,8 +77,12 @@ const securityOptions = computed(() =>
   })),
 )
 
-const withoutUsername = computed(() => (form.values.username ?? '').trim() === '')
+const typedUsername = computed(() => (form.values.username ?? '').trim())
+const withoutUsername = computed(() => typedUsername.value === '')
 const passwordSaved = computed(() => settings.value?.passwordSet ?? false)
+const usernameChanged = computed(
+  () => typedUsername.value.toLowerCase() !== (settings.value?.username ?? '').toLowerCase(),
+)
 const passwordPlaceholder = computed(() =>
   passwordSaved.value && !withoutUsername.value && !locked.value ? PASSWORD_MASK : undefined,
 )
@@ -89,7 +93,12 @@ const passwordHint = computed(() => {
   if (withoutUsername.value) {
     return { key: 'mail-settings.password.removed', error: true }
   }
-  return form.values.password ? null : { key: 'mail-settings.password.saved', error: false }
+  if (form.values.password) {
+    return null
+  }
+  return usernameChanged.value
+    ? { key: 'mail-settings.password.user-changed', error: true }
+    : { key: 'mail-settings.password.saved', error: false }
 })
 
 const canTest = computed(() => configured.value && !locked.value && !dirty.value && !testing.value)

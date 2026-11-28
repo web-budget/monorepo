@@ -29,20 +29,26 @@ class MailSettingsService(
 
         val username = settings.username.trimmedOrNull()
 
+        val passwordCiphertext = password
+            ?.takeIf { username != null && it.isNotEmpty() }
+            ?.let(mailPasswordCipher::encrypt)
+
+        val usernameChanged = !username.equals(mailSettingsRepository.find().username, ignoreCase = true)
+
         val toSave = MailSettings(
             host = settings.host.trimmedOrNull(),
             port = settings.port,
             security = settings.security,
             username = username,
-            passwordCiphertext = password
-                ?.takeIf { username != null && it.isNotEmpty() }
-                ?.let(mailPasswordCipher::encrypt),
+            passwordCiphertext = passwordCiphertext,
             fromAddress = settings.fromAddress.trimmedOrNull(),
             fromName = settings.fromName.trimmedOrNull(),
             replyToAddress = settings.replyToAddress.trimmedOrNull()
         )
 
-        return mailSettingsRepository.updateServer(toSave)
+        val clearPassword = username == null || (usernameChanged && passwordCiphertext == null)
+
+        return mailSettingsRepository.updateServer(toSave, clearPassword)
     }
 
     @Transactional

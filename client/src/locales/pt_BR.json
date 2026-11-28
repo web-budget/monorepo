@@ -632,7 +632,8 @@
     },
     "password": {
       "saved": "Senha salva. Em branco, ela é mantida.",
-      "removed": "A senha salva sai ao salvar sem usuário."
+      "removed": "A senha salva sai ao salvar sem usuário.",
+      "user-changed": "A senha salva sai ao salvar com outro usuário."
     },
     "test": {
       "recipient": "Destinatário",
