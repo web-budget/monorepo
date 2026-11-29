@@ -113,7 +113,7 @@ class UserService(
         grantRepository.deleteByUserId(user.id!!)
         roles.forEach { role -> grantRepository.insert(user.id!!, role) }
 
-        val approved = userRepository.updateStatus(user, UserStatus.PENDING, UserStatus.APPROVED)
+        val approved = userRepository.updateStatus(user, UserStatus.PENDING, UserStatus.APPROVED, activate = true)
 
         accountMailNotifier.notifyAccountApproved(approved, roles.map { it.name })
 

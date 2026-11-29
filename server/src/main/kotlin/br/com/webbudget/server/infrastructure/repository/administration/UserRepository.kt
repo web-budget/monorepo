@@ -222,9 +222,16 @@ class UserRepository(
         return user
     }
 
-    fun updateStatus(user: User, expected: UserStatus, target: UserStatus, revokeSessions: Boolean = false): User {
+    fun updateStatus(
+        user: User,
+        expected: UserStatus,
+        target: UserStatus,
+        revokeSessions: Boolean = false,
+        activate: Boolean = false
+    ): User {
         val record = dsl.update(USERS)
             .set(USERS.STATUS, target.name)
+            .set(USERS.ACTIVE, DSL.iif(DSL.condition(activate), DSL.inline(true), USERS.ACTIVE))
             .set(USERS.CREDENTIALS_VERSION, USERS.CREDENTIALS_VERSION.plus(if (revokeSessions) 1 else 0))
             .set(USERS.VERSION, USERS.VERSION.plus(1))
             .set(USERS.LAST_UPDATE, LocalDateTime.now())
@@ -236,6 +243,7 @@ class UserRepository(
 
         user.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
         user.status = target
+        user.active = record.active!!
         user.credentialsVersion = record.credentialsVersion!!
         return user
     }
