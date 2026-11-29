@@ -19,6 +19,7 @@ const props = defineProps<{
   composition: CompositionView
   by: CompositionBy
   node: string | null
+  cut: string
 }>()
 
 const emit = defineEmits<{ 'update:by': [by: CompositionBy]; drill: [node: string | null] }>()
@@ -45,6 +46,8 @@ const rows = computed(() =>
     ),
   ),
 )
+
+const rootIsEmpty = computed(() => props.node === null && rows.value.length === 0)
 
 const path = computed(() => costCenterPath(props.composition.costCenters, props.node))
 
@@ -90,7 +93,7 @@ function open(key: string) {
     </div>
     <div class="grid gap-4 p-5">
       <div
-        v-if="by === 'costCenter'"
+        v-if="by === 'costCenter' && !rootIsEmpty"
         class="flex flex-wrap items-baseline justify-between gap-2"
         data-slot="level-header"
       >
@@ -136,7 +139,7 @@ function open(key: string) {
       </div>
       <RankedBars v-if="rows.length > 0" :rows="rows" @drill="open" />
       <p v-else class="text-muted-foreground text-sm" data-slot="spending-empty">
-        {{ $t('composition.spending.empty') }}
+        {{ $t('composition.spending.empty', { cut }) }}
       </p>
     </div>
   </Card>

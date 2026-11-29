@@ -2858,7 +2858,7 @@
       "level": "Nível do centro de custo",
       "all": "Todos",
       "of-total": "do total",
-      "empty": "Nenhuma despesa neste recorte",
+      "empty": "Nenhuma despesa em {cut}",
       "rest-classifications": "Outras {count} classificações",
       "rest-cost-centers": "Outros {count} centros de custo"
     },
