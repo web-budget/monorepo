@@ -9,7 +9,6 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAI
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INTERNAL_ERROR
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
-import java.sql.SQLException
 import org.springframework.dao.NonTransientDataAccessException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import java.sql.SQLException
 
 private val log = KotlinLogging.logger {}
 
@@ -94,8 +94,7 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
     private fun sqlStateOf(exception: Throwable): String? =
         generateSequence(exception) { it.cause }
             .filterIsInstance<SQLException>()
-            .firstOrNull()
-            ?.sqlState
+            .firstNotNullOfOrNull { it.sqlState }
 
     private fun buildProblem(
         status: HttpStatus,

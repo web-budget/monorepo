@@ -5,7 +5,6 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import org.springframework.dao.DataIntegrityViolationException
-import java.sql.SQLException
 import org.springframework.dao.InvalidDataAccessApiUsageException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.sql.SQLException
 
 @RestController
 @RequestMapping("/error-probe")
