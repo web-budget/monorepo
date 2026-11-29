@@ -189,6 +189,9 @@ describe('TransferListView', () => {
     const { wrapper, router } = await render(undefined, [])
 
     expect(wrapper.find('[data-state="empty"]').text()).toContain('Nenhuma transferência ainda')
+    expect(wrapper.find('[data-state="empty"]').text()).toContain(
+      'Transferir dinheiro entre duas carteiras.',
+    )
     await wrapper.find('[data-state="empty"] button').trigger('click')
     await flushPromises()
 
