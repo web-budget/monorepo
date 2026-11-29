@@ -105,6 +105,36 @@ describe('BudgetCard', () => {
     expect(wrapper.find('[data-slot="overspent"]').exists()).toBe(false)
   })
 
+  it.each([
+    ['expense', 'Nenhum orçamento de despesa neste período'],
+    ['income', 'Nenhum orçamento de receita neste período'],
+  ] as const)('says there is no %s budget instead of an empty table', (tab, sentence) => {
+    const wrapper = render(tab, [])
+
+    expect(wrapper.find('[data-slot="budget-empty"]').text()).toBe(sentence)
+    expect(wrapper.find('[data-slot="budget-table"]').exists()).toBe(false)
+    expect(wrapper.find('thead').exists()).toBe(false)
+    expect(wrapper.findAll('[role="group"] button')).toHaveLength(2)
+  })
+
+  it('says there is no budget on the phone instead of an empty block', () => {
+    useCompactViewport(true)
+    const wrapper = render('income', [])
+
+    expect(wrapper.find('[data-slot="budget-empty"]').text()).toBe(
+      'Nenhum orçamento de receita neste período',
+    )
+    expect(wrapper.find('[data-slot="budget-cards"]').exists()).toBe(false)
+  })
+
+  it('shows the empty sentence only on the tab without a budget', () => {
+    const expenseOnly = lines.slice(0, 3)
+
+    expect(render('income', expenseOnly).find('[data-slot="budget-empty"]').exists()).toBe(true)
+    expect(render('expense', expenseOnly).find('[data-slot="budget-empty"]').exists()).toBe(false)
+    expect(render('expense').find('[data-slot="budget-empty"]').exists()).toBe(false)
+  })
+
   it('asks to switch the tab', async () => {
     const wrapper = render()
 

@@ -2804,6 +2804,8 @@
       "income-used": "Realized (R$)",
       "expense-share": "Used",
       "income-share": "Reached",
+      "expense-empty": "No expense budget in this period",
+      "income-empty": "No revenue budget in this period",
       "suggested": "Suggested (R$)",
       "suggested-short": "Suggested",
       "overspent": "overspent",
