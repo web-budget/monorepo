@@ -2,7 +2,7 @@ import { onScopeDispose, watch } from 'vue'
 import { lastServerActivityAt } from '@/api/serverActivity'
 import { useAuthStore } from '@/stores/auth'
 
-export const SESSION_IDLE_TIMEOUT_MINUTES = 30
+export const SESSION_IDLE_TIMEOUT_MINUTES = 60
 const SESSION_IDLE_TIMEOUT_MILLISECONDS = SESSION_IDLE_TIMEOUT_MINUTES * 60 * 1000
 const IDLE_CHECK_INTERVAL_MILLISECONDS = 30 * 1000
 

@@ -38,13 +38,13 @@ describe('useInactivityLogout', () => {
   })
 
   it('waits as long as the server session does', () => {
-    expect(SESSION_IDLE_TIMEOUT_MINUTES).toBe(30)
+    expect(SESSION_IDLE_TIMEOUT_MINUTES).toBe(60)
   })
 
   it('does not watch anything without a session', () => {
     start()
 
-    vi.advanceTimersByTime(60 * MINUTE)
+    vi.advanceTimersByTime(120 * MINUTE)
 
     expect(auth.expireSession).not.toHaveBeenCalled()
   })
@@ -64,7 +64,7 @@ describe('useInactivityLogout', () => {
     }
     start()
 
-    vi.advanceTimersByTime(29 * MINUTE)
+    vi.advanceTimersByTime(59 * MINUTE)
     expect(auth.expireSession).not.toHaveBeenCalled()
 
     vi.advanceTimersByTime(MINUTE)
@@ -86,9 +86,9 @@ describe('useInactivityLogout', () => {
     }
     start()
 
-    vi.advanceTimersByTime(25 * MINUTE)
+    vi.advanceTimersByTime(45 * MINUTE)
     recordServerActivity()
-    vi.advanceTimersByTime(25 * MINUTE)
+    vi.advanceTimersByTime(45 * MINUTE)
 
     expect(auth.expireSession).not.toHaveBeenCalled()
   })
@@ -107,7 +107,7 @@ describe('useInactivityLogout', () => {
       roles: [],
     }
     start()
-    vi.setSystemTime(Date.now() + 31 * MINUTE)
+    vi.setSystemTime(Date.now() + 61 * MINUTE)
 
     setVisibility('hidden')
     expect(auth.expireSession).not.toHaveBeenCalled()
@@ -145,13 +145,13 @@ describe('useInactivityLogout', () => {
     }
     await nextTick()
 
-    vi.advanceTimersByTime(31 * MINUTE)
+    vi.advanceTimersByTime(61 * MINUTE)
     expect(auth.expireSession).toHaveBeenCalled()
     vi.mocked(auth.expireSession).mockClear()
 
     auth.session = null
     await nextTick()
-    vi.advanceTimersByTime(60 * MINUTE)
+    vi.advanceTimersByTime(120 * MINUTE)
     setVisibility('visible')
 
     expect(auth.expireSession).not.toHaveBeenCalled()
@@ -173,7 +173,7 @@ describe('useInactivityLogout', () => {
     start()
 
     scope.stop()
-    vi.advanceTimersByTime(60 * MINUTE)
+    vi.advanceTimersByTime(120 * MINUTE)
 
     expect(auth.expireSession).not.toHaveBeenCalled()
   })

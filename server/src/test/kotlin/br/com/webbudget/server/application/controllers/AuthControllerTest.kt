@@ -374,9 +374,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should time the session out after thirty minutes`() {
+    fun `should time the session out after sixty minutes`() {
 
-        assertThat(environment.getRequiredProperty("server.servlet.session.timeout")).isEqualTo("30m")
+        assertThat(environment.getRequiredProperty("server.servlet.session.timeout")).isEqualTo("60m")
     }
 
     private fun postLogin(email: String, password: String): ResponseSpec = restTestClient.post()
