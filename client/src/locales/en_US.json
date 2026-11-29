@@ -2460,7 +2460,7 @@
     "list": {
       "description": "Money that changes wallet.",
       "empty-title": "No transfers yet",
-      "empty-description": "Transferring moves money between two wallets and does not change the result.",
+      "empty-description": "Move money between two wallets.",
       "plural": "the transfers",
       "noun": "transfer | transfers",
       "error-description": "The server did not respond. Your filters stay in the URL.",

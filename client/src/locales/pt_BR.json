@@ -2460,7 +2460,7 @@
     "list": {
       "description": "Dinheiro que muda de carteira.",
       "empty-title": "Nenhuma transferência ainda",
-      "empty-description": "Transferir move dinheiro entre duas carteiras e não muda o resultado.",
+      "empty-description": "Transferir dinheiro entre duas carteiras.",
       "plural": "as transferências",
       "noun": "transferência | transferências",
       "error-description": "O servidor não respondeu. Seus filtros continuam na URL.",
