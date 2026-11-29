@@ -19,8 +19,11 @@ data class WalletCreateForm(
     @field:NotNull(message = IS_NULL)
     var type: Type?,
     val description: String? = null,
+    @field:Size(message = MAX_CHARS, max = 150)
     val bank: String? = null,
+    @field:Size(message = MAX_CHARS, max = 10)
     val agency: String? = null,
+    @field:Size(message = MAX_CHARS, max = 16)
     val number: String? = null
 )
 

@@ -331,6 +331,102 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should create the wallet with the account number at the limit`() {
+
+        restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "Long account", "type": "BANK_ACCOUNT", "bank": "${"B".repeat(150)}", "agency": "1234567890", "number": "1234567890123456"}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        val created = walletRepository.findAll("Long account", null, PageRequest.of(0, 10))
+
+        assertThat(created.content).hasSize(1)
+        assertThat(created.content.first().number).isEqualTo("1234567890123456")
+        assertThat(created.content.first().agency).isEqualTo("1234567890")
+        assertThat(created.content.first().bank).hasSize(150)
+    }
+
+    @Test
+    fun `should create the wallet with an account number of eleven characters`() {
+
+        restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "Checking", "type": "BANK_ACCOUNT", "bank": "Sample bank", "agency": "1234", "number": "123456789-0"}""")
+            .exchange()
+            .expectStatus().isCreated
+
+        val created = walletRepository.findAll("Checking", null, PageRequest.of(0, 10))
+
+        assertThat(created.content.first().number).isEqualTo("123456789-0")
+    }
+
+    @Test
+    fun `should answer unprocessable content when the creation exceeds the sizes`() {
+
+        restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """
+                {"name": "Too long", "type": "BANK_ACCOUNT", "bank": "${"B".repeat(151)}", "agency": "12345678901", "number": "12345678901234567"}
+                """.trimIndent()
+            )
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("field-validation-failed")
+            .jsonPath("$.parameters.bank").isEqualTo("has-max-chars-of-150")
+            .jsonPath("$.parameters.agency").isEqualTo("has-max-chars-of-10")
+            .jsonPath("$.parameters.number").isEqualTo("has-max-chars-of-16")
+    }
+
+    @Test
+    fun `should update the wallet with the account number at the limit`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$BANK_ACCOUNT_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """
+                {"name": "Bank account", "active": true, "bank": "${"B".repeat(150)}", "agency": "1234567890", "number": "1234567890123456"}
+                """.trimIndent()
+            )
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.number").isEqualTo("1234567890123456")
+            .jsonPath("$.agency").isEqualTo("1234567890")
+
+        val updated = walletRepository.findByExternalId(UUID.fromString(BANK_ACCOUNT_ID))!!
+
+        assertThat(updated.number).isEqualTo("1234567890123456")
+    }
+
+    @Test
+    fun `should answer unprocessable content when the update exceeds the bank, agency and number sizes`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$BANK_ACCOUNT_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """
+                {"name": "Bank account", "active": true, "bank": "${"B".repeat(151)}", "agency": "12345678901", "number": "12345678901234567"}
+                """.trimIndent()
+            )
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.bank").isEqualTo("has-max-chars-of-150")
+            .jsonPath("$.parameters.agency").isEqualTo("has-max-chars-of-10")
+            .jsonPath("$.parameters.number").isEqualTo("has-max-chars-of-16")
+    }
+
+    @Test
     fun `should update the wallet`() {
 
         restTestClient.put()
