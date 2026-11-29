@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.sql.SQLException
 
 @RestController
 @RequestMapping("/error-probe")
@@ -33,7 +34,20 @@ class ErrorProbeController {
     fun illegalArgument(): ResponseEntity<Void> = throw IllegalArgumentException("secret internal detail")
 
     @GetMapping("/data-integrity")
-    fun dataIntegrity(): ResponseEntity<Void> = throw DataIntegrityViolationException("fk_secret_constraint")
+    fun dataIntegrity(): ResponseEntity<Void> =
+        throw DataIntegrityViolationException("fk_secret_constraint", SQLException("fk_secret_constraint", "23503"))
+
+    @GetMapping("/duplicated-record")
+    fun duplicatedRecord(): ResponseEntity<Void> =
+        throw DataIntegrityViolationException("uk_secret_constraint", SQLException("uk_secret_constraint", "23505"))
+
+    @GetMapping("/value-too-long")
+    fun valueTooLong(): ResponseEntity<Void> =
+        throw DataIntegrityViolationException("secret column", SQLException("secret column", "22001"))
+
+    @GetMapping("/data-integrity-without-sql-cause")
+    fun dataIntegrityWithoutSqlCause(): ResponseEntity<Void> =
+        throw DataIntegrityViolationException("secret constraint")
 
     @GetMapping("/data-access")
     fun dataAccess(): ResponseEntity<Void> = throw InvalidDataAccessApiUsageException("secret query")

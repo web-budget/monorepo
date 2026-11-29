@@ -66,7 +66,7 @@ function conflict(error: ApiError): ApiErrorNotice {
   const domainKey = `error.conflict.${error.error}`
   if (error.error !== null && isKnownMessage(domainKey)) {
     return {
-      severity: 'warn',
+      severity: error.error === 'duplicated-record' ? 'error' : 'warn',
       title: { key: 'error.conflict.title' },
       details: [{ key: domainKey }],
     }

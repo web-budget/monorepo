@@ -8,6 +8,7 @@ object ErrorCodes {
     const val CONCURRENT_UPDATE = "concurrent-update"
     const val BAD_REQUEST = "bad-request"
     const val DATA_INTEGRITY_VIOLATION = "data-integrity-violation"
+    const val DUPLICATED_RECORD = "duplicated-record"
     const val INTERNAL_ERROR = "internal-error"
     const val UNAUTHENTICATED = "unauthenticated"
     const val INVALID_CREDENTIALS = "invalid-credentials"
