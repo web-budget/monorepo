@@ -140,6 +140,16 @@ describe('SpendingCard', () => {
     expect(wrapper.findAll('[role="group"] button')).toHaveLength(2)
   })
 
+  it('says there is no expense in the cut on the classification tab too', () => {
+    const wrapper = render('classification', null, {
+      ...composition,
+      expenses: 0,
+      classifications: [],
+    })
+
+    expect(wrapper.find('[data-slot="spending-empty"]').text()).toBe('Nenhuma despesa em 2026')
+  })
+
   it('keeps the trail when a level below the root is empty', () => {
     const wrapper = render('costCenter', 'home', { ...composition, classifications: [] })
 
