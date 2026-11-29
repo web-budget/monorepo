@@ -91,7 +91,7 @@ function act() {
       <component :is="icon" v-else class="size-5" />
     </span>
     <p :class="kind === 'empty' ? 'text-base font-semibold' : 'font-medium'">{{ texts.title }}</p>
-    <p v-if="texts.description" class="text-muted-foreground max-w-sm text-sm">
+    <p v-if="texts.description" class="text-muted-foreground max-w-xl text-sm text-balance">
       {{ texts.description }}
     </p>
     <Button
