@@ -26,7 +26,7 @@ const composition: CompositionView = {
 
 function render(by: CompositionBy = 'costCenter', node: string | null = null, view = composition) {
   return mount(SpendingCard, {
-    props: { composition: view, by, node },
+    props: { composition: view, by, node, cut: '2026' },
     global: { plugins: createTestPlugins().plugins },
   })
 }
@@ -131,13 +131,30 @@ describe('SpendingCard', () => {
     )
   })
 
-  it('says there is no expense when the level is empty', () => {
+  it('says there is no expense in the cut, without the trail, when the root is empty', () => {
     const wrapper = render('costCenter', null, { ...composition, expenses: 0, costCenters: [] })
 
-    expect(wrapper.find('[data-slot="spending-empty"]').text()).toBe(
-      'Nenhuma despesa neste recorte',
-    )
+    expect(wrapper.find('[data-slot="spending-empty"]').text()).toBe('Nenhuma despesa em 2026')
+    expect(wrapper.find('[data-slot="level-header"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="ranked-bars"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="group"] button')).toHaveLength(2)
+  })
+
+  it('says there is no expense in the cut on the classification tab too', () => {
+    const wrapper = render('classification', null, {
+      ...composition,
+      expenses: 0,
+      classifications: [],
+    })
+
+    expect(wrapper.find('[data-slot="spending-empty"]').text()).toBe('Nenhuma despesa em 2026')
+  })
+
+  it('keeps the trail when a level below the root is empty', () => {
+    const wrapper = render('costCenter', 'home', { ...composition, classifications: [] })
+
+    expect(wrapper.find('[data-slot="level-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="spending-empty"]').exists()).toBe(true)
   })
 
   it('shows no share when the expenses are zero', () => {

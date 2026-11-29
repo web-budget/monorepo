@@ -157,6 +157,7 @@ function createPeriod() {
           :composition="composition"
           :by="by"
           :node="node"
+          :cut="cutLabel"
           @update:by="changeBy"
           @drill="drill"
         />

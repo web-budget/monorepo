@@ -2860,7 +2860,7 @@
       "level": "Cost center level",
       "all": "All",
       "of-total": "of the total",
-      "empty": "No expenses in this cut",
+      "empty": "No expenses in {cut}",
       "rest-classifications": "Other {count} classifications",
       "rest-cost-centers": "Other {count} cost centers"
     },

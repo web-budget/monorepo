@@ -160,6 +160,23 @@ describe('CompositionView', () => {
     expect(byClassification.wrapper.find('[data-slot="level-header"]').exists()).toBe(false)
   })
 
+  it('shows both cards in the same empty shape when the year has no data', async () => {
+    vi.mocked(dashboardsApi.findComposition).mockResolvedValue({
+      ...composition,
+      expenses: 0,
+      revenues: 0,
+      costCenters: [],
+      classifications: [],
+      seasonality: [],
+      incomeSources: [],
+    })
+    const { wrapper } = await render('/dashboards/composition?year=2026')
+
+    expect(wrapper.find('[data-slot="spending-empty"]').text()).toBe('Nenhuma despesa em 2026')
+    expect(wrapper.find('[data-slot="level-header"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Nenhuma receita em 2026')
+  })
+
   it('invites to create a period when there is none', async () => {
     vi.mocked(dashboardsApi.findComposition).mockResolvedValue({
       ...composition,
