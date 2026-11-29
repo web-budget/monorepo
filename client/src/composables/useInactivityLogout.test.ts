@@ -38,7 +38,7 @@ describe('useInactivityLogout', () => {
   })
 
   it('waits as long as the server session does', () => {
-    expect(SESSION_IDLE_TIMEOUT_MINUTES).toBe(30)
+    expect(SESSION_IDLE_TIMEOUT_MINUTES).toBe(60)
   })
 
   it('does not watch anything without a session', () => {
