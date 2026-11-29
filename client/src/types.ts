@@ -308,16 +308,16 @@ export interface MailSettingsForm {
 export interface MailSettingsView {
   enabled: boolean
   configured: boolean
-  host: string | null
-  port: number | null
+  host?: string | null
+  port?: number | null
   security: MailSecurity
-  username: string | null
+  username?: string | null
   passwordSet: boolean
   passwordStorageAvailable: boolean
-  fromAddress: string | null
-  fromName: string | null
-  replyToAddress: string | null
-  lastUpdate: string | null
+  fromAddress?: string | null
+  fromName?: string | null
+  replyToAddress?: string | null
+  lastUpdate?: string | null
 }
 
 export type FinancialPeriodStatus = 'OPEN' | 'CLOSED'

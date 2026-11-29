@@ -80,7 +80,7 @@ export function toMailSettingsForm(values: MailSettingsFormValues): MailSettings
 export function toMailSettingsFormValues(settings: MailSettingsView): MailSettingsFormValues {
   return {
     host: settings.host ?? '',
-    port: settings.port === null ? '' : String(settings.port),
+    port: settings.port == null ? '' : String(settings.port),
     security: settings.security,
     username: settings.username ?? '',
     password: '',
