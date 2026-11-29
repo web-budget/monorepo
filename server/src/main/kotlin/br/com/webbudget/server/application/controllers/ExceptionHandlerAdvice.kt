@@ -4,10 +4,12 @@ import br.com.webbudget.server.domain.exceptions.ApplicationException
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BAD_REQUEST
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.DATA_INTEGRITY_VIOLATION
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.DUPLICATED_RECORD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAILED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INTERNAL_ERROR
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
+import java.sql.SQLException
 import org.springframework.dao.NonTransientDataAccessException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -44,7 +46,15 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handle(exception: DataIntegrityViolationException): ProblemDetail {
         log.error(exception) { "Data integrity violation" }
-        return buildProblem(HttpStatus.BAD_REQUEST, DATA_INTEGRITY_VIOLATION, GENERIC_DATA_INTEGRITY_DETAIL)
+        return when (sqlStateOf(exception)) {
+            FOREIGN_KEY_VIOLATION ->
+                buildProblem(HttpStatus.BAD_REQUEST, DATA_INTEGRITY_VIOLATION, GENERIC_DATA_INTEGRITY_DETAIL)
+
+            UNIQUE_VIOLATION ->
+                buildProblem(HttpStatus.CONFLICT, DUPLICATED_RECORD, GENERIC_DUPLICATED_RECORD_DETAIL)
+
+            else -> buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST, GENERIC_BAD_REQUEST_DETAIL)
+        }
     }
 
     @ExceptionHandler(NonTransientDataAccessException::class)
@@ -81,6 +91,12 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(problem)
     }
 
+    private fun sqlStateOf(exception: Throwable): String? =
+        generateSequence(exception) { it.cause }
+            .filterIsInstance<SQLException>()
+            .firstOrNull()
+            ?.sqlState
+
     private fun buildProblem(
         status: HttpStatus,
         error: String,
@@ -98,6 +114,9 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
         private const val GENERIC_BAD_REQUEST_DETAIL = "The request could not be processed"
         private const val GENERIC_DATA_INTEGRITY_DETAIL =
             "The operation could not be completed because this record is linked to other records"
+        private const val GENERIC_DUPLICATED_RECORD_DETAIL = "A record with this data already exists"
+        private const val FOREIGN_KEY_VIOLATION = "23503"
+        private const val UNIQUE_VIOLATION = "23505"
         private const val GENERIC_INTERNAL_ERROR_DETAIL = "An unexpected error occurred, please try again later"
     }
 }

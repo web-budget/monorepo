@@ -10,6 +10,7 @@
     },
     "conflict": {
       "title": "Conflito",
+      "duplicated-record": "Já existe um registro com esses dados",
       "cost-center": {
         "name": "Nome \"{value}\" já está em uso"
       },

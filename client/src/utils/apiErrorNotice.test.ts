@@ -64,6 +64,14 @@ describe('describeApiError', () => {
     )
   })
 
+  it('reports a duplicated record as an error with its own message', () => {
+    expect(describeApiError(apiError(409, { error: 'duplicated-record' }))).toEqual({
+      severity: 'error',
+      title: { key: 'error.conflict.title' },
+      details: [{ key: 'error.conflict.duplicated-record' }],
+    })
+  })
+
   it('falls back to the unknown detail on a bad request without a code', () => {
     expect(describeApiError(apiError(400))?.details).toEqual([{ key: 'error.unknown.details' }])
   })

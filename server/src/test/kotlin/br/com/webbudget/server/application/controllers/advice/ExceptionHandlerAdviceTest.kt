@@ -80,6 +80,55 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should answer a unique violation as a duplicated record`() {
+
+        val body = restTestClient.get()
+            .uri("$ENDPOINT_URL/duplicated-record")
+            .exchange()
+            .expectStatus().isEqualTo(409)
+            .expectBody()
+            .jsonPath("$.status").isEqualTo(409)
+            .jsonPath("$.error").isEqualTo("duplicated-record")
+            .returnResult()
+            .responseBodyContent!!
+            .decodeToString()
+
+        assertThat(body).doesNotContain("secret")
+    }
+
+    @Test
+    fun `should answer a value too long as a generic bad request`() {
+
+        val body = restTestClient.get()
+            .uri("$ENDPOINT_URL/value-too-long")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+            .returnResult()
+            .responseBodyContent!!
+            .decodeToString()
+
+        assertThat(body).doesNotContain("secret")
+    }
+
+    @Test
+    fun `should answer a data integrity violation without a sql cause as a generic bad request`() {
+
+        val body = restTestClient.get()
+            .uri("$ENDPOINT_URL/data-integrity-without-sql-cause")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+            .returnResult()
+            .responseBodyContent!!
+            .decodeToString()
+
+        assertThat(body).doesNotContain("secret")
+    }
+
+    @Test
     fun `should hide the details of a data access failure`() {
 
         restTestClient.get()
