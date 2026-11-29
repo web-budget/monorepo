@@ -299,6 +299,52 @@ class AccountRegistrationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should activate the account on approval so the login works without opening the activation link`() {
+
+        authenticateAnonymously()
+
+        register("approved-first@webbudget.com.br").expectStatus().isCreated
+
+        val token = accountActivationAttemptRepository.findByUserEmail("approved-first@webbudget.com.br").single().token
+
+        assertThat(userRepository.findByEmail("approved-first@webbudget.com.br")!!.active).isFalse()
+        assertThat(loginStatus("approved-first@webbudget.com.br")).isEqualTo(401)
+
+        val user = userRepository.findByEmail("approved-first@webbudget.com.br")!!
+
+        authenticateAs(User.ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/${user.externalId}/approve")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"roles": ["FINANCIAL"]}""")
+            .exchange()
+            .expectStatus().isOk
+
+        restTestClient.get()
+            .uri("/private/v1/administration/users/${user.externalId}")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.active").isEqualTo(true)
+            .jsonPath("$.status").isEqualTo("APPROVED")
+
+        val approved = userRepository.findByEmail("approved-first@webbudget.com.br")!!
+
+        assertThat(approved.active).isTrue()
+        assertThat(approved.status).isEqualTo(UserStatus.APPROVED)
+        assertThat(loginStatus("approved-first@webbudget.com.br")).isEqualTo(200)
+
+        greenMail.purgeEmailFromAllMailboxes()
+
+        authenticateAnonymously()
+        activate("approved-first@webbudget.com.br", token).expectStatus().isOk
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(userRepository.findByEmail("approved-first@webbudget.com.br")!!.status).isEqualTo(UserStatus.APPROVED)
+    }
+
+    @Test
     fun `should not tell the admin about an account that was created by an admin`() {
 
         restTestClient.post()
