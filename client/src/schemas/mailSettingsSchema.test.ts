@@ -143,6 +143,10 @@ describe('mail settings conversions', () => {
     })
   })
 
+  it('shows an empty port when the server omits it', () => {
+    expect(toMailSettingsFormValues({ ...view, port: undefined }).port).toBe('')
+  })
+
   it('shows empty fields for a server that was never saved', () => {
     expect(
       toMailSettingsFormValues({
