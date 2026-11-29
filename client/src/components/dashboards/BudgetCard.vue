@@ -70,7 +70,14 @@ function overspent(row: BudgetRow): boolean {
         </button>
       </div>
     </div>
-    <Table v-if="!compact" data-slot="budget-table">
+    <p
+      v-if="rows.length === 0"
+      class="text-muted-foreground px-5 py-4 text-sm"
+      data-slot="budget-empty"
+    >
+      {{ $t(`period-dashboard.budget.${tab}-empty`) }}
+    </p>
+    <Table v-else-if="!compact" data-slot="budget-table">
       <TableHeader>
         <TableRow>
           <TableHead>{{ $t('period-dashboard.budget.cost-center') }}</TableHead>
