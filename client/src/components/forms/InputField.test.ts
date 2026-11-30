@@ -78,6 +78,32 @@ describe('InputField', () => {
     },
   )
 
+  it('can empty the field after the same invalid text was committed twice', async () => {
+    const wrapper = render({ type: 'date' }, '', optionalDate)
+
+    await typeAndLeave(wrapper, '31022026')
+    await wrapper.find('input').trigger('blur')
+    await flushPromises()
+    await typeAndLeave(wrapper, '')
+
+    expect(wrapper.find('output').text()).toBe('""')
+    expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false))
+  })
+
+  it('clears the invalid text on reset after the same text was committed twice', async () => {
+    const wrapper = render({ type: 'date' }, '', optionalDate)
+
+    await typeAndLeave(wrapper, '31022026')
+    await wrapper.find('input').trigger('blur')
+    await flushPromises()
+    await wrapper.find('[data-reset]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('input').element.value).toBe('')
+    expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
+  })
+
   it('clears the invalid text when the form is reset', async () => {
     const wrapper = render({ type: 'date' }, '', optionalDate)
 

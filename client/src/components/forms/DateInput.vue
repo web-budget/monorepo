@@ -30,7 +30,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 
 function isInvalidText(value: string) {
-  return value !== '' && isoToTypedDate(value) === ''
+  return value !== '' && parseTypedDate(isoToTypedDate(value)) === null
 }
 
 const text = ref(
@@ -58,7 +58,8 @@ const calendarValue = computed(() => {
 
 function emitValue(value: string, wasInvalid: boolean, typed = '') {
   invalid.value = wasInvalid
-  if (value !== lastEmitted) {
+  const parentHoldsTypedText = wasInvalid && props.modelValue === typed
+  if (value !== lastEmitted && !parentHoldsTypedText) {
     lastEmitted = value
     emit('update:modelValue', value)
   }

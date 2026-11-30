@@ -117,7 +117,6 @@ describe('PayMovementDialog', () => {
   })
 
   afterEach(() => {
-    // Vue drops events fired at the frozen fake Date, and this test needs the blur to reach the field
     vi.useRealTimers()
   })
 

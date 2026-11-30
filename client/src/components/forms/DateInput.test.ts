@@ -87,6 +87,13 @@ describe('DateInput', () => {
     expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
   })
 
+  it('flags an ISO shaped text that is not a date', () => {
+    const wrapper = render('2026-02-31')
+
+    expect(textbox(wrapper).element.value).toBe('2026-02-31')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+  })
+
   it('shows an invalid text it is given from the start and flags it', () => {
     const wrapper = render('31022026')
 
