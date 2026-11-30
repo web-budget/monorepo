@@ -47,11 +47,12 @@ const { t } = useI18n()
 
 async function commitDate(
   invalid: boolean,
-  field: { handleBlur: (event?: Event, shouldValidate?: boolean) => void; validate: () => unknown },
+  handleBlur: (event?: Event, shouldValidate?: boolean) => void,
+  validate: () => unknown,
   setErrors: (message: string) => void,
 ) {
-  field.handleBlur(undefined, false)
-  await field.validate()
+  handleBlur(undefined, false)
+  await validate()
   if (invalid) setErrors(t('validation.invalid-date'))
 }
 </script>
@@ -81,7 +82,7 @@ async function commitDate(
           :model-value="value ?? ''"
           :disabled="disabled"
           @update:model-value="handleChange($event, errors.length > 0)"
-          @commit="(invalid: boolean) => commitDate(invalid, { handleBlur, validate }, setErrors)"
+          @commit="(invalid: boolean) => commitDate(invalid, handleBlur, validate, setErrors)"
         />
         <Input
           v-else

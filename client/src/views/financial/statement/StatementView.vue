@@ -419,6 +419,7 @@ const reconciliation = useReconciliation(async () => {
             <Label for="statement-from">{{ $t('statement.filters.from') }}</Label>
             <DateInput
               id="statement-from"
+              show-error
               :model-value="filters.from ?? ''"
               @update:model-value="(value: string) => changeFilter('from', value)"
             />
@@ -427,6 +428,7 @@ const reconciliation = useReconciliation(async () => {
             <Label for="statement-to">{{ $t('statement.filters.to') }}</Label>
             <DateInput
               id="statement-to"
+              show-error
               :model-value="filters.to ?? ''"
               @update:model-value="(value: string) => changeFilter('to', value)"
             />

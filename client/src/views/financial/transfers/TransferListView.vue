@@ -203,6 +203,7 @@ function create() {
             <Label for="transfer-from">{{ $t('transfer.filters.from') }}</Label>
             <DateInput
               id="transfer-from"
+              show-error
               :model-value="filters.from ?? ''"
               @update:model-value="(value: string) => changeFilter('from', value)"
             />
@@ -211,6 +212,7 @@ function create() {
             <Label for="transfer-to">{{ $t('transfer.filters.to') }}</Label>
             <DateInput
               id="transfer-to"
+              show-error
               :model-value="filters.to ?? ''"
               @update:model-value="(value: string) => changeFilter('to', value)"
             />

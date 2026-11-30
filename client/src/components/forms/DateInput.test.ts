@@ -98,6 +98,28 @@ describe('DateInput', () => {
     expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
   })
 
+  it('does not emit a value when the field is left without a change', async () => {
+    const wrapper = render('2026-09-22')
+
+    await textbox(wrapper).trigger('blur')
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('commit')).toEqual([[false]])
+  })
+
+  it('shows the invalid date message only when asked to', async () => {
+    const quiet = render()
+    const loud = render('', { showError: true })
+
+    await textbox(quiet).setValue('abc')
+    await textbox(quiet).trigger('blur')
+    await textbox(loud).setValue('abc')
+    await textbox(loud).trigger('blur')
+
+    expect(quiet.text()).toBe('')
+    expect(loud.text()).toBe('Data inválida.')
+  })
+
   it('does not open the calendar when the field is clicked or focused', async () => {
     const wrapper = render('2026-09-22')
 

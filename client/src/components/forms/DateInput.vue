@@ -17,8 +17,9 @@ const props = withDefaults(
     modelValue: string
     disabled?: boolean
     class?: string
+    showError?: boolean
   }>(),
-  { disabled: false, class: undefined },
+  { disabled: false, class: undefined, showError: false },
 )
 
 const emit = defineEmits<{
@@ -30,12 +31,14 @@ const { t, locale } = useI18n()
 
 const text = ref(isoToTypedDate(props.modelValue))
 const invalid = ref(false)
+let lastEmitted = props.modelValue
 const calendarOpen = ref(false)
 
 watch(
   () => props.modelValue,
   (value) => {
-    if (value !== '' || !invalid.value) {
+    if (value !== lastEmitted) {
+      lastEmitted = value
       text.value = isoToTypedDate(value)
       invalid.value = false
     }
@@ -47,34 +50,35 @@ const calendarValue = computed(() => {
   return match ? new CalendarDate(Number(match[1]), Number(match[2]), Number(match[3])) : undefined
 })
 
+function emitValue(value: string, wasInvalid: boolean) {
+  invalid.value = wasInvalid
+  if (value !== lastEmitted) {
+    lastEmitted = value
+    emit('update:modelValue', value)
+  }
+  emit('commit', wasInvalid)
+}
+
 function commit() {
   const typed = text.value.trim()
   if (typed === '') {
-    invalid.value = false
-    emit('update:modelValue', '')
-    emit('commit', false)
+    emitValue('', false)
     return
   }
   const date = parseTypedDate(typed)
   if (date === null) {
-    invalid.value = true
-    emit('update:modelValue', '')
-    emit('commit', true)
+    emitValue('', true)
     return
   }
-  invalid.value = false
   text.value = formatTypedDate(date)
-  emit('update:modelValue', formatLocalDate(date))
-  emit('commit', false)
+  emitValue(formatLocalDate(date), false)
 }
 
 function pick(value: DateValue | undefined) {
   const isoDate = value ? value.toString() : ''
   calendarOpen.value = false
-  invalid.value = false
   text.value = isoToTypedDate(isoDate)
-  emit('update:modelValue', isoDate)
-  emit('commit', false)
+  emitValue(isoDate, false)
 }
 </script>
 
@@ -115,5 +119,8 @@ function pick(value: DateValue | undefined) {
         />
       </PopoverContent>
     </Popover>
+    <p v-if="showError && invalid" class="text-destructive mt-1 text-xs">
+      {{ t('validation.invalid-date') }}
+    </p>
   </div>
 </template>
