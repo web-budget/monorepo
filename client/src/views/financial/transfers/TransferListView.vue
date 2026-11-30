@@ -24,6 +24,7 @@ import { useGiveBack } from '@/composables/useGiveBack'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { TRANSFER_FILTER_KEYS, useTransfersStore } from '@/stores/transfers'
+import { walletLabel } from '@/utils/walletLabel'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -81,7 +82,7 @@ const listCopy = computed(() => ({
 }))
 
 const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: wallet.name })),
+  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
 
 const columns = computed(() => [

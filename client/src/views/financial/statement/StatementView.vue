@@ -46,6 +46,7 @@ import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { typeKey } from '@/utils/typeLabels'
+import { walletLabel } from '@/utils/walletLabel'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -165,7 +166,9 @@ const listCopy = computed(() => ({
 const walletChoices = computed(() =>
   activeWallets.wallets.value.map((candidate) => ({
     value: candidate.id,
-    label: candidate.active ? candidate.name : `${candidate.name} (${t('statement.inactive')})`,
+    label: candidate.active
+      ? walletLabel(candidate)
+      : `${walletLabel(candidate)} (${t('statement.inactive')})`,
   })),
 )
 const periodChoices = computed(() =>

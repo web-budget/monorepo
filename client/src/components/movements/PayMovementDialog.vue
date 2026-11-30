@@ -26,6 +26,7 @@ import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
 import { fromCents, toCents } from '@/utils/money'
+import { walletLabel } from '@/utils/walletLabel'
 
 interface PayableMovement {
   id: string
@@ -97,7 +98,7 @@ const cardOptions = computed(() =>
 )
 const receiving = computed(() => props.movement?.type === 'INCOME')
 const walletOptions = computed(() =>
-  props.wallets.map((wallet) => ({ value: wallet.id, label: wallet.name })),
+  props.wallets.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
 const discount = computed(() => Number(form.values.discount))
 const amount = computed(() => Math.max(0, movementValue.value - discount.value))

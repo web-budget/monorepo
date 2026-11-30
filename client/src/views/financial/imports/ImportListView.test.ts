@@ -72,7 +72,7 @@ const periods = [
 ] as FinancialPeriodListView[]
 
 const wallets = [
-  { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT' },
+  { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT', bank: 'Banco Alfa' },
   { id: 'w-2', name: 'Carteira física', type: 'PERSONAL' },
 ] as WalletListView[]
 
@@ -204,7 +204,7 @@ describe('ImportListView', () => {
 
     expect(destination!.props('options')).toEqual([
       { value: 'card:c-1', label: 'Visa Platinum ••4821' },
-      { value: 'wallet:w-1', label: 'Conta corrente' },
+      { value: 'wallet:w-1', label: 'Conta corrente, Banco Alfa' },
     ])
     expect(period_!.props('options')).toEqual([
       { value: 'p-11', label: 'Novembro de 2026' },

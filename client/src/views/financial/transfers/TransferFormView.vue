@@ -16,6 +16,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { toTransferForm, transferFormSchema } from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
 import { queryValue } from '@/utils/queryValue'
+import { walletLabel } from '@/utils/walletLabel'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -37,7 +38,7 @@ const { saved } = useDiscardGuard(
 )
 
 const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: wallet.name })),
+  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
 
 function side(walletId: string | undefined) {
