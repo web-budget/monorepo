@@ -25,7 +25,7 @@ buildscript {
     dependencies {
         classpath("org.testcontainers:testcontainers-postgresql:2.0.5")
         classpath("org.liquibase:liquibase-core:5.0.4")
-        classpath("org.postgresql:postgresql:42.7.14")
+        classpath("org.postgresql:postgresql:42.7.15")
     }
 }
 
@@ -53,7 +53,7 @@ repositories {
 }
 
 val kotlinLoggingJvmVersion = "8.0.7"
-val postgresDriverVersion = "42.7.14"
+val postgresDriverVersion = "42.7.15"
 val greenMailVersion = "2.1.15"
 val totpVersion = "1.7.1"
 val zxingVersion = "3.5.4"
