@@ -66,7 +66,7 @@ const cards = [
 ] as CardListView[]
 
 const wallets = [
-  { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT' },
+  { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT', bank: 'Banco Alfa' },
   { id: 'w-2', name: 'Carteira física', type: 'PERSONAL' },
   { id: 'w-3', name: 'Poupança', type: 'INVESTMENT' },
 ] as WalletListView[]
@@ -162,7 +162,7 @@ describe('ImportFormView', () => {
     expect(destination!.props('label')).toBe('Carteira')
     expect(destination!.props('modelValue')).toBe('w-3')
     expect(destination!.props('options')).toEqual([
-      { value: 'w-1', label: 'Conta corrente' },
+      { value: 'w-1', label: 'Conta corrente, Banco Alfa' },
       { value: 'w-3', label: 'Poupança' },
     ])
     expect(period!.props('modelValue')).toBe('p-12')

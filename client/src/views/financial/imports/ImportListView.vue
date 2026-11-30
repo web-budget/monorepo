@@ -26,6 +26,7 @@ import { IMPORT_FILTER_KEYS, IMPORT_STATUSES, useImportsStore } from '@/stores/i
 import type { FinancialPeriodListView, ImportListView, ImportStatusFilter } from '@/types'
 import { cardLabel } from '@/utils/invoices'
 import { destinationValue } from '@/utils/imports'
+import { walletLabel } from '@/utils/walletLabel'
 
 const OPTIONS_PAGE_SIZE = 100
 
@@ -115,7 +116,10 @@ const destinationChoices = computed(() => [
   })),
   ...activeWallets.wallets.value
     .filter((wallet) => wallet.type !== 'PERSONAL')
-    .map((wallet) => ({ value: destinationValue('WALLET', wallet.id), label: wallet.name })),
+    .map((wallet) => ({
+      value: destinationValue('WALLET', wallet.id),
+      label: walletLabel(wallet),
+    })),
 ])
 const periodChoices = computed(() =>
   periods.value.map((period) => ({

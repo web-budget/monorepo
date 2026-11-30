@@ -51,7 +51,7 @@ const wallets = [
     id: 'w-2',
     name: 'Poupança antiga',
     type: 'INVESTMENT',
-    bank: null,
+    bank: 'Banco Alfa',
     active: false,
     lastEntryOn: null,
   },
@@ -822,7 +822,7 @@ describe('StatementView', () => {
       const { wrapper } = await render('/statement?wallet=w-2')
 
       expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeDefined()
-      expect(wrapper.text()).toContain('Poupança antiga (inativa)')
+      expect(wrapper.text()).toContain('Poupança antiga, Banco Alfa (inativa)')
     })
   })
 })
