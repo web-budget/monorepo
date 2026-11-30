@@ -40,7 +40,7 @@ describe('DateInput', () => {
 
     expect(textbox(wrapper).element.value).toBe('22/09/2026')
     expect(wrapper.emitted('update:modelValue')).toEqual([['2026-09-22']])
-    expect(wrapper.emitted('commit')).toEqual([[false]])
+    expect(wrapper.emitted('commit')).toEqual([[false, '']])
     expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
   })
 
@@ -53,14 +53,14 @@ describe('DateInput', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['2026-09-22']])
   })
 
-  it('empties the value and flags a date that does not exist', async () => {
+  it('empties the value, flags a date that does not exist and sends the typed text along', async () => {
     const wrapper = render('2026-03-15')
 
     await textbox(wrapper).setValue('31022026')
     await textbox(wrapper).trigger('blur')
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['']])
-    expect(wrapper.emitted('commit')).toEqual([[true]])
+    expect(wrapper.emitted('commit')).toEqual([[true, '31022026']])
     expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
     expect(textbox(wrapper).element.value).toBe('31022026')
   })
@@ -74,6 +74,36 @@ describe('DateInput', () => {
 
     expect(textbox(wrapper).element.value).toBe('31022026')
     expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+  })
+
+  it('keeps the invalid text and its flag when the parent stores that text as the value', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('31022026')
+    await textbox(wrapper).trigger('blur')
+    await wrapper.setProps({ modelValue: '31022026' })
+
+    expect(textbox(wrapper).element.value).toBe('31022026')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+  })
+
+  it('shows an invalid text it is given from the start and flags it', () => {
+    const wrapper = render('31022026')
+
+    expect(textbox(wrapper).element.value).toBe('31022026')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+  })
+
+  it('clears the invalid text when the parent empties the value it stored', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('31022026')
+    await textbox(wrapper).trigger('blur')
+    await wrapper.setProps({ modelValue: '31022026' })
+    await wrapper.setProps({ modelValue: '' })
+
+    expect(textbox(wrapper).element.value).toBe('')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
   })
 
   it('clears the flag when the parent sets a new date', async () => {
@@ -94,7 +124,7 @@ describe('DateInput', () => {
     await textbox(wrapper).trigger('blur')
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['']])
-    expect(wrapper.emitted('commit')).toEqual([[false]])
+    expect(wrapper.emitted('commit')).toEqual([[false, '']])
     expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
   })
 
@@ -104,7 +134,7 @@ describe('DateInput', () => {
     await textbox(wrapper).trigger('blur')
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(wrapper.emitted('commit')).toEqual([[false]])
+    expect(wrapper.emitted('commit')).toEqual([[false, '']])
   })
 
   it('shows the invalid date message only when asked to', async () => {

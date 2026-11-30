@@ -385,6 +385,50 @@ describe('MovementFormView', () => {
     expect(movementsApi.create).not.toHaveBeenCalled()
   })
 
+  it('does not post a movement whose due date is not a date, and says so', async () => {
+    const { wrapper } = await render()
+
+    await fillBasics(wrapper)
+    await field(wrapper, 'dueDate').setValue('31022026')
+    await field(wrapper, 'dueDate').trigger('blur')
+    await submit(wrapper)
+
+    expect(movementsApi.create).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Data inválida.')
+    expect((field(wrapper, 'dueDate').element as HTMLInputElement).value).toBe('31022026')
+  })
+
+  it('posts the movement once the due date is fixed', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper } = await render()
+
+    await fillBasics(wrapper)
+    await field(wrapper, 'dueDate').setValue('31022026')
+    await field(wrapper, 'dueDate').trigger('blur')
+    await submit(wrapper)
+    await field(wrapper, 'dueDate').setValue('28022026')
+    await field(wrapper, 'dueDate').trigger('blur')
+    await submit(wrapper)
+
+    expect(movementsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: '2026-02-28' }),
+    )
+  })
+
+  it('does not post an already paid movement whose payment date is not a date', async () => {
+    const { wrapper } = await render()
+
+    await turnOnPaid(wrapper)
+    await fillBasics(wrapper)
+    await field(wrapper, 'paidOn').setValue('31022026')
+    await field(wrapper, 'paidOn').trigger('blur')
+    await submit(wrapper)
+
+    expect(movementsApi.create).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Data inválida.')
+    expect(wrapper.text()).not.toContain('Campo obrigatório')
+  })
+
   it('offers to pay by wallet or card only for an expense', async () => {
     const { wrapper } = await render()
 

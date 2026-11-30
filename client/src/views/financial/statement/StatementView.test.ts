@@ -12,7 +12,7 @@ import { walletsApi } from '@/api/wallets'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
-import { buttonWithText, mountView, pageOf, problem, useCompactViewport } from '@/test/crud'
+import { buttonWithText, mountView, pageOf, problem, settle, useCompactViewport } from '@/test/crud'
 import type {
   StatementQuery,
   StatementSummary,
@@ -605,6 +605,25 @@ describe('StatementView', () => {
       minValue: undefined,
       maxValue: undefined,
     })
+  })
+
+  it('keeps an invalid date out of the query and clears the text with the filters', async () => {
+    const { wrapper } = await render('/statement?wallet=w-1')
+
+    await wrapper.find('#statement-from').setValue('31022026')
+    await wrapper.find('#statement-from').trigger('blur')
+    await settle()
+
+    expect(lastQuery().from).toBeUndefined()
+    expect(wrapper.text()).toContain('Data inválida.')
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    await buttonWithText(wrapper, 'Limpar').trigger('click')
+    await settle()
+
+    expect((wrapper.find('#statement-from').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.text()).not.toContain('Data inválida.')
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   })
 
   it('changes the wallet and reads its balance', async () => {

@@ -1,6 +1,43 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { blankToNull, optionalNumberSchema, optionId, selectedOptionSchema } from '@/schemas/fields'
+import {
+  blankToNull,
+  dateTextSchema,
+  optionalNumberSchema,
+  optionId,
+  selectedOptionSchema,
+} from '@/schemas/fields'
+import { installZodErrorMap } from '@/schemas/zodErrorMap'
+
+describe('dateTextSchema', () => {
+  beforeAll(() => {
+    installZodErrorMap()
+  })
+
+  it.each(['', '2026-09-22', '2028-02-29'])('accepts %j', (input) => {
+    expect(dateTextSchema.safeParse(input).success).toBe(true)
+  })
+
+  it.each(['31022026', '22/09/2026', '2026-02-31', 'abc'])(
+    'rejects %j as an invalid date',
+    (input) => {
+      const result = dateTextSchema.safeParse(input)
+
+      expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Data inválida.'])
+    },
+  )
+
+  it('asks for the date, not for a valid one, when a required field is empty', () => {
+    const result = dateTextSchema.min(1).safeParse('')
+
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Campo obrigatório'])
+  })
+
+  it('lets an optional field be left out', () => {
+    expect(dateTextSchema.nullish().safeParse(undefined).success).toBe(true)
+    expect(dateTextSchema.nullish().safeParse(null).success).toBe(true)
+  })
+})
 
 describe('optionalNumberSchema', () => {
   const schema = optionalNumberSchema()

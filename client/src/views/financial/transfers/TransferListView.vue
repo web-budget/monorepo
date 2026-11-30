@@ -62,6 +62,11 @@ onMounted(reload)
 
 const busy = computed(() => loading.value || initializing.value)
 const hasFilters = computed(() => TRANSFER_FILTER_KEYS.some((key) => filters.value[key]))
+const invalidDates = ref({ from: false, to: false })
+const dateFieldsKey = ref(0)
+const canClearFilters = computed(
+  () => hasFilters.value || invalidDates.value.from || invalidDates.value.to,
+)
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
     return 'error'
@@ -141,6 +146,8 @@ function changeFilter(key: string, value: string) {
 }
 
 function clearFilters() {
+  invalidDates.value = { from: false, to: false }
+  dateFieldsKey.value++
   filters.value = {}
   return search()
 }
@@ -204,21 +211,30 @@ function create() {
             <Label for="transfer-from">{{ $t('transfer.filters.from') }}</Label>
             <DateInput
               id="transfer-from"
+              :key="`from-${dateFieldsKey}`"
               show-error
               :model-value="filters.from ?? ''"
               @update:model-value="(value: string) => changeFilter('from', value)"
+              @commit="(invalid: boolean) => (invalidDates.from = invalid)"
             />
           </div>
           <div class="grid min-w-0 content-start gap-2">
             <Label for="transfer-to">{{ $t('transfer.filters.to') }}</Label>
             <DateInput
               id="transfer-to"
+              :key="`to-${dateFieldsKey}`"
               show-error
               :model-value="filters.to ?? ''"
               @update:model-value="(value: string) => changeFilter('to', value)"
+              @commit="(invalid: boolean) => (invalidDates.to = invalid)"
             />
           </div>
-          <Button type="button" variant="ghost" :disabled="!hasFilters" @click="clearFilters()">
+          <Button
+            type="button"
+            variant="ghost"
+            :disabled="!canClearFilters"
+            @click="clearFilters()"
+          >
             <X />{{ $t('transfer.filters.clear') }}
           </Button>
         </div>

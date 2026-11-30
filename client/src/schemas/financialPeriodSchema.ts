@@ -1,6 +1,6 @@
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { z } from 'zod'
-import { optionalNumberSchema } from '@/schemas/fields'
+import { dateTextSchema, isoDateSchema, optionalNumberSchema } from '@/schemas/fields'
 import type {
   FinancialPeriodCreateForm,
   FinancialPeriodUpdateForm,
@@ -10,13 +10,16 @@ import type {
 export const financialPeriodSchema = z
   .object({
     name: z.string().min(3).max(150),
-    startingAt: z.string().min(1),
-    endingAt: z.string().min(1),
+    startingAt: dateTextSchema.min(1),
+    endingAt: dateTextSchema.min(1),
     revenuesGoal: optionalNumberSchema(),
     expensesGoal: optionalNumberSchema(),
   })
   .superRefine((values, context) => {
-    if (values.endingAt !== '' && values.endingAt < values.startingAt) {
+    const bothDates = [values.startingAt, values.endingAt].every(
+      (value) => isoDateSchema.safeParse(value).success,
+    )
+    if (bothDates && values.endingAt < values.startingAt) {
       context.addIssue({
         code: 'custom',
         path: ['endingAt'],

@@ -9,6 +9,14 @@ export const selectedOptionSchema = z.object({ id: z.string(), label: z.string()
 
 export const optionalTextSchema = (maximum: number) => z.string().max(maximum).nullish()
 
+export const isoDateSchema = z.iso.date()
+
+export const dateTextSchema = z
+  .string()
+  .refine((value) => value === '' || isoDateSchema.safeParse(value).success, {
+    params: { i18n: 'invalid-date' },
+  })
+
 export const optionalNumberSchema = (numberSchema: z.ZodNumber = z.number()) =>
   z.preprocess(
     (value) => (value === '' || value === null || value === undefined ? null : Number(value)),

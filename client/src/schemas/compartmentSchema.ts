@@ -1,6 +1,11 @@
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { z } from 'zod'
-import { blankToNull, optionalNumberSchema, optionalTextSchema } from '@/schemas/fields'
+import {
+  blankToNull,
+  dateTextSchema,
+  optionalNumberSchema,
+  optionalTextSchema,
+} from '@/schemas/fields'
 import type {
   CompartmentCreateForm,
   CompartmentType,
@@ -15,7 +20,7 @@ export const compartmentSchema = z.object({
   type: z.enum(COMPARTMENT_TYPES),
   description: optionalTextSchema(150),
   targetValue: optionalNumberSchema(z.number().positive()),
-  targetDate: z.string().nullish(),
+  targetDate: dateTextSchema.nullish(),
 })
 
 export const compartmentFormSchema = toTypedSchema(compartmentSchema)
