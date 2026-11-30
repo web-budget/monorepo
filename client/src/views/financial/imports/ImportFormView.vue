@@ -36,6 +36,7 @@ import { destinationName, fileSize } from '@/utils/imports'
 import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
+import { walletLabel } from '@/utils/walletLabel'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -79,7 +80,7 @@ const cardChoices = computed(() =>
 const walletChoices = computed(() =>
   activeWallets.wallets.value
     .filter((wallet) => wallet.type !== 'PERSONAL')
-    .map((wallet) => ({ value: wallet.id, label: wallet.name })),
+    .map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
 const periodChoices = computed(() =>
   openPeriods.periods.value.map((period) => ({

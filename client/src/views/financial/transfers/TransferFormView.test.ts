@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { transfersApi } from '@/api/transfers'
 import { walletsApi } from '@/api/wallets'
+import SelectField from '@/components/forms/SelectField.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, pageOf, problem, settle } from '@/test/crud'
@@ -24,7 +25,7 @@ type Wrapper = Awaited<ReturnType<typeof mountView>>['wrapper']
 
 const wallets = [
   { id: 'w-1', name: 'Conta corrente' },
-  { id: 'w-2', name: 'Poupança' },
+  { id: 'w-2', name: 'Poupança', bank: 'Banco Beta' },
 ]
 
 const balances: Record<string, number> = { 'w-1': 1000, 'w-2': 50 }
@@ -143,6 +144,19 @@ describe('TransferFormView', () => {
     const { wrapper } = await render('/transfers/create?from=w-2')
 
     expect(wrapper.find('[data-side="from"]').text()).toContain('Poupança')
+  })
+
+  it('offers the wallets with their bank on both sides', async () => {
+    const { wrapper } = await render()
+
+    const expected = [
+      { value: 'w-1', label: 'Conta corrente' },
+      { value: 'w-2', label: 'Poupança, Banco Beta' },
+    ]
+    const fields = wrapper.findAllComponents(SelectField)
+    expect(fields).toHaveLength(2)
+    expect(fields[0]!.props('options')).toEqual(expected)
+    expect(fields[1]!.props('options')).toEqual(expected)
   })
 
   it('ignores a wallet of the link that is not one of the active wallets', async () => {
