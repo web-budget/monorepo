@@ -21,7 +21,12 @@ import {
 } from '@/components/ui/dialog'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/movementSchema'
+import {
+  createPaymentSchema,
+  PAYMENT_METHODS,
+  toCents,
+  toPaymentForm,
+} from '@/schemas/movementSchema'
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
@@ -51,6 +56,8 @@ const { t } = useI18n()
 const balanceErrors = useServerErrors()
 const openInvoice = useOpenInvoice()
 
+const movementValue = computed(() => props.movement?.value ?? 0)
+
 function initialValues() {
   const suggestedCard = props.movement?.suggestedCard
   return {
@@ -58,12 +65,16 @@ function initialValues() {
     via: suggestedCard ? ('CARD' as const) : ('WALLET' as const),
     wallet: props.wallets[0]?.id ?? '',
     card: suggestedCard ?? props.cards[0]?.id ?? '',
+    amountToPay: movementValue.value,
     discount: 0,
   }
 }
 
 const form = useForm({
-  validationSchema: createPaymentSchema(() => props.movement?.value ?? 0),
+  validationSchema: createPaymentSchema(
+    () => movementValue.value,
+    () => props.movement?.type === 'INCOME',
+  ),
   initialValues: initialValues(),
 })
 
@@ -92,8 +103,8 @@ const receiving = computed(() => props.movement?.type === 'INCOME')
 const walletOptions = computed(() =>
   props.wallets.map((wallet) => ({ value: wallet.id, label: wallet.name })),
 )
-const discount = computed(() => Number(form.values.discount ?? 0))
-const amount = computed(() => Math.max(0, (props.movement?.value ?? 0) - discount.value))
+const discount = computed(() => Number(form.values.discount))
+const amount = computed(() => Math.max(0, movementValue.value - discount.value))
 const balanceAfter = computed(() =>
   balance.value === null ? null : balance.value + (receiving.value ? amount.value : -amount.value),
 )
@@ -104,6 +115,35 @@ watch(
     form.resetForm({
       values: initialValues(),
     }),
+)
+
+function syncField(name: 'amountToPay' | 'discount', cents: number) {
+  const value = cents / 100
+  if (form.values[name] !== value) {
+    form.setFieldValue(name, value, form.errors.value[name] !== undefined)
+  }
+}
+
+watch(
+  () => form.values.amountToPay,
+  (amountToPay) => {
+    const difference =
+      toCents(movementValue.value) -
+      toCents(typeof amountToPay === 'number' ? amountToPay : Number.NaN)
+    if (difference >= 0) {
+      syncField('discount', difference)
+    }
+  },
+)
+
+watch(
+  () => form.values.discount,
+  (discountValue) => {
+    const difference = toCents(movementValue.value) - toCents(Number(discountValue))
+    if (difference >= 0) {
+      syncField('amountToPay', difference)
+    }
+  },
 )
 
 watch(
@@ -181,6 +221,11 @@ const submit = form.handleSubmit((values) => {
           name="wallet"
           :label="t('movement.pay.wallet')"
           :options="walletOptions"
+          required
+        />
+        <MoneyField
+          name="amountToPay"
+          :label="t(receiving ? 'movement.pay.amount-to-receive' : 'movement.pay.amount-to-pay')"
           required
         />
         <MoneyField name="discount" :label="t('movement.pay.discount')" />

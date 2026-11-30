@@ -235,6 +235,139 @@ describe('PayMovementDialog', () => {
     ])
   })
 
+  it('opens with the amount to pay equal to the movement value and no discount', async () => {
+    await render(expense)
+
+    expect(document.body.textContent).toContain('Valor a pagar')
+    expect(input('amountToPay').value).toBe('100,00')
+    expect(input('discount').value).toBe('0,00')
+  })
+
+  it('calls the amount to receive on an income', async () => {
+    await render(income)
+
+    expect(document.body.textContent).toContain('Valor a receber')
+    expect(input('amountToPay').value).toBe('8.400,00')
+  })
+
+  it('fills the discount and the summary from the amount to pay', async () => {
+    await render(expense, vi.fn().mockResolvedValue(0))
+
+    await type('amountToPay', '9250')
+
+    expect(input('discount').value).toBe('7,50')
+    expect(summary()).toMatch(/Desconto\s*R\$\s7,50/)
+    expect(summary()).toMatch(/Valor pago\s*R\$\s92,50/)
+  })
+
+  it('fills the amount to pay from the discount', async () => {
+    await render(expense, vi.fn().mockResolvedValue(0))
+
+    await type('discount', '1000')
+
+    expect(input('amountToPay').value).toBe('90,00')
+  })
+
+  it('treats a cleared discount as no discount for the amount to pay', async () => {
+    await render(expense, vi.fn().mockResolvedValue(0))
+    await type('discount', '1000')
+
+    await type('discount', '')
+
+    expect(input('amountToPay').value).toBe('100,00')
+  })
+
+  it('keeps the discount while the amount to pay is cleared', async () => {
+    await render(expense, vi.fn().mockResolvedValue(0))
+    await type('amountToPay', '9250')
+
+    await type('amountToPay', '')
+
+    expect(input('amountToPay').value).toBe('')
+    expect(input('discount').value).toBe('7,50')
+  })
+
+  it('asks for the amount to pay before paying', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    await type('amountToPay', '')
+
+    await submit()
+
+    expect(wrapper.emitted('pay')).toBeUndefined()
+    expect(document.body.textContent).toContain('Campo obrigatório')
+  })
+
+  it('refuses an amount to pay above the movement value and keeps the discount', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+
+    await type('amountToPay', '12000')
+    await submit()
+
+    expect(wrapper.emitted('pay')).toBeUndefined()
+    expect(document.body.textContent).toContain(
+      'Valor maior que o do movimento. Para pagar mais, edite o movimento.',
+    )
+    expect(input('discount').value).toBe('0,00')
+  })
+
+  it('asks to edit the movement to receive more on an income', async () => {
+    const { wrapper } = await render(income, vi.fn().mockResolvedValue(0))
+
+    await type('amountToPay', '900000')
+    await submit()
+
+    expect(wrapper.emitted('pay')).toBeUndefined()
+    expect(document.body.textContent).toContain(
+      'Valor maior que o do movimento. Para receber mais, edite o movimento.',
+    )
+  })
+
+  it('clears the error of the amount to pay when the discount fixes it', async () => {
+    await render(expense, vi.fn().mockResolvedValue(0))
+    await type('amountToPay', '12000')
+    await submit()
+
+    await type('discount', '1000')
+    await settle()
+
+    expect(input('amountToPay').value).toBe('90,00')
+    expect(document.body.textContent).not.toContain('Valor maior que o do movimento')
+  })
+
+  it('does not fill the amount to pay from a discount above the movement value', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+
+    await type('discount', '15000')
+    await submit()
+
+    expect(input('amountToPay').value).toBe('100,00')
+    expect(wrapper.emitted('pay')).toBeUndefined()
+    expect(document.body.textContent).toContain('O desconto precisa ser menor que o valor.')
+  })
+
+  it('sends only the discount computed from the amount to pay', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    await type('amountToPay', '9250')
+
+    await submit()
+
+    expect(wrapper.emitted('pay')).toEqual([
+      [expense, { wallet: 'w-1', paidOn: '2026-11-21', discount: 7.5 }],
+    ])
+  })
+
+  it('converts the amount to pay on the card payment too', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    await payByCard()
+    await type('amountToPay', '9000')
+
+    await submit()
+
+    expect(wrapper.emitted('pay')).toEqual([
+      [expense, { card: 'k-1', paidOn: '2026-11-21', discount: 10 }],
+    ])
+  })
+
   it('offers the method for an expense', async () => {
     const { wrapper } = await render(expense)
 
@@ -379,6 +512,7 @@ describe('PayMovementDialog', () => {
 
     expect(document.body.textContent).toContain('Receber “Salário”')
     expect(input('discount').value).toBe('0,00')
+    expect(input('amountToPay').value).toBe('8.400,00')
   })
 })
 

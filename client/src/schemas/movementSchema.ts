@@ -69,7 +69,11 @@ export function movementFormDefaults() {
   }
 }
 
-export function createPaymentSchema(movementValue: () => number) {
+export function toCents(value: number) {
+  return Math.round(value * 100)
+}
+
+export function createPaymentSchema(movementValue: () => number, receiving: () => boolean) {
   return toTypedSchema(
     z
       .object({
@@ -77,12 +81,25 @@ export function createPaymentSchema(movementValue: () => number) {
         via: z.enum(PAYMENT_METHODS),
         wallet: z.string().nullish(),
         card: z.string().nullish(),
+        amountToPay: z.preprocess(
+          (value) => (value === null ? undefined : value),
+          z.number().min(0),
+        ),
         discount: optionalNumberSchema(z.number().min(0)),
       })
       .superRefine((values, context) => {
         const chosen = values.via === 'CARD' ? 'card' : 'wallet'
         if (!values[chosen]) {
           context.addIssue({ code: 'custom', path: [chosen], params: { i18n: 'required' } })
+        }
+        if (toCents(values.amountToPay) > toCents(movementValue())) {
+          context.addIssue({
+            code: 'custom',
+            path: ['amountToPay'],
+            params: {
+              i18n: receiving() ? 'payment-above-value-receive' : 'payment-above-value-pay',
+            },
+          })
         }
         discountBelowValue(values, movementValue(), context)
       }),
