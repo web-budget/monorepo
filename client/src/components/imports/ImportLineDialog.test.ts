@@ -72,7 +72,10 @@ const classifications = [
   { id: 'cl-1', name: 'Mercado', type: 'EXPENSE', active: true },
   { id: 'cl-2', name: 'Freelas', type: 'INCOME', active: true },
 ] as ClassificationListView[]
-const wallets = [{ id: 'w-2', name: 'Poupança', type: 'SAVINGS' }] as unknown as WalletListView[]
+const wallets = [
+  { id: 'w-2', name: 'Poupança', type: 'SAVINGS', bank: 'Banco Beta' },
+  { id: 'w-3', name: 'Carteira física', type: 'PERSONAL', bank: null },
+] as unknown as WalletListView[]
 
 function render(current: ImportLineView | null, balanceError?: string) {
   const { plugins } = createTestPlugins({ stubActions: false })
@@ -456,6 +459,10 @@ describe('ImportLineDialog', () => {
     await flushPromises()
 
     expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-2')
+    expect(selects(wrapper)[1]!.props('options')).toEqual([
+      { value: 'w-2', label: 'Poupança, Banco Beta' },
+      { value: 'w-3', label: 'Carteira física' },
+    ])
   })
 
   describe('with a compartment', () => {

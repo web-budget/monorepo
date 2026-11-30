@@ -30,6 +30,7 @@ import { useMovementsStore } from '@/stores/movements'
 import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { formatBalance } from '@/utils/money'
+import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{ id?: string }>()
 
@@ -109,7 +110,7 @@ const walletChoices = computed(() =>
   activeWallets.wallets.value.map((wallet) => ({
     value: wallet.id,
     label: t('movement.form.wallet-option', {
-      name: wallet.name,
+      name: walletLabel(wallet),
       balance: formatBalance(n, wallet.currentBalance),
     }),
   })),

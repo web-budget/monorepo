@@ -32,6 +32,7 @@ import type {
 } from '@/types'
 import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
 import { dayAndMonth, periodMonth } from '@/utils/invoices'
+import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{
   importId: string
@@ -89,7 +90,7 @@ const classificationOptions = computed(() => {
     .map((item) => ({ value: item.id, label: item.name }))
 })
 const walletOptions = computed(() =>
-  props.wallets.map((item) => ({ value: item.id, label: item.name })),
+  props.wallets.map((item) => ({ value: item.id, label: walletLabel(item) })),
 )
 const linkOptions = computed(() => {
   const own = working.value?.link

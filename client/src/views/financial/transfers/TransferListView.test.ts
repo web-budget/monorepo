@@ -21,7 +21,7 @@ vi.mock('vue-sonner', () => ({
 
 const wallets = [
   { id: 'w-1', name: 'Conta corrente' },
-  { id: 'w-2', name: 'Poupança' },
+  { id: 'w-2', name: 'Poupança', bank: 'Banco Beta' },
 ]
 
 const base: TransferView = {
@@ -137,6 +137,15 @@ describe('TransferListView', () => {
       sort: 'value,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
+  })
+
+  it('offers the wallets with their bank in the wallet filter', async () => {
+    const { wrapper } = await render()
+
+    expect(wrapper.getComponent(FilterSelect).props('options')).toEqual([
+      { value: 'w-1', label: 'Conta corrente' },
+      { value: 'w-2', label: 'Poupança, Banco Beta' },
+    ])
   })
 
   it('reloads with each filter and clears them', async () => {

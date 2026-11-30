@@ -125,7 +125,7 @@ function serve(content = periods) {
   )
   vi.mocked(walletsApi.findAll).mockResolvedValue(
     pageOf([
-      { id: 'w-1', name: 'Conta corrente', currentBalance: 1234.5 },
+      { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa', currentBalance: 1234.5 },
       { id: 'w-2', name: 'Poupança', currentBalance: -10 },
     ] as never[]),
   )
@@ -340,7 +340,10 @@ describe('MovementFormView', () => {
     await turnOnPaid(wrapper)
 
     expect(optionsOf(wrapper, 1)).toEqual([
-      { value: 'w-1', label: expect.stringMatching(/^Conta corrente · saldo R\$\s1\.234,50$/) },
+      {
+        value: 'w-1',
+        label: expect.stringMatching(/^Conta corrente, Banco Alfa · saldo R\$\s1\.234,50$/),
+      },
       { value: 'w-2', label: expect.stringMatching(/^Poupança · saldo −R\$\s10,00$/) },
     ])
     expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-1')

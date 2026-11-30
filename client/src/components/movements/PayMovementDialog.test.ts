@@ -28,7 +28,7 @@ const expense: Payable = {
 }
 const income: Payable = { id: 'm-2', name: 'Salário', type: 'INCOME', value: 8400 }
 const wallets = [
-  { id: 'w-1', name: 'Conta corrente' },
+  { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa' },
   { id: 'w-2', name: 'Poupança' },
 ] as never[]
 const cards = [{ id: 'k-1', name: 'Visa Platinum' }] as never[]
@@ -136,7 +136,7 @@ describe('PayMovementDialog', () => {
     await render(expense)
 
     expect(input('paidOn').value).toBe('21/11/2026')
-    expect(document.body.textContent).toContain('Conta corrente')
+    expect(document.body.textContent).toContain('Conta corrente, Banco Alfa')
     expect(buttonWithText('Confirmar')!.querySelector('svg')).not.toBeNull()
   })
 
