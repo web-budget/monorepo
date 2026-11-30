@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBalance, parseMoneyInput } from '@/utils/money'
+import { formatBalance, fromCents, parseMoneyInput, toCents } from '@/utils/money'
 
 describe('parseMoneyInput', () => {
   it.each([
@@ -30,5 +30,15 @@ describe('formatBalance', () => {
     expect(formatBalance(format, 312.08)).toBe('R$ 312.08')
     expect(formatBalance(format, 0)).toBe('R$ 0.00')
     expect(formatBalance(format, -312.08)).toBe('−R$ 312.08')
+  })
+})
+
+describe('cents', () => {
+  it('rounds a value to cents', () => {
+    expect(toCents(0.1 + 0.2)).toBe(30)
+  })
+
+  it('turns cents back into a value', () => {
+    expect(fromCents(750)).toBe(7.5)
   })
 })

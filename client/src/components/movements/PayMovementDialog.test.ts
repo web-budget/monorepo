@@ -78,6 +78,12 @@ async function type(name: string, value: string) {
   await flushPromises()
 }
 
+async function typeByKey(name: string, digits: string) {
+  for (let length = 1; length <= digits.length; length++) {
+    await type(name, digits.slice(0, length))
+  }
+}
+
 async function submit() {
   document.body.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
   await settle()
@@ -243,7 +249,7 @@ describe('PayMovementDialog', () => {
     expect(input('discount').value).toBe('0,00')
   })
 
-  it('calls the amount to receive on an income', async () => {
+  it('labels the field as amount to receive on an income', async () => {
     await render(income)
 
     expect(document.body.textContent).toContain('Valor a receber')
@@ -277,14 +283,15 @@ describe('PayMovementDialog', () => {
     expect(input('amountToPay').value).toBe('100,00')
   })
 
-  it('keeps the discount while the amount to pay is cleared', async () => {
+  it('drops the discount when the amount to pay is cleared', async () => {
     await render(expense, vi.fn().mockResolvedValue(0))
     await type('amountToPay', '9250')
 
     await type('amountToPay', '')
 
     expect(input('amountToPay').value).toBe('')
-    expect(input('discount').value).toBe('7,50')
+    expect(input('discount').value).toBe('0,00')
+    expect(summary()).toMatch(/Valor pago\s*R\$\s100,00/)
   })
 
   it('asks for the amount to pay before paying', async () => {
@@ -297,10 +304,10 @@ describe('PayMovementDialog', () => {
     expect(document.body.textContent).toContain('Campo obrigatório')
   })
 
-  it('refuses an amount to pay above the movement value and keeps the discount', async () => {
+  it('refuses an amount to pay above the movement value, typed digit by digit', async () => {
     const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
 
-    await type('amountToPay', '12000')
+    await typeByKey('amountToPay', '12000')
     await submit()
 
     expect(wrapper.emitted('pay')).toBeUndefined()
@@ -337,10 +344,10 @@ describe('PayMovementDialog', () => {
   it('does not fill the amount to pay from a discount above the movement value', async () => {
     const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
 
-    await type('discount', '15000')
+    await typeByKey('discount', '15000')
     await submit()
 
-    expect(input('amountToPay').value).toBe('100,00')
+    expect(input('amountToPay').value).toBe('0,00')
     expect(wrapper.emitted('pay')).toBeUndefined()
     expect(document.body.textContent).toContain('O desconto precisa ser menor que o valor.')
   })

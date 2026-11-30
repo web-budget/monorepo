@@ -9,6 +9,7 @@ import type {
   PaymentForm,
 } from '@/types'
 import { formatLocalDate } from '@/utils/localDate'
+import { toCents } from '@/utils/money'
 
 export const PAYMENT_METHODS = ['WALLET', 'CARD'] as const
 
@@ -67,10 +68,6 @@ export function movementFormDefaults() {
     paidOn: formatLocalDate(new Date()),
     via: 'WALLET' as PaymentMethod,
   }
-}
-
-export function toCents(value: number) {
-  return Math.round(value * 100)
 }
 
 export function createPaymentSchema(movementValue: () => number, receiving: () => boolean) {

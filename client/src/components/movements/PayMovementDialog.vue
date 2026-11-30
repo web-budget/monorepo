@@ -21,15 +21,11 @@ import {
 } from '@/components/ui/dialog'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { useServerErrors } from '@/composables/useServerErrors'
-import {
-  createPaymentSchema,
-  PAYMENT_METHODS,
-  toCents,
-  toPaymentForm,
-} from '@/schemas/movementSchema'
+import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/movementSchema'
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
+import { fromCents, toCents } from '@/utils/money'
 
 interface PayableMovement {
   id: string
@@ -117,21 +113,32 @@ watch(
     }),
 )
 
+const programmaticCents: Record<'amountToPay' | 'discount', number | null> = {
+  amountToPay: null,
+  discount: null,
+}
+
 function syncField(name: 'amountToPay' | 'discount', cents: number) {
-  const value = cents / 100
-  if (form.values[name] !== value) {
-    form.setFieldValue(name, value, form.errors.value[name] !== undefined)
+  if (toCents(Number(form.values[name])) !== cents) {
+    programmaticCents[name] = cents
+    form.setFieldValue(name, fromCents(cents), form.errors.value[name] !== undefined)
   }
+}
+
+function editedByUser(name: 'amountToPay' | 'discount', value: unknown) {
+  const programmatic = programmaticCents[name] === toCents(Number(value))
+  programmaticCents[name] = null
+  return !programmatic
 }
 
 watch(
   () => form.values.amountToPay,
   (amountToPay) => {
-    const difference =
-      toCents(movementValue.value) -
-      toCents(typeof amountToPay === 'number' ? amountToPay : Number.NaN)
-    if (difference >= 0) {
-      syncField('discount', difference)
+    if (editedByUser('amountToPay', amountToPay)) {
+      const amountCents = toCents(
+        typeof amountToPay === 'number' ? amountToPay : movementValue.value,
+      )
+      syncField('discount', Math.max(0, toCents(movementValue.value) - amountCents))
     }
   },
 )
@@ -139,9 +146,11 @@ watch(
 watch(
   () => form.values.discount,
   (discountValue) => {
-    const difference = toCents(movementValue.value) - toCents(Number(discountValue))
-    if (difference >= 0) {
-      syncField('amountToPay', difference)
+    if (editedByUser('discount', discountValue)) {
+      syncField(
+        'amountToPay',
+        Math.max(0, toCents(movementValue.value) - toCents(Number(discountValue))),
+      )
     }
   },
 )

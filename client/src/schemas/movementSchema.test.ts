@@ -3,7 +3,6 @@ import {
   createPaymentSchema,
   movementFormDefaults,
   movementSchema,
-  toCents,
   toMovementCreateForm,
   toMovementFormValues,
   toMovementUpdateForm,
@@ -121,10 +120,6 @@ describe('createPaymentSchema', () => {
     expect((await schema.parse({ ...payment, amountToPay: null })).errors).toEqual([
       expect.objectContaining({ path: 'amountToPay', errors: ['Campo obrigatório'] }),
     ])
-  })
-
-  it('rounds to cents', () => {
-    expect(toCents(0.1 + 0.2)).toBe(30)
   })
 })
 
