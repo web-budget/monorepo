@@ -177,7 +177,7 @@ describe('CardPurchaseFormView', () => {
 
     expect(selects(wrapper)[0]!.props('modelValue')).toBe('c-1')
     expect(selects(wrapper)[1]!.props('modelValue')).toBe('p-11')
-    expect((field(wrapper, 'purchasedOn').element as HTMLInputElement).value).toBe('2026-11-21')
+    expect((field(wrapper, 'purchasedOn').element as HTMLInputElement).value).toBe('21/11/2026')
   })
 
   it('lists the cards with their last digits and the open periods, saying which expired', async () => {
@@ -292,6 +292,7 @@ describe('CardPurchaseFormView', () => {
 
     await fill(wrapper)
     await field(wrapper, 'purchasedOn').setValue('')
+    await field(wrapper, 'purchasedOn').trigger('blur')
     await submit(wrapper)
 
     expect(cardPurchasesApi.create).not.toHaveBeenCalled()

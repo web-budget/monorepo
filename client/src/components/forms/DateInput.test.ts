@@ -1,0 +1,154 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import DateInput from '@/components/forms/DateInput.vue'
+import { createTestPlugins } from '@/test/mounting'
+
+function render(modelValue = '', props: Record<string, unknown> = {}) {
+  return mount(DateInput, {
+    props: { modelValue, ...props },
+    global: { plugins: createTestPlugins().plugins },
+    attachTo: document.body,
+  })
+}
+
+function textbox(wrapper: ReturnType<typeof render>) {
+  return wrapper.get('input')
+}
+
+function calendarDays() {
+  return [...document.body.querySelectorAll<HTMLElement>('[data-slot="calendar-cell-trigger"]')]
+}
+
+describe('DateInput', () => {
+  it('shows an ISO value as day, month and year', () => {
+    const wrapper = render('2026-09-22')
+
+    expect(textbox(wrapper).element.value).toBe('22/09/2026')
+    expect(textbox(wrapper).attributes('inputmode')).toBe('numeric')
+    expect(textbox(wrapper).attributes('placeholder')).toBe('dd/mm/aaaa')
+  })
+
+  it('shows nothing for an empty value', () => {
+    expect(textbox(render()).element.value).toBe('')
+  })
+
+  it('reads digits typed without slashes when the field is left', async () => {
+    const wrapper = render()
+
+    await textbox(wrapper).setValue('22092026')
+    await textbox(wrapper).trigger('blur')
+
+    expect(textbox(wrapper).element.value).toBe('22/09/2026')
+    expect(wrapper.emitted('update:modelValue')).toEqual([['2026-09-22']])
+    expect(wrapper.emitted('commit')).toEqual([[false]])
+    expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
+  })
+
+  it('reads a date typed with slashes when Enter is pressed', async () => {
+    const wrapper = render()
+
+    await textbox(wrapper).setValue('22/09/2026')
+    await textbox(wrapper).trigger('keydown.enter')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['2026-09-22']])
+  })
+
+  it('empties the value and flags a date that does not exist', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('31022026')
+    await textbox(wrapper).trigger('blur')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['']])
+    expect(wrapper.emitted('commit')).toEqual([[true]])
+    expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+    expect(textbox(wrapper).element.value).toBe('31022026')
+  })
+
+  it('keeps the typed text when the emptied value comes back from the parent', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('31022026')
+    await textbox(wrapper).trigger('blur')
+    await wrapper.setProps({ modelValue: '' })
+
+    expect(textbox(wrapper).element.value).toBe('31022026')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBe('true')
+  })
+
+  it('clears the flag when the parent sets a new date', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('abc')
+    await textbox(wrapper).trigger('blur')
+    await wrapper.setProps({ modelValue: '2026-10-01' })
+
+    expect(textbox(wrapper).element.value).toBe('01/10/2026')
+    expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
+  })
+
+  it('empties the value when the text is cleared', async () => {
+    const wrapper = render('2026-03-15')
+
+    await textbox(wrapper).setValue('   ')
+    await textbox(wrapper).trigger('blur')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['']])
+    expect(wrapper.emitted('commit')).toEqual([[false]])
+    expect(textbox(wrapper).attributes('aria-invalid')).toBeUndefined()
+  })
+
+  it('does not open the calendar when the field is clicked or focused', async () => {
+    const wrapper = render('2026-09-22')
+
+    await textbox(wrapper).trigger('click')
+    await textbox(wrapper).trigger('focus')
+
+    expect(document.body.querySelector('[data-slot="calendar"]')).toBeNull()
+  })
+
+  it('picks a date from the calendar opened by the button', async () => {
+    const wrapper = render('2026-09-22')
+
+    await wrapper.get('button[aria-label="Abrir calendário"]').trigger('click')
+    await flushPromises()
+    const picked = calendarDays().find(
+      (day) => day.textContent?.trim() === '10' && !day.hasAttribute('data-outside-view'),
+    )
+    picked?.click()
+    await flushPromises()
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['2026-09-10']])
+    expect(textbox(wrapper).element.value).toBe('10/09/2026')
+    expect(document.body.querySelector('[data-slot="calendar"]')).toBeNull()
+  })
+
+  it('clears the date when the selected day is clicked again', async () => {
+    const wrapper = render('2026-09-22')
+
+    await wrapper.get('button[aria-label="Abrir calendário"]').trigger('click')
+    await flushPromises()
+    document.body.querySelector<HTMLElement>('[data-selected]')?.click()
+    await flushPromises()
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['']])
+    expect(textbox(wrapper).element.value).toBe('')
+  })
+
+  it('opens the calendar without a selected day for an empty value', async () => {
+    const wrapper = render()
+
+    await wrapper.get('button[aria-label="Abrir calendário"]').trigger('click')
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-slot="calendar"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-selected]')).toBeNull()
+  })
+
+  it('disables the button together with the field', () => {
+    const wrapper = render('', { disabled: true })
+
+    expect(textbox(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  })
+})

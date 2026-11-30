@@ -240,7 +240,8 @@ describe('MovementFormView', () => {
     const { wrapper, router } = await render()
 
     await fillBasics(wrapper)
-    await field(wrapper, 'dueDate').setValue('2026-11-25')
+    await field(wrapper, 'dueDate').setValue('25112026')
+    await field(wrapper, 'dueDate').trigger('blur')
     await submit(wrapper)
 
     expect(movementsApi.create).toHaveBeenCalledWith({
@@ -375,6 +376,7 @@ describe('MovementFormView', () => {
     await turnOnPaid(wrapper)
     await fillBasics(wrapper)
     await field(wrapper, 'paidOn').setValue('')
+    await field(wrapper, 'paidOn').trigger('blur')
     await submit(wrapper)
 
     expect(movementsApi.create).not.toHaveBeenCalled()

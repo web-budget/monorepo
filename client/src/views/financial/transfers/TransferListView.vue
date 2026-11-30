@@ -8,6 +8,7 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import DateInput from '@/components/forms/DateInput.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
@@ -17,7 +18,6 @@ import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
@@ -201,22 +201,18 @@ function create() {
           />
           <div class="grid min-w-0 content-start gap-2">
             <Label for="transfer-from">{{ $t('transfer.filters.from') }}</Label>
-            <Input
+            <DateInput
               id="transfer-from"
-              type="date"
-              class="font-mono"
               :model-value="filters.from ?? ''"
-              @update:model-value="(value) => changeFilter('from', String(value))"
+              @update:model-value="(value: string) => changeFilter('from', value)"
             />
           </div>
           <div class="grid min-w-0 content-start gap-2">
             <Label for="transfer-to">{{ $t('transfer.filters.to') }}</Label>
-            <Input
+            <DateInput
               id="transfer-to"
-              type="date"
-              class="font-mono"
               :model-value="filters.to ?? ''"
-              @update:model-value="(value) => changeFilter('to', String(value))"
+              @update:model-value="(value: string) => changeFilter('to', value)"
             />
           </div>
           <Button type="button" variant="ghost" :disabled="!hasFilters" @click="clearFilters()">

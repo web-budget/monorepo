@@ -48,6 +48,10 @@ describe('zodErrorMap', () => {
     expect(firstMessage(z.string().email(), 'nope')).toBe('Informe um e-mail válido')
   })
 
+  it('reports an invalid date', () => {
+    expect(firstMessage(z.iso.date(), '2026-02-31')).toBe('Data inválida.')
+  })
+
   it('reports any other invalid string format', () => {
     expect(firstMessage(z.string().url(), 'nope')).toBe('Valor inválido')
   })
