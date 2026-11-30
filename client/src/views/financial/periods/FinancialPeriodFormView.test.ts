@@ -59,8 +59,10 @@ async function submit(wrapper: Wrapper) {
 
 async function fillCreation(wrapper: Wrapper, name = 'January') {
   await field(wrapper, 'name').setValue(name)
-  await field(wrapper, 'startingAt').setValue('2026-01-01')
-  await field(wrapper, 'endingAt').setValue('2026-01-31')
+  await field(wrapper, 'startingAt').setValue('01012026')
+  await field(wrapper, 'startingAt').trigger('blur')
+  await field(wrapper, 'endingAt').setValue('31012026')
+  await field(wrapper, 'endingAt').trigger('blur')
 }
 
 describe('FinancialPeriodFormView', () => {
@@ -134,8 +136,8 @@ describe('FinancialPeriodFormView', () => {
     await settle()
 
     const value = (name: string) => (field(wrapper, name).element as HTMLInputElement).value
-    expect(value('startingAt')).toBe('2027-01-01')
-    expect(value('endingAt')).toBe('2027-01-31')
+    expect(value('startingAt')).toBe('01/01/2027')
+    expect(value('endingAt')).toBe('31/01/2027')
     expect(wrapper.text()).not.toContain('Alterações não salvas')
 
     await field(wrapper, 'name').setValue('Janeiro de 2027')
@@ -145,8 +147,8 @@ describe('FinancialPeriodFormView', () => {
       expect.objectContaining({ startingAt: '2027-01-01', endingAt: '2027-01-31' }),
     )
     expect(value('name')).toBe('')
-    expect(value('startingAt')).toBe('2027-02-01')
-    expect(value('endingAt')).toBe('2027-02-28')
+    expect(value('startingAt')).toBe('01/02/2027')
+    expect(value('endingAt')).toBe('28/02/2027')
   })
 
   it('says how many recurring movements entered with the period', async () => {
@@ -290,8 +292,10 @@ describe('FinancialPeriodFormView', () => {
     const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
 
     await field(wrapper, 'name').setValue('Holiday')
-    await field(wrapper, 'startingAt').setValue('2026-01-01')
-    await field(wrapper, 'endingAt').setValue('2026-01-01')
+    await field(wrapper, 'startingAt').setValue('01012026')
+    await field(wrapper, 'startingAt').trigger('blur')
+    await field(wrapper, 'endingAt').setValue('01012026')
+    await field(wrapper, 'endingAt').trigger('blur')
     await submit(wrapper)
 
     expect(financialPeriodsApi.create).toHaveBeenCalled()
@@ -301,8 +305,10 @@ describe('FinancialPeriodFormView', () => {
     const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
 
     await field(wrapper, 'name').setValue('Backwards')
-    await field(wrapper, 'startingAt').setValue('2026-02-01')
-    await field(wrapper, 'endingAt').setValue('2026-01-01')
+    await field(wrapper, 'startingAt').setValue('01022026')
+    await field(wrapper, 'startingAt').trigger('blur')
+    await field(wrapper, 'endingAt').setValue('01012026')
+    await field(wrapper, 'endingAt').trigger('blur')
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('A data de fim não pode ser anterior à data de início')
@@ -333,7 +339,7 @@ describe('FinancialPeriodFormView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Editar nome e metas')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('January')
-    expect((field(wrapper, 'startingAt').element as HTMLInputElement).value).toBe('2026-01-01')
+    expect((field(wrapper, 'startingAt').element as HTMLInputElement).value).toBe('01/01/2026')
     expect(field(wrapper, 'startingAt').attributes('disabled')).toBeDefined()
     expect(field(wrapper, 'endingAt').attributes('disabled')).toBeDefined()
     expect((field(wrapper, 'revenuesGoal').element as HTMLInputElement).value).toBe('5.000,00')

@@ -22,7 +22,8 @@ export const zodErrorMap: z.core.$ZodErrorMap = (issue) => {
         maximum: issue.maximum,
       })
     case 'invalid_format':
-      return translate(issue.format === 'email' ? 'email' : 'invalid')
+      if (issue.format === 'email') return translate('email')
+      return translate(issue.format === 'date' ? 'invalid-date' : 'invalid')
     case 'custom': {
       const key = issue.params?.i18n
       return typeof key === 'string' ? translate(key) : undefined

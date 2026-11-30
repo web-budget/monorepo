@@ -2113,12 +2113,17 @@
   "confirm": {
     "title": "Confirmation"
   },
+  "date-input": {
+    "placeholder": "dd/mm/yyyy",
+    "open-calendar": "Open calendar"
+  },
   "password-input": {
     "show": "Show password",
     "hide": "Hide password"
   },
   "validation": {
     "required": "Required field",
+    "invalid-date": "Invalid date.",
     "email": "Enter a valid email",
     "password-mismatch": "The confirmation must match the password",
     "password-requirements": "The password does not meet the requirements",

@@ -155,11 +155,13 @@ describe('TransferListView', () => {
     await flushPromises()
     expect(lastQuery().wallet).toBe('w-2')
 
-    await wrapper.find('#transfer-from').setValue('2026-11-01')
+    await wrapper.find('#transfer-from').setValue('01112026')
+    await wrapper.find('#transfer-from').trigger('blur')
     await flushPromises()
     expect(lastQuery().from).toBe('2026-11-01')
 
-    await wrapper.find('#transfer-to').setValue('2026-11-30')
+    await wrapper.find('#transfer-to').setValue('30112026')
+    await wrapper.find('#transfer-to').trigger('blur')
     await flushPromises()
     expect(lastQuery().to).toBe('2026-11-30')
 

@@ -1,64 +1,85 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { useForm } from 'vee-validate'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import InputField from '@/components/forms/InputField.vue'
-import i18n from '@/locales'
+import { createTestPlugins } from '@/test/mounting'
 
-function render(props: Record<string, unknown>) {
+function render(props: Record<string, unknown>, initial = '') {
   const Host = defineComponent({
     setup() {
-      useForm({ initialValues: { field: '' } })
-      return () => h(InputField, { name: 'field', label: 'Campo', ...props })
+      const form = useForm({ initialValues: { field: initial } })
+      return () =>
+        h('div', [
+          h(InputField, { name: 'field', label: 'Campo', ...props }),
+          h('output', JSON.stringify(form.values.field)),
+        ])
     },
   })
-  return mount(Host, { global: { plugins: [i18n] }, attachTo: document.body })
+  return mount(Host, { global: { plugins: createTestPlugins().plugins }, attachTo: document.body })
+}
+
+async function typeAndLeave(wrapper: ReturnType<typeof render>, text: string) {
+  await wrapper.find('input').setValue(text)
+  await wrapper.find('input').trigger('blur')
+  await flushPromises()
 }
 
 describe('InputField', () => {
-  afterEach(() => {
-    Reflect.deleteProperty(HTMLInputElement.prototype, 'showPicker')
+  it('renders a date field as the typed date input', () => {
+    const wrapper = render({ type: 'date' }, '2026-09-22')
+
+    expect(wrapper.find('[data-slot="date-input"]').exists()).toBe(true)
+    expect(wrapper.find('input').element.value).toBe('22/09/2026')
   })
 
-  it('opens the calendar when a date field is clicked', async () => {
-    const showPicker = vi.fn<() => void>()
-    HTMLInputElement.prototype.showPicker = showPicker
+  it('stores the typed date as ISO text when the field is left', async () => {
     const wrapper = render({ type: 'date' })
 
-    await wrapper.find('input').trigger('click')
+    await typeAndLeave(wrapper, '22092026')
 
-    expect(showPicker).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('output').text()).toBe('"2026-09-22"')
+    expect(wrapper.find('input').element.value).toBe('22/09/2026')
+    expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false)
   })
 
-  it('does not open the calendar when the date field only receives focus', async () => {
-    const showPicker = vi.fn<() => void>()
-    HTMLInputElement.prototype.showPicker = showPicker
+  it('shows the invalid date message and empties the value', async () => {
+    const wrapper = render({ type: 'date' }, '2026-03-15')
+
+    await typeAndLeave(wrapper, '31022026')
+
+    expect(wrapper.find('output').text()).toBe('""')
+    expect(wrapper.find('[data-slot="form-message"]').text()).toBe('Data inválida.')
+  })
+
+  it('clears the invalid date message once a valid date is typed', async () => {
     const wrapper = render({ type: 'date' })
 
-    await wrapper.find('input').trigger('focus')
+    await typeAndLeave(wrapper, '31022026')
+    await typeAndLeave(wrapper, '22092026')
 
-    expect(showPicker).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false)
   })
 
-  it('does not open anything for other kinds of field', async () => {
-    const showPicker = vi.fn<() => void>()
-    HTMLInputElement.prototype.showPicker = showPicker
-    const wrapper = render({ type: 'text' })
+  it('treats an unset value of a date field as empty', () => {
+    const Host = defineComponent({
+      setup() {
+        useForm()
+        return () => h(InputField, { name: 'field', label: 'Campo', type: 'date' })
+      },
+    })
+    const wrapper = mount(Host, {
+      global: { plugins: createTestPlugins().plugins },
+      attachTo: document.body,
+    })
 
-    await wrapper.find('input').trigger('click')
-
-    expect(showPicker).not.toHaveBeenCalled()
+    expect(wrapper.find('input').element.value).toBe('')
   })
 
-  it('keeps working when the browser has no picker or refuses to open it', async () => {
-    const wrapper = render({ type: 'date' })
-    await wrapper.find('input').trigger('click')
+  it('keeps rendering other kinds of field as plain inputs', () => {
+    const wrapper = render({ type: 'text' }, 'abc')
 
-    HTMLInputElement.prototype.showPicker = () => {
-      throw new DOMException('no gesture', 'NotAllowedError')
-    }
-    await wrapper.find('input').trigger('click')
-
-    expect(wrapper.find('input').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="date-input"]').exists()).toBe(false)
+    expect(wrapper.find('input').element.value).toBe('abc')
   })
 })

@@ -2113,12 +2113,17 @@
   "confirm": {
     "title": "Confirmação"
   },
+  "date-input": {
+    "placeholder": "dd/mm/aaaa",
+    "open-calendar": "Abrir calendário"
+  },
   "password-input": {
     "show": "Mostrar senha",
     "hide": "Ocultar senha"
   },
   "validation": {
     "required": "Campo obrigatório",
+    "invalid-date": "Data inválida.",
     "email": "Informe um e-mail válido",
     "password-mismatch": "A confirmação deve ser igual à senha",
     "password-requirements": "A senha não atende aos requisitos",

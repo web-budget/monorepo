@@ -135,7 +135,7 @@ describe('PayMovementDialog', () => {
   it('opens on today with the first wallet chosen and a confirm button with a check icon', async () => {
     await render(expense)
 
-    expect(input('paidOn').value).toBe('2026-11-21')
+    expect(input('paidOn').value).toBe('21/11/2026')
     expect(document.body.textContent).toContain('Conta corrente, Banco Alfa')
     expect(buttonWithText('Confirmar')!.querySelector('svg')).not.toBeNull()
   })

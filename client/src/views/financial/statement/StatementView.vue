@@ -17,6 +17,7 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import DateInput from '@/components/forms/DateInput.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import MoneyFilter from '@/components/forms/MoneyFilter.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
@@ -27,7 +28,6 @@ import OperationBadge from '@/components/statement/OperationBadge.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
@@ -420,22 +420,20 @@ const reconciliation = useReconciliation(async () => {
         >
           <div class="grid min-w-0 content-start gap-2">
             <Label for="statement-from">{{ $t('statement.filters.from') }}</Label>
-            <Input
+            <DateInput
               id="statement-from"
-              type="date"
-              class="font-mono"
+              show-error
               :model-value="filters.from ?? ''"
-              @update:model-value="(value) => changeFilter('from', String(value))"
+              @update:model-value="(value: string) => changeFilter('from', value)"
             />
           </div>
           <div class="grid min-w-0 content-start gap-2">
             <Label for="statement-to">{{ $t('statement.filters.to') }}</Label>
-            <Input
+            <DateInput
               id="statement-to"
-              type="date"
-              class="font-mono"
+              show-error
               :model-value="filters.to ?? ''"
-              @update:model-value="(value) => changeFilter('to', String(value))"
+              @update:model-value="(value: string) => changeFilter('to', value)"
             />
           </div>
           <FilterSelect

@@ -97,7 +97,7 @@ describe('CompartmentFormDialog', () => {
     expect(document.body.querySelector('[role="combobox"]')!.hasAttribute('disabled')).toBe(true)
     expect(input('name')!.value).toBe('Trip')
     expect(input('description')!.value).toBe('Beach')
-    expect(input('targetDate')!.value).toBe('2027-02-10')
+    expect(input('targetDate')!.value).toBe('10/02/2027')
     expect(document.body.textContent).toContain('5/150')
 
     await type('name', 'Big trip')

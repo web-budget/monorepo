@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import DateInput from '@/components/forms/DateInput.vue'
 import {
   FormControl,
   FormDescription,
@@ -10,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     name: string
     label: string
@@ -41,21 +43,23 @@ const props = withDefaults(
   },
 )
 
-function openCalendar(event: MouseEvent) {
-  if (props.type !== 'date') {
-    return
-  }
-  try {
-    ;(event.target as HTMLInputElement).showPicker?.()
-  } catch {
-    // showPicker throws NotAllowedError when the browser refuses to open the picker
-  }
+const { t } = useI18n()
+
+async function commitDate(
+  invalid: boolean,
+  handleBlur: (event?: Event, shouldValidate?: boolean) => void,
+  validate: () => unknown,
+  setErrors: (message: string) => void,
+) {
+  handleBlur(undefined, false)
+  await validate()
+  if (invalid) setErrors(t('validation.invalid-date'))
 }
 </script>
 
 <template>
   <FormField
-    v-slot="{ value, errors, handleChange, handleBlur }"
+    v-slot="{ value, errors, handleChange, handleBlur, validate, setErrors }"
     :name="name"
     :validate-on-model-update="false"
   >
@@ -72,6 +76,14 @@ function openCalendar(event: MouseEvent) {
           @update:model-value="handleChange($event, errors.length > 0)"
           @blur="handleBlur"
         />
+        <DateInput
+          v-else-if="type === 'date'"
+          :name="name"
+          :model-value="value ?? ''"
+          :disabled="disabled"
+          @update:model-value="handleChange($event, errors.length > 0)"
+          @commit="(invalid: boolean) => commitDate(invalid, handleBlur, validate, setErrors)"
+        />
         <Input
           v-else
           :name="name"
@@ -84,7 +96,6 @@ function openCalendar(event: MouseEvent) {
           :maxlength="maxlength"
           :disabled="disabled"
           :class="mono && 'font-mono'"
-          @click="openCalendar"
           @update:model-value="handleChange($event, errors.length > 0)"
           @blur="handleBlur"
         />
