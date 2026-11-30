@@ -1,6 +1,14 @@
 const MAXIMUM_DIGITS = 13
 const CENTS_PER_UNIT = 100
 
+export function toCents(value: number) {
+  return Math.round(value * CENTS_PER_UNIT)
+}
+
+export function fromCents(cents: number) {
+  return cents / CENTS_PER_UNIT
+}
+
 export function parseMoneyInput(text: string, displayed: string): number | null {
   const digits = text.replace(/\D/g, '').slice(0, MAXIMUM_DIGITS)
   if (digits === '') {

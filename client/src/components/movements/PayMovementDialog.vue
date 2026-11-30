@@ -25,6 +25,7 @@ import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/m
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
+import { fromCents, toCents } from '@/utils/money'
 import { walletLabel } from '@/utils/walletLabel'
 
 interface PayableMovement {
@@ -52,6 +53,8 @@ const { t } = useI18n()
 const balanceErrors = useServerErrors()
 const openInvoice = useOpenInvoice()
 
+const movementValue = computed(() => props.movement?.value ?? 0)
+
 function initialValues() {
   const suggestedCard = props.movement?.suggestedCard
   return {
@@ -59,12 +62,16 @@ function initialValues() {
     via: suggestedCard ? ('CARD' as const) : ('WALLET' as const),
     wallet: props.wallets[0]?.id ?? '',
     card: suggestedCard ?? props.cards[0]?.id ?? '',
+    amountToPay: movementValue.value,
     discount: 0,
   }
 }
 
 const form = useForm({
-  validationSchema: createPaymentSchema(() => props.movement?.value ?? 0),
+  validationSchema: createPaymentSchema(
+    () => movementValue.value,
+    () => props.movement?.type === 'INCOME',
+  ),
   initialValues: initialValues(),
 })
 
@@ -93,8 +100,8 @@ const receiving = computed(() => props.movement?.type === 'INCOME')
 const walletOptions = computed(() =>
   props.wallets.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
-const discount = computed(() => Number(form.values.discount ?? 0))
-const amount = computed(() => Math.max(0, (props.movement?.value ?? 0) - discount.value))
+const discount = computed(() => Number(form.values.discount))
+const amount = computed(() => Math.max(0, movementValue.value - discount.value))
 const balanceAfter = computed(() =>
   balance.value === null ? null : balance.value + (receiving.value ? amount.value : -amount.value),
 )
@@ -105,6 +112,48 @@ watch(
     form.resetForm({
       values: initialValues(),
     }),
+)
+
+const programmaticCents: Record<'amountToPay' | 'discount', number | null> = {
+  amountToPay: null,
+  discount: null,
+}
+
+function syncField(name: 'amountToPay' | 'discount', cents: number) {
+  if (toCents(Number(form.values[name])) !== cents) {
+    programmaticCents[name] = cents
+    form.setFieldValue(name, fromCents(cents), form.errors.value[name] !== undefined)
+  }
+}
+
+function editedByUser(name: 'amountToPay' | 'discount', value: unknown) {
+  const programmatic = programmaticCents[name] === toCents(Number(value))
+  programmaticCents[name] = null
+  return !programmatic
+}
+
+watch(
+  () => form.values.amountToPay,
+  (amountToPay) => {
+    if (editedByUser('amountToPay', amountToPay)) {
+      const amountCents = toCents(
+        typeof amountToPay === 'number' ? amountToPay : movementValue.value,
+      )
+      syncField('discount', Math.max(0, toCents(movementValue.value) - amountCents))
+    }
+  },
+)
+
+watch(
+  () => form.values.discount,
+  (discountValue) => {
+    if (editedByUser('discount', discountValue)) {
+      syncField(
+        'amountToPay',
+        Math.max(0, toCents(movementValue.value) - toCents(Number(discountValue))),
+      )
+    }
+  },
 )
 
 watch(
@@ -182,6 +231,11 @@ const submit = form.handleSubmit((values) => {
           name="wallet"
           :label="t('movement.pay.wallet')"
           :options="walletOptions"
+          required
+        />
+        <MoneyField
+          name="amountToPay"
+          :label="t(receiving ? 'movement.pay.amount-to-receive' : 'movement.pay.amount-to-pay')"
           required
         />
         <MoneyField name="discount" :label="t('movement.pay.discount')" />

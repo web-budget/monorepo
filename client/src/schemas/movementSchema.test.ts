@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createPaymentSchema,
   movementFormDefaults,
   movementSchema,
   toMovementCreateForm,
@@ -8,6 +9,7 @@ import {
   toPaymentForm,
   type MovementFormValues,
 } from '@/schemas/movementSchema'
+import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import type { MovementView } from '@/types'
 
 const values: MovementFormValues = {
@@ -67,6 +69,57 @@ describe('movementSchema', () => {
 
   it('refuses a value that is not positive', () => {
     expect(movementSchema.safeParse({ ...values, value: 0 }).success).toBe(false)
+  })
+})
+
+describe('createPaymentSchema', () => {
+  const payment = { paidOn: '2026-11-21', via: 'WALLET' as const, wallet: 'w-1', discount: 0 }
+
+  it('is happy with an amount up to the movement value', async () => {
+    const schema = createPaymentSchema(
+      () => 100,
+      () => false,
+    )
+
+    expect((await schema.parse({ ...payment, amountToPay: 100 })).errors).toEqual([])
+    expect((await schema.parse({ ...payment, amountToPay: 92.5 })).errors).toEqual([])
+  })
+
+  it('refuses an amount above the movement value, with the wording of the way', async () => {
+    installZodErrorMap()
+    const expense = createPaymentSchema(
+      () => 100,
+      () => false,
+    )
+    const income = createPaymentSchema(
+      () => 100,
+      () => true,
+    )
+
+    expect((await expense.parse({ ...payment, amountToPay: 100.01 })).errors).toEqual([
+      expect.objectContaining({
+        path: 'amountToPay',
+        errors: ['Valor maior que o do movimento. Para pagar mais, edite o movimento.'],
+      }),
+    ])
+    expect((await income.parse({ ...payment, amountToPay: 120 })).errors).toEqual([
+      expect.objectContaining({
+        path: 'amountToPay',
+        errors: ['Valor maior que o do movimento. Para receber mais, edite o movimento.'],
+      }),
+    ])
+  })
+
+  it('requires the amount', async () => {
+    installZodErrorMap()
+    const schema = createPaymentSchema(
+      () => 100,
+      () => false,
+    )
+
+    expect((await schema.parse({ ...payment, amountToPay: null })).errors).toEqual([
+      expect.objectContaining({ path: 'amountToPay', errors: ['Campo obrigatório'] }),
+    ])
   })
 })
 
