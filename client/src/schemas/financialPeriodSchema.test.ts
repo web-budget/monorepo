@@ -44,4 +44,16 @@ describe('financialPeriodSchema', () => {
 
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Campo obrigatório'])
   })
+
+  it('says a typed text that is not a date is an invalid date, on the field it was typed in', () => {
+    const result = financialPeriodSchema.safeParse({
+      ...valid,
+      startingAt: '31022026',
+      endingAt: '2025-12-31',
+    })
+
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ['startingAt'], message: 'Data inválida.' }),
+    ])
+  })
 })

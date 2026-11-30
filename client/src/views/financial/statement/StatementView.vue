@@ -142,6 +142,11 @@ const busy = computed(() => loading.value || initializing.value)
 const hasFilters = computed(() =>
   ['period', 'origin', 'from', 'to', 'min', 'max'].some((key) => filters.value[key]),
 )
+const invalidDates = ref({ from: false, to: false })
+const dateFieldsKey = ref(0)
+const canClearFilters = computed(
+  () => hasFilters.value || invalidDates.value.from || invalidDates.value.to,
+)
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
     return 'error'
@@ -278,6 +283,8 @@ function changeFilter(key: string, value: string) {
 }
 
 function clearFilters() {
+  invalidDates.value = { from: false, to: false }
+  dateFieldsKey.value++
   filters.value = Object.fromEntries(
     Object.entries(filters.value).filter(([key]) => key === 'wallet'),
   )
@@ -422,18 +429,22 @@ const reconciliation = useReconciliation(async () => {
             <Label for="statement-from">{{ $t('statement.filters.from') }}</Label>
             <DateInput
               id="statement-from"
+              :key="`from-${dateFieldsKey}`"
               show-error
               :model-value="filters.from ?? ''"
               @update:model-value="(value: string) => changeFilter('from', value)"
+              @commit="(invalid: boolean) => (invalidDates.from = invalid)"
             />
           </div>
           <div class="grid min-w-0 content-start gap-2">
             <Label for="statement-to">{{ $t('statement.filters.to') }}</Label>
             <DateInput
               id="statement-to"
+              :key="`to-${dateFieldsKey}`"
               show-error
               :model-value="filters.to ?? ''"
               @update:model-value="(value: string) => changeFilter('to', value)"
+              @commit="(invalid: boolean) => (invalidDates.to = invalid)"
             />
           </div>
           <FilterSelect
@@ -462,7 +473,12 @@ const reconciliation = useReconciliation(async () => {
             :model-value="filters.max ?? ''"
             @update:model-value="(value: string) => changeFilter('max', value)"
           />
-          <Button type="button" variant="ghost" :disabled="!hasFilters" @click="clearFilters()">
+          <Button
+            type="button"
+            variant="ghost"
+            :disabled="!canClearFilters"
+            @click="clearFilters()"
+          >
             <X />{{ $t('statement.filters.clear') }}
           </Button>
         </div>

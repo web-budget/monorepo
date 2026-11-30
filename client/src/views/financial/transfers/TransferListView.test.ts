@@ -4,7 +4,7 @@ import { transfersApi } from '@/api/transfers'
 import { walletsApi } from '@/api/wallets'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
-import { buttonWithText, mountView, useCompactViewport, pageOf, problem } from '@/test/crud'
+import { buttonWithText, mountView, useCompactViewport, pageOf, problem, settle } from '@/test/crud'
 import type { TransferQuery, TransferView, WalletView } from '@/types'
 import TransferListView from '@/views/financial/transfers/TransferListView.vue'
 
@@ -168,6 +168,25 @@ describe('TransferListView', () => {
     await buttonWithText(wrapper, 'Limpar').trigger('click')
     await flushPromises()
     expect(lastQuery()).toMatchObject({ wallet: undefined, from: undefined, to: undefined })
+  })
+
+  it('keeps an invalid date out of the query and clears the text with the filters', async () => {
+    const { wrapper } = await render()
+
+    await wrapper.find('#transfer-from').setValue('31022026')
+    await wrapper.find('#transfer-from').trigger('blur')
+    await settle()
+
+    expect(lastQuery().from).toBeUndefined()
+    expect(wrapper.text()).toContain('Data inválida.')
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    await buttonWithText(wrapper, 'Limpar').trigger('click')
+    await settle()
+
+    expect((wrapper.find('#transfer-from').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.text()).not.toContain('Data inválida.')
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   })
 
   it('sorts, searches and clears the search', async () => {

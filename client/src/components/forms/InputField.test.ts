@@ -1,18 +1,30 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { useForm } from 'vee-validate'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { z } from 'zod'
 import InputField from '@/components/forms/InputField.vue'
+import { dateTextSchema } from '@/schemas/fields'
+import { toTypedSchema } from '@/schemas/typedSchema'
+import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { createTestPlugins } from '@/test/mounting'
 
-function render(props: Record<string, unknown>, initial = '') {
+const requiredDate = toTypedSchema(z.object({ field: dateTextSchema.min(1) }))
+const optionalDate = toTypedSchema(z.object({ field: dateTextSchema.nullish() }))
+
+function render(
+  props: Record<string, unknown>,
+  initial = '',
+  validationSchema: ReturnType<typeof toTypedSchema> = optionalDate,
+) {
   const Host = defineComponent({
     setup() {
-      const form = useForm({ initialValues: { field: initial } })
+      const form = useForm({ initialValues: { field: initial }, validationSchema })
       return () =>
         h('div', [
           h(InputField, { name: 'field', label: 'Campo', ...props }),
           h('output', JSON.stringify(form.values.field)),
+          h('button', { type: 'button', 'data-reset': '', onClick: () => form.resetForm() }),
         ])
     },
   })
@@ -26,6 +38,10 @@ async function typeAndLeave(wrapper: ReturnType<typeof render>, text: string) {
 }
 
 describe('InputField', () => {
+  beforeAll(() => {
+    installZodErrorMap()
+  })
+
   it('renders a date field as the typed date input', () => {
     const wrapper = render({ type: 'date' }, '2026-09-22')
 
@@ -43,13 +59,62 @@ describe('InputField', () => {
     expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false)
   })
 
-  it('shows the invalid date message and empties the value', async () => {
-    const wrapper = render({ type: 'date' }, '2026-03-15')
+  it.each([
+    ['an optional', optionalDate],
+    ['a required', requiredDate],
+  ])(
+    'keeps the typed text of an invalid date in %s field and says it is invalid',
+    async (_, schema) => {
+      const wrapper = render({ type: 'date' }, '2026-03-15', schema)
+
+      await typeAndLeave(wrapper, '31022026')
+
+      expect(wrapper.find('output').text()).toBe('"31022026"')
+      expect(wrapper.find('input').element.value).toBe('31022026')
+      expect(wrapper.find('input').attributes('aria-invalid')).toBe('true')
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-slot="form-message"]').text()).toBe('Data inválida.'),
+      )
+    },
+  )
+
+  it('can empty the field after the same invalid text was committed twice', async () => {
+    const wrapper = render({ type: 'date' }, '', optionalDate)
 
     await typeAndLeave(wrapper, '31022026')
+    await wrapper.find('input').trigger('blur')
+    await flushPromises()
+    await typeAndLeave(wrapper, '')
 
     expect(wrapper.find('output').text()).toBe('""')
-    expect(wrapper.find('[data-slot="form-message"]').text()).toBe('Data inválida.')
+    expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false))
+  })
+
+  it('clears the invalid text on reset after the same text was committed twice', async () => {
+    const wrapper = render({ type: 'date' }, '', optionalDate)
+
+    await typeAndLeave(wrapper, '31022026')
+    await wrapper.find('input').trigger('blur')
+    await flushPromises()
+    await wrapper.find('[data-reset]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('input').element.value).toBe('')
+    expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
+  })
+
+  it('clears the invalid text when the form is reset', async () => {
+    const wrapper = render({ type: 'date' }, '', optionalDate)
+
+    await typeAndLeave(wrapper, '31022026')
+    await wrapper.find('[data-reset]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('output').text()).toBe('""')
+    expect(wrapper.find('input').element.value).toBe('')
+    expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false)
   })
 
   it('clears the invalid date message once a valid date is typed', async () => {

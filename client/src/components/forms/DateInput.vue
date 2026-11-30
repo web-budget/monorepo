@@ -24,13 +24,19 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
-  commit: [invalid: boolean]
+  commit: [invalid: boolean, text: string]
 }>()
 
 const { t, locale } = useI18n()
 
-const text = ref(isoToTypedDate(props.modelValue))
-const invalid = ref(false)
+function isInvalidText(value: string) {
+  return value !== '' && parseTypedDate(isoToTypedDate(value)) === null
+}
+
+const text = ref(
+  isInvalidText(props.modelValue) ? props.modelValue : isoToTypedDate(props.modelValue),
+)
+const invalid = ref(isInvalidText(props.modelValue))
 let lastEmitted = props.modelValue
 const calendarOpen = ref(false)
 
@@ -39,8 +45,8 @@ watch(
   (value) => {
     if (value !== lastEmitted) {
       lastEmitted = value
-      text.value = isoToTypedDate(value)
-      invalid.value = false
+      invalid.value = isInvalidText(value)
+      text.value = invalid.value ? value : isoToTypedDate(value)
     }
   },
 )
@@ -50,13 +56,14 @@ const calendarValue = computed(() => {
   return match ? new CalendarDate(Number(match[1]), Number(match[2]), Number(match[3])) : undefined
 })
 
-function emitValue(value: string, wasInvalid: boolean) {
+function emitValue(value: string, wasInvalid: boolean, typed = '') {
   invalid.value = wasInvalid
-  if (value !== lastEmitted) {
+  const parentHoldsTypedText = wasInvalid && props.modelValue === typed
+  if (value !== lastEmitted && !parentHoldsTypedText) {
     lastEmitted = value
     emit('update:modelValue', value)
   }
-  emit('commit', wasInvalid)
+  emit('commit', wasInvalid, typed)
 }
 
 function commit() {
@@ -67,7 +74,7 @@ function commit() {
   }
   const date = parseTypedDate(typed)
   if (date === null) {
-    emitValue('', true)
+    emitValue('', true, typed)
     return
   }
   text.value = formatTypedDate(date)

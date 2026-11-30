@@ -1,6 +1,6 @@
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { z } from 'zod'
-import { optionalNumberSchema } from '@/schemas/fields'
+import { dateTextSchema, optionalNumberSchema } from '@/schemas/fields'
 import type {
   CardPurchaseCreateForm,
   CardPurchaseUpdateForm,
@@ -16,7 +16,7 @@ export const cardPurchaseSchema = z
     card: z.string().min(1),
     financialPeriod: z.string().min(1),
     name: z.string().min(1).max(150),
-    purchasedOn: z.string().nullish(),
+    purchasedOn: dateTextSchema.nullish(),
     value: z.number().positive().nullish(),
     costCenter: z.string().min(1),
     classification: z.string().min(1),

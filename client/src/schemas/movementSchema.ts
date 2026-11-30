@@ -1,6 +1,6 @@
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { z } from 'zod'
-import { blankToNull, optionalNumberSchema } from '@/schemas/fields'
+import { blankToNull, dateTextSchema, optionalNumberSchema } from '@/schemas/fields'
 import type {
   MovementCreateForm,
   MovementType,
@@ -32,13 +32,13 @@ export const movementSchema = z
     type: z.enum(MOVEMENT_TYPES),
     name: z.string().min(1).max(150),
     value: z.number().positive(),
-    dueDate: z.string().nullish(),
+    dueDate: dateTextSchema.nullish(),
     financialPeriod: z.string().min(1),
     costCenter: z.string().min(1),
     classification: z.string().min(1),
     description: z.string().nullish(),
     paid: z.boolean(),
-    paidOn: z.string().nullish(),
+    paidOn: dateTextSchema.nullish(),
     via: z.enum(PAYMENT_METHODS).default('WALLET'),
     wallet: z.string().nullish(),
     card: z.string().nullish(),
@@ -74,7 +74,7 @@ export function createPaymentSchema(movementValue: () => number, receiving: () =
   return toTypedSchema(
     z
       .object({
-        paidOn: z.string().min(1),
+        paidOn: dateTextSchema.min(1),
         via: z.enum(PAYMENT_METHODS),
         wallet: z.string().nullish(),
         card: z.string().nullish(),

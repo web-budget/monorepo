@@ -301,6 +301,21 @@ describe('FinancialPeriodFormView', () => {
     expect(financialPeriodsApi.create).toHaveBeenCalled()
   })
 
+  it('does not create a period whose start date is not a date, and says so', async () => {
+    const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+
+    await field(wrapper, 'name').setValue('Broken')
+    await field(wrapper, 'startingAt').setValue('31022026')
+    await field(wrapper, 'startingAt').trigger('blur')
+    await field(wrapper, 'endingAt').setValue('28022026')
+    await field(wrapper, 'endingAt').trigger('blur')
+    await submit(wrapper)
+
+    expect(financialPeriodsApi.create).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Data inválida.')
+    expect(wrapper.text()).not.toContain('Campo obrigatório')
+  })
+
   it('rejects an end date before the start date', async () => {
     const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
 

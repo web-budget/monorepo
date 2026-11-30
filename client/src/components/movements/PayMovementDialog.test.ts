@@ -241,6 +241,22 @@ describe('PayMovementDialog', () => {
     ])
   })
 
+  it('does not pay with a payment date that is not a date, and says so', async () => {
+    // Vue drops events fired at the frozen fake Date, and this test needs the blur to reach the field
+    vi.useRealTimers()
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    await type('paidOn', '31022026')
+    input('paidOn').focus()
+    input('paidOn').blur()
+    await flushPromises()
+
+    await submit()
+
+    expect(wrapper.emitted('pay')).toBeUndefined()
+    expect(document.body.textContent).toContain('Data inválida.')
+    expect(input('paidOn').value).toBe('31022026')
+  })
+
   it('opens with the amount to pay equal to the movement value and no discount', async () => {
     await render(expense)
 

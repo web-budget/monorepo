@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import DateInput from '@/components/forms/DateInput.vue'
 import {
   FormControl,
@@ -43,23 +42,22 @@ withDefaults(
   },
 )
 
-const { t } = useI18n()
-
 async function commitDate(
   invalid: boolean,
+  typed: string,
+  handleChange: (value: unknown, shouldValidate?: boolean) => void,
   handleBlur: (event?: Event, shouldValidate?: boolean) => void,
   validate: () => unknown,
-  setErrors: (message: string) => void,
 ) {
+  if (invalid) handleChange(typed, false)
   handleBlur(undefined, false)
   await validate()
-  if (invalid) setErrors(t('validation.invalid-date'))
 }
 </script>
 
 <template>
   <FormField
-    v-slot="{ value, errors, handleChange, handleBlur, validate, setErrors }"
+    v-slot="{ value, errors, handleChange, handleBlur, validate }"
     :name="name"
     :validate-on-model-update="false"
   >
@@ -82,7 +80,10 @@ async function commitDate(
           :model-value="value ?? ''"
           :disabled="disabled"
           @update:model-value="handleChange($event, errors.length > 0)"
-          @commit="(invalid: boolean) => commitDate(invalid, handleBlur, validate, setErrors)"
+          @commit="
+            (invalid: boolean, typed: string) =>
+              commitDate(invalid, typed, handleChange, handleBlur, validate)
+          "
         />
         <Input
           v-else
