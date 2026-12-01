@@ -138,13 +138,18 @@ const selectedPeriod = computed(() =>
   options.periods.value.find((period) => period.id === form.values.financialPeriod),
 )
 
-const { resetAmounts } = usePaymentAmounts(form, () =>
-  typeof form.values.value === 'number' ? form.values.value : 0,
+const { resetAmounts } = usePaymentAmounts(
+  form,
+  () => (typeof form.values.value === 'number' ? form.values.value : 0),
+  () => Boolean(form.values.paid),
 )
 
 watch(
   () => [form.values.value, form.values.paid] as const,
-  ([value]) => {
+  ([value, paid]) => {
+    if (!paid) {
+      return
+    }
     if (typeof value === 'number') {
       resetAmounts()
     } else {

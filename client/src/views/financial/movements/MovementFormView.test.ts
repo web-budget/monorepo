@@ -675,9 +675,34 @@ describe('MovementFormView payment section', () => {
     const { wrapper } = await render()
     await turnOnPaidWithValue(wrapper)
 
+    await field(wrapper, 'discount').setValue('2000')
     await field(wrapper, 'value').setValue('')
 
     expect(money(wrapper, 'amountToPay')).toBe('')
+    expect(money(wrapper, 'discount')).toBe('0,00')
+  })
+
+  it('does not look edited after loading a movement to edit', async () => {
+    vi.mocked(movementsApi.findById).mockResolvedValue(existing)
+
+    const { wrapper, router } = await render('m-1')
+    await router.push('/movements')
+    await settle()
+
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+    expect(useConfirmDialog().state.open).toBe(false)
+  })
+
+  it('opens the amounts blank again after a paid movement is posted and the form is cleared', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+    await submit(wrapper)
+
+    await turnOnPaid(wrapper)
+
+    expect(money(wrapper, 'amountToPay')).toBe('')
+    expect(money(wrapper, 'discount')).toBe('')
   })
 
   it('opens the amount to pay with the value typed before the toggle was turned on again', async () => {

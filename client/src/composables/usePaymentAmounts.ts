@@ -10,7 +10,11 @@ interface PaymentAmountsForm {
   setFieldValue: (name: AmountField, value: number, shouldValidate?: boolean) => void
 }
 
-export function usePaymentAmounts(form: PaymentAmountsForm, movementValue: () => number) {
+export function usePaymentAmounts(
+  form: PaymentAmountsForm,
+  movementValue: () => number,
+  active: () => boolean = () => true,
+) {
   const programmaticCents: Record<AmountField, number | null> = {
     amountToPay: null,
     discount: null,
@@ -32,7 +36,7 @@ export function usePaymentAmounts(form: PaymentAmountsForm, movementValue: () =>
   watch(
     () => form.values.amountToPay,
     (amountToPay) => {
-      if (editedByUser('amountToPay', amountToPay)) {
+      if (active() && editedByUser('amountToPay', amountToPay)) {
         const amountCents = toCents(typeof amountToPay === 'number' ? amountToPay : movementValue())
         syncField('discount', Math.max(0, toCents(movementValue()) - amountCents))
       }
@@ -42,7 +46,7 @@ export function usePaymentAmounts(form: PaymentAmountsForm, movementValue: () =>
   watch(
     () => form.values.discount,
     (discountValue) => {
-      if (editedByUser('discount', discountValue)) {
+      if (active() && editedByUser('discount', discountValue)) {
         syncField(
           'amountToPay',
           Math.max(0, toCents(movementValue()) - toCents(Number(discountValue))),
