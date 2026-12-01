@@ -11,7 +11,10 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
+import java.text.Normalizer
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 import javax.xml.parsers.DocumentBuilderFactory
 
 @Sql("/sql/financial/clear-tables.sql")
@@ -52,7 +55,7 @@ class ImportNameMemoryRepositoryTest : BaseIntegrationTest() {
     @Test
     fun `should convert the stored keys to the stronger key keeping the most recent one of each target`() {
 
-        val now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
 
         insert("CARD", "ifood 8f3k2", now.minusDays(3), null)
         insert("CARD", "ifood 1x2y", now.minusDays(1), null)
@@ -94,7 +97,7 @@ class ImportNameMemoryRepositoryTest : BaseIntegrationTest() {
 
         val names = listOf("IFOOD *8F3K2", "LOJA 0231 CENTRO", "12345", "Pedido 77 99", "Padaria São João & Café", "A1 B2 C", "*** 4a")
 
-        val now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
 
         names.forEachIndexed { index, name ->
             insert("CARD", legacyKey(name), now.minusDays(index.toLong()), null)
@@ -109,7 +112,7 @@ class ImportNameMemoryRepositoryTest : BaseIntegrationTest() {
         assertThat(converted).containsExactlyInAnyOrderElementsOf(names.map { ImportNameMemory.normalize(it) }.toSet())
     }
 
-    private fun legacyKey(name: String): String = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+    private fun legacyKey(name: String): String = Normalizer.normalize(name, Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "")
         .lowercase()
         .replace(Regex("[^a-z0-9]+"), " ")
@@ -128,7 +131,7 @@ class ImportNameMemoryRepositoryTest : BaseIntegrationTest() {
 
     private fun insert(target: String, normalizedName: String, createdOn: LocalDateTime, lastUpdate: LocalDateTime?) {
         dsl.insertInto(IMPORT_NAME_MEMORIES)
-            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, java.util.UUID.randomUUID())
+            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, UUID.randomUUID())
             .set(IMPORT_NAME_MEMORIES.VERSION, 0)
             .set(IMPORT_NAME_MEMORIES.CREATED_ON, createdOn)
             .set(IMPORT_NAME_MEMORIES.LAST_UPDATE, lastUpdate)

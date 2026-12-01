@@ -614,13 +614,12 @@ class ImportSuggesterTest {
     }
 
     @Test
-    fun `should ignore a line imported before by the key of the name even when the saved line was renamed`() {
+    fun `should ignore a line imported before by the key of the name of the file, with or without the digit words`() {
 
         val context = context(
             importedBefore = listOf(
-                ImportedLine("old", BigDecimal("-10.00"), "Old text", LocalDate.of(2026, 11, 1), "Corner shop", LocalDate.of(2026, 10, 5))
-            ),
-            memories = memories(memory("Shop 9", ImportAction.CREATE, displayName = "Corner shop"))
+                ImportedLine("old", BigDecimal("-10.00"), "Shop 4", LocalDate.of(2026, 11, 1), "Shop 4", LocalDate.of(2026, 10, 5))
+            )
         )
 
         val lines = suggester.suggest(cardImport, listOf(transaction("new", "-10.00", "SHOP 9")), context)

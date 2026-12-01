@@ -108,7 +108,7 @@ class ImportSuggester {
         val sameCardLine = state.import.isCard &&
             before.postedOn == line.postedOn &&
             before.value.compareTo(line.value) == 0 &&
-            matchesKey(before.name, key, state)
+            ImportNameMemory.normalize(before.name) == key
         sameIdentity || sameCardLine
     }
 

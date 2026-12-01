@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
+import java.time.LocalDateTime
+import java.util.UUID
 
 @Sql(
     "/sql/financial/clear-tables.sql",
@@ -81,6 +83,47 @@ class ImportHistoryTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should recognize a renamed saved line again by the name of the file`() {
+
+        val first = upload("first.ofx", card = CARD, content = statement(Entry("1", "2024-11-03", "-45.90", "Delivery Exemplo")))
+
+        patchLine(
+            first,
+            lines(first)[0],
+            """{"name": "Lanche Exemplo", "costCenter": "$HOME_COST_CENTER", "classification": "$EXPENSE_CLASSIFICATION"}"""
+        ).expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$first/save").exchange().expectStatus().isOk
+
+        val again = upload("again.ofx", card = CARD, content = statement(Entry("9", "2024-11-03", "-45.90", "Delivery Exemplo")))
+
+        assertThat(lines(again).single()["alreadyImported"]).isEqualTo(true)
+    }
+
+    @Test
+    fun `should not remember the lines that stay ignored as an international fee pair or as a refund pair`() {
+
+        val id = upload(
+            "paired.ofx",
+            card = CARD,
+            content = statement(
+                Entry("1", "2024-11-04", "-59.90", "Loja Exemplo Centro"),
+                Entry("2", "2024-11-09", "59.90", "Estorno Loja Exemplo Centro"),
+                Entry("3", "2024-11-05", "-3.50", "IOF de compra internacional"),
+                Entry("4", "2024-11-10", "3.50", "IOF de volta de Loja Exemplo Centro")
+            )
+        )
+
+        assertThat(lines(id).map { it["action"] }).containsOnly("IGNORE")
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        val remembered = listOf("loja exemplo centro", "estorno loja exemplo centro", "iof de compra internacional", "iof de volta de loja exemplo centro")
+
+        assertThat(dsl.fetchCount(IMPORT_NAME_MEMORIES, IMPORT_NAME_MEMORIES.NORMALIZED_NAME.`in`(remembered))).isEqualTo(0)
+    }
+
+    @Test
     fun `should remember a paired line only when the user took it out of Ignore`() {
 
         val id = upload(
@@ -135,9 +178,9 @@ class ImportHistoryTest : ImportTestSupport() {
     fun `should use the display name of the memory in the recurring created by the import`() {
 
         dsl.insertInto(IMPORT_NAME_MEMORIES)
-            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, java.util.UUID.randomUUID())
+            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, UUID.randomUUID())
             .set(IMPORT_NAME_MEMORIES.VERSION, 0)
-            .set(IMPORT_NAME_MEMORIES.CREATED_ON, java.time.LocalDateTime.now())
+            .set(IMPORT_NAME_MEMORIES.CREATED_ON, LocalDateTime.now())
             .set(IMPORT_NAME_MEMORIES.TARGET, "CARD")
             .set(IMPORT_NAME_MEMORIES.NORMALIZED_NAME, "assinatura exemplo")
             .set(IMPORT_NAME_MEMORIES.ACTION, "CREATE_RECURRING")

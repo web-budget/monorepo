@@ -3,6 +3,7 @@ package br.com.webbudget.server.domain.services.financial
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.ImportSuggestionContext
+import br.com.webbudget.server.domain.entities.financial.ImportedLine
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.OfxStatement
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -91,7 +92,16 @@ class ImportProcessingService(
 
         val names = statement.transactions.map { ImportNameMemory.normalize(it.name) }.toSet()
         val memories = importNameMemoryRepository.findByNames(import.target, names)
-        val importedBefore = importLineRepository.findImportedBefore(import)
+        val importedBefore = importLineRepository.findImportedBefore(import).map { before ->
+            ImportedLine(
+                fitId = before.fitId,
+                value = before.value,
+                description = before.description,
+                postedOn = before.postedOn,
+                name = ofxReader.deriveName(before.description, import.expectedFileType),
+                importedOn = before.importedOn
+            )
+        }
 
         val card = import.card
 
