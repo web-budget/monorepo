@@ -2849,7 +2849,7 @@
       "card": "Cartão",
       "invoice": "Fatura",
       "value": "Compras (R$)",
-      "history": "Últimos {count} período | Últimos {count} períodos",
+      "history": "Último período | Últimos {count} períodos",
       "status": {
         "OPEN": "Aberta",
         "CLOSED": "Fechada",

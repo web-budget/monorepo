@@ -2849,7 +2849,7 @@
       "card": "Card",
       "invoice": "Invoice",
       "value": "Purchases (R$)",
-      "history": "Last {count} period | Last {count} periods",
+      "history": "Last period | Last {count} periods",
       "status": {
         "OPEN": "Open",
         "CLOSED": "Closed",

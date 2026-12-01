@@ -63,7 +63,7 @@ describe('CardsUsageCard', () => {
       card({ history: [{ financialPeriod: { id: 'p-1', name: 'Outubro' }, purchases: 1 }] }),
     ])
 
-    expect(wrapper.findAll('thead th')[3]!.text()).toBe('Últimos 1 período')
+    expect(wrapper.findAll('thead th')[3]!.text()).toBe('Último período')
   })
 
   it('shows the card, the status of the invoice and the bars of the window', () => {
