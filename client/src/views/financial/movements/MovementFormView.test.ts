@@ -626,7 +626,7 @@ describe('MovementFormView payment section', () => {
     await turnOnPaid(wrapper)
 
     const section = paymentSection(wrapper)
-    const labels = section.findAll('label').map((label) => label.text().replaceAll('*', '').trim())
+    const labels = section.findAll('label').map((label) => label.text().replace(/\*/g, '').trim())
     expect(labels).toEqual([
       'Lançar já pago',
       'Pago por',
