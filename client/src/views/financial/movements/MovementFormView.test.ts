@@ -6,7 +6,7 @@ import { costCentersApi } from '@/api/costCenters'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Select } from '@/components/ui/select'
@@ -25,7 +25,7 @@ vi.mock('@/api/movements')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/costCenters')
 vi.mock('@/api/classifications')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('@/api/cards')
 vi.mock('@/api/invoices')
 vi.mock('vue-sonner', () => ({
@@ -123,7 +123,7 @@ function serve(content = periods) {
       { id: 'cl-2', name: 'Salário', type: 'INCOME', active: true },
     ] as ClassificationListView[]),
   )
-  vi.mocked(walletsApi.findAll).mockResolvedValue(
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
     pageOf([
       { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa', currentBalance: 1234.5 },
       { id: 'w-2', name: 'Poupança', currentBalance: -10 },
@@ -299,7 +299,7 @@ describe('MovementFormView', () => {
 
   it('opens with no wallet and no card when there are none', async () => {
     serve()
-    vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
     const { wrapper } = await mountView(MovementFormView, 'movements')
 

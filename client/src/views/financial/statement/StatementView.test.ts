@@ -8,7 +8,7 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { transfersApi } from '@/api/transfers'
 import { reconciliationsApi } from '@/api/reconciliations'
 import { walletEntriesApi } from '@/api/walletEntries'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
@@ -18,13 +18,13 @@ import type {
   StatementSummary,
   TransferView,
   WalletEntryView,
-  WalletView,
+  WalletBalanceView,
 } from '@/types'
 import StatementView from '@/views/financial/statement/StatementView.vue'
 
 vi.mock('@/api/walletEntries')
 vi.mock('@/api/reconciliations')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('@/api/transfers')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/costCenters')
@@ -176,8 +176,10 @@ const transfer: TransferView = {
 }
 
 function serve(content = entries, walletList: object[] = wallets) {
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf(walletList as never[]))
-  vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: 4781.65 } as WalletView)
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(walletList as never[]))
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+    currentBalance: 4781.65,
+  } as WalletBalanceView)
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
     pageOf([{ id: 'p-1', name: 'Novembro' }] as never[]),
   )
@@ -205,7 +207,7 @@ const leaf = { render: () => h('div') }
 const extraRoutes = [
   { path: '/transfers/:id/detail', name: 'transfers.detail', component: leaf },
   { path: '/movements/create', name: 'movements.create', component: leaf },
-  { path: '/registration/wallets/:id/detail', name: 'wallets.detail', component: leaf },
+  { path: '/financial/balances/:id/detail', name: 'balances.detail', component: leaf },
   { path: '/imports/create', name: 'imports.create', component: leaf },
 ]
 
@@ -282,7 +284,9 @@ describe('StatementView', () => {
 
   it('shows red when the balance is negative and no update date without lines', async () => {
     serve()
-    vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletView)
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+      currentBalance: -50,
+    } as WalletBalanceView)
     vi.mocked(walletEntriesApi.findSummary).mockResolvedValue({
       credits: { total: 0, count: 0 },
       debits: { total: 0, count: 0 },
@@ -416,7 +420,7 @@ describe('StatementView', () => {
       const row = wrapper.findAll('tbody tr')[3]!
       expect(row.text()).toContain('Tarifa do banco')
       const link = row.find('a')
-      expect(link.attributes('href')).toBe('/registration/wallets/w-1/detail?reconciliation=r-1')
+      expect(link.attributes('href')).toBe('/financial/balances/w-1/detail?reconciliation=r-1')
       expect(link.attributes('aria-label')).toBe('Abrir a conciliação de Tarifa do banco')
       expect(link.find('svg').classes()).toContain('lucide-arrow-up-right')
     })
@@ -437,7 +441,7 @@ describe('StatementView', () => {
       await flushPromises()
 
       expect(router.currentRoute.value.fullPath).toBe(
-        '/registration/wallets/w-1/detail?reconciliation=r-1',
+        '/financial/balances/w-1/detail?reconciliation=r-1',
       )
     })
 
@@ -449,7 +453,7 @@ describe('StatementView', () => {
       const cards = wrapper.findAll('[data-layout="compact"] > div')
       expect(cards[0]!.find('a').text()).toBe('Ver conciliação')
       expect(cards[0]!.find('a').attributes('href')).toBe(
-        '/registration/wallets/w-1/detail?reconciliation=r-1',
+        '/financial/balances/w-1/detail?reconciliation=r-1',
       )
       expect(cards[1]!.find('a').classes()).toContain('max-md:hidden')
       expect(cards[3]!.find('span[class*="max-md:hidden"]').exists()).toBe(true)
@@ -629,13 +633,15 @@ describe('StatementView', () => {
   it('changes the wallet and reads its balance', async () => {
     const { wrapper } = await render('/statement?wallet=w-1')
 
-    vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletView)
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+      currentBalance: -50,
+    } as WalletBalanceView)
     selects(wrapper)[0]!.vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
 
     expect(calls().slice(-1)[0]![0]).toBe('w-2')
     expect(walletEntriesApi.findSummary).toHaveBeenLastCalledWith('w-2', expect.anything())
-    expect(walletsApi.findById).toHaveBeenLastCalledWith('w-2')
+    expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-2')
     expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/−R\$\s50,00/)
     expect(wrapper.text()).toContain('Investimento')
   })
@@ -757,7 +763,7 @@ describe('StatementView', () => {
 
     it('shows the server error when the balance cannot be read', async () => {
       serve()
-      vi.mocked(walletsApi.findById).mockRejectedValue(problem(500))
+      vi.mocked(walletBalancesApi.findById).mockRejectedValue(problem(500))
 
       const { wrapper } = await mountView(
         StatementView,

@@ -5,16 +5,21 @@ import { cardsApi } from '@/api/cards'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { importsApi } from '@/api/imports'
 import { invoicesApi } from '@/api/invoices'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import { buttonWithText, mountView, namedTestRoutes, pageOf, problem, settle } from '@/test/crud'
-import type { CardListView, FinancialPeriodListView, ImportListView, WalletListView } from '@/types'
+import type {
+  CardListView,
+  FinancialPeriodListView,
+  ImportListView,
+  WalletBalanceView,
+} from '@/types'
 import ImportFormScreen from '@/views/financial/imports/ImportFormView.vue'
 
 vi.mock('@/api/imports')
 vi.mock('@/api/invoices')
 vi.mock('@/api/cards')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('@/api/financialPeriods')
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -69,14 +74,14 @@ const wallets = [
   { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT', bank: 'Banco Alfa' },
   { id: 'w-2', name: 'Carteira física', type: 'PERSONAL' },
   { id: 'w-3', name: 'Poupança', type: 'INVESTMENT' },
-] as WalletListView[]
+] as WalletBalanceView[]
 
 function serve() {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
     pageOf(periods.filter((p) => p.status === 'OPEN')),
   )
   vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf(cards))
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf(wallets))
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets))
   vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([{ id: 'i-1' }] as never[]))
   vi.mocked(importsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(importsApi.create).mockResolvedValue({ id: 'new-1' })
@@ -179,7 +184,7 @@ describe('ImportFormView', () => {
     serve()
     vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
 
     const { wrapper } = await mountView(ImportFormScreen, 'imports')
     const [destination, period] = wrapper.findAllComponents(FilterSelect)

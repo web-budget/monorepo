@@ -3,14 +3,14 @@ import { classificationsApi } from '@/api/classifications'
 import { costCentersApi } from '@/api/costCenters'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { walletEntriesApi } from '@/api/walletEntries'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import { mountView, pageOf } from '@/test/crud'
-import type { WalletEntryView, WalletView } from '@/types'
+import type { WalletEntryView, WalletBalanceView } from '@/types'
 import StatementEntryView from '@/views/financial/statement/StatementEntryView.vue'
 import StatementView from '@/views/financial/statement/StatementView.vue'
 
 vi.mock('@/api/walletEntries')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('@/api/transfers')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/costCenters')
@@ -53,8 +53,10 @@ const withdrawal: WalletEntryView = {
 const leaf = { render: () => null }
 
 function serve(walletView: object = wallet, content: WalletEntryView[] = [deposit, withdrawal]) {
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([walletView] as never[]))
-  vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: 50 } as WalletView)
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([walletView] as never[]))
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+    currentBalance: 50,
+  } as WalletBalanceView)
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
@@ -71,6 +73,11 @@ async function render(walletView: object = wallet, location = '/statement?wallet
   return mountView(StatementView, 'statement', {}, {}, location, [
     { path: '/statement', name: 'statement.list', component: leaf },
     { path: '/imports/create', name: 'imports.create', component: leaf },
+    {
+      path: '/financial/balances/:id/compartments/:compartmentId/detail',
+      name: 'balances.compartments.detail',
+      component: leaf,
+    },
   ])
 }
 
@@ -113,14 +120,14 @@ describe('StatementView with piggy banks', () => {
 
     const link = wrapper.find('a[aria-label="Abrir a origem de Guardado em Emergency"]')
     expect(link.attributes('href')).toBe(
-      '/registration/wallets/w-1/compartments/k-1/detail?movement=m-1',
+      '/financial/balances/w-1/compartments/k-1/detail?movement=m-1',
     )
 
     await link.trigger('click')
     await new Promise((resolve) => setTimeout(resolve))
 
     expect(router.currentRoute.value.fullPath).toBe(
-      '/registration/wallets/w-1/compartments/k-1/detail?movement=m-1',
+      '/financial/balances/w-1/compartments/k-1/detail?movement=m-1',
     )
   })
 
@@ -159,7 +166,13 @@ describe('StatementEntryView of a piggy bank line', () => {
       { wallet: 'w-1', id: view.id },
       {},
       undefined,
-      [{ path: '/c/:id/:compartmentId', name: 'wallets.compartments.detail', component: leaf }],
+      [
+        {
+          path: '/financial/balances/:id/compartments/:compartmentId/detail',
+          name: 'balances.compartments.detail',
+          component: leaf,
+        },
+      ],
     )
   }
 
@@ -170,7 +183,7 @@ describe('StatementEntryView of a piggy bank line', () => {
     expect(wrapper.findAll('h2').map((title) => title.text())).toEqual(['Lançamento', 'Cofrinho'])
     expect(wrapper.text()).toContain('Guardado')
     expect(wrapper.text()).toContain('Monthly')
-    const links = wrapper.findAll('a[href="/c/w-1/k-1"]')
+    const links = wrapper.findAll('a[href="/financial/balances/w-1/compartments/k-1/detail"]')
     expect(links).toHaveLength(2)
     expect(wrapper.find('[data-slot="detail-footer"]').text()).toBe('Abrir o cofrinho')
   })
