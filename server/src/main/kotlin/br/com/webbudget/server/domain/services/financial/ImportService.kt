@@ -118,6 +118,11 @@ class ImportService(
         change.installment?.let { line.installment = it }
         change.installments?.let { line.installments = it }
 
+        if (change.openEnded && line.action == ImportAction.CREATE_RECURRING) {
+            line.installment = null
+            line.installments = null
+        }
+
         if (line.action == ImportAction.COMPARTMENT) {
             line.costCenter = null
             line.classification = null

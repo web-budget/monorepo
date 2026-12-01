@@ -86,6 +86,29 @@ class OpenEndedRecurringImportTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should clear the installments of a line when it is turned into an open-ended recurring`() {
+
+        val id = upload("card-statement.ofx", card = CARD, content = yearOf(2024))
+        val line = lines(id)[2]
+
+        patchLine(id, line, """{"action": "CREATE_RECURRING", "installment": 2, "installments": 4}""")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.installments").isEqualTo(4)
+
+        patchLine(id, line, """{"openEnded": true}""")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.installment").doesNotExist()
+            .jsonPath("$.installments").doesNotExist()
+
+        patchLine(id, line, """{"name": "Renamed"}""")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.installments").doesNotExist()
+    }
+
+    @Test
     fun `should suggest linking the line to the open movement already launched by the open-ended recurring`() {
 
         val content = String(yearOf(2024), Charsets.UTF_8)

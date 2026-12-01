@@ -262,7 +262,8 @@ class ImportLineChange(
     val compartment: ImportCompartment? = null,
     val link: ImportLinkReference? = null,
     val installment: Int? = null,
-    val installments: Int? = null
+    val installments: Int? = null,
+    val openEnded: Boolean = false
 )
 
 class ImportSave(
