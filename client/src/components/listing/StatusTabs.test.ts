@@ -56,6 +56,12 @@ describe('StatusTabs', () => {
     )
   })
 
+  it('is only as wide as its tabs on large screens, even inside a stretching column', () => {
+    const group = render().get('[role="group"]')
+
+    expect(group.classes()).toEqual(expect.arrayContaining(['w-fit', 'max-md:w-full']))
+  })
+
   it('scrolls the group right when the chosen tab is cut off on the right at mount', () => {
     mockLayout({ left: 250, right: 350 })
     const scrollLeft = vi.spyOn(Element.prototype, 'scrollLeft', 'set')

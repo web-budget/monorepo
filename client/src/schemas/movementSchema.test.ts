@@ -25,6 +25,7 @@ const values: MovementFormValues = {
   via: 'WALLET',
   paidOn: null,
   wallet: null,
+  amountToPay: 96.12,
   discount: null,
 }
 
@@ -65,6 +66,31 @@ describe('movementSchema', () => {
     })
 
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['discount'])
+  })
+
+  it('refuses an amount to pay above the value, with the wording of the type', () => {
+    installZodErrorMap()
+    const paid = { ...values, paid: true, paidOn: '2026-11-21', wallet: 'w-1' }
+    const messages = (candidate: MovementFormValues) =>
+      movementSchema.safeParse(candidate).error?.issues.map((issue) => issue.message)
+
+    expect(messages({ ...paid, amountToPay: 96.13 })).toEqual([
+      'Valor maior que o do movimento. Para pagar mais, edite o movimento.',
+    ])
+    expect(messages({ ...paid, type: 'INCOME', amountToPay: 100 })).toEqual([
+      'Valor maior que o do movimento. Para receber mais, edite o movimento.',
+    ])
+    expect(messages({ ...paid, amountToPay: 96.12 })).toBeUndefined()
+  })
+
+  it('asks for the amount to pay of a paid movement', () => {
+    const paid = { ...values, paid: true, paidOn: '2026-11-21', wallet: 'w-1' }
+
+    expect(
+      movementSchema
+        .safeParse({ ...paid, amountToPay: null })
+        .error?.issues.map((issue) => issue.path),
+    ).toEqual([['amountToPay']])
   })
 
   it('refuses a value that is not positive', () => {

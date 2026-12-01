@@ -42,6 +42,10 @@ export const movementSchema = z
     via: z.enum(PAYMENT_METHODS).default('WALLET'),
     wallet: z.string().nullish(),
     card: z.string().nullish(),
+    amountToPay: z.preprocess(
+      (value) => (value === null ? undefined : value),
+      z.number().min(0).optional(),
+    ),
     discount: optionalNumberSchema(z.number().min(0)),
   })
   .superRefine((values, context) => {
@@ -53,6 +57,18 @@ export const movementSchema = z
       if (!values[field]) {
         context.addIssue({ code: 'custom', path: [field], params: { i18n: 'required' } })
       }
+    }
+    if (values.amountToPay === undefined) {
+      context.addIssue({ code: 'custom', path: ['amountToPay'], params: { i18n: 'required' } })
+    } else if (toCents(values.amountToPay) > toCents(values.value)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['amountToPay'],
+        params: {
+          i18n:
+            values.type === 'INCOME' ? 'payment-above-value-receive' : 'payment-above-value-pay',
+        },
+      })
     }
     discountBelowValue(values, values.value, context)
   })

@@ -102,6 +102,7 @@ class RecurringMovementRepository(
                     ?.let { kinds -> recurringMovements.VALUE_KIND.`in`(kinds.map(RecurringMovement.ValueKind::name)) },
                 criteria.active?.let { recurringMovements.ACTIVE.eq(it) },
                 criteria.cards?.let { cards.EXTERNAL_ID.`in`(it) },
+                criteria.cardOrNone?.let { cards.EXTERNAL_ID.eq(it).or(recurringMovements.ID_CARD.isNull) },
                 criteria.finished?.let { requested -> if (requested) finished else DSL.not(finished) },
                 criteria.ended?.let { requested -> if (requested) ended() else DSL.not(ended()) }
             )
@@ -390,5 +391,6 @@ data class RecurringMovementCriteria(
     val finished: Boolean? = null,
     val ended: Boolean? = null,
     val cards: List<UUID>? = null,
+    val cardOrNone: UUID? = null,
     val financialPeriod: UUID? = null
 )

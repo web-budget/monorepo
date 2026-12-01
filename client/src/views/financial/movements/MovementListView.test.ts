@@ -361,7 +361,7 @@ describe('MovementListView', () => {
   })
 
   describe('summary', () => {
-    it('shows the received, paid, result and to pay of the period', async () => {
+    it('shows the received, to pay, paid and result of the period', async () => {
       const { wrapper } = await render()
 
       expect(financialPeriodsApi.findResult).toHaveBeenCalledWith('p-11')
@@ -374,15 +374,15 @@ describe('MovementListView', () => {
       const values = summary.findAll('[data-slot="currency"]')
       expect(values.map((value) => value.text())).toEqual([
         expect.stringMatching(/^R\$\s8\.400,00$/),
+        expect.stringMatching(/^R\$\s1\.250,50$/),
         expect.stringMatching(/^R\$\s96,12$/),
         expect.stringMatching(/^R\$\s8\.303,88$/),
-        expect.stringMatching(/^R\$\s1\.250,50$/),
       ])
       expect(values.map((value) => value.attributes('data-direction'))).toEqual([
         'income',
         'expense',
-        undefined,
         'expense',
+        undefined,
       ])
     })
 
@@ -394,7 +394,7 @@ describe('MovementListView', () => {
       })
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 
-      const result = wrapper.findAll('[data-slot="summary"] [data-slot="currency"]')[2]!
+      const result = wrapper.findAll('[data-slot="summary"] [data-slot="currency"]')[3]!
       expect(result.text()).toMatch(/^−R\$\s50,00$/)
       expect(result.attributes('data-direction')).toBe('expense')
     })

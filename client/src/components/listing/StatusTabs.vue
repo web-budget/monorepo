@@ -33,7 +33,7 @@ watch(() => props.status, revealSelectedTab, { flush: 'post' })
 <template>
   <div
     ref="group"
-    class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+    class="bg-muted inline-flex h-9 w-fit items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
     role="group"
     :aria-label="$t('search-control.status')"
   >
