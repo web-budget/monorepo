@@ -440,6 +440,75 @@ describe('BalanceDetailView', () => {
       expect(walletBalancesApi.findById).toHaveBeenCalledTimes(2)
     })
 
+    it('shows what the server refuses in the dialog and keeps it open', async () => {
+      vi.mocked(compartmentsApi.create).mockRejectedValue(
+        problem(409, {
+          error: 'conflicting-properties',
+          parameters: { 'compartment.name': 'Reserva' },
+        }),
+      )
+      const { wrapper } = await render()
+
+      await buttonWithText(wrapper, 'Criar').trigger('click')
+      const dialog = wrapper.getComponent(CompartmentFormDialog)
+      dialog.vm.$emit('submit', { name: 'Reserva', type: 'RESERVE' })
+      await flushPromises()
+
+      expect(dialog.props('fieldErrors')).toEqual({
+        name: 'Já existe um cofrinho com o nome "Reserva" nesta carteira',
+      })
+      expect(dialog.props('messages')).toEqual([])
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('tells when the goal was achieved, is overdue or has only a date', async () => {
+      const goal: CompartmentView = {
+        ...piggyBank,
+        type: 'GOAL',
+        balance: 1050,
+        targetValue: 1800,
+        targetDate: '2027-02-10',
+        progress: 0.5833,
+        monthlyAmount: 187.5,
+      }
+      vi.mocked(walletBalancesApi.findById).mockResolvedValue(wallet)
+      vi.mocked(reconciliationsApi.findAll).mockResolvedValue(pageOf([]))
+      vi.mocked(compartmentsApi.findAll).mockResolvedValue([
+        { ...goal, id: 'a', name: 'Done', progress: 1.5, achieved: true, monthlyAmount: null },
+        {
+          ...goal,
+          id: 'b',
+          name: 'Late',
+          overdue: true,
+          targetDate: '2026-10-31',
+          monthlyAmount: null,
+        },
+        { ...goal, id: 'c', name: 'Dated', targetValue: null, progress: null, monthlyAmount: null },
+        { ...goal, id: 'd', name: 'Open', monthlyAmount: null, targetDate: null },
+        { ...goal, id: 'e', name: 'Fresh', progress: null, monthlyAmount: null },
+      ])
+
+      const { wrapper } = await mountView(
+        BalanceDetailView,
+        'balances',
+        { id: 'w-1' },
+        {},
+        undefined,
+        extraRoutes,
+      )
+
+      const rows = wrapper.findAll('[data-slot="compartment-row"]')
+      expect(rows[0]!.text()).toContain('150% de 1.800,00')
+      expect(rows[0]!.text()).toContain('Alcançado')
+      expect(rows[0]!.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('100')
+      expect(rows[1]!.text()).toContain('Prazo vencido em 31/10/2026')
+      expect(rows[2]!.text()).toContain('Até 10/02/2027')
+      expect(rows[2]!.find('[role="progressbar"]').exists()).toBe(false)
+      expect(rows[3]!.text()).toContain('58% de 1.800,00')
+      expect(rows[3]!.text()).not.toContain('por mês')
+      expect(rows[4]!.text()).toContain('0% de 1.800,00')
+    })
+
     it('closes the form and the delete dialog', async () => {
       const { wrapper } = await render()
 
@@ -516,6 +585,54 @@ describe('BalanceDetailView', () => {
       expect(wrapper.getComponent(CompartmentMovementDialog).props('freeBalance')).toBe(1248.3)
     })
 
+    it('confirms nothing when there is no piggy bank to delete', async () => {
+      const { wrapper } = await render()
+
+      wrapper.getComponent(DeleteCompartmentDialog).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(compartmentsApi.remove).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when asked to withdraw everything without a piggy bank', async () => {
+      const { wrapper } = await render()
+
+      wrapper.getComponent(DeleteCompartmentDialog).vm.$emit('withdrawAll')
+      await flushPromises()
+
+      expect(wrapper.getComponent(CompartmentMovementDialog).props('request')).toBeNull()
+    })
+
+    it('shows the refusal of a withdrawal under the value field and keeps the dialog open', async () => {
+      vi.mocked(compartmentsApi.move).mockRejectedValue(
+        problem(400, { error: 'insufficient-compartment-balance', parameters: { balance: 6400 } }),
+      )
+      const { wrapper } = await render()
+
+      await buttonWithText(wrapper, 'Resgatar').trigger('click')
+      const dialog = wrapper.getComponent(CompartmentMovementDialog)
+      dialog.vm.$emit('move', 'k-1', { direction: 'WITHDRAWAL', value: 9000, note: null })
+      await flushPromises()
+
+      expect(dialog.props('fieldErrors').value).toMatch(
+        /passa do saldo do cofrinho, que é R\$\s?6\.400,00/,
+      )
+      expect(dialog.props('request')).not.toBeNull()
+    })
+
+    it('still moves when the piggy bank is not in the list anymore', async () => {
+      vi.mocked(compartmentsApi.move).mockResolvedValue({} as never)
+      const { wrapper } = await render()
+
+      await buttonWithText(wrapper, 'Resgatar').trigger('click')
+      wrapper
+        .getComponent(CompartmentMovementDialog)
+        .vm.$emit('move', 'gone', { direction: 'WITHDRAWAL', value: 1, note: null })
+      await flushPromises()
+
+      expect(toast.success).toHaveBeenCalledTimes(1)
+    })
+
     it('freezes the actions of an inactive wallet', async () => {
       const { wrapper } = await render({ ...wallet, active: false })
 
@@ -577,6 +694,46 @@ describe('BalanceDetailView', () => {
       expect(dialog.props('wallet')).not.toBeNull()
       expect(dialog.props('messages')).toHaveLength(1)
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    })
+
+    it('keeps the dialog open with the new balance when the balance changed meanwhile', async () => {
+      vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(
+        problem(409, {
+          error: 'reconciliation-balance-changed',
+          parameters: { currentBalance: 5948.16, difference: 48.5 },
+        }),
+      )
+      const { wrapper } = await render()
+
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 5996.66,
+        shownBalance: 7648.3,
+        reason: 'Centavos',
+      })
+      await flushPromises()
+
+      expect(dialog.props('wallet')).toMatchObject({ id: 'w-1', balance: 5948.16 })
+      expect(dialog.props('balanceChange')).toEqual({
+        balance: 5948.16,
+        difference: 48.5,
+        freeBalance: 5948.16,
+        compartments: [],
+      })
+      expect(dialog.props('messages')).toHaveLength(0)
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('does not open the dialog when the balances of the wallet fail to load', async () => {
+      vi.mocked(reconciliationsApi.findBalance).mockRejectedValue(problem(500))
+      const { wrapper } = await render()
+
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.getComponent(ReconcileDialog).props('wallet')).toBeNull()
     })
 
     it('closes the dialog without reconciling', async () => {
@@ -659,6 +816,25 @@ describe('BalanceDetailView', () => {
       expect(reconciliationsApi.findPosition).toHaveBeenCalledWith('w-1', 'r-1')
       expect(historyCalls().slice(-1)[0]).toEqual(['w-1', { page: 1, size: 15 }])
       expect(wrapper.find('#reconciliation-r-1').exists()).toBe(true)
+    })
+
+    it('shows the first page with no highlight when the reconciliation is not of the wallet', async () => {
+      vi.mocked(reconciliationsApi.findPosition).mockRejectedValue(problem(404))
+
+      const { wrapper, router } = await render(wallet, '/balances/w-1/detail?reconciliation=r-9')
+
+      expect(historyCalls()).toEqual([['w-1', { page: 0, size: 15 }]])
+      expect(wrapper.find('tbody [data-selected]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+      expect(router.currentRoute.value.fullPath).toBe('/balances/w-1/detail')
+    })
+
+    it('shows the server error when the position cannot be read', async () => {
+      vi.mocked(reconciliationsApi.findPosition).mockRejectedValue(problem(500))
+
+      const { wrapper } = await render(wallet, '/balances/w-1/detail?reconciliation=r-1')
+
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
     })
 
     it('shows the server error when the history cannot be loaded', async () => {

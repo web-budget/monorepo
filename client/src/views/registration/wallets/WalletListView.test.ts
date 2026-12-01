@@ -1,10 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { reconciliationsApi } from '@/api/reconciliations'
 import { walletsApi } from '@/api/wallets'
 import { Select } from '@/components/ui/select'
-import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
@@ -34,9 +32,6 @@ const wallets: WalletListView[] = [
     name: 'Main',
     type: 'BANK_ACCOUNT',
     bank: 'ACME',
-    currentBalance: 4812.37,
-    totalBalance: 4812.37,
-    compartmentCount: 0,
     agency: '1234-5',
     number: '98765-0',
     active: true,
@@ -46,9 +41,6 @@ const wallets: WalletListView[] = [
     name: 'Cash',
     type: 'PERSONAL',
     bank: null,
-    currentBalance: -312.08,
-    totalBalance: -312.08,
-    compartmentCount: 0,
     agency: null,
     number: null,
     active: false,
@@ -83,11 +75,6 @@ function listing() {
 describe('WalletListView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(reconciliationsApi.findBalance).mockResolvedValue({
-      freeBalance: 4812.37,
-      totalBalance: 4812.37,
-      compartments: [],
-    })
     document.body.replaceChildren()
   })
 
@@ -113,7 +100,7 @@ describe('WalletListView', () => {
       status: 'ACTIVE',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
@@ -121,13 +108,9 @@ describe('WalletListView', () => {
     expect(rows[0]!.text()).toContain('ACME')
     expect(rows[0]!.text()).toContain('Conta bancária')
     expect(rows[0]!.text()).toContain('1234-5 / 98765-0')
-    expect(rows[0]!.text()).toContain('4.812,37')
-    expect(rows[0]!.text()).not.toContain('R$')
     expect(rows[1]!.text()).toContain('Cash')
     expect(rows[1]!.text()).toContain('Pessoal')
     expect(rows[1]!.text()).toContain('—')
-    expect(rows[1]!.text()).toContain('−312,08')
-    expect(rows[1]!.find('.text-expense').exists()).toBe(true)
   })
 
   it('labels the status of a wallet in the feminine, as the tabs do', async () => {
@@ -228,31 +211,53 @@ describe('WalletListView', () => {
     )
   })
 
-  it('sorts by a column', async () => {
+  it('shows only the registration data, with no balance column', async () => {
     const { wrapper } = await render()
 
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
-
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
+    expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual([
+      'Nome',
+      'Tipo',
+      'Banco',
+      'Agência / conta',
+      'Situação',
+      'Ações',
+    ])
+    expect(wrapper.text()).not.toMatch(/Total|Livre|Saldo/)
   })
 
-  it('sorts by name in both directions and goes back to the newest first', async () => {
-    const { wrapper } = await render()
+  it('opens sorted by name ascending, with the default order out of the URL', async () => {
+    const { wrapper, router } = await render()
+
+    expect(
+      wrapper
+        .findAll('th')
+        .find((header) => header.text() === 'Nome')!
+        .attributes('aria-sort'),
+    ).toBe('ascending')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('toggles the name order from the header and keeps the choice in the URL', async () => {
+    const { wrapper, router } = await render()
+
+    await buttonWithText(wrapper, 'Nome').trigger('click')
+    await flushPromises()
+    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
+    expect(router.currentRoute.value.query).toEqual({ sort: 'name,desc' })
 
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
     expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,asc' }))
+    expect(router.currentRoute.value.query).toEqual({})
+  })
 
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
+  it('sorts by the type', async () => {
+    const { wrapper } = await render()
 
-    await buttonWithText(wrapper, 'Nome').trigger('click')
+    await buttonWithText(wrapper, 'Tipo').trigger('click')
     await flushPromises()
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'createdOn,desc' }))
+
+    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'type,asc' }))
   })
 
   it('goes to another page and changes the page size', async () => {
@@ -319,7 +324,7 @@ describe('WalletListView', () => {
         status: 'ACTIVE',
         page: 0,
         size: 15,
-        sort: 'createdOn,desc',
+        sort: 'name,asc',
       })
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
       expect(router.currentRoute.value.query).toEqual({})
@@ -347,7 +352,7 @@ describe('WalletListView', () => {
         status: 'ACTIVE',
         page: 0,
         size: 15,
-        sort: 'createdOn,desc',
+        sort: 'name,asc',
       })
     })
 
@@ -376,11 +381,11 @@ describe('WalletListView', () => {
 
       await buttonWithText(wrapper, 'Nome').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30', sort: 'name,asc' })
+      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30', sort: 'name,desc' })
 
       await buttonWithText(wrapper, 'Ativas').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', size: '30', sort: 'name,asc' })
+      expect(query()).toEqual({ filter: 'Mai', size: '30', sort: 'name,desc' })
       expect(push).not.toHaveBeenCalled()
     })
 
@@ -444,7 +449,7 @@ describe('WalletListView', () => {
     expect(link.attributes('href')).toBe('/wallets/w-2/detail')
   })
 
-  it('offers the statement, the reconciliation, the edition and the removal in the menu of the row', async () => {
+  it('offers only the edition and the removal in the menu of the row', async () => {
     const { wrapper } = await render()
 
     await wrapper
@@ -456,172 +461,7 @@ describe('WalletListView', () => {
     const items = [...document.body.querySelectorAll('[role="menuitem"]')].map((item) =>
       item.textContent?.trim(),
     )
-    expect(items).toEqual(['Ver extrato', 'Conciliar', 'Editar', 'Excluir'])
-  })
-
-  it('opens the statement of the wallet from the menu of its row', async () => {
-    const { wrapper, router } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Ver extrato')
-
-    expect(router.currentRoute.value.fullPath).toBe('/financial/statement?wallet=w-1')
-  })
-
-  it('reconciles from the menu of its row and reloads', async () => {
-    vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
-      reconciliation: { difference: 12.4 },
-    } as never)
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-    const dialog = wrapper.getComponent(ReconcileDialog)
-    expect(dialog.props('wallet')).toEqual({
-      id: 'w-1',
-      name: 'Main',
-      personal: false,
-      balance: 4812.37,
-      freeBalance: 4812.37,
-      compartments: [],
-    })
-    expect(reconciliationsApi.findBalance).toHaveBeenCalledWith('w-1')
-    const before = listing().length
-    const form = { informedBalance: 4824.77, shownBalance: 4812.37, reason: 'Centavos' }
-    dialog.vm.$emit('reconcile', dialog.props('wallet'), form)
-    await flushPromises()
-
-    expect(reconciliationsApi.reconcile).toHaveBeenCalledWith('w-1', form)
-    expect(toast.success).toHaveBeenCalledWith('Carteira conciliada', {
-      description: 'Ajuste de crédito de 12,40 em Main. Não entra no resultado.',
-      duration: 4000,
-    })
-    expect(listing().length).toBe(before + 1)
-    expect(dialog.props('wallet')).toBeNull()
-  })
-
-  it('tells the debit when the difference is negative', async () => {
-    vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
-      reconciliation: { difference: -35 },
-    } as never)
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-    const dialog = wrapper.getComponent(ReconcileDialog)
-    dialog.vm.$emit('reconcile', dialog.props('wallet'), {
-      informedBalance: 4777.37,
-      shownBalance: 4812.37,
-      reason: 'Tarifa',
-    })
-    await flushPromises()
-
-    expect(toast.success).toHaveBeenCalledWith('Carteira conciliada', {
-      description: 'Ajuste de débito de 35,00 em Main. Não entra no resultado.',
-      duration: 4000,
-    })
-  })
-
-  it('keeps the reconciliation dialog open and shows why it failed', async () => {
-    vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(problem(500))
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-    const dialog = wrapper.getComponent(ReconcileDialog)
-    dialog.vm.$emit('reconcile', dialog.props('wallet'), {
-      informedBalance: 1,
-      shownBalance: 4812.37,
-      reason: 'x',
-    })
-    await flushPromises()
-
-    expect(wrapper.getComponent(ReconcileDialog).props('wallet')).not.toBeNull()
-    expect(wrapper.getComponent(ReconcileDialog).props('messages')).toHaveLength(1)
-    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
-  })
-
-  it('opens the reconciliation with the total, the free balance and the compartments of the wallet', async () => {
-    vi.mocked(reconciliationsApi.findBalance).mockResolvedValue({
-      freeBalance: 500,
-      totalBalance: 1500,
-      compartments: [{ id: 'c-1', name: 'Reserva da casa', balance: 1000 }],
-    })
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-
-    expect(wrapper.getComponent(ReconcileDialog).props('wallet')).toEqual({
-      id: 'w-1',
-      name: 'Main',
-      personal: false,
-      balance: 1500,
-      freeBalance: 500,
-      compartments: [{ id: 'c-1', name: 'Reserva da casa', balance: 1000 }],
-    })
-  })
-
-  it('does not open the reconciliation when the balances of the wallet fail to load', async () => {
-    vi.mocked(reconciliationsApi.findBalance).mockRejectedValue(problem(500))
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-
-    expect(wrapper.getComponent(ReconcileDialog).props('wallet')).toBeNull()
-  })
-
-  it('swaps the total, the free balance and the compartments when the balance changed meanwhile', async () => {
-    vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(
-      problem(409, {
-        error: 'reconciliation-balance-changed',
-        parameters: {
-          currentBalance: 1450,
-          difference: 10,
-          freeBalance: 450,
-          compartments: [{ id: 'c-1', name: 'Reserva da casa', balance: 1000 }],
-        },
-      }),
-    )
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-    const dialog = wrapper.getComponent(ReconcileDialog)
-    dialog.vm.$emit('reconcile', dialog.props('wallet'), {
-      informedBalance: 1460,
-      shownBalance: 4812.37,
-      reason: 'Centavos',
-    })
-    await flushPromises()
-
-    expect(dialog.props('wallet')).toEqual({
-      id: 'w-1',
-      name: 'Main',
-      personal: false,
-      balance: 1450,
-      freeBalance: 450,
-      compartments: [{ id: 'c-1', name: 'Reserva da casa', balance: 1000 }],
-    })
-  })
-
-  it('closes the reconciliation dialog', async () => {
-    const { wrapper } = await render()
-
-    await chooseRowAction(wrapper, 0, 'Conciliar')
-    wrapper.getComponent(ReconcileDialog).vm.$emit('close')
-    await flushPromises()
-
-    expect(wrapper.getComponent(ReconcileDialog).props('wallet')).toBeNull()
-  })
-
-  it('does not offer to reconcile an inactive wallet', async () => {
-    const { wrapper } = await render()
-
-    await wrapper
-      .findAll('tbody tr')[1]!
-      .find('button[aria-label="Mais ações"]')
-      .trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-
-    const item = [...document.body.querySelectorAll('[role="menuitem"]')].find(
-      (candidate) => candidate.textContent?.trim() === 'Conciliar',
-    )!
-    expect(item.getAttribute('data-disabled')).not.toBeNull()
+    expect(items).toEqual(['Editar', 'Excluir'])
   })
 
   it('opens the form to edit a wallet from the menu of its row', async () => {
@@ -641,6 +481,9 @@ describe('WalletListView', () => {
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.findAll('[data-layout="compact"] > div')).toHaveLength(2)
     expect(wrapper.find('[data-layout="compact"]').text()).toContain('1234-5 / 98765-0')
+    expect(
+      wrapper.findAll('[data-layout="compact"] [data-slot="badge"]').map((badge) => badge.text()),
+    ).toEqual(['Ativa', 'Inativa'])
   })
 
   describe('removing', () => {

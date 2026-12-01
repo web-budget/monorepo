@@ -48,6 +48,7 @@ const props = withDefaults(
     activeSortIconOnly?: boolean
     hideFooter?: boolean
     statusSortable?: boolean
+    compactStatus?: boolean
   }>(),
   {
     columns: () => [],
@@ -67,6 +68,7 @@ const props = withDefaults(
     activeSortIconOnly: false,
     hideFooter: false,
     statusSortable: true,
+    compactStatus: false,
   },
 )
 
@@ -346,6 +348,11 @@ function toggleSort(field: string) {
             >
               {{ cellValue(item, valueColumn.field) }}
             </slot>
+            <StatusBadge
+              v-if="props.compactStatus && props.showStatus"
+              :active="item.active === true"
+              :feminine="props.feminineStatus"
+            />
             <slot name="actions" :item="item" />
           </div>
         </div>

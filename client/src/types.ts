@@ -146,16 +146,11 @@ export interface WalletView {
   id: string
   name: string
   type: WalletType
-  currentBalance: number
-  totalBalance: number
-  compartmentCount: number
   active: boolean
   description: string | null
   bank?: string | null
   number?: string | null
   agency?: string | null
-  lastEntryOn?: string | null
-  lastReconciliation?: LastReconciliationView | null
 }
 
 export interface LastReconciliationView {
@@ -214,14 +209,10 @@ export interface WalletListView {
   id: string
   name: string
   type: WalletType
-  currentBalance: number
-  totalBalance: number
-  compartmentCount: number
   bank?: string | null
   agency?: string | null
   number?: string | null
   active: boolean
-  lastEntryOn?: string | null
 }
 
 export interface CardCreateForm {
