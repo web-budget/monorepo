@@ -16,6 +16,7 @@ const props = withDefaults(
     submitting?: boolean
     dirty?: boolean
     readonly?: boolean
+    submitBlocked?: boolean
     messages: string[]
     fields?: string[]
     submitLabel: string
@@ -27,6 +28,7 @@ const props = withDefaults(
     submitting: false,
     dirty: false,
     readonly: false,
+    submitBlocked: false,
     fields: () => [],
   },
 )
@@ -80,7 +82,7 @@ provide(
               <Button
                 type="submit"
                 class="max-md:flex-1"
-                :disabled="loading || submitting || readonly"
+                :disabled="loading || submitting || readonly || submitBlocked"
                 :aria-busy="submitting"
               >
                 <template v-if="submitting">

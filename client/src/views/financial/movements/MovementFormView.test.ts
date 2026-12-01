@@ -455,7 +455,7 @@ describe('MovementFormView', () => {
     await choose(wrapper, 'via', 'Cartão de crédito')
     await fillBasics(wrapper)
 
-    expect(wrapper.text()).toContain('Entra na fatura aberta do período.')
+    expect(wrapper.text()).not.toContain('Entra na fatura aberta do período.')
     expect(wrapper.text()).not.toContain('Poupança')
     expect(invoicesApi.findAll).toHaveBeenLastCalledWith({
       card: 'k-1',
@@ -469,7 +469,7 @@ describe('MovementFormView', () => {
 
     expect(movementsApi.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        payment: { card: 'k-1', paidOn: '2026-11-21', discount: null },
+        payment: { card: 'k-1', paidOn: '2026-11-21', discount: 0 },
       }),
     )
   })
@@ -590,5 +590,197 @@ describe('MovementFormView', () => {
     const { wrapper } = await mountView(MovementFormView, 'movements')
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+  })
+})
+
+function money(wrapper: Wrapper, name: string) {
+  return (field(wrapper, name).element as HTMLInputElement).value
+}
+
+async function turnOnPaidWithValue(wrapper: Wrapper) {
+  await fillBasics(wrapper)
+  await turnOnPaid(wrapper)
+}
+
+function paymentSection(wrapper: Wrapper) {
+  return wrapper
+    .findAll('section')
+    .find((candidate) => candidate.find('h2').text() === 'Pagamento')!
+}
+
+describe('MovementFormView payment section', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('lays the expense payment out as the toggle, paid by, wallet, date, amount to pay and discount', async () => {
+    const { wrapper } = await render()
+
+    await turnOnPaid(wrapper)
+
+    const section = paymentSection(wrapper)
+    const labels = section.findAll('label').map((label) => label.text().replace('*', '').trim())
+    expect(labels).toEqual([
+      'Lançar já pago',
+      'Pago por',
+      'Carteira',
+      'Data do pagamento',
+      'Valor a pagar',
+      'Desconto',
+    ])
+    expect(section.findAll('[data-slot="form-description"]')).toHaveLength(0)
+    expect(segmented(wrapper, 'via').classes()).toContain('md:col-span-3')
+    expect(section.find('.md\\:grid-cols-3').exists()).toBe(true)
+  })
+
+  it('opens the amount to pay with the movement value and no discount', async () => {
+    const { wrapper } = await render()
+
+    await turnOnPaidWithValue(wrapper)
+
+    expect(money(wrapper, 'amountToPay')).toBe('96,12')
+    expect(money(wrapper, 'discount')).toBe('0,00')
+  })
+
+  it('fills the discount from the amount to pay and the amount to pay from the discount', async () => {
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+
+    await field(wrapper, 'amountToPay').setValue('8000')
+    expect(money(wrapper, 'discount')).toBe('16,12')
+
+    await field(wrapper, 'discount').setValue('2000')
+    expect(money(wrapper, 'amountToPay')).toBe('76,12')
+  })
+
+  it('goes back to the new value and no discount when the movement value changes', async () => {
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+    await field(wrapper, 'discount').setValue('2000')
+
+    await field(wrapper, 'value').setValue('20000')
+
+    expect(money(wrapper, 'amountToPay')).toBe('200,00')
+    expect(money(wrapper, 'discount')).toBe('0,00')
+  })
+
+  it('empties the amount to pay when the movement value is cleared', async () => {
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+
+    await field(wrapper, 'value').setValue('')
+
+    expect(money(wrapper, 'amountToPay')).toBe('')
+  })
+
+  it('opens the amount to pay with the value typed before the toggle was turned on again', async () => {
+    const { wrapper } = await render()
+    await fillBasics(wrapper)
+
+    await turnOnPaid(wrapper)
+    await turnOnPaid(wrapper)
+    await turnOnPaid(wrapper)
+
+    expect(money(wrapper, 'amountToPay')).toBe('96,12')
+  })
+
+  it('refuses an amount to pay above the movement value and posts nothing', async () => {
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+
+    await field(wrapper, 'amountToPay').setValue('10000')
+    await submit(wrapper)
+
+    expect(wrapper.text()).toContain(
+      'Valor maior que o do movimento. Para pagar mais, edite o movimento.',
+    )
+    expect(movementsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('asks for the amount to pay when it is cleared', async () => {
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+
+    await field(wrapper, 'amountToPay').setValue('')
+    await submit(wrapper)
+
+    expect(wrapper.text()).toContain('Campo obrigatório')
+    expect(movementsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('sends only the discount computed from the amount to pay', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper } = await render()
+    await turnOnPaidWithValue(wrapper)
+
+    await field(wrapper, 'amountToPay').setValue('8000')
+    await submit(wrapper)
+
+    expect(movementsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payment: { wallet: 'w-1', paidOn: '2026-11-21', discount: 16.12 },
+      }),
+    )
+  })
+
+  it('words the income payment as a receipt, without the way to pay', async () => {
+    const { wrapper } = await render()
+    await choose(wrapper, 'type', 'Receita')
+    await field(wrapper, 'name').setValue('Salário')
+    await field(wrapper, 'value').setValue('840000')
+    pickComboboxValue(wrapper, 'costCenter', 'cc-1')
+    pickComboboxValue(wrapper, 'classification', 'cl-2')
+
+    await turnOnPaid(wrapper)
+
+    expect(wrapper.text()).toContain('Lançar já recebido')
+    expect(wrapper.text()).toContain('Valor a receber')
+    expect(wrapper.text()).not.toContain('Pago por')
+    expect(wrapper.find('button[type="submit"]').text()).toBe('Lançar e receber')
+
+    await field(wrapper, 'amountToPay').setValue('900000')
+    await submit(wrapper)
+
+    expect(wrapper.text()).toContain(
+      'Valor maior que o do movimento. Para receber mais, edite o movimento.',
+    )
+    expect(movementsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('shows the missing invoice above the form card and blocks the submit', async () => {
+    const { wrapper } = await render()
+    vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([]))
+
+    await turnOnPaid(wrapper)
+    await choose(wrapper, 'via', 'Cartão de crédito')
+
+    const alert = wrapper.find('[data-slot="no-open-invoice"]')
+    expect(alert.exists()).toBe(true)
+    expect(wrapper.find('form').element.contains(alert.element)).toBe(false)
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
+
+    await choose(wrapper, 'via', 'Carteira')
+
+    expect(wrapper.find('[data-slot="no-open-invoice"]').exists()).toBe(false)
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('does not show the missing invoice while the movement is not paid', async () => {
+    const { wrapper } = await render()
+    vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([]))
+
+    await turnOnPaid(wrapper)
+    await choose(wrapper, 'via', 'Cartão de crédito')
+    await turnOnPaid(wrapper)
+
+    expect(wrapper.find('[data-slot="no-open-invoice"]').exists()).toBe(false)
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 })
