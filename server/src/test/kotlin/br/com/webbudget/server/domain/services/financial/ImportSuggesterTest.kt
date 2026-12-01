@@ -412,7 +412,8 @@ class ImportSuggesterTest {
                 transaction("1", "-45.00", "PHONE PLAN"),
                 transaction("2", "-79.00", "Gym"),
                 transaction("3", "-45.00", "Other name"),
-                transaction("4", "-300.00", "Sofa")
+                transaction("4", "-300.00", "Sofa"),
+                transaction("5", "-45.00", "Phone plan", installment = 2, installments = 6)
             ),
             context(recurringMovements = listOf(recurring, otherValue, parceled))
         )
@@ -422,6 +423,7 @@ class ImportSuggesterTest {
         assertThat(lines[1].action).isEqualTo(ImportAction.CREATE)
         assertThat(lines[2].action).isEqualTo(ImportAction.CREATE)
         assertThat(lines[3].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[4].action).isEqualTo(ImportAction.CREATE_RECURRING)
     }
 
     @Test

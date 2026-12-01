@@ -45,6 +45,16 @@ class OpenEndedRecurringImportTest : ImportTestSupport() {
             .jsonPath("$.installment").doesNotExist()
             .jsonPath("$.installments").doesNotExist()
 
+        restTestClient.get().uri("$IMPORTS_URL/$id").exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.totals.pending").isEqualTo(0)
+
+        restTestClient.get().uri("$IMPORTS_URL/$id/lines?pending=true").exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.content.length()").isEqualTo(0)
+
         restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange()
             .expectStatus().isOk
             .expectBody()
@@ -76,16 +86,18 @@ class OpenEndedRecurringImportTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should still require the installments together and the centers for the installment recurring`() {
+    fun `should suggest linking the line to the open movement already launched by the open-ended recurring`() {
 
-        val id = upload("card-statement.ofx", card = CARD, content = yearOf(2024))
-        val line = lines(id)[2]
+        val content = String(yearOf(2024), Charsets.UTF_8)
+            .replace("<MEMO>Loja Internacional Exemplo", "<MEMO>Magazine")
+            .replace("<TRNAMT>-100.00", "<TRNAMT>-30.00")
+            .toByteArray()
 
-        patchLine(id, line, """{"action": "CREATE_RECURRING", "installment": 2}""").isBadRequest("invalid-installments")
-        patchLine(id, line, """{"action": "CREATE_RECURRING", "installment": 2, "installments": 4}""")
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.pending.length()").isEqualTo(2)
+        val id = upload("card-statement.ofx", card = CARD, content = content)
+        val suggested = lines(id)[2]
+
+        assertThat(suggested["action"]).isEqualTo("LINK")
+        assertThat(suggested["link"].asMap()["name"]).isEqualTo("Magazine")
     }
 
     @Test
