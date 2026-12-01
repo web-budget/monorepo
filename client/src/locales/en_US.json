@@ -1305,7 +1305,7 @@
         "link-transfer": "Linked to the transfer already registered",
         "launch-recurring": "Installment launched from “{name}” and paid on the card",
         "create-recurring": "Recurring created ({installment}/{installments}) and installment paid on the card",
-        "create-recurring-open-ended": "Open-ended recurring created and launch paid on the card",
+        "create-recurring-open-ended": "Open-ended recurring created and this month’s charge paid on the card",
         "invoice-payment": "Paid “{name}”",
         "transfer": "Transfer to {wallet}",
         "compartment-save": "Saved in {compartment}",
