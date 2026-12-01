@@ -6,9 +6,12 @@ import { reactiveOmit } from '@vueuse/core'
 import { cn } from '@/lib/utils'
 import { PaginationEllipsis } from 'reka-ui'
 
-const props = defineProps<PaginationEllipsisProps & { class?: HTMLAttributes['class'] }>()
+const props = withDefaults(
+  defineProps<PaginationEllipsisProps & { class?: HTMLAttributes['class']; label?: string }>(),
+  { label: 'More pages' },
+)
 
-const delegatedProps = reactiveOmit(props, 'class')
+const delegatedProps = reactiveOmit(props, 'class', 'label')
 </script>
 
 <template>
@@ -19,7 +22,7 @@ const delegatedProps = reactiveOmit(props, 'class')
   >
     <slot>
       <MoreHorizontal class="size-4" />
-      <span class="sr-only">More pages</span>
+      <span class="sr-only">{{ props.label }}</span>
     </slot>
   </PaginationEllipsis>
 </template>

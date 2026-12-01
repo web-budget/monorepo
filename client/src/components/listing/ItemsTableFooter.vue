@@ -106,11 +106,16 @@ function changePageSize(value: unknown) {
             <PaginationItem
               v-if="page.type === 'page'"
               :value="page.value"
+              :aria-label="$t('items-table.pagination.page', { page: page.value })"
               :is-active="page.value === props.currentPage + 1"
             >
               {{ page.value }}
             </PaginationItem>
-            <PaginationEllipsis v-else :index="index" />
+            <PaginationEllipsis
+              v-else
+              :index="index"
+              :label="$t('items-table.pagination.more-pages')"
+            />
           </template>
           <PaginationNext :aria-label="$t('items-table.pagination.next')">
             <ChevronRight />

@@ -548,7 +548,9 @@
       "previous": "Página anterior",
       "next": "Próxima página",
       "first": "Primeira página",
-      "last": "Última página"
+      "last": "Última página",
+      "page": "Página {page}",
+      "more-pages": "Mais páginas"
     },
     "sort": {
       "ascending": "Ordenar crescente",
