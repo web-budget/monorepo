@@ -1584,9 +1584,7 @@
       "name": "Nome",
       "type": "Tipo",
       "bank": "Banco",
-      "agency-number": "Agência / conta",
-      "total": "Total (R$)",
-      "free": "Livre (R$)"
+      "agency-number": "Agência / conta"
     },
     "form": {
       "new": "Criando",
@@ -1604,12 +1602,7 @@
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
       "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada.",
-      "balance": "Saldo atual",
-      "last-entry": "Última movimentação",
-      "total": "Total",
-      "free-balance": "Saldo livre",
-      "last-reconciliation": "Última conciliação"
+      "type-hint": "O tipo não muda depois de criada."
     },
     "type": {
       "bank-account": "Conta bancária",
@@ -1645,17 +1638,11 @@
       "identification": "Identificação",
       "identification-help": "Como a carteira aparece nos lançamentos e dashboards.",
       "bank": "Dados do banco",
-      "bank-help": "Aparece para Conta bancária e Investimento.",
-      "balance": "Saldo"
+      "bank-help": "Aparece para Conta bancária e Investimento."
     },
     "actions": {
-      "view-statement": "Ver extrato",
       "reconcile": "Conciliar",
-      "transfer": "Transferir"
-    },
-    "notices": {
-      "balance": "O saldo não se edita na carteira",
-      "balance-description": "Ele vem do extrato."
+      "view-balance": "Ver saldo"
     },
     "reconciliation": {
       "none": "Nenhuma ainda",

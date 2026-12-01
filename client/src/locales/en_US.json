@@ -1584,9 +1584,7 @@
       "name": "Name",
       "type": "Type",
       "bank": "Bank",
-      "agency-number": "Agency / account",
-      "total": "Total (R$)",
-      "free": "Free (R$)"
+      "agency-number": "Agency / account"
     },
     "form": {
       "new": "Creating",
@@ -1604,12 +1602,7 @@
       "type-placeholder": "Select a type",
       "active-label": "Active",
       "active-hint": "Deactivate to remove from listings",
-      "type-hint": "The type does not change after creation.",
-      "balance": "Current balance",
-      "last-entry": "Last entry",
-      "total": "Total",
-      "free-balance": "Free balance",
-      "last-reconciliation": "Last reconciliation"
+      "type-hint": "The type does not change after creation."
     },
     "type": {
       "bank-account": "Bank account",
@@ -1645,13 +1638,11 @@
       "identification": "Identification",
       "identification-help": "How the wallet appears in entries and dashboards.",
       "bank": "Bank details",
-      "bank-help": "Shown for Bank account and Investment.",
-      "balance": "Balance"
+      "bank-help": "Shown for Bank account and Investment."
     },
     "actions": {
-      "view-statement": "View statement",
       "reconcile": "Reconcile",
-      "transfer": "Transfer"
+      "view-balance": "View balance"
     },
     "reconcile": {
       "title": "Reconcile {name}",
@@ -1675,10 +1666,6 @@
         "credit": "Credit adjustment of {amount} in {name}. It does not count in the result.",
         "debit": "Debit adjustment of {amount} in {name}. It does not count in the result."
       }
-    },
-    "notices": {
-      "balance": "The balance is not edited on the wallet",
-      "balance-description": "It comes from the statement."
     },
     "reconciliation": {
       "none": "None yet",
