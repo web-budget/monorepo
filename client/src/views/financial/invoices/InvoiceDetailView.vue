@@ -1,26 +1,35 @@
 <script setup lang="ts">
-import { Lock, LockOpen, FileUp, Plus, ReceiptText } from 'lucide-vue-next'
+import { Ellipsis, Lock, LockOpen, FileUp, Plus, ReceiptText } from 'lucide-vue-next'
+import { storeToRefs } from 'pinia'
 import { computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
+import InvoicePurchasesFilters from '@/components/invoices/InvoicePurchasesFilters.vue'
+import InvoicePurchasesFooter from '@/components/invoices/InvoicePurchasesFooter.vue'
+import InvoicePurchasesTable from '@/components/invoices/InvoicePurchasesTable.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
-import PurchaseInstallmentBadge from '@/components/invoices/PurchaseInstallmentBadge.vue'
-import ItemsTable from '@/components/listing/ItemsTable.vue'
+import InvoiceSubtotals from '@/components/invoices/InvoiceSubtotals.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useCloseInvoice } from '@/composables/useCloseInvoice'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useInvoicePurchaseFilters } from '@/composables/useInvoicePurchaseFilters'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useMovementsStore } from '@/stores/movements'
-import { dayAndMonth, purchaseDisplayName } from '@/utils/invoices'
 
 const props = defineProps<{ id: string }>()
 
@@ -28,41 +37,15 @@ const { t } = useI18n()
 const router = useRouter()
 const store = useInvoicesStore()
 const movements = useMovementsStore()
+const { purchases } = storeToRefs(store)
 const { confirm } = useConfirmDialog()
 const { showSuccess } = useNotification()
 const { messages, run } = useServerErrors()
+const purchaseFilters = useInvoicePurchaseFilters(purchases)
 
 const invoice = computed(() => (store.invoice?.id === props.id ? store.invoice : null))
 const payment = computed(() => invoice.value?.payment ?? null)
 const open = computed(() => invoice.value?.status === 'OPEN')
-
-const columns = computed(() => [
-  {
-    field: 'purchasedOn',
-    header: t('credit-card-invoice.purchases.date'),
-    mobile: 'line' as const,
-    mobileLabel: false,
-  },
-  { field: 'name', header: t('credit-card-invoice.purchases.name'), mobile: 'title' as const },
-  {
-    field: 'costCenter',
-    header: t('credit-card-invoice.purchases.cost-center'),
-    mobile: 'line' as const,
-    mobileLabel: false,
-  },
-  {
-    field: 'classification',
-    header: t('credit-card-invoice.purchases.classification'),
-    mobile: 'line' as const,
-    mobileLabel: false,
-  },
-  {
-    field: 'value',
-    header: t('credit-card-invoice.purchases.value'),
-    align: 'end' as const,
-    mobile: 'value' as const,
-  },
-])
 
 async function load(id: string) {
   await store.findOne(id)
@@ -75,6 +58,11 @@ watch(
   () => props.id,
   (id) => run(() => load(id)),
   { immediate: true },
+)
+
+watch(
+  () => props.id,
+  () => purchaseFilters.reset(),
 )
 
 function openPurchase(purchase: { id: string }) {
@@ -117,6 +105,7 @@ async function deletePayment() {
     <PageHeader
       :title="invoice?.card.name ?? $t('credit-card-invoice.detail.title')"
       :description="invoice?.financialPeriod.name"
+      actions-class="max-md:w-full"
     >
       <template v-if="invoice" #title-extra>
         <span class="text-muted-foreground font-mono text-lg font-normal"
@@ -126,7 +115,7 @@ async function deletePayment() {
       <template v-if="invoice" #badge><InvoiceStatusBadge :status="invoice.status" /></template>
       <template v-if="invoice" #actions>
         <template v-if="open">
-          <Button as-child variant="outline">
+          <Button as-child variant="outline" class="max-md:flex-1">
             <RouterLink :to="importTarget()">
               <FileUp />{{ $t('credit-card-invoice.actions.import') }}
             </RouterLink>
@@ -135,37 +124,47 @@ async function deletePayment() {
             v-if="invoice.purchaseCount > 0"
             type="button"
             variant="outline"
+            class="max-md:flex-1"
             @click="closing.open(invoice)"
           >
             <Lock />{{ $t('credit-card-invoice.actions.close') }}
           </Button>
-          <Button as-child>
+          <Button as-child class="max-md:flex-1">
             <RouterLink :to="newPurchaseTarget()">
               <Plus />{{ $t('credit-card-invoice.actions.new-purchase') }}
             </RouterLink>
           </Button>
         </template>
         <template v-else>
-          <Button v-if="payment" as-child variant="outline">
+          <Button v-if="payment" as-child variant="outline" class="max-md:flex-1">
             <RouterLink :to="{ name: 'movements.detail', params: { id: payment.id } }">
               <ReceiptText />{{ $t('credit-card-invoice.actions.view-payment') }}
             </RouterLink>
           </Button>
-          <Button
-            v-if="payment && invoice.status === 'CLOSED'"
-            type="button"
-            variant="outline"
-            @click="deletePayment()"
-          >
-            <LockOpen />{{ $t('credit-card-invoice.actions.delete-payment') }}
-          </Button>
+          <DropdownMenu v-if="payment && invoice.status === 'CLOSED'">
+            <DropdownMenuTrigger as-child>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                :aria-label="$t('credit-card-invoice.detail.more-actions')"
+              >
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="min-w-60">
+              <DropdownMenuItem variant="destructive" @select="deletePayment()">
+                <LockOpen />{{ $t('credit-card-invoice.actions.delete-payment') }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </template>
       </template>
     </PageHeader>
     <ServerErrorAlert :messages="[...messages, ...closing.messages.value]" />
     <template v-if="invoice">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3" data-slot="summary">
-        <Card class="gap-1 p-4">
+        <Card class="col-span-2 gap-1 p-4 md:col-span-1">
           <span class="text-muted-foreground text-xs">{{
             $t('credit-card-invoice.detail.total')
           }}</span>
@@ -179,7 +178,7 @@ async function deletePayment() {
             $t('credit-card-invoice.detail.purchases')
           }}</span>
           <span class="font-mono text-xl font-semibold tracking-tight md:text-2xl">
-            {{ store.purchases.totalElements }}
+            {{ purchases.length }}
           </span>
         </Card>
         <Card class="gap-1 p-4">
@@ -187,12 +186,13 @@ async function deletePayment() {
             $t('credit-card-invoice.detail.due-date')
           }}</span>
           <span class="font-mono text-xl font-semibold tracking-tight md:text-2xl">
-            {{ open || !invoice.dueDate ? '—' : dayAndMonth(invoice.dueDate) }}
+            <template v-if="open || !invoice.dueDate">—</template>
+            <DateTimeDisplay v-else fix-time :value="invoice.dueDate" />
           </span>
         </Card>
       </div>
       <Card
-        v-if="store.purchases.totalElements === 0"
+        v-if="purchases.length === 0"
         class="grid justify-items-center gap-2 px-6 py-12 text-center"
         data-slot="no-purchases"
       >
@@ -204,44 +204,48 @@ async function deletePayment() {
           </RouterLink>
         </Button>
       </Card>
-      <ItemsTable
-        v-else
-        hide-footer
-        :data="store.purchases.content"
-        :total-elements="store.purchases.totalElements"
-        :columns="columns"
-        :show-status="false"
-        :loading="store.loading"
-        :current-page="0"
-        :page-size="store.purchases.size"
-        @row-selected="({ data }) => openPurchase(data)"
-      >
-        <template #cell-purchasedOn="{ item }">
-          <DateTimeDisplay fix-time :value="item.purchasedOn" class="font-mono tabular-nums" />
-        </template>
-        <template #cell-name="{ item }">
-          {{ purchaseDisplayName(item) }}
-          <PurchaseInstallmentBadge
-            :recurring-movement="item.recurringMovement"
-            table
-            class="ml-1"
+      <template v-else>
+        <InvoiceSubtotals
+          :subtotals="purchaseFilters.subtotals.value"
+          :dimension="purchaseFilters.dimension.value"
+          :selected="purchaseFilters.filters.value[purchaseFilters.dimension.value]"
+          @update:dimension="purchaseFilters.setDimension"
+          @select="purchaseFilters.selectSubtotal"
+        />
+        <InvoicePurchasesFilters
+          v-model:text="purchaseFilters.draftText.value"
+          :cost-center="purchaseFilters.filters.value.costCenter"
+          :classification="purchaseFilters.filters.value.classification"
+          :cost-center-options="purchaseFilters.costCenterOptions.value"
+          :classification-options="purchaseFilters.classificationOptions.value"
+          :filtered="purchaseFilters.filtered.value"
+          :groups-toggle="purchaseFilters.groupsToggle.value"
+          @update:cost-center="purchaseFilters.setCostCenter"
+          @update:classification="purchaseFilters.setClassification"
+          @search="purchaseFilters.applyText"
+          @reset-search="purchaseFilters.resetText"
+          @clear="purchaseFilters.clear"
+          @toggle-groups="purchaseFilters.toggleAllGroups"
+        />
+        <Card class="gap-0 overflow-clip py-0" data-slot="purchases-card">
+          <InvoicePurchasesTable
+            :groups="purchaseFilters.groups.value"
+            :dimension="purchaseFilters.dimension.value"
+            :expanded="purchaseFilters.expanded.value"
+            :search-text="purchaseFilters.filters.value.text"
+            @toggle-group="purchaseFilters.toggleGroup"
+            @open-purchase="openPurchase"
+            @clear="purchaseFilters.clear"
           />
-        </template>
-        <template #cell-costCenter="{ item }">{{ item.costCenter.name }}</template>
-        <template #cell-classification="{ item }">{{ item.classification.name }}</template>
-        <template #cell-value="{ item }"><CurrencyDisplay :value="item.value" bare /></template>
-      </ItemsTable>
-      <div
-        v-if="payment"
-        class="bg-card flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3 text-sm"
-        data-slot="payment-bar"
-      >
-        <span class="flex items-center gap-2">
-          <ReceiptText class="text-muted-foreground size-4" />
-          {{ $t('credit-card-invoice.detail.payment-bar') }} <b>{{ payment.name }}</b>
-        </span>
-        <CurrencyDisplay :value="payment.value" bare />
-      </div>
+          <InvoicePurchasesFooter
+            :shown="purchaseFilters.visible.value.length"
+            :total="purchases.length"
+            :sum="purchaseFilters.sum.value"
+            :filtered="purchaseFilters.filtered.value"
+            :payment="payment"
+          />
+        </Card>
+      </template>
     </template>
   </PageContainer>
   <CloseInvoiceDialog
