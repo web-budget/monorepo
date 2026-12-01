@@ -90,7 +90,8 @@ class ImportCandidateRepository(
     fun findLaunchableRecurringMovements(cardExternalId: UUID, financialPeriodExternalId: UUID): List<ImportCandidate> =
         recurringMovementRepository.findAll(
             RecurringMovementCriteria(
-                cards = listOf(cardExternalId),
+                type = Movement.Type.EXPENSE,
+                cardOrNone = cardExternalId,
                 active = true,
                 ended = false,
                 financialPeriod = financialPeriodExternalId
@@ -98,6 +99,7 @@ class ImportCandidateRepository(
             PageRequest.of(0, MAX_RECURRING)
         ).content
             .filter { it.launchedInPeriod == null }
+            .sortedWith(compareBy<RecurringMovement> { it.card == null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
             .map { it.toCandidate() }
 
     fun findCompartments(walletId: Long): List<ImportCandidate> = dsl.selectFrom(compartments)
