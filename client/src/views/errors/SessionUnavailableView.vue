@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CloudOff } from 'lucide-vue-next'
+import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ErrorPage from '@/components/ErrorPage.vue'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,8 @@ async function retry() {
     await router.replace({ name: 'login', query: redirect ? { redirect } : {} })
   }
 }
+
+onMounted(retry)
 </script>
 
 <template>
