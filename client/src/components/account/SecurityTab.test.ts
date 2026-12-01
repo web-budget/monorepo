@@ -188,6 +188,8 @@ describe('SecurityTab', () => {
 
     expect(wrapper.get('[data-slot="devices-pager"]').text()).toContain('1–3 de 30')
     expect(wrapper.find('[data-slot="pagination-ellipsis"]').exists()).toBe(true)
+    expect(wrapper.get('[data-slot="pagination-ellipsis"]').text()).toBe('Mais páginas')
+    expect(wrapper.get('[data-slot="pagination-item"]').attributes('aria-label')).toBe('Página 1')
   })
 
   it('moves between the pages, up to a last page with the remaining devices', async () => {

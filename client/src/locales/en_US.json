@@ -548,7 +548,9 @@
       "previous": "Previous page",
       "next": "Next page",
       "first": "First page",
-      "last": "Last page"
+      "last": "Last page",
+      "page": "Page {page}",
+      "more-pages": "More pages"
     },
     "sort": {
       "ascending": "Sort ascending",

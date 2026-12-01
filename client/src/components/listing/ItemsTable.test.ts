@@ -366,6 +366,16 @@ describe('ItemsTable', () => {
     expect(wrapper.find('[data-slot="pagination-ellipsis"]').exists()).toBe(true)
   })
 
+  it('labels the page buttons and the ellipsis in Portuguese for screen readers', () => {
+    const wrapper = render({ totalElements: 300 })
+
+    const items = wrapper.findAll('[data-slot="pagination-item"]')
+    expect(items.map((item) => item.attributes('aria-label'))).toEqual(
+      items.map((item) => `Página ${item.text()}`),
+    )
+    expect(wrapper.get('[data-slot="pagination-ellipsis"]').text()).toBe('Mais páginas')
+  })
+
   function pageNumbers(wrapper: ReturnType<typeof render>) {
     return wrapper.findAll('[data-slot="pagination-item"]').map((item) => item.text())
   }
