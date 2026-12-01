@@ -1348,6 +1348,7 @@ export interface ImportLineUpdateForm {
   link?: { kind: ImportCandidateKind; id: string }
   installment?: number
   installments?: number
+  openEnded?: boolean
 }
 
 export interface ImportLinesBatchForm {

@@ -120,7 +120,7 @@ class ImportLine(
 
     fun pendingReasons(): List<String> = when (action) {
         ImportAction.CREATE -> classificationReasons()
-        ImportAction.CREATE_RECURRING -> classificationReasons() + if (installments == null) listOf(INSTALLMENTS) else emptyList()
+        ImportAction.CREATE_RECURRING -> classificationReasons()
         ImportAction.LINK, ImportAction.INVOICE_PAYMENT, ImportAction.LAUNCH_RECURRING ->
             if (link == null) listOf(LINK) else emptyList()
         ImportAction.TRANSFER -> if (targetWallet == null) listOf(WALLET) else emptyList()
@@ -174,7 +174,6 @@ class ImportLine(
         const val LINK = "link"
         const val WALLET = "wallet"
         const val COMPARTMENT = "compartment"
-        const val INSTALLMENTS = "installments"
         const val PAYMENT_RECEIVED = "payment-received"
         const val IOF_PAIR = "iof-pair"
         const val CREDIT = "credit"
@@ -263,7 +262,8 @@ class ImportLineChange(
     val compartment: ImportCompartment? = null,
     val link: ImportLinkReference? = null,
     val installment: Int? = null,
-    val installments: Int? = null
+    val installments: Int? = null,
+    val openEnded: Boolean = false
 )
 
 class ImportSave(

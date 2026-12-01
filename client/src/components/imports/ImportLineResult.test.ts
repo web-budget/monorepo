@@ -35,6 +35,15 @@ describe('ImportLineResult', () => {
     )
   })
 
+  it('tells the installments of the recurring created, or that it has no end', () => {
+    expect(render({ action: 'CREATE_RECURRING', installment: 1, installments: 4 }).text()).toBe(
+      'Recorrente criado (1/4) e parcela paga no cartão',
+    )
+    expect(render({ action: 'CREATE_RECURRING' }).text()).toBe(
+      'Recorrente sem fim criado e lançamento pago no cartão',
+    )
+  })
+
   it('tells the date a line was already imported', () => {
     const wrapper = render({
       action: 'IGNORE',

@@ -228,7 +228,7 @@ class ImportLineRepository(
 
         return DSL.or(
             lines.ACTION.eq(ImportAction.CREATE.name).and(missingCenters),
-            lines.ACTION.eq(ImportAction.CREATE_RECURRING.name).and(missingCenters.or(lines.INSTALLMENTS.isNull)),
+            lines.ACTION.eq(ImportAction.CREATE_RECURRING.name).and(missingCenters),
             lines.ACTION.`in`(
                 ImportAction.LINK.name,
                 ImportAction.INVOICE_PAYMENT.name,

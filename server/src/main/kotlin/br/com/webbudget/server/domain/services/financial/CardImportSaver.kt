@@ -127,7 +127,7 @@ class CardImportSaver(
             valueKind = RecurringMovement.ValueKind.FIXED,
             value = line.absoluteValue,
             installments = line.installments,
-            firstInstallment = line.installment!!,
+            firstInstallment = line.installment ?: 1,
             autoLaunch = true,
             active = true,
             classification = line.classification!!,
