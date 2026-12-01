@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ title: string; description?: string }>()
+defineProps<{ title: string; description?: string; actionsClass?: string }>()
 </script>
 
 <template>
@@ -19,7 +19,11 @@ defineProps<{ title: string; description?: string }>()
         {{ description }}
       </p>
     </div>
-    <div v-if="$slots.actions" class="flex flex-wrap gap-2" data-slot="page-actions">
+    <div
+      v-if="$slots.actions"
+      :class="['flex flex-wrap gap-2', actionsClass]"
+      data-slot="page-actions"
+    >
       <slot name="actions" />
     </div>
   </div>
