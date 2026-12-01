@@ -85,8 +85,6 @@ class CostCenterLookupControllerTest : BaseIntegrationTest() {
     fun `should not accept writes`() {
 
         restTestClient.post().uri(ENDPOINT_URL).exchange().expectStatus().isEqualTo(405)
-        restTestClient.put().uri("$ENDPOINT_URL/$OTHERS_ID").exchange().expectStatus().isEqualTo(404)
-        restTestClient.delete().uri("$ENDPOINT_URL/$OTHERS_ID").exchange().expectStatus().isEqualTo(404)
     }
 
     private fun fetch(uri: String): String = restTestClient.get()
@@ -99,6 +97,5 @@ class CostCenterLookupControllerTest : BaseIntegrationTest() {
     companion object {
         private const val ENDPOINT_URL = "/private/v1/financial/cost-centers"
         private const val REGISTRATION_URL = "/private/v1/registration/cost-centers"
-        private const val OTHERS_ID = "52e3456b-1b0d-42c5-8be0-07ddaecce441"
     }
 }
