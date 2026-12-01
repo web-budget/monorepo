@@ -57,3 +57,13 @@ describe('FilterSelect', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['INCOME'], ['']])
   })
 })
+
+describe('FilterSelect trigger', () => {
+  it('stays within its column and ends a long value in an ellipsis', () => {
+    const trigger = render('').find('[data-slot="select-trigger"]')
+
+    expect(trigger.classes()).toEqual(expect.arrayContaining(['w-full', 'min-w-0']))
+    expect(trigger.classes()).toContain('*:data-[slot=select-value]:truncate')
+    expect(trigger.classes()).toContain('*:data-[slot=select-value]:min-w-0')
+  })
+})
