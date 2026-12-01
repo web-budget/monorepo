@@ -51,7 +51,7 @@ describe('BudgetCard', () => {
       'Sugerido (R$)',
     ])
     const rows = wrapper.findAll('[data-slot="budget-row"]')
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(4)
     expect(rows[0]!.text()).toContain('Alimentação')
     expect(rows[0]!.find('[data-slot="overspent"]').text()).toBe('estourado')
     expect(rows[0]!.find('[data-slot="budget-value"]').text()).toBe('800,00')
@@ -66,13 +66,27 @@ describe('BudgetCard', () => {
     expect(rows[1]!.find('td span').attributes('style')).toContain('padding-left: 20px')
   })
 
-  it('leaves the budget and the share empty and flags nothing without a budget', () => {
+  it('shows --- for the budget and the share and flags nothing without a budget', () => {
     const rows = render().findAll('[data-slot="budget-row"]')
 
-    expect(rows[2]!.text()).toContain('Casa')
-    expect(rows[2]!.find('[data-slot="budget-value"]').text()).toBe('')
-    expect(rows[2]!.find('[data-slot="share-value"]').text()).toBe('')
+    expect(rows[3]!.text()).toContain('Casa')
+    expect(rows[3]!.find('[data-slot="budget-value"]').text()).toBe('---')
+    expect(rows[3]!.find('[data-slot="share-value"]').text()).toBe('---')
+    expect(rows[3]!.find('[data-slot="overspent"]').exists()).toBe(false)
+  })
+
+  it('adds the direct row after the children of a parent with its own spending', () => {
+    const rows = render().findAll('[data-slot="budget-row"]')
+
+    expect(rows[2]!.find('[data-slot="direct-label"]').text()).toBe('Direto em Alimentação')
+    expect(rows[2]!.find('td span').attributes('style')).toContain('padding-left: 20px')
+    expect(rows[2]!.find('[data-slot="used-value"]').text()).toBe('520,00')
+    expect(rows[2]!.find('[data-slot="budget-value"]').text()).toBe('---')
+    expect(rows[2]!.find('[data-slot="share-value"]').text()).toBe('---')
+    expect(rows[2]!.find('[data-slot="suggested-value"]').text()).toBe('')
+    expect(rows[2]!.find('[data-slot="meter"]').exists()).toBe(false)
     expect(rows[2]!.find('[data-slot="overspent"]').exists()).toBe(false)
+    expect(rows[0]!.find('[data-slot="direct-label"]').exists()).toBe(false)
   })
 
   it('shows the revenue tab with the reached share and never flags it as overspent', () => {
@@ -101,7 +115,7 @@ describe('BudgetCard', () => {
     ])
 
     expect(wrapper.findAll('thead th')).toHaveLength(4)
-    expect(wrapper.find('[data-slot="budget-value"]').text()).toBe('')
+    expect(wrapper.find('[data-slot="budget-value"]').text()).toBe('---')
     expect(wrapper.find('[data-slot="overspent"]').exists()).toBe(false)
   })
 
@@ -153,12 +167,17 @@ describe('BudgetCard', () => {
 
     expect(wrapper.find('[data-slot="budget-table"]').exists()).toBe(false)
     const cards = wrapper.findAll('[data-slot="budget-card"]')
-    expect(cards).toHaveLength(3)
+    expect(cards).toHaveLength(4)
     expect(cards[0]!.find('[data-slot="overspent"]').exists()).toBe(true)
     expect(cards[0]!.text()).toContain('113% de 800,00')
     expect(cards[0]!.find('[data-slot="suggested-card"]').text()).toBe('Sugerido 700,00')
     expect(cards[1]!.find('[data-slot="suggested-card"]').exists()).toBe(false)
-    expect(cards[2]!.find('[data-slot="meter"]').exists()).toBe(false)
+    expect(cards[2]!.find('[data-slot="direct-label"]').text()).toBe('Direto em Alimentação')
+    expect(cards[2]!.text()).toContain('520,00')
+    expect(cards[2]!.find('[data-slot="no-budget"]').text()).toBe('---')
+    expect(cards[3]!.find('[data-slot="meter"]').exists()).toBe(false)
+    expect(cards[3]!.find('[data-slot="no-budget"]').text()).toBe('---')
     expect(cards[1]!.find('[data-slot="overspent"]').exists()).toBe(false)
+    expect(cards[1]!.find('[data-slot="no-budget"]').exists()).toBe(false)
   })
 })

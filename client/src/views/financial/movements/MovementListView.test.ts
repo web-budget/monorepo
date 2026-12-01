@@ -416,7 +416,7 @@ describe('MovementListView', () => {
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 
       const note = wrapper.find('[data-slot="paid-note"]')
-      expect(note.text()).toMatch(/^Despesas pagas · R\$\s240,87 no cartão$/)
+      expect(note.text()).toMatch(/^Despesas pagas · R\$\s240,87 delas no cartão$/)
       expect(note.text()).not.toMatch(/[−+]/)
       expect(note.find('[data-slot="currency"]').attributes('data-direction')).toBeUndefined()
     })
