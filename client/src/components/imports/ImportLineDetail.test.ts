@@ -40,6 +40,19 @@ describe('ImportLineDetail', () => {
     expect(render({ link: target() }).text()).toBe('Seguro de vida')
   })
 
+  it('shows the installments of a recurring to create or tells it has no end', () => {
+    const base = {
+      action: 'CREATE_RECURRING' as const,
+      costCenter: { name: 'Casa' } as never,
+      classification: { name: 'Contas' } as never,
+    }
+
+    expect(render({ ...base, installment: 2, installments: 6 }).text()).toMatch(
+      /^2\/6\s*· Casa · Contas$/,
+    )
+    expect(render(base).text()).toMatch(/^sem fim\s*· Casa · Contas$/)
+  })
+
   it('joins the reasons that are missing', () => {
     const wrapper = render({
       action: 'CREATE',

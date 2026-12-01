@@ -1132,6 +1132,11 @@
       "memory": "Suggested from memory",
       "and": " and ",
       "choose": "Choose",
+      "duration": {
+        "installments": "Installments",
+        "open-ended": "Open-ended"
+      },
+      "open-ended": "open-ended",
       "close": "Close",
       "all-resolved": "All resolved",
       "pending": "{count} line to resolve | {count} lines to resolve",
@@ -1227,6 +1232,7 @@
         "income-classification": "Income classification",
         "installment": "Current installment",
         "installments": "Number of installments",
+        "duration": "Duration",
         "wallet-to": "To the wallet",
         "compartment-save": "Save in",
         "compartment-withdraw": "Withdraw from",
@@ -1299,6 +1305,7 @@
         "link-transfer": "Linked to the transfer already registered",
         "launch-recurring": "Installment launched from “{name}” and paid on the card",
         "create-recurring": "Recurring created ({installment}/{installments}) and installment paid on the card",
+        "create-recurring-open-ended": "Open-ended recurring created and launch paid on the card",
         "invoice-payment": "Paid “{name}”",
         "transfer": "Transfer to {wallet}",
         "compartment-save": "Saved in {compartment}",

@@ -23,7 +23,7 @@ const key = computed(() => {
     case 'LAUNCH_RECURRING':
       return 'launch-recurring'
     case 'CREATE_RECURRING':
-      return 'create-recurring'
+      return props.line.installments ? 'create-recurring' : 'create-recurring-open-ended'
     case 'INVOICE_PAYMENT':
       return 'invoice-payment'
     case 'COMPARTMENT':

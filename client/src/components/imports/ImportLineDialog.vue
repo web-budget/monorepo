@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Check, TriangleAlert } from 'lucide-vue-next'
+import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
+import SegmentedField from '@/components/forms/SegmentedField.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ImportLineBadges from '@/components/imports/ImportLineBadges.vue'
 import ImportLineValue from '@/components/imports/ImportLineValue.vue'
@@ -66,8 +68,20 @@ const compartment = ref('')
 const link = ref('')
 const installment = ref('')
 const installments = ref('')
+const { values, setFieldValue } = useForm({ initialValues: { duration: 'installments' } })
 
 const action = computed(() => working.value?.action)
+const openEnded = computed(() => values.duration === 'open-ended')
+const installmentsMissing = computed(
+  () =>
+    action.value === 'CREATE_RECURRING' &&
+    !openEnded.value &&
+    !(Number(installment.value) >= 1 && Number(installments.value) >= 1),
+)
+const durationOptions = computed(() => [
+  { value: 'installments', label: t('imports.draft.duration.installments') },
+  { value: 'open-ended', label: t('imports.draft.duration.open-ended') },
+])
 const linking = computed(() => action.value !== undefined && LINKING_ACTIONS.includes(action.value))
 const compartmentOptions = computed(() =>
   candidates.value
@@ -131,6 +145,7 @@ function fill(line: ImportLineView) {
   link.value = line.link ? key(line.link) : ''
   installment.value = line.installment ? String(line.installment) : ''
   installments.value = line.installments ? String(line.installments) : ''
+  setFieldValue('duration', line.installments ? 'installments' : 'open-ended')
 }
 
 async function loadCandidates() {
@@ -178,8 +193,12 @@ function payload(): ImportLineUpdateForm {
     form.classification = classification.value || undefined
   }
   if (action.value === 'CREATE_RECURRING') {
-    form.installment = Number(installment.value) || undefined
-    form.installments = Number(installments.value) || undefined
+    if (openEnded.value) {
+      form.openEnded = true
+    } else {
+      form.installment = Number(installment.value)
+      form.installments = Number(installments.value)
+    }
   }
   if (action.value === 'TRANSFER') {
     form.wallet = wallet.value || undefined
@@ -261,18 +280,39 @@ async function save() {
             :model-value="working.action"
             @update:model-value="changeAction"
           />
-          <div v-if="action === 'CREATE_RECURRING'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SegmentedField
+            v-if="action === 'CREATE_RECURRING'"
+            name="duration"
+            :label="$t('imports.draft.fields.duration')"
+            :options="durationOptions"
+          />
+          <div
+            v-if="action === 'CREATE_RECURRING' && !openEnded"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          >
             <div class="grid gap-2">
               <Label for="import-line-installment">
                 {{ $t('imports.draft.fields.installment') }}
               </Label>
-              <Input id="import-line-installment" v-model="installment" type="number" min="1" />
+              <Input
+                id="import-line-installment"
+                v-model="installment"
+                type="number"
+                min="1"
+                required
+              />
             </div>
             <div class="grid gap-2">
               <Label for="import-line-installments">
                 {{ $t('imports.draft.fields.installments') }}
               </Label>
-              <Input id="import-line-installments" v-model="installments" type="number" min="1" />
+              <Input
+                id="import-line-installments"
+                v-model="installments"
+                type="number"
+                min="1"
+                required
+              />
             </div>
           </div>
           <div
@@ -349,7 +389,9 @@ async function save() {
           <Button type="button" variant="outline" @mousedown.prevent @click="dismiss()">
             {{ $t('form.cancel') }}
           </Button>
-          <Button type="submit" :disabled="store.loading"> <Check />{{ $t('form.save') }} </Button>
+          <Button type="submit" :disabled="store.loading || installmentsMissing">
+            <Check />{{ $t('form.save') }}
+          </Button>
         </DialogFooter>
       </form>
     </DialogContent>
