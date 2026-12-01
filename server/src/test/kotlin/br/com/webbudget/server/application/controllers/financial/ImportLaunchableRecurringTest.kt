@@ -36,7 +36,32 @@ class ImportLaunchableRecurringTest : ImportTestSupport() {
 
         patchLine(id, line, """{"action": "LAUNCH_RECURRING"}""").expectStatus().isOk
 
-        assertThat(candidates(id, line).map { it["name"] }).containsExactly("Streaming Exemplo", "antenna rental", "Water bill")
+        assertThat(candidates(id, line).map { it["name"] })
+            .containsExactly("Streaming Exemplo", "antenna rental", "Gym Plan", "Streaming Clone", "Water bill")
+    }
+
+    @Test
+    fun `should suggest the recurring of the card before the one without a card when both fit the installment`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+        val first = lines(id)[0]
+
+        assertThat(first["action"]).isEqualTo("LAUNCH_RECURRING")
+        assertThat(first["link"].asMap()["name"]).isEqualTo("Streaming Exemplo")
+    }
+
+    @Test
+    fun `should suggest the recurring without a card that fits the value and the next installment`() {
+
+        val content = String(resource("card-statement.ofx"), Charsets.UTF_8)
+            .replace("<MEMO>Loja Internacional Exemplo", "<MEMO>Gym Plan - Parcela 2/6")
+            .toByteArray()
+
+        val id = upload("card-statement.ofx", card = CARD, content = content)
+        val suggested = lines(id)[2]
+
+        assertThat(suggested["action"]).isEqualTo("LAUNCH_RECURRING")
+        assertThat(suggested["link"].asMap()["name"]).isEqualTo("Gym Plan")
     }
 
     @Test
@@ -75,8 +100,14 @@ class ImportLaunchableRecurringTest : ImportTestSupport() {
         assertThat(antenna.status).isEqualTo("PAID")
         assertThat(antenna.value).isEqualByComparingTo("100.00")
 
-        assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(water.id)).fetchSingle().method).isEqualTo("CARD")
-        assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(antenna.id)).fetchSingle().idCard).isEqualTo(9101L)
+        assertThat(listOf(water, antenna).map { it.idFinancialPeriod }).containsOnly(9101L)
+
+        listOf(water, antenna).forEach { movement ->
+            val payment = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(movement.id)).fetchSingle()
+
+            assertThat(payment.method).isEqualTo("CARD")
+            assertThat(payment.idCard).isEqualTo(9101L)
+        }
 
         assertThat(dsl.fetchCount(RECURRING_LAUNCHES, RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT.eq(9211L))).isEqualTo(1)
         assertThat(dsl.fetchCount(RECURRING_LAUNCHES, RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT.eq(9212L))).isEqualTo(1)
