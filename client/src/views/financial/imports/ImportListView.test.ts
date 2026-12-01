@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { importsApi } from '@/api/imports'
 import { walletBalancesApi } from '@/api/walletBalances'
@@ -17,7 +17,7 @@ import type {
 import ImportListScreen from '@/views/financial/imports/ImportListView.vue'
 
 vi.mock('@/api/imports')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/walletBalances')
 vi.mock('@/api/financialPeriods')
 
@@ -78,7 +78,7 @@ const wallets = [
 
 function serve(content = items, total = content.length, totals = counts) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
-  vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([visa] as CardListView[]))
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([visa] as CardListView[]))
   vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets))
   vi.mocked(importsApi.findAll).mockResolvedValue(pageOf(content, total))
   vi.mocked(importsApi.counts).mockResolvedValue(totals)
@@ -386,7 +386,7 @@ describe('ImportListView', () => {
 
   it('shows the server error when the options cannot be loaded', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(financialCardsApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(ImportListScreen, 'imports')
 

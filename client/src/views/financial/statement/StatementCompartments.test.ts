@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { walletEntriesApi } from '@/api/walletEntries'
 import { walletBalancesApi } from '@/api/walletBalances'
@@ -13,8 +12,7 @@ vi.mock('@/api/walletEntries')
 vi.mock('@/api/walletBalances')
 vi.mock('@/api/transfers')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
+vi.mock('@/api/financialLookups')
 
 const wallet = {
   id: 'w-1',
@@ -58,8 +56,8 @@ function serve(walletView: object = wallet, content: WalletEntryView[] = [deposi
     currentBalance: 50,
   } as WalletBalanceView)
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(content))
   vi.mocked(walletEntriesApi.findSummary).mockResolvedValue({
     credits: { total: 350, count: 1 },

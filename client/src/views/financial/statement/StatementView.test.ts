@@ -2,8 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { toast } from 'vue-sonner'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { transfersApi } from '@/api/transfers'
 import { reconciliationsApi } from '@/api/reconciliations'
@@ -27,8 +26,7 @@ vi.mock('@/api/reconciliations')
 vi.mock('@/api/walletBalances')
 vi.mock('@/api/transfers')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
+vi.mock('@/api/financialLookups')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -183,8 +181,8 @@ function serve(content = entries, walletList: object[] = wallets) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
     pageOf([{ id: 'p-1', name: 'Novembro' }] as never[]),
   )
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(content))
   vi.mocked(walletEntriesApi.findSummary).mockResolvedValue(summary)
   vi.mocked(transfersApi.findById).mockResolvedValue(transfer)
