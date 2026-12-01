@@ -24,9 +24,11 @@ export const registrationRoutes: RouteRecordRaw[] = [
           {
             path: ':id/compartments/:compartmentId/detail',
             name: 'wallets.compartments.detail',
-            props: true,
-            meta: { breadcrumb: 'compartment.form.detailing' },
-            component: () => import('@/views/registration/wallets/CompartmentHistoryView.vue'),
+            redirect: (to) => ({
+              name: 'balances.compartments.detail',
+              params: to.params,
+              query: to.query,
+            }),
           },
         ],
       }),

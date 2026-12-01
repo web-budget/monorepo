@@ -2,14 +2,14 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { transfersApi } from '@/api/transfers'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { buttonWithText, mountView, problem } from '@/test/crud'
-import type { TransferView, WalletView } from '@/types'
+import type { TransferView, WalletBalanceView } from '@/types'
 import TransferDetailView from '@/views/financial/transfers/TransferDetailView.vue'
 
 vi.mock('@/api/transfers')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -35,7 +35,9 @@ function serve(content: Partial<TransferView> = {}) {
   vi.mocked(transfersApi.findById).mockImplementation((id) =>
     Promise.resolve({ ...transfer, id, ...content }),
   )
-  vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: 100 } as WalletView)
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+    currentBalance: 100,
+  } as WalletBalanceView)
 }
 
 async function render(content: Partial<TransferView> = {}) {

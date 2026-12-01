@@ -621,6 +621,35 @@ describe('ItemsTable compact cards driven by the mobile columns', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
+  it('shows the status badge before the actions only when asked to', () => {
+    const records = [
+      { id: '1', name: 'Água', active: true },
+      { id: '2', name: 'Luz', active: false },
+    ]
+    const columns: ItemsTableColumn[] = [{ field: 'name', header: 'Nome', mobile: 'title' }]
+
+    const plain = renderCards({ data: records, columns, feminineStatus: true })
+    expect(plain.find(cardSelector).text()).not.toContain('Ativa')
+
+    const withStatus = renderCards({
+      data: records,
+      columns,
+      feminineStatus: true,
+      compactStatus: true,
+    })
+    const cards = withStatus.findAll(cardSelector)
+    expect(cards[0]!.text()).toContain('Ativa')
+    expect(cards[1]!.text()).toContain('Inativa')
+
+    const hidden = renderCards({
+      data: records,
+      columns,
+      compactStatus: true,
+      showStatus: false,
+    })
+    expect(hidden.find(cardSelector).text()).not.toContain('Ativ')
+  })
+
   it('links the title to the detail and keeps the row click apart', async () => {
     const wrapper = renderCards({ detailRoute: 'items.detail' })
 

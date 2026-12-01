@@ -11,18 +11,12 @@ const row: WalletListView = {
   name: 'Main',
   type: 'PERSONAL',
   bank: null,
-  currentBalance: 0,
-  totalBalance: 0,
-  compartmentCount: 0,
   agency: null,
   number: null,
   active: true,
 }
 const view: WalletView = {
   ...row,
-  currentBalance: 120.5,
-  totalBalance: 120.5,
-  compartmentCount: 0,
   description: null,
   number: null,
   agency: null,
@@ -35,7 +29,7 @@ describe('useWalletsStore', () => {
     vi.clearAllMocks()
   })
 
-  it('lists active wallets sorted by creation by default', async () => {
+  it('lists active wallets sorted by name by default', async () => {
     vi.mocked(walletsApi.findAll).mockResolvedValue(page)
     const store = useWalletsStore()
 
@@ -46,7 +40,7 @@ describe('useWalletsStore', () => {
       status: 'ACTIVE',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([row])
     expect(store.pageResponse.totalElements).toBe(1)

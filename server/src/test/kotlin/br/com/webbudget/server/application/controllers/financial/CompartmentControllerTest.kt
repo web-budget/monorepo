@@ -1,4 +1,4 @@
-package br.com.webbudget.server.application.controllers.registration
+package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.jooq.financial.tables.references.COMPARTMENT_MOVEMENTS
@@ -29,7 +29,7 @@ class CompartmentControllerTest : BaseIntegrationTest() {
     private lateinit var dsl: DSLContext
 
     @Test
-    fun `should require authentication and the registration role`() {
+    fun `should require authentication and the financial role`() {
 
         authenticateAnonymously()
 
@@ -38,12 +38,28 @@ class CompartmentControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isUnauthorized
 
-        authenticateWithRoles("FINANCIAL")
+        authenticateWithRoles("REGISTRATION")
 
         restTestClient.get()
             .uri(ENDPOINT_URL)
             .exchange()
             .expectStatus().isForbidden
+    }
+
+    @Test
+    fun `should not answer the compartments on the registration path anymore`() {
+
+        restTestClient.get()
+            .uri("$REGISTRATION_WALLETS_URL/$WALLET/compartments")
+            .exchange()
+            .expectStatus().isNotFound
+
+        restTestClient.post()
+            .uri("$REGISTRATION_WALLETS_URL/$WALLET/compartments")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "Car", "type": "RESERVE"}""")
+            .exchange()
+            .expectStatus().isNotFound
     }
 
     @Test
@@ -139,7 +155,7 @@ class CompartmentControllerTest : BaseIntegrationTest() {
         create("""{"name": "Car", "type": "RESERVE"}""")
             .expectStatus().isCreated
             .expectHeader().value("Location") { location ->
-                assertThat(location).matches("http://localhost:[0-9]+/private/v1/registration/wallets/$WALLET/compartments/[0-9a-f-]{36}")
+                assertThat(location).matches("http://localhost:[0-9]+/private/v1/financial/wallets/$WALLET/compartments/[0-9a-f-]{36}")
             }
 
         create("""{"name": "Broker", "type": "INVESTMENT"}""").expectStatus().isCreated
@@ -410,7 +426,7 @@ class CompartmentControllerTest : BaseIntegrationTest() {
         assertThat(dsl.fetchCount(COMPARTMENTS.where(COMPARTMENTS.ID_WALLET.eq(9101L)))).isEqualTo(2)
 
         restTestClient.delete()
-            .uri("$WALLETS_URL/$WALLET")
+            .uri("$REGISTRATION_WALLETS_URL/$WALLET")
             .exchange()
             .expectStatus().isOk
 
@@ -473,7 +489,8 @@ class CompartmentControllerTest : BaseIntegrationTest() {
         .exchange()
 
     companion object {
-        private const val WALLETS_URL = "/private/v1/registration/wallets"
+        private const val WALLETS_URL = "/private/v1/financial/wallets"
+        private const val REGISTRATION_WALLETS_URL = "/private/v1/registration/wallets"
         private const val WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a01"
         private const val INACTIVE_WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a02"
         private const val OTHER_WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a05"

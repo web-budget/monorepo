@@ -1,6 +1,5 @@
 package br.com.webbudget.server.application.mappers.registration
 
-import br.com.webbudget.server.application.payloads.registration.LastReconciliationView
 import br.com.webbudget.server.application.payloads.registration.WalletCreateForm
 import br.com.webbudget.server.application.payloads.registration.WalletListView
 import br.com.webbudget.server.application.payloads.registration.WalletUpdateForm
@@ -19,28 +18,17 @@ class WalletMapper {
         agency = wallet.agency,
         number = wallet.number,
         description = wallet.description,
-        active = wallet.active,
-        currentBalance = wallet.currentBalance,
-        totalBalance = wallet.totalBalance,
-        compartmentCount = wallet.compartmentCount,
-        lastEntryOn = wallet.lastEntryOn,
-        lastReconciliation = wallet.lastReconciliation?.let {
-            LastReconciliationView(it.externalId, it.createdOn, it.difference)
-        }
+        active = wallet.active
     )
 
     fun mapToListView(wallet: Wallet): WalletListView = WalletListView(
         id = wallet.externalId!!,
         name = wallet.name,
         type = wallet.type,
-        currentBalance = wallet.currentBalance,
-        totalBalance = wallet.totalBalance,
-        compartmentCount = wallet.compartmentCount,
         bank = wallet.bank,
         agency = wallet.agency,
         number = wallet.number,
-        active = wallet.active,
-        lastEntryOn = wallet.lastEntryOn
+        active = wallet.active
     )
 
     fun mapToDomain(form: WalletCreateForm): Wallet = Wallet(

@@ -6,6 +6,11 @@ import { authApi } from './auth'
 import { cardsApi } from './cards'
 import { classificationsApi } from './classifications'
 import { costCentersApi } from './costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from './financialLookups'
 import { financialPeriodsApi } from './financialPeriods'
 import { mailSettingsApi } from './mailSettings'
 import { settingsApi } from './settings'
@@ -315,6 +320,40 @@ describe('mailSettingsApi', () => {
       method: 'post',
       url: '/administration/mail-settings/test',
       data: { recipient: 'ana@example.com' },
+    })
+  })
+})
+
+describe('financial lookups', () => {
+  it('lists and finds the cards under the financial area', async () => {
+    await expect(financialCardsApi.findAll({ status: 'ACTIVE', size: 100 })).resolves.toEqual({
+      served: true,
+    })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/cards',
+      params: { status: 'ACTIVE', size: 100 },
+    })
+    await expect(financialCardsApi.findById('k-1')).resolves.toEqual({ served: true })
+    expect(lastRequest()).toMatchObject({ method: 'get', url: '/financial/cards/k-1' })
+  })
+
+  it('lists the cost centers and the classifications under the financial area', async () => {
+    await expect(financialCostCentersApi.findAll({ sort: 'fullName,asc' })).resolves.toEqual({
+      served: true,
+    })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/cost-centers',
+      params: { sort: 'fullName,asc' },
+    })
+    await expect(financialClassificationsApi.findAll({ filter: 'mer' })).resolves.toEqual({
+      served: true,
+    })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/classifications',
+      params: { filter: 'mer' },
     })
   })
 })

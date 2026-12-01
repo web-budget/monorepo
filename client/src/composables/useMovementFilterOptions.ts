@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { findAllPages } from '@/api/allPages'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import type { ClassificationListView, CostCenterListView, FinancialPeriodListView } from '@/types'
 
@@ -18,11 +17,11 @@ export function useMovementFilterOptions() {
     try {
       const [periodPage, loadedCostCenters, loadedClassifications] = await Promise.all([
         financialPeriodsApi.findAll({ status: 'ALL', size: OPTIONS_PAGE_SIZE }),
-        findAllPages((query) => costCentersApi.findAll(query), {
+        findAllPages((query) => financialCostCentersApi.findAll(query), {
           status: 'ACTIVE',
           sort: 'fullName,asc',
         }),
-        findAllPages((query) => classificationsApi.findAll(query), {
+        findAllPages((query) => financialClassificationsApi.findAll(query), {
           status: 'ACTIVE',
           sort: 'name,asc',
         }),

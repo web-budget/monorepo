@@ -44,3 +44,29 @@ describe('ItemsTable header and card slots', () => {
     expect(withSlot.find('[data-layout="compact"] > [data-slot="before"]').text()).toBe('Todas')
   })
 })
+
+describe('ItemsTable footer slots', () => {
+  afterEach(() => {
+    useCompactViewport(false)
+  })
+
+  it('puts the footer row of the table after the rows and nothing without it', () => {
+    const without = render()
+    const withSlot = render({
+      'table-footer': () => h('tfoot', [h('tr', [h('td', { 'data-slot': 'after' }, 'Total')])]),
+    })
+
+    expect(without.find('tfoot').exists()).toBe(false)
+    expect(withSlot.find('table > tfoot [data-slot="after"]').text()).toBe('Total')
+  })
+
+  it('puts the slot after the cards of the phone and nothing without it', () => {
+    useCompactViewport(true)
+
+    const without = render()
+    const withSlot = render({ 'after-cards': () => h('p', { 'data-slot': 'after' }, 'Total') })
+
+    expect(without.find('[data-slot="after"]').exists()).toBe(false)
+    expect(withSlot.find('[data-layout="compact"] > [data-slot="after"]').text()).toBe('Total')
+  })
+})

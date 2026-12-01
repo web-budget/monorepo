@@ -14,9 +14,6 @@ const wallets: WalletListView[] = [
     bank: 'Banco',
     agency: '123',
     number: '456',
-    currentBalance: -50,
-    totalBalance: 1100,
-    compartmentCount: 2,
     active: true,
   },
   {
@@ -26,9 +23,6 @@ const wallets: WalletListView[] = [
     bank: null,
     agency: null,
     number: null,
-    currentBalance: 20,
-    totalBalance: 20,
-    compartmentCount: 0,
     active: true,
   },
 ]
@@ -40,45 +34,26 @@ async function render(location?: string) {
   return mountView(WalletListView_, 'wallets', {}, {}, location)
 }
 
-describe('WalletListView total and free balance', () => {
+describe('WalletListView registration columns', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
   })
 
-  it('shows the total and the free balance, the free one always, in two sortable columns', async () => {
+  it('shows the bank, the agency and account in mono and a dash without a bank', async () => {
     const { wrapper } = await render()
 
-    const headers = wrapper.findAll('thead th').map((header) => header.text())
-    expect(headers).toContain('Total (R$)')
-    expect(headers).toContain('Livre (R$)')
-
     const [first, second] = wrapper.findAll('tbody tr')
-    expect(first!.text()).toContain('1.100,00')
-    expect(first!.text()).toContain('−50,00')
-    expect(first!.find('.text-expense').exists()).toBe(true)
-    expect(second!.text().match(/20,00/g)).toHaveLength(2)
+    expect(first!.text()).toContain('Banco')
+    expect(first!.find('.font-mono').text()).toBe('123 / 456')
+    expect(second!.text()).toContain('—')
+    expect(second!.find('.font-mono').text()).toBe('—')
   })
 
-  it('orders by the total and by the free balance on the URL', async () => {
-    const { wrapper, router } = await render()
-
-    const buttons = wrapper.findAll('thead th button')
-    await buttons.find((button) => button.text().startsWith('Total'))!.trigger('click')
-    await new Promise((resolve) => setTimeout(resolve))
-
-    expect(router.currentRoute.value.query.sort).toBe('totalBalance,asc')
-
-    await buttons.find((button) => button.text().startsWith('Livre'))!.trigger('click')
-    await new Promise((resolve) => setTimeout(resolve))
-
-    expect(router.currentRoute.value.query.sort).toBe('currentBalance,asc')
-  })
-
-  it('accepts the total order from a link', async () => {
+  it('does not accept a balance order from a link', async () => {
     await render('/wallets?sort=totalBalance,desc')
 
     const listing = vi.mocked(walletsApi.findAll).mock.calls.find(([query]) => query.size !== 1)!
-    expect(listing[0].sort).toBe('totalBalance,desc')
+    expect(listing[0].sort).toBe('name,asc')
   })
 })
