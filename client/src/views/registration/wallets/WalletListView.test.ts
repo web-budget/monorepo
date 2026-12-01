@@ -481,6 +481,12 @@ describe('WalletListView', () => {
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.findAll('[data-layout="compact"] > div')).toHaveLength(2)
     expect(wrapper.find('[data-layout="compact"]').text()).toContain('1234-5 / 98765-0')
+    const emptyCells = wrapper
+      .findAll('[data-layout="compact"] > div')[1]!
+      .findAll('span')
+      .filter((cell) => cell.text() === '—')
+    expect(emptyCells).toHaveLength(2)
+    expect(emptyCells.every((cell) => cell.classes().includes('max-md:hidden'))).toBe(true)
     expect(
       wrapper.findAll('[data-layout="compact"] [data-slot="badge"]').map((badge) => badge.text()),
     ).toEqual(['Ativa', 'Inativa'])

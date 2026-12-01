@@ -93,7 +93,7 @@ const columns = computed(() => [
 ])
 
 function agencyAndNumber(wallet: WalletListView) {
-  return [wallet.agency, wallet.number].filter(Boolean).join(' / ') || '—'
+  return [wallet.agency, wallet.number].filter(Boolean).join(' / ')
 }
 </script>
 
@@ -152,9 +152,16 @@ function agencyAndNumber(wallet: WalletListView) {
         @row-selected="changeToDetail"
       >
         <template #cell-type="{ item }">{{ $t(typeKey('wallet', item.type)) }}</template>
-        <template #cell-bank="{ item }">{{ item.bank || '—' }}</template>
+        <template #cell-bank="{ item }">
+          <span :class="{ 'max-md:hidden': !item.bank }">{{ item.bank || '—' }}</span>
+        </template>
         <template #cell-agency="{ item }">
-          <span class="text-muted-foreground font-mono">{{ agencyAndNumber(item) }}</span>
+          <span
+            class="text-muted-foreground font-mono"
+            :class="{ 'max-md:hidden': !agencyAndNumber(item) }"
+          >
+            {{ agencyAndNumber(item) || '—' }}
+          </span>
         </template>
         <template #actions="{ item }">
           <WalletRowActions @edit="changeToUpdate(item.id)" @remove="remove(item)" />
