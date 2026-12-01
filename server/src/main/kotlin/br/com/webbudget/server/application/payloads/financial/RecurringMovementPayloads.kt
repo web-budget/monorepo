@@ -159,9 +159,18 @@ data class CreationPreviewRecurringView(
     val installments: Int?
 )
 
+data class SuggestedGoalsView(
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val revenues: BigDecimal?,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val expenses: BigDecimal?,
+    val periods: Int
+)
+
 data class FinancialPeriodCreationPreviewView(
     val recurringMovements: List<CreationPreviewRecurringView>,
-    val invoices: List<PaymentCardView>
+    val invoices: List<PaymentCardView>,
+    val suggestedGoals: SuggestedGoalsView
 )
 
 data class RecurringLaunchedView(
