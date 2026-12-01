@@ -407,6 +407,20 @@ class OverviewDashboardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should leave the initial balance out of the adjustments of the year cut`() {
+
+        reconcile(informedBalance = "1000.00", shownBalance = "0.00")
+        reconcile(informedBalance = "1100.00", shownBalance = "1000.00")
+
+        overview(LocalDate.now().year.toString())
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.reliability.adjustments.count").isEqualTo(1)
+            .jsonPath("$.reliability.adjustments.credited").isEqualTo(100.0)
+            .jsonPath("$.reliability.initialBalances.total").isEqualTo(1000.0)
+    }
+
+    @Test
     fun `should count a reconciliation after a movement as an adjustment, not as an initial balance`() {
 
         createMovement("Salary", "INCOME", "1000.00", AUGUST)
