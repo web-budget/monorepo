@@ -1740,8 +1740,7 @@
       "detail": "{card} · vence {due} · faltam {missing}",
       "alert-detail": "{card}, {value}. Faltam {missing}.",
       "alert-detail-dated": "{card}, vence {due}, {value}. Faltam {missing}.",
-      "view-wallet": "Ver saldo da carteira",
-      "close": "Fechar"
+      "view-wallet": "Ver saldo da carteira"
     },
     "detail": {
       "balance": "Saldo",
@@ -1752,7 +1751,7 @@
       "current": "Saldo atual",
       "last-entry": "Última movimentação",
       "last-reconciliation": "Última conciliação",
-      "split": "Divisão do total entre livre e cofrinhos"
+      "split": "Livre {free}%, cofrinhos {compartments}%"
     },
     "home": {
       "attention": "{count} sem saldo para fatura | {count} sem saldo para fatura"

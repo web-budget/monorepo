@@ -103,10 +103,6 @@ const lastReconciliation = computed(() => {
   }
 })
 
-function bare(value: number) {
-  return n(value, 'currency').replace(/^R\$\s*/, '')
-}
-
 function accountLine(current: WalletBalanceView) {
   return [current.agency, current.number].filter(Boolean).join(' / ')
 }
@@ -164,8 +160,8 @@ function accountLine(current: WalletBalanceView) {
               $t(`balance.warnings.alert-detail${uncovered.length > 1 ? '-dated' : ''}`, {
                 card: invoice.card.name,
                 due: formatFullDate(invoice.dueDate),
-                value: bare(invoice.value),
-                missing: bare(shortfall),
+                value: bareAmount(invoice.value, n),
+                missing: bareAmount(shortfall, n),
               })
             }}
           </p>
@@ -217,7 +213,12 @@ function accountLine(current: WalletBalanceView) {
             <div
               class="bg-muted flex h-2 overflow-hidden rounded-sm"
               role="img"
-              :aria-label="$t('balance.detail.split')"
+              :aria-label="
+                $t('balance.detail.split', {
+                  free: Math.round(freeShare),
+                  compartments: 100 - Math.round(freeShare),
+                })
+              "
             >
               <span class="bg-primary" :style="{ width: `${freeShare}%` }" />
               <span

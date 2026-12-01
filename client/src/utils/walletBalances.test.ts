@@ -91,6 +91,14 @@ describe('uncoveredInvoices', () => {
     expect(total).toBeCloseTo(current.upcomingInvoices!.shortfall, 2)
   })
 
+  it('does not invent an uncovered invoice out of the floating point error', () => {
+    const result = uncoveredInvoices(
+      withInvoices(1000.3, [invoice('a', '2026-12-02', 500.1), invoice('b', '2026-12-04', 500.2)]),
+    )
+
+    expect(result).toEqual([])
+  })
+
   it('has nothing without upcoming invoices', () => {
     expect(uncoveredInvoices(wallet())).toEqual([])
     expect(uncoveredInvoices(wallet({ upcomingInvoices: null }))).toEqual([])

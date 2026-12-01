@@ -1,4 +1,5 @@
 import type { UpcomingInvoiceView, WalletBalanceView } from '@/types'
+import { fromCents, toCents } from '@/utils/money'
 
 export interface UncoveredInvoice {
   invoice: UpcomingInvoiceView
@@ -26,13 +27,15 @@ export function uncoveredInvoices(
   const invoices = [...(wallet.upcomingInvoices?.items ?? [])].sort((first, second) =>
     first.dueDate.localeCompare(second.dueDate),
   )
-  let accumulated = 0
+  const balanceInCents = toCents(wallet.currentBalance)
+  let accumulatedInCents = 0
   const uncovered: UncoveredInvoice[] = []
   for (const invoice of invoices) {
-    accumulated += invoice.value
-    const missing = Math.min(invoice.value, Math.max(0, accumulated - wallet.currentBalance))
-    if (missing > 0) {
-      uncovered.push({ invoice, shortfall: Math.round(missing * 100) / 100 })
+    const valueInCents = toCents(invoice.value)
+    accumulatedInCents += valueInCents
+    const missingInCents = Math.min(valueInCents, Math.max(0, accumulatedInCents - balanceInCents))
+    if (missingInCents > 0) {
+      uncovered.push({ invoice, shortfall: fromCents(missingInCents) })
     }
   }
   return uncovered

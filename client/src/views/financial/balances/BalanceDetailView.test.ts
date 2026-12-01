@@ -246,6 +246,7 @@ describe('BalanceDetailView', () => {
       expect(split.text()).toMatch(/Nos cofrinhos\s*R\$\s?6\.400,00/)
       expect(split.text()).toMatch(/Total\s*R\$\s?7\.648,30/)
       const bar = split.find('[role="img"]')
+      expect(bar.attributes('aria-label')).toBe('Livre 16%, cofrinhos 84%')
       const free = (bar.element.children[0] as HTMLElement).style.width
       expect(Number.parseFloat(free)).toBeCloseTo(16.32, 1)
       expect(split.text()).toContain('Livre')

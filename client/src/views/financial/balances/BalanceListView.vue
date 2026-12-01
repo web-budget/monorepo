@@ -26,6 +26,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { useAuthStore } from '@/stores/auth'
 import { useCompartmentsStore } from '@/stores/compartments'
 import type { CompartmentMovementDirection, WalletBalancesView, WalletBalanceView } from '@/types'
+import { bareAmount, signedAmount } from '@/utils/reconciliation'
 import { typeKey } from '@/utils/typeLabels'
 import {
   BALANCE_SORT_FIELDS,
@@ -133,19 +134,11 @@ function onTableSorted(event: ItemsTableSortEvent) {
   sortDirection.value = event.sortOrder
 }
 
-function bare(value: number) {
-  return n(value, 'currency').replace(/^R\$\s*/, '')
-}
-
-function signedBare(value: number) {
-  return value < 0 ? `−${bare(-value)}` : bare(value)
-}
-
 function summaryOf(wallet: WalletBalanceView) {
   return [
-    t('balance.line.free', { amount: signedBare(wallet.currentBalance) }),
+    t('balance.line.free', { amount: signedAmount(wallet.currentBalance, n) }),
     ...(wallet.compartmentCount > 0
-      ? [t('balance.line.compartments', { amount: bare(wallet.compartmentsBalance) })]
+      ? [t('balance.line.compartments', { amount: bareAmount(wallet.compartmentsBalance, n) })]
       : []),
     ...(wallet.active ? [] : [t('balance.inactive')]),
   ].join(' · ')
@@ -353,9 +346,13 @@ function viewFromWarnings() {
             />
           </div>
           <div class="text-muted-foreground text-xs font-normal">
-            {{ $t('balance.line.free', { amount: signedBare(balances.currentBalance) }) }}
+            {{ $t('balance.line.free', { amount: signedAmount(balances.currentBalance, n) }) }}
             ·
-            {{ $t('balance.line.compartments', { amount: bare(balances.compartmentsBalance) }) }}
+            {{
+              $t('balance.line.compartments', {
+                amount: bareAmount(balances.compartmentsBalance, n),
+              })
+            }}
           </div>
         </div>
       </template>

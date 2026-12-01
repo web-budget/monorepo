@@ -1740,8 +1740,7 @@
       "detail": "{card} · due {due} · {missing} short",
       "alert-detail": "{card}, {value}. {missing} short.",
       "alert-detail-dated": "{card}, due {due}, {value}. {missing} short.",
-      "view-wallet": "View wallet balance",
-      "close": "Close"
+      "view-wallet": "View wallet balance"
     },
     "detail": {
       "balance": "Balance",
@@ -1752,7 +1751,7 @@
       "current": "Current balance",
       "last-entry": "Last entry",
       "last-reconciliation": "Last reconciliation",
-      "split": "Split of the total between free and piggy banks"
+      "split": "Free {free}%, piggy banks {compartments}%"
     },
     "home": {
       "attention": "{count} without balance for invoice | {count} without balance for invoice"

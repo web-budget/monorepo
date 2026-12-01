@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { WalletBalanceView } from '@/types'
+import { bareAmount, signedAmount } from '@/utils/reconciliation'
 import { formatDayMonth, formatFullDate, uncoveredInvoices } from '@/utils/walletBalances'
 
 const props = defineProps<{ wallet: WalletBalanceView | null }>()
@@ -34,10 +35,6 @@ watch(
 
 const invoices = computed(() => uncoveredInvoices(target.value))
 const canWithdraw = computed(() => target.value.active && target.value.compartmentCount > 0)
-
-function bare(value: number) {
-  return n(value, 'currency').replace(/^R\$\s*/, '')
-}
 </script>
 
 <template>
@@ -48,8 +45,7 @@ function bare(value: number) {
         <DialogDescription>
           {{
             $t('balance.warnings.free-balance', {
-              amount:
-                (target.currentBalance < 0 ? '−' : '') + bare(Math.abs(target.currentBalance)),
+              amount: signedAmount(target.currentBalance, n),
             })
           }}
         </DialogDescription>
@@ -71,7 +67,7 @@ function bare(value: number) {
               $t('balance.warnings.detail', {
                 card: invoice.card.name,
                 due: formatFullDate(invoice.dueDate),
-                missing: bare(shortfall),
+                missing: bareAmount(shortfall, n),
               })
             }}
           </span>
