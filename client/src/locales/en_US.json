@@ -516,7 +516,8 @@
     "actions": {
       "new": "New",
       "search": "Search",
-      "clear": "Clear filter"
+      "clear": "Clear filter",
+      "reset": "Clear"
     },
     "all": "All",
     "active": "Active",
@@ -661,7 +662,7 @@
     "menu": "Users",
     "own-account": "Your account",
     "search": {
-      "placeholder": "Search by name or email"
+      "placeholder": "Name or e-mail"
     },
     "table-columns": {
       "name": "Name",
@@ -765,7 +766,8 @@
       "empty-title": "No users yet",
       "empty-description": "Register the people who will use the system.",
       "plural": "users",
-      "found": "{count} user found for “{query}” | {count} users found for “{query}”"
+      "found": "{count} user found for “{query}” | {count} users found for “{query}”",
+      "noun": "user | users"
     },
     "remove": {
       "title": "Delete the user “{name}”?",
@@ -839,10 +841,8 @@
     },
     "filters": {
       "type": "Type",
-      "all-types": "All types",
       "incomes": "Incomes",
-      "expenses": "Expenses",
-      "clear": "Clear"
+      "expenses": "Expenses"
     },
     "table-columns": {
       "name": "Name",
@@ -1932,7 +1932,6 @@
         "description": "It still accepts postings."
       },
       "noun": "period | periods",
-      "tabs-note": "The result only exists after closing.",
       "provisional": "provisional",
       "edit": "Edit name and goals"
     },
@@ -2022,7 +2021,8 @@
       "empty-title": "No classifications yet",
       "empty-description": "Create classifications to group your income and expenses.",
       "plural": "classifications",
-      "found": "{count} classification found for “{query}” | {count} classifications found for “{query}”"
+      "found": "{count} classification found for “{query}” | {count} classifications found for “{query}”",
+      "noun": "classification | classifications"
     },
     "remove": {
       "title": "Delete the classification “{name}”?",
@@ -2078,7 +2078,8 @@
       "empty-title": "No cost centers yet",
       "empty-description": "Create cost centers to know where money is spent and received.",
       "plural": "cost centers",
-      "found": "{count} cost center found for “{query}” | {count} cost centers found for “{query}”"
+      "found": "{count} cost center found for “{query}” | {count} cost centers found for “{query}”",
+      "noun": "cost center | cost centers"
     },
     "remove": {
       "title": "Delete the cost center “{name}”?",

@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { Check, ChevronDown } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { cn } from '@/lib/utils'
+import { filterOptions, type ComboboxOption } from '@/utils/comboboxSearch'
+
+const props = defineProps<{
+  label: string
+  options: ComboboxOption[]
+  allLabel: string
+  searchPlaceholder?: string
+  class?: string
+}>()
+
+const model = defineModel<string>({ required: true })
+
+const open = ref(false)
+const query = ref('')
+
+const filtered = computed(() =>
+  filterOptions(props.options, query.value).map(({ option }) => option),
+)
+const showAll = computed(() => query.value.trim() === '')
+const applied = computed(() => model.value !== '')
+const selectedLabel = computed(
+  () => props.options.find((option) => option.value === model.value)?.label ?? props.allLabel,
+)
+
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    query.value = ''
+  }
+})
+
+function choose(value: string) {
+  model.value = value
+  open.value = false
+}
+</script>
+
+<template>
+  <Popover v-model:open="open">
+    <PopoverTrigger as-child>
+      <button
+        type="button"
+        data-slot="bar-filter"
+        :data-applied="applied"
+        :class="
+          cn(
+            'border-input bg-card hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/40 data-[state=open]:border-ring data-[state=open]:ring-ring/40 flex h-10 w-full min-w-0 items-center gap-2 rounded-md border pr-2.5 pl-3 text-left text-sm outline-none transition-[color,background-color,border-color,box-shadow] duration-150 focus-visible:ring-[3px] data-[state=open]:ring-[3px] md:w-45',
+            applied && 'bg-accent text-accent-foreground border-primary/45 hover:bg-accent',
+            props.class,
+          )
+        "
+      >
+        <span :class="applied ? 'opacity-80' : 'text-muted-foreground'">{{ label }}</span>
+        <span class="min-w-0 flex-1 truncate font-medium">{{ selectedLabel }}</span>
+        <ChevronDown
+          :class="['size-4 shrink-0', applied ? 'opacity-80' : 'text-muted-foreground']"
+        />
+      </button>
+    </PopoverTrigger>
+    <PopoverContent align="start" class="w-(--reka-popover-trigger-width) min-w-52 p-1">
+      <input
+        v-if="searchPlaceholder !== undefined"
+        v-model="query"
+        type="search"
+        class="border-border placeholder:text-muted-foreground mb-1 h-8 w-full border-b bg-transparent px-2 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
+        :placeholder="searchPlaceholder"
+        :aria-label="searchPlaceholder"
+      />
+      <div role="listbox" :aria-label="label" class="grid max-h-60 gap-px overflow-y-auto">
+        <button
+          v-if="showAll"
+          type="button"
+          role="option"
+          :aria-selected="!applied"
+          class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
+          @click="choose('')"
+        >
+          <Check :class="['text-primary size-4 shrink-0', applied && 'invisible']" />
+          <span class="truncate">{{ allLabel }}</span>
+        </button>
+        <button
+          v-for="option in filtered"
+          :key="option.value"
+          type="button"
+          role="option"
+          :aria-selected="model === option.value"
+          class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
+          @click="choose(option.value)"
+        >
+          <Check :class="['text-primary size-4 shrink-0', model !== option.value && 'invisible']" />
+          <span class="truncate">{{ option.label }}</span>
+        </button>
+      </div>
+    </PopoverContent>
+  </Popover>
+</template>

@@ -35,7 +35,7 @@ describe('useWalletsStore', () => {
     vi.clearAllMocks()
   })
 
-  it('lists active wallets sorted by creation by default', async () => {
+  it('lists active wallets sorted by name by default', async () => {
     vi.mocked(walletsApi.findAll).mockResolvedValue(page)
     const store = useWalletsStore()
 
@@ -46,7 +46,7 @@ describe('useWalletsStore', () => {
       status: 'ACTIVE',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([row])
     expect(store.pageResponse.totalElements).toBe(1)

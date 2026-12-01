@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Mock } from 'vitest'
+import { expect, type Mock } from 'vitest'
 import { h, type Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -129,4 +129,45 @@ export function stateOf(wrapper: ReturnType<typeof mount>) {
   return ['empty', 'no-result', 'error'].find((kind) =>
     wrapper.find(`[data-state="${kind}"]`).exists(),
   )
+}
+
+function follows(first: Element, second: Element) {
+  return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+}
+
+export function expectStandardBar(wrapper: ReturnType<typeof mount>, tabs: string[]) {
+  const card = wrapper.find('[data-slot="filter-card"]')
+  expect(card.exists()).toBe(true)
+  const tabButtons = card.findAll('[aria-pressed]')
+  expect(tabButtons.map((button) => button.text().replace(/\s+\d+$/, ''))).toEqual(tabs)
+  const search = card.find('input[type="search"]')
+  const clear = buttonWithText(wrapper, 'Limpar')
+  expect(card.element.contains(clear.element)).toBe(true)
+  expect(follows(tabButtons[0]!.element, search.element)).toBe(true)
+  expect(follows(search.element, clear.element)).toBe(true)
+  expect(clear.attributes('disabled')).toBeDefined()
+}
+
+export async function expectLimparToDefault(
+  wrapper: ReturnType<typeof mount>,
+  router: ReturnType<typeof createTestPlugins>['router'],
+  findAll: Mock<(query: PageQuery) => Promise<unknown>>,
+  tabs: { other: string; initial: string },
+) {
+  await buttonWithText(wrapper, tabs.other).trigger('click')
+  await settle()
+  await wrapper.find('input').setValue('abc')
+  expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+  const searches = listingCalls(findAll).length
+
+  await buttonWithText(wrapper, 'Limpar').trigger('click')
+  await settle()
+
+  expect(listingCalls(findAll)).toHaveLength(searches + 1)
+  expect(listingCalls(findAll).slice(-1)[0]!.filter ?? '').toBe('')
+  expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
+  expect(buttonWithText(wrapper, tabs.initial).attributes('aria-pressed')).toBe('true')
+  expect(router.currentRoute.value.query).toEqual({})
+  expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+  return listingCalls(findAll).slice(-1)[0]!
 }

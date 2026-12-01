@@ -13,7 +13,6 @@ import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { FEMININE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import WalletRowActions from '@/components/wallets/WalletRowActions.vue'
 import { useCrudList } from '@/composables/useCrudList'
@@ -50,6 +49,7 @@ const {
   initialStatus: 'ACTIVE',
   statuses: FEMININE_STATUS_OPTIONS.map((option) => option.value),
   sortFields: ['name', 'type', 'totalBalance', 'currentBalance'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
   pageRequest,
   pageResponse,
   loading,
@@ -129,17 +129,16 @@ const reconciliation = useReconciliation(reload)
       </template>
     </PageHeader>
     <div class="grid gap-4">
-      <Card class="p-4" data-slot="filter-card">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('wallet.search.placeholder')"
-          :status-options="FEMININE_STATUS_OPTIONS"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-      </Card>
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        :placeholder="$t('wallet.search.placeholder')"
+        :status-options="FEMININE_STATUS_OPTIONS"
+        :counts="counts"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="search()"
+      />
       <ServerErrorAlert :messages="messages" />
       <ListState
         v-if="listState !== 'table'"
@@ -156,6 +155,7 @@ const reconciliation = useReconciliation(reload)
       <ItemsTable
         v-else
         active-sort-icon-only
+        default-sort-field="name"
         :status-sortable="false"
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"

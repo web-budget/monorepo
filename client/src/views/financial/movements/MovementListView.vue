@@ -395,6 +395,7 @@ onMounted(async () => {
       </div>
       <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
         <SearchControls
+          embedded
           v-model:status="pageRequest.status"
           v-model:filter="pageRequest.filterText"
           :placeholder="$t('movement.search.placeholder')"

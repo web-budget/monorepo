@@ -37,7 +37,7 @@ describe('useUsersAdminStore', () => {
       status: 'APPROVED',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([user])
   })

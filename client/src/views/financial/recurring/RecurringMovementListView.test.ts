@@ -2,10 +2,12 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { recurringMovementsApi } from '@/api/recurringMovements'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
+import BarFilter from '@/components/listing/BarFilter.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
+  expectLimparToDefault,
+  expectStandardBar,
   chooseRowAction,
   mountView,
   pageOf,
@@ -130,15 +132,24 @@ describe('RecurringMovementListView', () => {
     expect(listingCalls()[0]).toEqual(expect.objectContaining({ ended: false, sort: 'name,asc' }))
   })
 
-  it('keeps search, tabs and the type filter in one card, with no label on the type', async () => {
+  it('keeps the tabs, the type, the search and Limpar in one card, in that order', async () => {
     const { wrapper } = await render()
 
     const card = wrapper.find('[data-slot="filter-card"]')
-    expect(card.find('input[type="search"]').exists()).toBe(true)
+    const order = [
+      card.find('[role="group"]'),
+      card.find('[data-slot="bar-filter"]'),
+      card.find('input[type="search"]'),
+      buttonWithText(wrapper, 'Limpar'),
+    ]
+    order.slice(1).forEach((part, index) => {
+      const follows = order[index]!.element.compareDocumentPosition(part.element)
+      expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
     expect(card.findAll('[aria-pressed]')).toHaveLength(3)
-    expect(card.find('[role="combobox"]').attributes('aria-label')).toBe('Tipo')
+    expect(card.find('[data-slot="bar-filter"]').text()).toBe('TipoTodos')
     expect(card.find('label').exists()).toBe(false)
-    expect(wrapper.findAll('button').some((button) => button.text() === 'Limpar')).toBe(false)
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   })
 
   it('counts the tabs for the search and the type, not for the whole list', async () => {
@@ -225,7 +236,7 @@ describe('RecurringMovementListView', () => {
   it('filters by type, keeps it in the URL and clears it', async () => {
     const { wrapper, router } = await render()
 
-    wrapper.findAllComponents(FilterSelect)[0]!.vm.$emit('update:modelValue', 'INCOME')
+    wrapper.getComponent(BarFilter).vm.$emit('update:modelValue', 'INCOME')
     await settle()
 
     expect(listingCalls().slice(-1)[0]).toEqual(expect.objectContaining({ type: 'INCOME' }))
@@ -429,5 +440,31 @@ describe('RecurringMovementListView', () => {
     await flushPromises()
 
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Ativos', 'Encerrados', 'Todos'])
+    expect(wrapper.text()).toMatch(/de \d+ recorrentes/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="ascending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Nome'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(
+      wrapper,
+      router,
+      vi.mocked(recurringMovementsApi.findAll),
+      {
+        other: 'Todos',
+        initial: 'Ativos',
+      },
+    )
+    expect(query.sort).toBe('name,asc')
   })
 })

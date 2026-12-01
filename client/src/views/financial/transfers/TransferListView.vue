@@ -188,6 +188,7 @@ function create() {
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
       <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
         <SearchControls
+          embedded
           :status="pageRequest.status"
           v-model:filter="pageRequest.filterText"
           :placeholder="$t('transfer.search.placeholder')"

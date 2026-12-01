@@ -4,6 +4,8 @@ import { toast } from 'vue-sonner'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import {
   buttonWithText,
+  expectLimparToDefault,
+  expectStandardBar,
   chooseRowAction,
   listingCalls,
   mountView,
@@ -92,7 +94,7 @@ describe('FinancialPeriodListView', () => {
     document.body.replaceChildren()
   })
 
-  it('introduces the page and offers the open periods first, with the counts and a note', async () => {
+  it('introduces the page and offers the open periods first, with the counts and no note', async () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('h1').text()).toBe('Períodos')
@@ -103,9 +105,8 @@ describe('FinancialPeriodListView', () => {
       'Todos 4',
     ])
     expect(buttonWithText(wrapper, 'Abertos').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.find('[data-slot="tabs-card"]').text()).toContain(
-      'Resultado só existe depois do fechamento.',
-    )
+    expect(wrapper.find('[data-slot="filter-card"]').text()).not.toContain('fechamento')
+    expect(wrapper.text()).not.toContain('Resultado só existe depois do fechamento.')
   })
 
   it('loads the open periods, newest start first, with goals, result and status', async () => {
@@ -154,7 +155,7 @@ describe('FinancialPeriodListView', () => {
     const notice = wrapper.find('[data-slot="expired-notice"]')
     expect(notice.text()).toContain('1 período expirado: DecemberAinda aceita lançamentos.')
     expect(
-      notice.element.compareDocumentPosition(wrapper.find('[data-slot="tabs-card"]').element) &
+      notice.element.compareDocumentPosition(wrapper.find('[data-slot="filter-card"]').element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(financialPeriodsApi.findAll).toHaveBeenCalledWith({ status: 'OPEN', size: 100 })
@@ -461,5 +462,31 @@ describe('FinancialPeriodListView', () => {
       sort: 'status,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
+  })
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Abertos', 'Encerrados', 'Todos'])
+    expect(wrapper.text()).toMatch(/de \d+ períodos/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="descending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Início'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(
+      wrapper,
+      router,
+      vi.mocked(financialPeriodsApi.findAll),
+      {
+        other: 'Todos',
+        initial: 'Abertos',
+      },
+    )
+    expect(query.status).toBe('OPEN')
   })
 })

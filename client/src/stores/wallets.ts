@@ -6,7 +6,9 @@ import { createPageRequest } from '@/utils/pageRequest'
 import type { StatusFilter, WalletListView } from '@/types'
 
 export const useWalletsStore = defineStore('wallets', () => {
-  const resource = useCrudResource(walletsApi, () => createPageRequest<StatusFilter>())
+  const resource = useCrudResource(walletsApi, () =>
+    createPageRequest<StatusFilter>({ sortField: 'name', direction: 'asc' }),
+  )
   const wallets = ref<WalletListView[]>([])
 
   function findByName(text: string): Promise<void> {

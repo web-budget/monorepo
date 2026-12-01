@@ -516,7 +516,8 @@
     "actions": {
       "new": "Novo",
       "search": "Buscar",
-      "clear": "Limpar filtro"
+      "clear": "Limpar filtro",
+      "reset": "Limpar"
     },
     "all": "Todos",
     "active": "Ativos",
@@ -661,12 +662,12 @@
     "menu": "Usuários",
     "own-account": "Sua conta",
     "search": {
-      "placeholder": "Buscar por nome ou e-mail"
+      "placeholder": "Nome ou e-mail"
     },
     "table-columns": {
       "name": "Nome",
       "roles": "Áreas de acesso",
-      "status": "Status",
+      "status": "Situação",
       "totp": "TOTP"
     },
     "status": {
@@ -765,7 +766,8 @@
       "empty-title": "Nenhum usuário ainda",
       "empty-description": "Cadastre as pessoas que vão usar o sistema.",
       "plural": "os usuários",
-      "found": "{count} usuário encontrado para “{query}” | {count} usuários encontrados para “{query}”"
+      "found": "{count} usuário encontrado para “{query}” | {count} usuários encontrados para “{query}”",
+      "noun": "usuário | usuários"
     },
     "remove": {
       "title": "Excluir o usuário “{name}”?",
@@ -839,10 +841,8 @@
     },
     "filters": {
       "type": "Tipo",
-      "all-types": "Todos os tipos",
       "incomes": "Receitas",
-      "expenses": "Despesas",
-      "clear": "Limpar"
+      "expenses": "Despesas"
     },
     "table-columns": {
       "name": "Nome",
@@ -1932,7 +1932,6 @@
         "description": "Ainda aceita lançamentos."
       },
       "noun": "período | períodos",
-      "tabs-note": "Resultado só existe depois do fechamento.",
       "provisional": "provisório",
       "edit": "Editar nome e metas"
     },
@@ -2022,7 +2021,8 @@
       "empty-title": "Nenhuma classificação ainda",
       "empty-description": "Crie classificações para agrupar suas receitas e despesas.",
       "plural": "as classificações",
-      "found": "{count} classificação encontrada para “{query}” | {count} classificações encontradas para “{query}”"
+      "found": "{count} classificação encontrada para “{query}” | {count} classificações encontradas para “{query}”",
+      "noun": "classificação | classificações"
     },
     "remove": {
       "title": "Excluir a classificação “{name}”?",
@@ -2078,7 +2078,8 @@
       "empty-title": "Nenhum centro de custo ainda",
       "empty-description": "Crie centros de custo para saber onde o dinheiro é gasto e recebido.",
       "plural": "os centros de custo",
-      "found": "{count} centro de custo encontrado para “{query}” | {count} centros de custo encontrados para “{query}”"
+      "found": "{count} centro de custo encontrado para “{query}” | {count} centros de custo encontrados para “{query}”",
+      "noun": "centro de custo | centros de custo"
     },
     "remove": {
       "title": "Excluir o centro de custo “{name}”?",

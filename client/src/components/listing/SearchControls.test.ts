@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import i18n from '@/locales'
 
-function render(props: Record<string, unknown> = {}) {
+function render(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
   return mount(SearchControls, {
     props: { filter: '', status: 'ACTIVE', ...props },
+    slots,
     attachTo: document.body,
     global: { plugins: [i18n] },
   })
@@ -36,7 +37,7 @@ describe('SearchControls', () => {
     const wrapper = render({ statusOptions: [] })
 
     expect(wrapper.find('[aria-pressed]').exists()).toBe(false)
-    expect(wrapper.find('form').element.nextElementSibling).toBeNull()
+    expect(wrapper.find('[role="group"]').exists()).toBe(false)
   })
 
   it('keeps the slot beside the search when there are no statuses', () => {
@@ -132,13 +133,12 @@ describe('SearchControls', () => {
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
   })
 
-  it('makes the field 40px tall and up to 672px wide, as one group with the search button', () => {
+  it('makes the field 40px tall and growing from 220px, as one group with the search button', () => {
     const wrapper = render()
 
     const form = wrapper.find('form[role="search"]')
-    expect(form.classes()).toEqual(
-      expect.arrayContaining(['w-full', 'max-w-2xl', 'basis-full', 'lg:flex-1', 'lg:basis-0']),
-    )
+    expect(form.classes()).toEqual(expect.arrayContaining(['flex-1', 'md:basis-55']))
+    expect(form.classes()).not.toContain('max-w-2xl')
     const group = form.find('div')
     expect(group.classes()).toContain('h-10')
     expect(wrapper.find('input').classes()).toContain('text-[15px]')
@@ -174,5 +174,127 @@ describe('SearchControls', () => {
     const wrapper = render({ statusOptions: [{ label: 'status.active', value: 'ACTIVE' }] })
 
     expect(wrapper.findAll('[aria-pressed]')).toHaveLength(1)
+  })
+
+  describe('bar', () => {
+    function limpar(wrapper: ReturnType<typeof render>) {
+      return buttonWithText(wrapper, 'Limpar')
+    }
+
+    it('sits in a card with 16px of padding', () => {
+      const wrapper = render()
+
+      const card = wrapper.find('[data-slot="filter-card"]')
+      expect(card.exists()).toBe(true)
+      expect(card.classes()).toContain('p-4')
+    })
+
+    it('lays out the tabs, the slot, the search and Limpar in that order', () => {
+      const wrapper = render({}, { default: '<span data-slot="extra">Tipo</span>' })
+
+      const tabs = wrapper.find('[role="group"]').element
+      const extra = wrapper.find('[data-slot="extra"]').element
+      const search = wrapper.find('form').element
+      const clear = limpar(wrapper).element
+      const follows = (first: Element, second: Element) =>
+        Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(follows(tabs, extra)).toBe(true)
+      expect(follows(extra, search)).toBe(true)
+      expect(follows(search, clear)).toBe(true)
+    })
+
+    it('puts the search and Limpar in the same row, with the slot above them on a phone', () => {
+      const wrapper = render({}, { default: '<span data-slot="extra">Tipo</span>' })
+
+      const searchRow = wrapper.find('form').element.parentElement!
+      expect(searchRow.contains(limpar(wrapper).element)).toBe(true)
+      expect(searchRow.classList.contains('md:contents')).toBe(true)
+      expect(wrapper.find('[data-slot="extra"]').element.parentElement!.classList).toContain(
+        'md:contents',
+      )
+    })
+
+    it('leaves Limpar visible but off while the bar is at its default', () => {
+      const wrapper = render()
+
+      expect(limpar(wrapper).attributes('disabled')).toBeDefined()
+      expect(limpar(wrapper).find('svg').exists()).toBe(true)
+    })
+
+    it('turns Limpar on with text in the search', async () => {
+      const wrapper = render()
+
+      await wrapper.find('input').setValue('abc')
+
+      expect(limpar(wrapper).attributes('disabled')).toBeUndefined()
+    })
+
+    it('turns Limpar on with a status other than the first tab', () => {
+      const wrapper = render({ status: 'ALL' })
+
+      expect(limpar(wrapper).attributes('disabled')).toBeUndefined()
+    })
+
+    it('takes the default status from the prop when it is not the first tab', async () => {
+      const wrapper = render({ status: 'ALL', defaultStatus: 'ALL' })
+
+      expect(limpar(wrapper).attributes('disabled')).toBeDefined()
+      await wrapper.setProps({ status: 'ACTIVE' })
+      expect(limpar(wrapper).attributes('disabled')).toBeUndefined()
+    })
+
+    it('turns Limpar on when the parent says a filter is off its default', async () => {
+      const wrapper = render({ dirty: true })
+
+      expect(limpar(wrapper).attributes('disabled')).toBeUndefined()
+      await wrapper.setProps({ dirty: false })
+      expect(limpar(wrapper).attributes('disabled')).toBeDefined()
+    })
+
+    it('stays off without tabs until there is something to clear', async () => {
+      const wrapper = render({ statusOptions: [], status: 'ALL' })
+
+      expect(limpar(wrapper).attributes('disabled')).toBeDefined()
+      await wrapper.find('input').setValue('abc')
+      expect(limpar(wrapper).attributes('disabled')).toBeUndefined()
+    })
+
+    it('resets the text and the status and emits one reset, without searching by itself', async () => {
+      const wrapper = render({ status: 'ALL', filter: 'abc' })
+
+      await limpar(wrapper).trigger('click')
+
+      expect(wrapper.emitted('update:filter')).toEqual([['']])
+      expect(wrapper.emitted('update:status')).toEqual([['ACTIVE']])
+      expect(wrapper.emitted('reset')).toHaveLength(1)
+      expect(wrapper.emitted('onFilterChange')).toBeUndefined()
+      expect(wrapper.emitted('onFilterReset')).toBeUndefined()
+      expect((wrapper.find('input').element as HTMLInputElement).value).toBe('')
+    })
+
+    it('resets to the default status given by the prop', async () => {
+      const wrapper = render({ status: 'ACTIVE', defaultStatus: 'ALL' })
+
+      await limpar(wrapper).trigger('click')
+
+      expect(wrapper.emitted('update:status')).toEqual([['ALL']])
+    })
+
+    it('resets without a status change when there are no tabs', async () => {
+      const wrapper = render({ statusOptions: [], filter: 'abc' })
+
+      await limpar(wrapper).trigger('click')
+
+      expect(wrapper.emitted('update:status')).toBeUndefined()
+      expect(wrapper.emitted('reset')).toHaveLength(1)
+    })
+
+    it('can render inside another card, without its own card or Limpar', () => {
+      const wrapper = render({ embedded: true })
+
+      expect(wrapper.find('[data-slot="filter-card"]').exists()).toBe(false)
+      expect(wrapper.findAll('button').some((button) => button.text() === 'Limpar')).toBe(false)
+      expect(wrapper.find('form').exists()).toBe(true)
+    })
   })
 })

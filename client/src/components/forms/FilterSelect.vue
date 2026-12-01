@@ -16,7 +16,6 @@ const props = defineProps<{
   noneLabel?: string
   options: { label: string; value: string }[]
   class?: string
-  hideLabel?: boolean
   required?: boolean
 }>()
 
@@ -32,7 +31,7 @@ const selected = computed({
 
 <template>
   <div :class="['grid min-w-0 content-start gap-2', props.class]">
-    <Label v-if="!hideLabel">
+    <Label>
       {{ label }}
       <span v-if="required" class="text-destructive" aria-hidden="true">*</span>
     </Label>
