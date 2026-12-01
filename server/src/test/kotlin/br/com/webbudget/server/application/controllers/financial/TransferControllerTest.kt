@@ -320,6 +320,7 @@ class TransferControllerTest : BaseIntegrationTest() {
         assertIds("origin=$WALLET", rent)
         assertIds("origin=$OTHER_WALLET", groceries)
         assertIds("origin=${UUID.randomUUID()}")
+        assertIds("wallet=$WALLET", groceries, rent)
     }
 
     @Test
@@ -428,6 +429,7 @@ class TransferControllerTest : BaseIntegrationTest() {
         assertIds("$query&minValue=30", groceries)
         assertIds("$query&minValue=31")
     }
+
     @Test
     fun `should sort the transfers by date, value and wallet names and ignore name`() {
 
