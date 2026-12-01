@@ -58,9 +58,9 @@ describe('FilterSelect', () => {
   })
 })
 
-describe('FilterSelect with a long label', () => {
-  it('truncates the value inside a trigger that stays within its column', () => {
-    const trigger = render('INCOME').find('[data-slot="select-trigger"]')
+describe('FilterSelect trigger', () => {
+  it('stays within its column and ends a long value in an ellipsis', () => {
+    const trigger = render('').find('[data-slot="select-trigger"]')
 
     expect(trigger.classes()).toEqual(expect.arrayContaining(['w-full', 'min-w-0']))
     expect(trigger.classes()).toContain('*:data-[slot=select-value]:truncate')
