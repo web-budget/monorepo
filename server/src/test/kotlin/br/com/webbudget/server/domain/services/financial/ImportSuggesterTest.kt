@@ -400,6 +400,31 @@ class ImportSuggesterTest {
     }
 
     @Test
+    fun `should launch a recurring without installments by value and name when the line has no installment`() {
+
+        val recurring = candidate(ImportCandidateKind.RECURRING, 31, "Phone plan", "45.00")
+        val otherValue = candidate(ImportCandidateKind.RECURRING, 32, "Gym", "80.00")
+        val parceled = candidate(ImportCandidateKind.RECURRING, 33, "Sofa", "300.00", installment = 2, installments = 6)
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-45.00", "PHONE PLAN"),
+                transaction("2", "-79.00", "Gym"),
+                transaction("3", "-45.00", "Other name"),
+                transaction("4", "-300.00", "Sofa")
+            ),
+            context(recurringMovements = listOf(recurring, otherValue, parceled))
+        )
+
+        assertThat(lines[0].action).isEqualTo(ImportAction.LAUNCH_RECURRING)
+        assertThat(lines[0].link).isSameAs(recurring)
+        assertThat(lines[1].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[2].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[3].action).isEqualTo(ImportAction.CREATE)
+    }
+
+    @Test
     fun `should report the pending reasons of every action`() {
 
         val line = suggester.suggest(cardImport, listOf(transaction("1", "-10.00", "Shop")), context())[0]
@@ -408,11 +433,7 @@ class ImportSuggesterTest {
 
         line.action = ImportAction.CREATE_RECURRING
 
-        assertThat(line.pendingReasons()).containsExactly(
-            ImportLine.COST_CENTER,
-            ImportLine.CLASSIFICATION,
-            ImportLine.INSTALLMENTS
-        )
+        assertThat(line.pendingReasons()).containsExactly(ImportLine.COST_CENTER, ImportLine.CLASSIFICATION)
 
         line.action = ImportAction.LAUNCH_RECURRING
 
