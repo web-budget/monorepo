@@ -90,7 +90,7 @@ function resetAll() {
     :class="props.embedded ? undefined : 'p-4'"
     :data-slot="props.embedded ? undefined : 'filter-card'"
   >
-    <div class="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+    <div class="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
       <StatusTabs
         v-if="props.statusOptions.length > 0"
         :status="props.status"

@@ -19,7 +19,7 @@ function trigger(wrapper: ReturnType<typeof render>) {
 }
 
 function listedOptions() {
-  return [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+  return [...document.body.querySelectorAll<HTMLElement>('[data-slot="bar-filter-option"]')]
 }
 
 async function open(wrapper: ReturnType<typeof render>) {
@@ -55,7 +55,7 @@ describe('BarFilter', () => {
       'Receitas',
       'Despesas',
     ])
-    expect(options.map((option) => option.getAttribute('aria-selected'))).toEqual([
+    expect(options.map((option) => option.getAttribute('aria-pressed'))).toEqual([
       'true',
       'false',
       'false',
@@ -96,7 +96,7 @@ describe('BarFilter', () => {
     )
 
     await open(wrapper)
-    expect(listedOptions().map((option) => option.getAttribute('aria-selected'))).toEqual([
+    expect(listedOptions().map((option) => option.getAttribute('aria-pressed'))).toEqual([
       'false',
       'true',
       'false',

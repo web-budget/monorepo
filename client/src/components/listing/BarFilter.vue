@@ -70,12 +70,12 @@ function choose(value: string) {
         :placeholder="searchPlaceholder"
         :aria-label="searchPlaceholder"
       />
-      <div role="listbox" :aria-label="label" class="grid max-h-60 gap-px overflow-y-auto">
+      <div role="group" :aria-label="label" class="grid max-h-60 gap-px overflow-y-auto">
         <button
           v-if="showAll"
           type="button"
-          role="option"
-          :aria-selected="!applied"
+          data-slot="bar-filter-option"
+          :aria-pressed="!applied"
           class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
           @click="choose('')"
         >
@@ -86,8 +86,8 @@ function choose(value: string) {
           v-for="option in filtered"
           :key="option.value"
           type="button"
-          role="option"
-          :aria-selected="model === option.value"
+          data-slot="bar-filter-option"
+          :aria-pressed="model === option.value"
           class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
           @click="choose(option.value)"
         >

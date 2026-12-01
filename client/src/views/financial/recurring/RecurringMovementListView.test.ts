@@ -2,7 +2,6 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { recurringMovementsApi } from '@/api/recurringMovements'
-import BarFilter from '@/components/listing/BarFilter.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
@@ -236,7 +235,12 @@ describe('RecurringMovementListView', () => {
   it('filters by type, keeps it in the URL and clears it', async () => {
     const { wrapper, router } = await render()
 
-    wrapper.getComponent(BarFilter).vm.$emit('update:modelValue', 'INCOME')
+    await wrapper.find('[data-slot="bar-filter"]').trigger('click')
+    await flushPromises()
+    const income = [
+      ...document.body.querySelectorAll<HTMLElement>('[data-slot="bar-filter-option"]'),
+    ].find((option) => option.textContent?.trim() === 'Receitas')
+    income!.click()
     await settle()
 
     expect(listingCalls().slice(-1)[0]).toEqual(expect.objectContaining({ type: 'INCOME' }))
