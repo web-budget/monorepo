@@ -102,20 +102,24 @@ function serve(content: Partial<InvoiceView> = {}, purchaseList = purchases) {
   } as FinancialPeriodView)
 }
 
+function mountInvoice(id: string, location?: string) {
+  return mountView(
+    InvoiceDetailView,
+    'invoices',
+    { id },
+    {},
+    location,
+    namedTestRoutes('purchases.create', 'purchases.detail', 'imports.create', 'movements.detail'),
+  )
+}
+
 async function render(
   content: Partial<InvoiceView> = {},
   purchaseList = purchases,
   location?: string,
 ) {
   serve(content, purchaseList)
-  return mountView(
-    InvoiceDetailView,
-    'invoices',
-    { id: 'i-1' },
-    {},
-    location,
-    namedTestRoutes('purchases.create', 'purchases.detail', 'imports.create', 'movements.detail'),
-  )
+  return mountInvoice('i-1', location)
 }
 
 type Rendered = Awaited<ReturnType<typeof render>>['wrapper']
@@ -946,7 +950,95 @@ describe('InvoiceDetailView', () => {
     await flushPromises()
 
     expect(subtotalRows(wrapper)).toHaveLength(0)
-    expect(wrapper.find('[data-slot="summary"]').text()).toContain('0')
+    expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(true)
+  })
+
+  describe('while the purchases load', () => {
+    function holdPurchases() {
+      let release: (value: ReturnType<typeof pageOf<CardPurchaseListView>>) => void = () =>
+        undefined
+      vi.mocked(cardPurchasesApi.findAll).mockReturnValue(
+        new Promise((resolve) => {
+          release = resolve
+        }),
+      )
+      return (list: CardPurchaseListView[]) => release(pageOf(list))
+    }
+
+    it('shows the skeleton instead of the empty state, the subtotals, the filters and the table', async () => {
+      serve({ purchaseCount: 9 })
+      holdPurchases()
+
+      const { wrapper } = await mountInvoice('i-1')
+
+      expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(true)
+      expect(wrapper.find('[data-slot="no-purchases"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="subtotals"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="filters"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="purchases-card"]').exists()).toBe(false)
+    })
+
+    it('counts the purchases of the invoice until the list arrives', async () => {
+      serve({ purchaseCount: 9 })
+      const release = holdPurchases()
+
+      const { wrapper } = await mountInvoice('i-1')
+      expect(words(wrapper.find('[data-slot="summary"]'))).toContain('Compras 9')
+
+      release(purchases)
+      await flushPromises()
+
+      expect(words(wrapper.find('[data-slot="summary"]'))).toContain('Compras 5')
+    })
+
+    it('replaces the skeleton with the table once the list arrives', async () => {
+      serve()
+      const release = holdPurchases()
+
+      const { wrapper } = await mountInvoice('i-1')
+      release(purchases)
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(false)
+      expect(subtotalRows(wrapper)).toHaveLength(3)
+    })
+
+    it('shows the empty state only after the load finished without purchases', async () => {
+      serve({ purchaseCount: 0 })
+      const release = holdPurchases()
+
+      const { wrapper } = await mountInvoice('i-1')
+      expect(wrapper.find('[data-slot="no-purchases"]').exists()).toBe(false)
+
+      release([])
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="no-purchases"]').exists()).toBe(true)
+    })
+
+    it('drops the skeleton when the purchases cannot be loaded', async () => {
+      serve()
+      vi.mocked(cardPurchasesApi.findAll).mockRejectedValue(problem(500))
+
+      const { wrapper } = await mountInvoice('i-1')
+
+      expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(false)
+    })
+
+    it('keeps the table on screen while the purchases are reloaded', async () => {
+      const { wrapper } = await render()
+      vi.mocked(invoicesApi.close).mockResolvedValue({ ...invoice, status: 'CLOSED' })
+      vi.mocked(cardPurchasesApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+      await buttonWithText(wrapper, 'Fechar fatura').trigger('click')
+      await flushPromises()
+      wrapper.findComponent(CloseInvoiceDialog).vm.$emit('confirm')
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="purchases-skeleton"]').exists()).toBe(false)
+      expect(subtotalRows(wrapper)).toHaveLength(3)
+    })
   })
 
   it('loads the other invoice when the id changes', async () => {

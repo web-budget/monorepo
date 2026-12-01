@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Ellipsis, Lock, LockOpen, FileUp, Plus, ReceiptText } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -12,6 +12,7 @@ import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import InvoicePurchasesFilters from '@/components/invoices/InvoicePurchasesFilters.vue'
 import InvoicePurchasesFooter from '@/components/invoices/InvoicePurchasesFooter.vue'
+import InvoicePurchasesSkeleton from '@/components/invoices/InvoicePurchasesSkeleton.vue'
 import InvoicePurchasesTable from '@/components/invoices/InvoicePurchasesTable.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import InvoiceSubtotals from '@/components/invoices/InvoiceSubtotals.vue'
@@ -47,9 +48,17 @@ const invoice = computed(() => (store.invoice?.id === props.id ? store.invoice :
 const payment = computed(() => invoice.value?.payment ?? null)
 const open = computed(() => invoice.value?.status === 'OPEN')
 
+const loadingPurchases = ref(true)
+const awaitingPurchases = computed(() => loadingPurchases.value && purchases.value.length === 0)
+
 async function load(id: string) {
-  await store.findOne(id)
-  await store.findPurchases(id)
+  loadingPurchases.value = true
+  try {
+    await store.findOne(id)
+    await store.findPurchases(id)
+  } finally {
+    loadingPurchases.value = false
+  }
 }
 
 const closing = useCloseInvoice(() => run(() => load(props.id)))
@@ -176,7 +185,7 @@ async function deletePayment() {
             $t('credit-card-invoice.detail.purchases')
           }}</span>
           <span class="font-mono text-xl font-semibold tracking-tight md:text-2xl">
-            {{ purchases.length }}
+            {{ awaitingPurchases ? invoice.purchaseCount : purchases.length }}
           </span>
         </Card>
         <Card class="gap-1 p-4">
@@ -189,8 +198,9 @@ async function deletePayment() {
           </span>
         </Card>
       </div>
+      <InvoicePurchasesSkeleton v-if="awaitingPurchases" />
       <Card
-        v-if="purchases.length === 0"
+        v-else-if="purchases.length === 0"
         class="grid justify-items-center gap-2 px-6 py-12 text-center"
         data-slot="no-purchases"
       >
