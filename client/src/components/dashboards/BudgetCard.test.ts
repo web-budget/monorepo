@@ -81,6 +81,12 @@ describe('BudgetCard', () => {
     expect(rows[2]!.find('[data-slot="direct-label"]').text()).toBe('Direto em Alimentação')
     expect(rows[2]!.find('td span').attributes('style')).toContain('padding-left: 20px')
     expect(rows[2]!.find('[data-slot="used-value"]').text()).toBe('520,00')
+    expect(rows[2]!.find('[data-slot="used-value"] [data-slot="currency"]').classes()).toContain(
+      'text-muted-foreground',
+    )
+    expect(
+      rows[0]!.find('[data-slot="used-value"] [data-slot="currency"]').classes(),
+    ).not.toContain('text-muted-foreground')
     expect(rows[2]!.find('[data-slot="budget-value"]').text()).toBe('---')
     expect(rows[2]!.find('[data-slot="share-value"]').text()).toBe('---')
     expect(rows[2]!.find('[data-slot="suggested-value"]').text()).toBe('')
@@ -174,6 +180,10 @@ describe('BudgetCard', () => {
     expect(cards[1]!.find('[data-slot="suggested-card"]').exists()).toBe(false)
     expect(cards[2]!.find('[data-slot="direct-label"]').text()).toBe('Direto em Alimentação')
     expect(cards[2]!.text()).toContain('520,00')
+    expect(cards[2]!.find('[data-slot="currency"]').classes()).toContain('text-muted-foreground')
+    expect(cards[0]!.find('[data-slot="currency"]').classes()).not.toContain(
+      'text-muted-foreground',
+    )
     expect(cards[2]!.find('[data-slot="no-budget"]').text()).toBe('---')
     expect(cards[3]!.find('[data-slot="meter"]').exists()).toBe(false)
     expect(cards[3]!.find('[data-slot="no-budget"]').text()).toBe('---')

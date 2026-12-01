@@ -112,7 +112,11 @@ function overspent(row: BudgetRow): boolean {
             <span v-else class="text-muted-foreground font-mono text-[13px]">---</span>
           </TableCell>
           <TableCell class="text-right" data-slot="used-value">
-            <CurrencyDisplay :value="row.figures.used" bare />
+            <CurrencyDisplay
+              :class="row.direct && 'text-muted-foreground'"
+              :value="row.figures.used"
+              bare
+            />
           </TableCell>
           <TableCell class="text-right" data-slot="share-value">
             <span v-if="budgetOf(row) !== null" class="flex items-center justify-end gap-2.5">
@@ -159,7 +163,11 @@ function overspent(row: BudgetRow): boolean {
               $t('period-dashboard.budget.overspent')
             }}</Badge>
           </span>
-          <CurrencyDisplay class="shrink-0" :value="row.figures.used" bare />
+          <CurrencyDisplay
+            :class="['shrink-0', row.direct && 'text-muted-foreground']"
+            :value="row.figures.used"
+            bare
+          />
         </div>
         <div
           v-if="budgetOf(row) !== null"
