@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { findAllPages } from '@/api/allPages'
 import { cardPurchasesApi } from '@/api/cardPurchases'
 import { invoicesApi } from '@/api/invoices'
 import type {
@@ -24,8 +25,6 @@ export const INVOICE_FILTER_KEYS = ['period', 'card']
 
 export const ALL_PERIODS = 'all'
 
-const PURCHASES_PAGE_SIZE = 500
-
 export function toInvoiceQuery(query: PageQuery, filters: ExtraQuery): InvoiceQuery {
   const status = query.status as InvoiceStatusFilter | undefined
   return {
@@ -47,7 +46,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
   const filters = ref<ExtraQuery>({})
   const pageRequest = ref<PageRequest<InvoiceStatusFilter>>(newPageRequest())
   const pageResponse = ref<PageResponse<InvoiceView>>(createPageResponse())
-  const purchases = ref<PageResponse<CardPurchaseListView>>(createPageResponse())
+  const purchases = ref<CardPurchaseListView[]>([])
   const pending = ref(0)
   const loading = computed(() => pending.value > 0)
 
@@ -91,12 +90,10 @@ export const useInvoicesStore = defineStore('invoices', () => {
 
   function findPurchases(id: string): Promise<void> {
     return track(async () => {
-      const { content, page } = await cardPurchasesApi.findAll({
-        invoice: id,
-        size: PURCHASES_PAGE_SIZE,
-        sort: 'purchasedOn,desc',
-      })
-      purchases.value = { content, ...page }
+      purchases.value = await findAllPages(
+        (query) => cardPurchasesApi.findAll({ ...query, invoice: id }),
+        { sort: 'purchasedOn,desc' },
+      )
     })
   }
 
@@ -112,7 +109,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
     filters.value = {}
     pageRequest.value = newPageRequest()
     pageResponse.value = createPageResponse()
-    purchases.value = createPageResponse()
+    purchases.value = []
   }
 
   return {
