@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
@@ -23,10 +25,8 @@ import MovementFormView from '@/views/financial/movements/MovementFormView.vue'
 
 vi.mock('@/api/movements')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/walletBalances')
-vi.mock('@/api/cards')
 vi.mock('@/api/invoices')
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -114,10 +114,10 @@ async function submit(wrapper: Wrapper) {
 
 function serve(content = periods) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(content))
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(
     pageOf([{ id: 'cc-1', name: 'Casa', fullName: 'Casa' }] as CostCenterListView[]),
   )
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(
     pageOf([
       { id: 'cl-1', name: 'Moradia', type: 'EXPENSE', active: true },
       { id: 'cl-2', name: 'Salário', type: 'INCOME', active: true },
@@ -129,7 +129,7 @@ function serve(content = periods) {
       { id: 'w-2', name: 'Poupança', currentBalance: -10 },
     ] as never[]),
   )
-  vi.mocked(cardsApi.findAll).mockResolvedValue(
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(
     pageOf([{ id: 'k-1', name: 'Visa Platinum' }] as never[]),
   )
   vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([{ id: 'i-1' }] as never[]))
@@ -300,7 +300,7 @@ describe('MovementFormView', () => {
   it('opens with no wallet and no card when there are none', async () => {
     serve()
     vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
     const { wrapper } = await mountView(MovementFormView, 'movements')
 
     await turnOnPaid(wrapper)
@@ -494,7 +494,7 @@ describe('MovementFormView', () => {
   it('names no card or period in the warning while they are not chosen', async () => {
     const { wrapper } = await render(undefined, [periods[2]!])
     vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
 
     await turnOnPaid(wrapper)
     await choose(wrapper, 'via', 'Cartão de crédito')
@@ -585,7 +585,7 @@ describe('MovementFormView', () => {
 
   it('shows the server error when the options cannot be loaded', async () => {
     serve()
-    vi.mocked(costCentersApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(financialCostCentersApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(MovementFormView, 'movements')
 

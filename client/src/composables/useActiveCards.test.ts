@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { pageOf } from '@/test/crud'
 
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 
 describe('useActiveCards', () => {
   beforeEach(() => {
@@ -11,12 +11,14 @@ describe('useActiveCards', () => {
   })
 
   it('loads the active cards by name', async () => {
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([{ id: 'k-1', name: 'Visa' }] as never[]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(
+      pageOf([{ id: 'k-1', name: 'Visa' }] as never[]),
+    )
     const { cards, load } = useActiveCards()
 
     await load()
 
-    expect(cardsApi.findAll).toHaveBeenCalledWith(
+    expect(financialCardsApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
     expect(cards.value).toEqual([{ id: 'k-1', name: 'Visa' }])

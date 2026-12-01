@@ -1,9 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
@@ -20,9 +22,7 @@ import type {
 } from '@/types'
 import PeriodClosingView from '@/views/financial/closing/PeriodClosingView.vue'
 
-vi.mock('@/api/cards')
-vi.mock('@/api/classifications')
-vi.mock('@/api/costCenters')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/invoices')
 vi.mock('@/api/movements')
@@ -150,8 +150,8 @@ function serve(
 ) {
   const totals = options.totals ?? { revenues: 1000, expenses: 400, result: 600, accumulated: 2000 }
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(options.list ?? periods))
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(financialPeriodsApi.findClosing).mockResolvedValue(summary)
   vi.mocked(financialPeriodsApi.findResult).mockResolvedValue({
     revenues: totals.revenues,
@@ -172,8 +172,8 @@ function serve(
   vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
     pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
   )
-  vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(cardsApi.findById).mockResolvedValue({
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
+  vi.mocked(financialCardsApi.findById).mockResolvedValue({
     id: 'k-1',
     invoicePaymentDay: 10,
     wallet: { id: 'w-1', name: 'Conta' },
@@ -485,7 +485,7 @@ describe('PeriodClosingView', () => {
     await buttonWithText(wrapper, 'Fechar fatura').trigger('click')
     await settle()
     expect(document.body.textContent).toContain('Fechar Outubro')
-    expect(cardsApi.findById).toHaveBeenCalledWith('k-i-1')
+    expect(financialCardsApi.findById).toHaveBeenCalledWith('k-i-1')
     expect(document.body.textContent).toContain('Conta')
     dialogButton('Fechar fatura').click()
     await settle()
@@ -498,7 +498,7 @@ describe('PeriodClosingView', () => {
   it('keeps the invoice dialog open when the server refuses and closes it with Cancel', async () => {
     const { wrapper } = await render()
     vi.mocked(invoicesApi.close).mockRejectedValue(problem(400, { error: 'invoice-not-open' }))
-    vi.mocked(cardsApi.findById).mockResolvedValue({
+    vi.mocked(financialCardsApi.findById).mockResolvedValue({
       id: 'k-1',
       invoicePaymentDay: 10,
       wallet: null,

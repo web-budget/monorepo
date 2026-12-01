@@ -2,9 +2,11 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { cardPurchasesApi } from '@/api/cardPurchases'
-import { cardsApi } from '@/api/cards'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
 import { invoicesApi } from '@/api/invoices'
@@ -23,10 +25,8 @@ import type {
 import CardPurchaseFormView from '@/views/financial/invoices/CardPurchaseFormView.vue'
 
 vi.mock('@/api/cardPurchases')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
 vi.mock('@/api/recurringMovements')
 vi.mock('@/api/invoices')
 vi.mock('vue-sonner', () => ({
@@ -82,16 +82,16 @@ const existing: CardPurchaseView = {
 
 function serve() {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
-  vi.mocked(cardsApi.findAll).mockResolvedValue(
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(
     pageOf([
       { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' },
       { id: 'c-2', name: 'Master', lastFourDigits: '1177' },
     ] as CardListView[]),
   )
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(
     pageOf([{ id: 'cc-1', name: 'Casa', fullName: 'Casa' }] as CostCenterListView[]),
   )
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(
     pageOf([
       { id: 'cl-1', name: 'Mercado', type: 'EXPENSE', active: true },
       { id: 'cl-2', name: 'Salário', type: 'INCOME', active: true },
@@ -322,7 +322,7 @@ describe('CardPurchaseFormView', () => {
 
   it('starts empty when there is no active card and no open period', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
 
     const { wrapper } = await mountView(CardPurchaseFormView, 'purchases')
@@ -377,7 +377,7 @@ describe('CardPurchaseFormView', () => {
 
   it('shows the server error when the options cannot be loaded', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(financialCardsApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(CardPurchaseFormView, 'purchases')
 

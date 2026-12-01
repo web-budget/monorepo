@@ -13,8 +13,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { findAllPages } from '@/api/allPages'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -96,11 +95,11 @@ const { writeRoute } = useListFilters({
 
 const ready = optionErrors.run(async () => {
   const [loadedCostCenters, loadedClassifications] = await Promise.all([
-    findAllPages((query) => costCentersApi.findAll(query), {
+    findAllPages((query) => financialCostCentersApi.findAll(query), {
       status: 'ACTIVE',
       sort: 'fullName,asc',
     }),
-    findAllPages((query) => classificationsApi.findAll(query), {
+    findAllPages((query) => financialClassificationsApi.findAll(query), {
       status: 'ACTIVE',
       sort: 'name,asc',
     }),

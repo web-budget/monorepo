@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { importsApi } from '@/api/imports'
 import { invoicesApi } from '@/api/invoices'
@@ -18,7 +18,7 @@ import ImportFormScreen from '@/views/financial/imports/ImportFormView.vue'
 
 vi.mock('@/api/imports')
 vi.mock('@/api/invoices')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/walletBalances')
 vi.mock('@/api/financialPeriods')
 vi.mock('vue-sonner', () => ({
@@ -80,7 +80,7 @@ function serve() {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
     pageOf(periods.filter((p) => p.status === 'OPEN')),
   )
-  vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf(cards))
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf(cards))
   vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets))
   vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([{ id: 'i-1' }] as never[]))
   vi.mocked(importsApi.findAll).mockResolvedValue(pageOf([]))
@@ -182,7 +182,7 @@ describe('ImportFormView', () => {
 
   it('has no destination or period when there is none to choose', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
 
@@ -397,7 +397,7 @@ describe('ImportFormView', () => {
 
   it('shows the server error when the options cannot be loaded', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(financialCardsApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(ImportFormScreen, 'imports')
 

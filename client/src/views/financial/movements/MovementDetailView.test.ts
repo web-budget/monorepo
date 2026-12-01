@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { walletBalancesApi } from '@/api/walletBalances'
@@ -15,7 +15,7 @@ import { createTestPlugins } from '@/test/mounting'
 import type { MovementView } from '@/types'
 import MovementDetailView from '@/views/financial/movements/MovementDetailView.vue'
 
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/invoices')
 vi.mock('@/api/movements')
 vi.mock('@/api/walletBalances')
@@ -103,7 +103,9 @@ describe('MovementDetailView', () => {
     vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
       pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
     )
-    vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([{ id: 'c-1', name: 'Visa' }] as never[]))
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(
+      pageOf([{ id: 'c-1', name: 'Visa' }] as never[]),
+    )
     vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([{ id: 'i-1' }] as never[]))
   })
 
