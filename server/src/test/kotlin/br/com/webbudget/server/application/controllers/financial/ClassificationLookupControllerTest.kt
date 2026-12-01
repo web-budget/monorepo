@@ -1,0 +1,104 @@
+package br.com.webbudget.server.application.controllers.financial
+
+import br.com.webbudget.server.BaseIntegrationTest
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.test.context.jdbc.Sql
+
+@Sql("/sql/registration/clear-tables.sql", "/sql/registration/create-classifications.sql")
+class ClassificationLookupControllerTest : BaseIntegrationTest() {
+
+    @Test
+    fun `should require authentication and the financial role`() {
+
+        authenticateAnonymously()
+
+        restTestClient.get().uri(ENDPOINT_URL).exchange().expectStatus().isUnauthorized
+
+        authenticateWithRoles("REGISTRATION")
+
+        restTestClient.get().uri(ENDPOINT_URL).exchange().expectStatus().isForbidden
+    }
+
+    @Test
+    fun `should answer to a user with only the financial role and keep the registration endpoint closed to it`() {
+
+        authenticateWithRoles("FINANCIAL")
+
+        restTestClient.get().uri(ENDPOINT_URL).exchange().expectStatus().isOk
+        restTestClient.get().uri(REGISTRATION_URL).exchange().expectStatus().isForbidden
+    }
+
+    @Test
+    fun `should return the same as the registration endpoint for paging, sorting and filters`() {
+
+        listOf(
+            "?page=1&size=3&sort=name,desc",
+            "?filter=MERCADO",
+            "?filter=casa",
+            "?status=ACTIVE",
+            "?status=INACTIVE",
+            "?status=ALL&sort=name,asc"
+        ).forEach { query ->
+            assertThat(fetch(ENDPOINT_URL + query)).isEqualTo(fetch(REGISTRATION_URL + query))
+        }
+    }
+
+    @Test
+    fun `should list the classifications paged, sorted and filtered`() {
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL?page=1&size=3&sort=name,desc")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.content.length()").isEqualTo(1)
+            .jsonPath("$.content[0].name").isEqualTo("Conta de Luz")
+            .jsonPath("$.page.totalElements").isEqualTo(4)
+            .jsonPath("$.page.totalPages").isEqualTo(2)
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL?filter=MERCADO")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.page.totalElements").isEqualTo(1)
+            .jsonPath("$.content[0].name").isEqualTo("Mercado")
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL?status=INACTIVE")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.page.totalElements").isEqualTo(1)
+            .jsonPath("$.content[0].name").isEqualTo("Manutencao")
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL?status=ALL")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.page.totalElements").isEqualTo(4)
+    }
+
+    @Test
+    fun `should not accept writes`() {
+
+        restTestClient.post().uri(ENDPOINT_URL).exchange().expectStatus().isEqualTo(405)
+        restTestClient.put().uri("$ENDPOINT_URL/$SALES_ID").exchange().expectStatus().isEqualTo(404)
+        restTestClient.delete().uri("$ENDPOINT_URL/$SALES_ID").exchange().expectStatus().isEqualTo(404)
+    }
+
+    private fun fetch(uri: String): String = restTestClient.get()
+        .uri(uri)
+        .exchange()
+        .expectStatus().isOk
+        .returnResult(String::class.java)
+        .responseBody!!
+
+    companion object {
+        private const val ENDPOINT_URL = "/private/v1/financial/classifications"
+        private const val REGISTRATION_URL = "/private/v1/registration/classifications"
+        private const val SALES_ID = "98cb4961-5cde-46fb-abfd-8461be7d628b"
+    }
+}
