@@ -338,6 +338,27 @@ onMounted(async () => {
             {{ $t('movement.summary.received-note') }}
           </span>
         </Card>
+        <Card class="gap-1 p-4" data-slot="to-pay">
+          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.to-pay') }}</span>
+          <CurrencyDisplay
+            :value="periodResult.toPay"
+            tone="expense"
+            glued
+            class="text-xl font-semibold tracking-tight"
+          />
+          <span class="text-muted-foreground flex h-5 items-center text-xs">
+            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight">
+              {{
+                $t(
+                  'movement.summary.overdue-count',
+                  { count: periodResult.overdueExpenses },
+                  periodResult.overdueExpenses,
+                )
+              }}
+            </Badge>
+            <template v-else>{{ $t('movement.summary.nothing-overdue') }}</template>
+          </span>
+        </Card>
         <Card class="gap-1 p-4">
           <span class="text-muted-foreground text-xs">{{ $t('movement.summary.paid') }}</span>
           <CurrencyDisplay
@@ -370,27 +391,6 @@ onMounted(async () => {
           <span class="text-muted-foreground text-xs">{{
             $t('movement.summary.result-note')
           }}</span>
-        </Card>
-        <Card class="gap-1 p-4" data-slot="to-pay">
-          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.to-pay') }}</span>
-          <CurrencyDisplay
-            :value="periodResult.toPay"
-            tone="expense"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground flex h-5 items-center text-xs">
-            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight">
-              {{
-                $t(
-                  'movement.summary.overdue-count',
-                  { count: periodResult.overdueExpenses },
-                  periodResult.overdueExpenses,
-                )
-              }}
-            </Badge>
-            <template v-else>{{ $t('movement.summary.nothing-overdue') }}</template>
-          </span>
         </Card>
       </div>
       <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
