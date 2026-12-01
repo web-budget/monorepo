@@ -126,6 +126,7 @@ class WalletEntryRepository(
             .from(entries)
             .joinReferences()
             .where(criteria.toCondition(walletId))
+            .and(entries.ORIGIN.ne(WalletEntry.Origin.COMPARTMENT.name))
             .groupBy(entries.DIRECTION)
             .fetch()
             .associate { record ->
