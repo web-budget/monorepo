@@ -23,7 +23,7 @@ class ImportSuggester {
     fun suggest(import: Import, transactions: List<OfxTransaction>, context: ImportSuggestionContext): List<ImportLine> {
 
         val state = State(import, context)
-        val pairedFees = pairedFees(transactions)
+        val pairs = pairLines(state.import, transactions)
 
         return transactions.mapIndexed { index, transaction ->
 
@@ -40,7 +40,9 @@ class ImportSuggester {
                 kind = transaction.kind
             )
 
-            suggestLine(line, pairedFees[index]?.let { transactions[it].postedOn }, state)
+            val pair = pairs[index]?.let { it.reason to transactions[it.otherIndex].postedOn }
+
+            suggestLine(line, ImportNameMemory.normalize(transaction.name), pair, state)
 
             line.refreshDifferentValue()
 
@@ -48,27 +50,27 @@ class ImportSuggester {
         }
     }
 
-    private fun suggestLine(line: ImportLine, pairedFeeDate: LocalDate?, state: State) {
+    private fun suggestLine(line: ImportLine, key: String, pair: Pair<String, LocalDate>?, state: State) {
 
         val rules: List<(ImportLine) -> Boolean> = if (state.import.isCard) {
             listOf(
-                { current -> ignoreCardLine(current, pairedFeeDate) },
-                { current -> linkRecurringLaunch(current, state) },
-                { current -> linkByMemory(current, state) },
-                { current -> launchRecurring(current, state) },
-                { current -> createRecurring(current, state) }
+                { current -> ignoreCardLine(current, pair) },
+                { current -> linkRecurringLaunch(current, key, state) },
+                { current -> linkByMemory(current, key, state) },
+                { current -> launchRecurring(current, key, state) },
+                { current -> createRecurring(current, key, state) }
             )
         } else {
             listOf(
                 { current -> invoicePayment(current, state) },
-                { current -> linkByMemory(current, state) },
+                { current -> linkByMemory(current, key, state) },
                 { current -> registeredTransfer(current, state) },
-                { current -> transferByMemory(current, state) },
-                { current -> compartmentByMemory(current, state) }
+                { current -> transferByMemory(current, key, state) },
+                { current -> compartmentByMemory(current, key, state) }
             )
         }
 
-        val importedBefore = importedBefore(line, state)
+        val importedBefore = importedBefore(line, key, state)
 
         if (importedBefore != null) {
             line.action = ImportAction.IGNORE
@@ -79,38 +81,38 @@ class ImportSuggester {
         }
 
         if (rules.none { rule -> rule(line) }) {
-            createWithMemory(line, state)
+            createWithMemory(line, key, state)
         }
     }
 
-    private fun ignoreCardLine(line: ImportLine, pairedFeeDate: LocalDate?): Boolean {
+    private fun ignoreCardLine(line: ImportLine, pair: Pair<String, LocalDate>?): Boolean {
 
         val reason = when {
             line.kind == OfxTransactionKind.PAYMENT_RECEIVED -> ImportLine.PAYMENT_RECEIVED
-            pairedFeeDate != null -> ImportLine.IOF_PAIR
+            pair != null -> pair.first
             line.isCredit -> ImportLine.CREDIT
             else -> return false
         }
 
         line.action = ImportAction.IGNORE
         line.ignoreReason = reason
-        line.ignoreReasonOn = pairedFeeDate
+        line.ignoreReasonOn = pair?.second
 
         return true
     }
 
-    private fun importedBefore(line: ImportLine, state: State): ImportedLine? = state.context.importedBefore.firstOrNull { before ->
+    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? = state.context.importedBefore.firstOrNull { before ->
         val sameIdentity = before.fitId == line.fitId &&
             before.value.compareTo(line.value) == 0 &&
             before.description == line.description
         val sameCardLine = state.import.isCard &&
             before.postedOn == line.postedOn &&
             before.value.compareTo(line.value) == 0 &&
-            ImportNameMemory.normalize(before.name) == ImportNameMemory.normalize(line.name)
+            matchesKey(before.name, key, state)
         sameIdentity || sameCardLine
     }
 
-    private fun linkRecurringLaunch(line: ImportLine, state: State): Boolean {
+    private fun linkRecurringLaunch(line: ImportLine, key: String, state: State): Boolean {
 
         val card = state.import.card!!
 
@@ -121,7 +123,7 @@ class ImportSuggester {
                 if (line.installment != null) {
                     movement.installment == line.installment && movement.installments == line.installments
                 } else {
-                    movement.installments == null && sameName(movement, line)
+                    movement.installments == null && sameName(movement, key, state)
                 }
         } ?: return false
 
@@ -130,9 +132,9 @@ class ImportSuggester {
         return true
     }
 
-    private fun linkByMemory(line: ImportLine, state: State): Boolean {
+    private fun linkByMemory(line: ImportLine, key: String, state: State): Boolean {
 
-        val memory = state.context.memories[ImportNameMemory.normalize(line.name)]
+        val memory = state.context.memories[key]
             ?.takeIf { it.action == ImportAction.LINK }
             ?: return false
 
@@ -146,16 +148,17 @@ class ImportSuggester {
                     sameValue(movement, line)
             }
         } ?: state.context.purchases.firstOrNull { purchase ->
-            state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, line)
+            state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, key, state)
         } ?: return false
 
         link(line, candidate, state)
         line.fromMemory = true
+        memory.displayName?.let { line.name = it }
 
         return true
     }
 
-    private fun launchRecurring(line: ImportLine, state: State): Boolean {
+    private fun launchRecurring(line: ImportLine, key: String, state: State): Boolean {
 
         val candidate = state.context.recurringMovements.firstOrNull { recurring ->
             state.isFree(recurring) &&
@@ -163,7 +166,7 @@ class ImportSuggester {
                 if (line.installment != null) {
                     recurring.installments == line.installments && recurring.installment == line.installment
                 } else {
-                    recurring.installments == null && sameName(recurring, line)
+                    recurring.installments == null && sameName(recurring, key, state)
                 }
         } ?: return false
 
@@ -174,14 +177,14 @@ class ImportSuggester {
         return true
     }
 
-    private fun createRecurring(line: ImportLine, state: State): Boolean {
+    private fun createRecurring(line: ImportLine, key: String, state: State): Boolean {
 
         if (line.installment == null) {
             return false
         }
 
         line.action = ImportAction.CREATE_RECURRING
-        applyMemory(line, state.context.memories[ImportNameMemory.normalize(line.name)])
+        applyMemory(line, state.context.memories[key])
 
         return true
     }
@@ -224,9 +227,9 @@ class ImportSuggester {
         return true
     }
 
-    private fun transferByMemory(line: ImportLine, state: State): Boolean {
+    private fun transferByMemory(line: ImportLine, key: String, state: State): Boolean {
 
-        val memory = state.context.memories[ImportNameMemory.normalize(line.name)] ?: return false
+        val memory = state.context.memories[key] ?: return false
 
         val wallet = memory.wallet
 
@@ -245,9 +248,9 @@ class ImportSuggester {
         return transfer || ignoreByMemory(line, memory)
     }
 
-    private fun compartmentByMemory(line: ImportLine, state: State): Boolean {
+    private fun compartmentByMemory(line: ImportLine, key: String, state: State): Boolean {
 
-        val memory = state.context.memories[ImportNameMemory.normalize(line.name)] ?: return false
+        val memory = state.context.memories[key] ?: return false
 
         val compartment = memory.compartment
 
@@ -276,11 +279,11 @@ class ImportSuggester {
         return ignore
     }
 
-    private fun createWithMemory(line: ImportLine, state: State) {
+    private fun createWithMemory(line: ImportLine, key: String, state: State) {
 
         line.action = ImportAction.CREATE
 
-        applyMemory(line, state.context.memories[ImportNameMemory.normalize(line.name)])
+        applyMemory(line, state.context.memories[key])
     }
 
     private fun applyMemory(line: ImportLine, memory: ImportNameMemory?) {
@@ -292,6 +295,7 @@ class ImportSuggester {
         val classificationType = if (line.isCredit) Movement.Type.INCOME.name else Movement.Type.EXPENSE.name
 
         line.fromMemory = true
+        memory.displayName?.let { line.name = it }
         line.costCenter = memory.costCenter
         line.classification = memory.classification?.takeIf { it.type == classificationType }
     }
@@ -306,16 +310,36 @@ class ImportSuggester {
     private fun sameValue(candidate: ImportCandidate, line: ImportLine): Boolean =
         candidate.value.compareTo(line.absoluteValue) == 0
 
-    private fun sameName(candidate: ImportCandidate, line: ImportLine): Boolean =
-        ImportNameMemory.normalize(candidate.name) == ImportNameMemory.normalize(line.name)
+    private fun sameName(candidate: ImportCandidate, key: String, state: State): Boolean =
+        matchesKey(candidate.name, key, state)
 
-    private fun pairedFees(transactions: List<OfxTransaction>): Map<Int, Int> {
+    private fun matchesKey(name: String, key: String, state: State): Boolean {
+
+        val normalized = ImportNameMemory.normalize(name)
+        val displayKey = state.context.memories[key]?.displayName?.let { ImportNameMemory.normalize(it) }
+
+        return normalized == key || normalized == displayKey
+    }
+
+    private fun pairLines(import: Import, transactions: List<OfxTransaction>): Map<Int, LinePairing> {
+
+        if (!import.isCard) {
+            return emptyMap()
+        }
+
+        val pairs = mutableMapOf<Int, LinePairing>()
+
+        pairInternationalFees(transactions, pairs)
+        pairRefunds(transactions, pairs)
+
+        return pairs
+    }
+
+    private fun pairInternationalFees(transactions: List<OfxTransaction>, pairs: MutableMap<Int, LinePairing>) {
 
         val refunds = transactions.withIndex()
             .filter { it.value.kind == OfxTransactionKind.INTERNATIONAL_PURCHASE_FEE_REFUND }
             .toMutableList()
-
-        val paired = mutableMapOf<Int, Int>()
 
         transactions.withIndex()
             .filter { it.value.kind == OfxTransactionKind.INTERNATIONAL_PURCHASE_FEE }
@@ -323,15 +347,41 @@ class ImportSuggester {
                 val refund = refunds.firstOrNull { sameAmount(it.value.amount, fee.value.amount) }
                 if (refund != null) {
                     refunds.remove(refund)
-                    paired[fee.index] = refund.index
-                    paired[refund.index] = fee.index
+                    pairs[fee.index] = LinePairing(ImportLine.IOF_PAIR, refund.index)
+                    pairs[refund.index] = LinePairing(ImportLine.IOF_PAIR, fee.index)
                 }
             }
-
-        return paired
     }
 
+    private fun pairRefunds(transactions: List<OfxTransaction>, pairs: MutableMap<Int, LinePairing>) {
+
+        transactions.withIndex()
+            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED && it.index !in pairs }
+            .forEach { refund ->
+
+                val purchase = transactions.withIndex()
+                    .filter { it.value.amount.signum() < 0 && it.index !in pairs && sameAmount(it.value.amount, refund.value.amount) }
+                    .minWithOrNull(
+                        compareBy<IndexedValue<OfxTransaction>> { if (sameKey(it.value, refund.value)) 0 else 1 }
+                            .thenBy { abs(ChronoUnit.DAYS.between(it.value.postedOn, refund.value.postedOn)) }
+                    )
+
+                if (purchase != null) {
+                    pairs[refund.index] = LinePairing(ImportLine.REFUND_PAIR, purchase.index)
+                    pairs[purchase.index] = LinePairing(ImportLine.REFUND_PAIR, refund.index)
+                }
+            }
+    }
+
+    private fun sameKey(first: OfxTransaction, second: OfxTransaction): Boolean =
+        ImportNameMemory.normalize(first.name) == ImportNameMemory.normalize(second.name)
+
     private fun sameAmount(first: BigDecimal, second: BigDecimal): Boolean = first.abs().compareTo(second.abs()) == 0
+
+    private class LinePairing(
+        val reason: String,
+        val otherIndex: Int
+    )
 
     private class State(
         val import: Import,

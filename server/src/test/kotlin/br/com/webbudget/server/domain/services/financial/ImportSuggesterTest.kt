@@ -462,6 +462,173 @@ class ImportSuggesterTest {
     }
 
     @Test
+    fun `should drop the words with a digit from the key`() {
+
+        assertThat(ImportNameMemory.normalize("IFOOD *8F3K2")).isEqualTo("ifood")
+        assertThat(ImportNameMemory.normalize("LOJA 0231 CENTRO")).isEqualTo("loja centro")
+        assertThat(ImportNameMemory.normalize("12345")).isEqualTo("12345")
+        assertThat(ImportNameMemory.normalize("Pedido 77 99")).isEqualTo("pedido")
+        assertThat(ImportNameMemory.normalize("*** 4a")).isEqualTo("4a")
+    }
+
+    @Test
+    fun `should pair a refund with the purchase of the same value in the card, preferring the same name and the closest date`() {
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-59.90", "Shop north", date = LocalDate.of(2026, 11, 2)),
+                transaction("2", "-59.90", "Shop south", date = LocalDate.of(2026, 11, 3)),
+                transaction("3", "-59.90", "Shop south", date = LocalDate.of(2026, 11, 25)),
+                transaction("4", "59.90", "Shop south", date = LocalDate.of(2026, 11, 10)),
+                transaction("5", "59.90", "Shop west", date = LocalDate.of(2026, 11, 11)),
+                transaction("6", "20.00", "Shop alone", date = LocalDate.of(2026, 11, 12))
+            ),
+            context()
+        )
+
+        assertThat(lines.map { it.ignoreReason }).containsExactly(
+            ImportLine.REFUND_PAIR, ImportLine.REFUND_PAIR, null, ImportLine.REFUND_PAIR, ImportLine.REFUND_PAIR, ImportLine.CREDIT
+        )
+        assertThat(lines.map { it.action }).containsExactly(
+            ImportAction.IGNORE,
+            ImportAction.IGNORE,
+            ImportAction.CREATE,
+            ImportAction.IGNORE,
+            ImportAction.IGNORE,
+            ImportAction.IGNORE
+        )
+        assertThat(lines[1].ignoreReasonOn).isEqualTo(LocalDate.of(2026, 11, 10))
+        assertThat(lines[3].ignoreReasonOn).isEqualTo(LocalDate.of(2026, 11, 3))
+        assertThat(lines[4].ignoreReasonOn).isEqualTo(LocalDate.of(2026, 11, 2))
+        assertThat(lines[0].ignoreReasonOn).isEqualTo(LocalDate.of(2026, 11, 11))
+        assertThat(lines[2].ignoreReasonOn).isNull()
+    }
+
+    @Test
+    fun `should pair each line only once and never pair the received payment or the fees already paired`() {
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-100.00", "Shop"),
+                transaction("2", "100.00", "Pagamento recebido", kind = OfxTransactionKind.PAYMENT_RECEIVED),
+                transaction("3", "-5.00", "IOF de compra internacional", kind = OfxTransactionKind.INTERNATIONAL_PURCHASE_FEE),
+                transaction("4", "5.00", "IOF de volta de loja", kind = OfxTransactionKind.INTERNATIONAL_PURCHASE_FEE_REFUND),
+                transaction("5", "-5.00", "Snack"),
+                transaction("6", "-30.00", "Cinema"),
+                transaction("7", "30.00", "Estorno cinema 1"),
+                transaction("8", "30.00", "Estorno cinema 2")
+            ),
+            context()
+        )
+
+        assertThat(lines.map { it.ignoreReason }).containsExactly(
+            null,
+            ImportLine.PAYMENT_RECEIVED,
+            ImportLine.IOF_PAIR,
+            ImportLine.IOF_PAIR,
+            null,
+            ImportLine.REFUND_PAIR,
+            ImportLine.REFUND_PAIR,
+            ImportLine.CREDIT
+        )
+        assertThat(lines[0].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[4].action).isEqualTo(ImportAction.CREATE)
+    }
+
+    @Test
+    fun `should not pair a refund in an account statement`() {
+
+        val lines = suggester.suggest(
+            walletImport,
+            listOf(
+                transaction("1", "-40.00", "Shop"),
+                transaction("2", "40.00", "Refund shop")
+            ),
+            context()
+        )
+
+        assertThat(lines.map { it.ignoreReason }).containsOnlyNulls()
+        assertThat(lines.map { it.action }).containsExactly(ImportAction.CREATE, ImportAction.CREATE)
+    }
+
+    @Test
+    fun `should find the memory by the key without the digit words and apply the display name`() {
+
+        val remembered = memory("Ifood", ImportAction.CREATE, displayName = "Delivery")
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(transaction("1", "-30.00", "IFOOD *8F3K2"), transaction("2", "-30.00", "Other shop")),
+            context(memories = memories(remembered))
+        )
+
+        assertThat(lines[0].fromMemory).isTrue()
+        assertThat(lines[0].name).isEqualTo("Delivery")
+        assertThat(lines[0].description).isEqualTo("IFOOD *8F3K2")
+        assertThat(lines[0].costCenter).isSameAs(costCenter)
+        assertThat(lines[1].fromMemory).isFalse()
+        assertThat(lines[1].name).isEqualTo("Other shop")
+    }
+
+    @Test
+    fun `should keep the name of the file when the memory has no display name`() {
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(transaction("1", "-30.00", "Ifood")),
+            context(memories = memories(memory("Ifood", ImportAction.CREATE)))
+        )
+
+        assertThat(lines[0].fromMemory).isTrue()
+        assertThat(lines[0].name).isEqualTo("Ifood")
+    }
+
+    @Test
+    fun `should apply the display name when the memory links the line and match the candidates by the key or by the display name`() {
+
+        val remembered = memory("Gym", ImportAction.LINK, displayName = "Fitness club")
+
+        val byKey = candidate(ImportCandidateKind.PURCHASE, 1, "Gym 5", "80.00")
+        val byDisplayName = candidate(ImportCandidateKind.PURCHASE, 2, "Fitness club", "90.00")
+        val byOtherName = candidate(ImportCandidateKind.PURCHASE, 3, "Fitness", "70.00")
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-80.00", "GYM 77"),
+                transaction("2", "-90.00", "GYM 78"),
+                transaction("3", "-70.00", "GYM 79")
+            ),
+            context(memories = memories(remembered), purchases = listOf(byKey, byDisplayName, byOtherName))
+        )
+
+        assertThat(lines[0].action).isEqualTo(ImportAction.LINK)
+        assertThat(lines[0].link).isSameAs(byKey)
+        assertThat(lines[0].name).isEqualTo("Fitness club")
+        assertThat(lines[1].link).isSameAs(byDisplayName)
+        assertThat(lines[1].name).isEqualTo("Fitness club")
+        assertThat(lines[2].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[2].link).isNull()
+    }
+
+    @Test
+    fun `should ignore a line imported before by the key of the name even when the saved line was renamed`() {
+
+        val context = context(
+            importedBefore = listOf(
+                ImportedLine("old", BigDecimal("-10.00"), "Old text", LocalDate.of(2026, 11, 1), "Corner shop", LocalDate.of(2026, 10, 5))
+            ),
+            memories = memories(memory("Shop 9", ImportAction.CREATE, displayName = "Corner shop"))
+        )
+
+        val lines = suggester.suggest(cardImport, listOf(transaction("new", "-10.00", "SHOP 9")), context)
+
+        assertThat(lines[0].alreadyImported).isTrue()
+    }
+
+    @Test
     fun `should normalize the names of the memory`() {
 
         assertThat(ImportNameMemory.normalize("  São João & Café - LTDA ")).isEqualTo("sao joao cafe ltda")
@@ -485,7 +652,8 @@ class ImportSuggesterTest {
         name: String,
         action: ImportAction,
         recurringId: Long? = null,
-        wallet: WalletReference? = null
+        wallet: WalletReference? = null,
+        displayName: String? = null
     ) = ImportNameMemory(
         target = Import.Target.CARD,
         normalizedName = ImportNameMemory.normalize(name),
@@ -493,7 +661,8 @@ class ImportSuggesterTest {
         costCenter = costCenter,
         classification = expenseClassification,
         wallet = wallet,
-        recurringId = recurringId
+        recurringId = recurringId,
+        displayName = displayName
     )
 
     private fun transaction(
