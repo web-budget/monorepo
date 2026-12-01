@@ -1995,7 +1995,8 @@
       "title": "Ao criar este período",
       "recurring": "Recorrentes automáticos lançados:",
       "invoices": "Faturas abertas criadas:"
-    }
+    },
+    "suggested-goals": "Sugerido pela mediana do último período. | Sugerido pela mediana dos últimos {count} períodos."
   },
   "classification": {
     "title": "Classificações",
