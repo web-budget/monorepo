@@ -14,6 +14,7 @@ import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -43,14 +44,13 @@ class TransferRepository(
 
         val condition = DSL.and(
             listOfNotNull(
-                criteria.wallet?.let { fromWallets.EXTERNAL_ID.eq(it).or(toWallets.EXTERNAL_ID.eq(it)) },
+                criteria.origin?.let { fromWallets.EXTERNAL_ID.eq(it) },
+                criteria.destination?.let { toWallets.EXTERNAL_ID.eq(it) },
                 criteria.from?.let { transfers.CREATED_ON.ge(it.atStartOfDay()) },
                 criteria.to?.let { transfers.CREATED_ON.lt(it.plusDays(1).atStartOfDay()) },
-                criteria.text?.let { text ->
-                    transfers.DESCRIPTION.containsIgnoringAccents(text)
-                        .or(fromWallets.NAME.containsIgnoringAccents(text))
-                        .or(toWallets.NAME.containsIgnoringAccents(text))
-                }
+                criteria.minValue?.let { transfers.VALUE.ge(it) },
+                criteria.maxValue?.let { transfers.VALUE.le(it) },
+                criteria.text?.let { text -> transfers.DESCRIPTION.containsIgnoringAccents(text) }
             )
         )
 
@@ -141,8 +141,11 @@ class TransferRepository(
 }
 
 data class TransferCriteria(
-    val wallet: UUID? = null,
+    val origin: UUID? = null,
+    val destination: UUID? = null,
     val from: LocalDate? = null,
     val to: LocalDate? = null,
+    val minValue: BigDecimal? = null,
+    val maxValue: BigDecimal? = null,
     val text: String? = null
 )
