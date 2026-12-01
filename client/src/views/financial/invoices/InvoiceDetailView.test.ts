@@ -647,17 +647,39 @@ describe('InvoiceDetailView', () => {
       expect(purchaseRows(wrapper)).toHaveLength(1)
     })
 
-    it('forgets the search and the filters when another invoice is opened', async () => {
-      const { wrapper } = await render({}, purchases, '/invoices/i-1/detail')
+    it('opens another invoice with the search and the filters its link says, following the link from there', async () => {
+      const { wrapper, router } = await render({}, purchases, '/invoices/i-1/detail')
       await choose(wrapper, 0, 'cc-2')
       await search(wrapper, 'posto')
 
+      await router.push('/invoices/i-2/detail?filter=mercado&groupBy=classification')
       await wrapper.setProps({ id: 'i-2' })
       await flushPromises()
 
-      expect(wrapper.find<HTMLInputElement>('input[type="search"]').element.value).toBe('')
+      expect(wrapper.find<HTMLInputElement>('input[type="search"]').element.value).toBe('mercado')
       expect(wrapper.findAllComponents(FilterSelect)[0]!.props('modelValue')).toBe('')
-      expect(purchaseRows(wrapper)).toHaveLength(0)
+      expect(purchaseRows(wrapper)).toHaveLength(1)
+      expect(router.currentRoute.value.query).toEqual({
+        filter: 'mercado',
+        groupBy: 'classification',
+      })
+
+      await router.replace({ path: '/invoices/i-2/detail', query: { filter: 'padaria' } })
+      await flushPromises()
+
+      expect(wrapper.find<HTMLInputElement>('input[type="search"]').element.value).toBe('padaria')
+    })
+
+    it('drops a filter that is not on the invoice from the link when another one changes', async () => {
+      const { wrapper, router } = await render(
+        {},
+        purchases,
+        '/invoices/i-1/detail?costCenter=ghost&classification=ghost',
+      )
+
+      await choose(wrapper, 1, 'cl-2')
+
+      expect(router.currentRoute.value.query).toEqual({ classification: 'cl-2' })
     })
   })
 
@@ -913,6 +935,18 @@ describe('InvoiceDetailView', () => {
     expect(wrapper.find('[data-slot="page-actions"]').text()).toBe('')
     expect(wrapper.find('button[aria-label="Mais ações"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="payment-link"]').exists()).toBe(false)
+  })
+
+  it('does not show the purchases of the previous invoice while the other one loads', async () => {
+    const { wrapper } = await render()
+    expect(subtotalRows(wrapper)).toHaveLength(3)
+    vi.mocked(cardPurchasesApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+
+    expect(subtotalRows(wrapper)).toHaveLength(0)
+    expect(wrapper.find('[data-slot="summary"]').text()).toContain('0')
   })
 
   it('loads the other invoice when the id changes', async () => {

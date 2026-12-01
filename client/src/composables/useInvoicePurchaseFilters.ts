@@ -76,7 +76,12 @@ export function useInvoicePurchaseFilters(purchases: Ref<CardPurchaseListView[]>
   watch(() => [filters.value, dimension.value, purchases.value], syncGroups, { immediate: true })
 
   function setExtra(key: string, value: string) {
-    extra.value = sanitize({ ...extra.value, [key]: value })
+    extra.value = sanitize({
+      ...extra.value,
+      costCenter: filters.value.costCenter,
+      classification: filters.value.classification,
+      [key]: value,
+    })
     writeRoute()
   }
 
@@ -104,12 +109,6 @@ export function useInvoicePurchaseFilters(purchases: Ref<CardPurchaseListView[]>
     pageRequest.value.filterText = ''
     extra.value = sanitize({ groupBy: extra.value.groupBy ?? '' })
     writeRoute()
-  }
-
-  function reset() {
-    draftText.value = ''
-    pageRequest.value.filterText = ''
-    extra.value = {}
   }
 
   function toggleGroup(id: string) {
@@ -142,7 +141,6 @@ export function useInvoicePurchaseFilters(purchases: Ref<CardPurchaseListView[]>
     applyText,
     resetText,
     clear,
-    reset,
     toggleGroup,
     toggleAllGroups,
   }
