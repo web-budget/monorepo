@@ -38,7 +38,10 @@ const ignored = computed(() => {
     {{ line.costCenter?.name }} · {{ line.classification?.name }}
   </template>
   <template v-else-if="line.action === 'CREATE_RECURRING'">
-    <span class="font-mono tabular-nums">{{ line.installment }}/{{ line.installments }}</span>
+    <span v-if="line.installments" class="font-mono tabular-nums">
+      {{ line.installment }}/{{ line.installments }}
+    </span>
+    <template v-else>{{ $t('imports.draft.open-ended') }}</template>
     · {{ line.costCenter?.name }} · {{ line.classification?.name }}
   </template>
   <template v-else-if="line.action === 'TRANSFER'">

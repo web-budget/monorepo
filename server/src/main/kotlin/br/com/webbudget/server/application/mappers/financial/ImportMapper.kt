@@ -150,7 +150,8 @@ class ImportMapper(
         compartment = form.compartment?.let { findCompartment(it) },
         link = form.link?.let { ImportLinkReference(it.kind!!, it.id!!) },
         installment = form.installment,
-        installments = form.installments
+        installments = form.installments,
+        openEnded = form.openEnded == true
     )
 
     fun mapToChange(form: ImportLinesBatchForm): ImportLineChange = ImportLineChange(

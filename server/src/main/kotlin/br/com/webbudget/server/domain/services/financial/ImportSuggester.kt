@@ -158,11 +158,13 @@ class ImportSuggester {
     private fun launchRecurring(line: ImportLine, state: State): Boolean {
 
         val candidate = state.context.recurringMovements.firstOrNull { recurring ->
-            line.installment != null &&
-                state.isFree(recurring) &&
+            state.isFree(recurring) &&
                 sameValue(recurring, line) &&
-                recurring.installments == line.installments &&
-                recurring.installment == line.installment
+                if (line.installment != null) {
+                    recurring.installments == line.installments && recurring.installment == line.installment
+                } else {
+                    recurring.installments == null && sameName(recurring, line)
+                }
         } ?: return false
 
         line.action = ImportAction.LAUNCH_RECURRING

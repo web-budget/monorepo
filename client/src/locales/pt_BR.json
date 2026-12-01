@@ -1132,6 +1132,11 @@
       "memory": "Sugerida pela memória",
       "and": " e ",
       "choose": "Escolher",
+      "duration": {
+        "installments": "Parcelado",
+        "open-ended": "Sem fim"
+      },
+      "open-ended": "sem fim",
       "close": "Fechar",
       "all-resolved": "Tudo resolvido",
       "pending": "{count} linha a resolver | {count} linhas a resolver",
@@ -1227,6 +1232,7 @@
         "income-classification": "Classificação de receita",
         "installment": "Parcela atual",
         "installments": "Número de parcelas",
+        "duration": "Duração",
         "wallet-to": "Para a carteira",
         "compartment-save": "Guardar em",
         "compartment-withdraw": "Resgatar de",
@@ -1299,6 +1305,7 @@
         "link-transfer": "Vinculada à transferência já registrada",
         "launch-recurring": "Parcela lançada de “{name}” e paga no cartão",
         "create-recurring": "Recorrente criado ({installment}/{installments}) e parcela paga no cartão",
+        "create-recurring-open-ended": "Recorrente sem fim criado e lançamento pago no cartão",
         "invoice-payment": "Pagou “{name}”",
         "transfer": "Transferência para {wallet}",
         "compartment-save": "Guardado em {compartment}",

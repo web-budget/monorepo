@@ -194,7 +194,8 @@ data class ImportLineUpdateForm(
     @field:Valid
     val link: ImportLinkForm? = null,
     val installment: Int? = null,
-    val installments: Int? = null
+    val installments: Int? = null,
+    val openEnded: Boolean? = null
 )
 
 data class ImportLinesBatchForm(

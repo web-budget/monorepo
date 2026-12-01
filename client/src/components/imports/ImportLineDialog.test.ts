@@ -100,6 +100,16 @@ function dialog() {
   return document.body.querySelector('[data-slot="line-dialog"]')
 }
 
+function durationButton(text: string) {
+  const button = Array.from(document.body.querySelectorAll('[role="group"] button')).find(
+    (candidate) => candidate.textContent?.trim() === text,
+  )
+  if (!button) {
+    throw new Error(`no duration button "${text}"`)
+  }
+  return button as HTMLButtonElement
+}
+
 function dialogButton(text: string) {
   const button = Array.from(
     document.body.querySelectorAll('[data-slot="line-dialog"] button'),
@@ -402,20 +412,77 @@ describe('ImportLineDialog', () => {
     })
   })
 
-  it('sends no installments that were not filled', async () => {
-    render(line({ action: 'CREATE_RECURRING', costCenter: undefined, classification: undefined }))
+  it('opens a recurring without installments as open-ended, without the installment fields', async () => {
+    render(line({ action: 'CREATE_RECURRING' }))
     vi.mocked(importsApi.updateLine).mockResolvedValue(line())
     await flushPromises()
+
+    expect(document.body.querySelector('#import-line-installment')).toBeNull()
+    expect(document.body.querySelector('#import-line-installments')).toBeNull()
+    expect(durationButton('Sem fim').getAttribute('aria-pressed')).toBe('true')
 
     dialogButton('Salvar').click()
     await flushPromises()
 
     expect(importsApi.updateLine).toHaveBeenCalledWith('i-1', 'l-1', {
       name: 'Supermercado Boa Compra',
-      costCenter: undefined,
-      classification: undefined,
-      installment: undefined,
-      installments: undefined,
+      costCenter: 'cc-1',
+      classification: 'cl-1',
+      openEnded: true,
+    })
+  })
+
+  it('opens a recurring with installments as installments', async () => {
+    render(line({ action: 'CREATE_RECURRING', installment: 2, installments: 6 }))
+    await flushPromises()
+
+    expect(durationButton('Parcelado').getAttribute('aria-pressed')).toBe('true')
+    expect(document.body.querySelector('#import-line-installments')).not.toBeNull()
+  })
+
+  it('requires both installment fields when the recurring is installments', async () => {
+    render(line({ action: 'CREATE_RECURRING' }))
+    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    await flushPromises()
+
+    durationButton('Parcelado').click()
+    await flushPromises()
+
+    expect(dialogButton('Salvar').disabled).toBe(true)
+
+    await type('#import-line-installment', '2')
+    expect(dialogButton('Salvar').disabled).toBe(true)
+
+    await type('#import-line-installments', '5')
+    expect(dialogButton('Salvar').disabled).toBe(false)
+
+    dialogButton('Salvar').click()
+    await flushPromises()
+
+    expect(importsApi.updateLine).toHaveBeenCalledWith('i-1', 'l-1', {
+      name: 'Supermercado Boa Compra',
+      costCenter: 'cc-1',
+      classification: 'cl-1',
+      installment: 2,
+      installments: 5,
+    })
+  })
+
+  it('sends the open-ended choice when a line with installments is switched to open-ended', async () => {
+    render(line({ action: 'CREATE_RECURRING', installment: 2, installments: 6 }))
+    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    await flushPromises()
+
+    durationButton('Sem fim').click()
+    await flushPromises()
+    dialogButton('Salvar').click()
+    await flushPromises()
+
+    expect(importsApi.updateLine).toHaveBeenCalledWith('i-1', 'l-1', {
+      name: 'Supermercado Boa Compra',
+      costCenter: 'cc-1',
+      classification: 'cl-1',
+      openEnded: true,
     })
   })
 
