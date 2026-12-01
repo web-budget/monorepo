@@ -355,7 +355,7 @@ describe('ImportDraftView', () => {
       'Supermercado Boa CompraSugerida pela memória',
       '223,10',
       'Criar',
-      'Pessoal · Mercado',
+      'Pessoal · MercadoNo arquivo: SUPERMERCADO BOA COMPRA',
       '',
     ])
     expect(rows[1]![5]).toBe('Falta centro de custo e classificação')
