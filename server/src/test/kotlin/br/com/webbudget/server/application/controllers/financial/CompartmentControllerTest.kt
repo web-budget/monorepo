@@ -47,6 +47,22 @@ class CompartmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should not answer the compartments on the registration path anymore`() {
+
+        restTestClient.get()
+            .uri("$REGISTRATION_WALLETS_URL/$WALLET/compartments")
+            .exchange()
+            .expectStatus().isNotFound
+
+        restTestClient.post()
+            .uri("$REGISTRATION_WALLETS_URL/$WALLET/compartments")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "Car", "type": "RESERVE"}""")
+            .exchange()
+            .expectStatus().isNotFound
+    }
+
+    @Test
     fun `should list the compartments of a wallet in the order they were created`() {
 
         restTestClient.get()
