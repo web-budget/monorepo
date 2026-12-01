@@ -155,8 +155,8 @@ const routes = [
     'recurring-movements.detail',
   ),
   {
-    ...namedTestRoutes('wallets.compartments.detail')[0]!,
-    path: '/__wallets.compartments.detail/:id/:compartmentId',
+    ...namedTestRoutes('balances.compartments.detail')[0]!,
+    path: '/__balances.compartments.detail/:id/:compartmentId',
   },
 ]
 
@@ -749,8 +749,8 @@ describe('ImportSavedView', () => {
         'Guardado em Viagem de julho',
       ])
       expect(wrapper.findAll('tbody tr').map((row) => hrefOf(row))).toEqual([
-        '/__wallets.compartments.detail/w-1/k-1?movement=mv-1',
-        '/__wallets.compartments.detail/w-1/k-1?movement=mv-2',
+        '/__balances.compartments.detail/w-1/k-1?movement=mv-1',
+        '/__balances.compartments.detail/w-1/k-1?movement=mv-2',
         undefined,
       ])
 

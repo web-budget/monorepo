@@ -6,7 +6,7 @@ import { classificationsApi } from '@/api/classifications'
 import { costCentersApi } from '@/api/costCenters'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import { filterFields } from '@/test/combobox'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
@@ -36,7 +36,7 @@ vi.mock('@/api/movements')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/costCenters')
 vi.mock('@/api/classifications')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -150,7 +150,9 @@ const periodResult: FinancialPeriodResultView = {
 
 function serve(periods = [november, october], content = movements) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([{ id: 'w-1', name: 'Conta' }] as never[]))
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+    pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
+  )
   vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([{ id: 'c-1', name: 'Visa' }] as never[]))
   vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf(costCenters))
   vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf(classifications))
@@ -923,7 +925,7 @@ describe('MovementListView', () => {
 
     it('shows the server error when the wallets cannot be loaded', async () => {
       serve()
-      vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 

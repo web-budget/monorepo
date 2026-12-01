@@ -241,11 +241,15 @@ function originPath(entry: WalletEntryView): RouteLocationRaw | null {
     return null
   }
   if (reference.type === 'COMPARTMENT') {
-    return `/registration/wallets/${filters.value.wallet}/compartments/${reference.id}/detail?movement=${reference.movementId}`
+    return {
+      name: 'balances.compartments.detail',
+      params: { id: filters.value.wallet!, compartmentId: reference.id },
+      query: { movement: reference.movementId },
+    }
   }
   if (reference.type === 'RECONCILIATION') {
     return {
-      name: 'wallets.detail',
+      name: 'balances.detail',
       params: { id: filters.value.wallet! },
       query: { reconciliation: reference.id },
     }

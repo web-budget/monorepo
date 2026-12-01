@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner'
 import { cardsApi } from '@/api/cards'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -18,7 +18,7 @@ import MovementDetailView from '@/views/financial/movements/MovementDetailView.v
 vi.mock('@/api/cards')
 vi.mock('@/api/invoices')
 vi.mock('@/api/movements')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -100,7 +100,7 @@ describe('MovementDetailView', () => {
     document.body.replaceChildren()
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 21))
-    vi.mocked(walletsApi.findAll).mockResolvedValue(
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
       pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
     )
     vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([{ id: 'c-1', name: 'Visa' }] as never[]))
@@ -479,7 +479,7 @@ describe('MovementDetailView', () => {
   })
 
   it('shows the server error when the wallets cannot be loaded', async () => {
-    vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await render(open)
 

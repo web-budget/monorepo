@@ -151,9 +151,9 @@ export interface WalletView {
   compartmentCount: number
   active: boolean
   description: string | null
-  bank: string | null
-  number: string | null
-  agency: string | null
+  bank?: string | null
+  number?: string | null
+  agency?: string | null
   lastEntryOn?: string | null
   lastReconciliation?: LastReconciliationView | null
 }
@@ -164,6 +164,52 @@ export interface LastReconciliationView {
   difference: number
 }
 
+export interface UpcomingInvoiceCardView {
+  id: string
+  name: string
+  lastFourDigits: string
+}
+
+export interface UpcomingInvoiceView {
+  id: string
+  card: UpcomingInvoiceCardView
+  dueDate: string
+  value: number
+  status: 'OPEN' | 'CLOSED' | 'PAID'
+}
+
+export interface UpcomingInvoicesView {
+  total: number
+  shortfall: number
+  until: string
+  items: UpcomingInvoiceView[]
+}
+
+export interface WalletBalanceView {
+  id: string
+  name: string
+  type: WalletType
+  active: boolean
+  bank?: string | null
+  agency?: string | null
+  number?: string | null
+  currentBalance: number
+  compartmentsBalance: number
+  totalBalance: number
+  compartmentCount: number
+  lastEntryOn?: string | null
+  lastReconciliation?: LastReconciliationView | null
+  upcomingInvoices?: UpcomingInvoicesView | null
+}
+
+export interface WalletBalancesView {
+  wallets: WalletBalanceView[]
+  currentBalance: number
+  compartmentsBalance: number
+  totalBalance: number
+  shortfallCount: number
+}
+
 export interface WalletListView {
   id: string
   name: string
@@ -171,9 +217,9 @@ export interface WalletListView {
   currentBalance: number
   totalBalance: number
   compartmentCount: number
-  bank: string | null
-  agency: string | null
-  number: string | null
+  bank?: string | null
+  agency?: string | null
+  number?: string | null
   active: boolean
   lastEntryOn?: string | null
 }

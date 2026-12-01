@@ -8,7 +8,7 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import { buttonWithText, crudTestRoutes, pageOf, problem, settle } from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
@@ -27,7 +27,7 @@ vi.mock('@/api/financialPeriods')
 vi.mock('@/api/invoices')
 vi.mock('@/api/movements')
 vi.mock('@/api/periodResults')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -169,7 +169,9 @@ function serve(
     provisionalPeriods: [],
   })
   vi.mocked(movementsApi.findAll).mockResolvedValue(pageOf(options.pendencies ?? movements))
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([{ id: 'w-1', name: 'Conta' }] as never[]))
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+    pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
+  )
   vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(cardsApi.findById).mockResolvedValue({
     id: 'k-1',

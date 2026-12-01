@@ -143,10 +143,10 @@ class WalletEntryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should tell the last entry and the balance of the wallet on the registration reads`() {
+    fun `should tell the last entry and the balance of the wallet on the balance reads`() {
 
         restTestClient.get()
-            .uri("/private/v1/registration/wallets/$WALLET")
+            .uri("/private/v1/financial/wallets/$WALLET")
             .exchange()
             .expectStatus().isOk
             .expectBody()
@@ -154,7 +154,7 @@ class WalletEntryControllerTest : BaseIntegrationTest() {
             .jsonPath("$.currentBalance").isEqualTo(500.5)
 
         restTestClient.get()
-            .uri("/private/v1/registration/wallets?filter=Financial test wallet")
+            .uri("/private/v1/financial/wallets?filter=Financial test wallet")
             .exchange()
             .expectStatus().isOk
             .expectBody()

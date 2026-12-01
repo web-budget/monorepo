@@ -433,6 +433,7 @@
       "integrations": "Connections with banks and external services.",
       "movement": "Income and expenses of the period.",
       "transfer": "Money that moves between wallets.",
+      "balance": "How much is in each wallet, free and saved.",
       "statement": "Balance changes of each wallet."
     },
     "attention": {
@@ -1693,6 +1694,67 @@
       "view-adjustment": "View adjustment",
       "informed": "Reported",
       "wallet": "Wallet"
+    }
+  },
+  "balance": {
+    "menu": "Balances",
+    "title": "Balances",
+    "description": "What is in each wallet, free and in the piggy banks.",
+    "detailing": "Viewing",
+    "inactive": "Inactive",
+    "total-general": "Grand total",
+    "cash": "Cash",
+    "table-columns": {
+      "wallet": "Wallet",
+      "free": "Free (R$)",
+      "compartments": "Piggy banks (R$)",
+      "total": "Total (R$)",
+      "last-reconciliation": "Last reconciliation"
+    },
+    "line": {
+      "free": "Free {amount}",
+      "compartments": "Piggy banks {amount}"
+    },
+    "compartment-count": "{count} piggy bank | {count} piggy banks",
+    "actions": {
+      "deposit": "Save",
+      "withdraw": "Withdraw",
+      "reconcile": "Reconcile",
+      "view-statement": "View statement",
+      "transfer": "Transfer",
+      "more": "Actions for {name}",
+      "warnings": "Warnings for {name}"
+    },
+    "list": {
+      "plural": "the balances",
+      "empty-title": "No active wallet",
+      "empty-description": "Wallets are created in Registration.",
+      "empty-action": "Go to Wallets",
+      "error-description": "Communication error with the server."
+    },
+    "warnings": {
+      "title": "Warnings for {name}",
+      "free-balance": "Free balance {amount}",
+      "uncovered": "The free balance does not cover the invoice of {date}",
+      "uncovered-many": "The free balance does not cover {count} invoices",
+      "detail": "{card} · due {due} · {missing} short",
+      "alert-detail": "{card}, {value}. {missing} short.",
+      "alert-detail-dated": "{card}, due {due}, {value}. {missing} short.",
+      "view-wallet": "View wallet balance"
+    },
+    "detail": {
+      "balance": "Balance",
+      "movement": "Activity",
+      "free": "Free",
+      "in-compartments": "In piggy banks",
+      "total": "Total",
+      "current": "Current balance",
+      "last-entry": "Last entry",
+      "last-reconciliation": "Last reconciliation",
+      "split": "Free {free}%, piggy banks {compartments}%"
+    },
+    "home": {
+      "attention": "{count} without balance for invoice | {count} without balance for invoice"
     }
   },
   "compartment": {

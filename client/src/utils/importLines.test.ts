@@ -83,7 +83,7 @@ describe('compartments of an import', () => {
     }
 
     expect(compartmentTarget(line, 'w-1')).toEqual({
-      name: 'wallets.compartments.detail',
+      name: 'balances.compartments.detail',
       params: { id: 'w-1', compartmentId: 'k-1' },
       query: { movement: 'mv-1' },
     })

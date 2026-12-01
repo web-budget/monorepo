@@ -79,6 +79,8 @@ const emit = defineEmits<{
 defineSlots<{
   actions?(props: { item: T }): unknown
   'before-cards'?(): unknown
+  'after-cards'?(): unknown
+  'table-footer'?(): unknown
   [slot: `header-${string}`]: (() => unknown) | undefined
   [slot: `cell-${string}`]:
     ((props: { item: T; value: unknown; compact?: boolean }) => unknown) | undefined
@@ -279,6 +281,7 @@ function toggleSort(field: string) {
             </TableRow>
           </template>
         </TableBody>
+        <slot name="table-footer" />
       </Table>
     </Card>
 
@@ -362,6 +365,7 @@ function toggleSort(field: string) {
           </span>
         </div>
       </div>
+      <slot name="after-cards" />
     </Card>
 
     <div v-else class="grid gap-2" data-slot="items-cards">

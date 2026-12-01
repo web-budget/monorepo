@@ -433,6 +433,7 @@
       "integrations": "Conexões com bancos e serviços externos.",
       "movement": "Receitas e despesas do período.",
       "transfer": "Dinheiro que muda de carteira.",
+      "balance": "Quanto há em cada carteira, livre e guardado.",
       "statement": "Mudanças de saldo de cada carteira."
     },
     "attention": {
@@ -1693,6 +1694,67 @@
         "credit": "Ajuste de crédito de {amount} em {name}. Não entra no resultado.",
         "debit": "Ajuste de débito de {amount} em {name}. Não entra no resultado."
       }
+    }
+  },
+  "balance": {
+    "menu": "Saldos",
+    "title": "Saldos",
+    "description": "O que há em cada carteira, livre e nos cofrinhos.",
+    "detailing": "Detalhando",
+    "inactive": "Inativa",
+    "total-general": "Total geral",
+    "cash": "Dinheiro em espécie",
+    "table-columns": {
+      "wallet": "Carteira",
+      "free": "Livre (R$)",
+      "compartments": "Cofrinhos (R$)",
+      "total": "Total (R$)",
+      "last-reconciliation": "Última conciliação"
+    },
+    "line": {
+      "free": "Livre {amount}",
+      "compartments": "Cofrinhos {amount}"
+    },
+    "compartment-count": "{count} cofrinho | {count} cofrinhos",
+    "actions": {
+      "deposit": "Guardar",
+      "withdraw": "Resgatar",
+      "reconcile": "Conciliar",
+      "view-statement": "Ver extrato",
+      "transfer": "Transferir",
+      "more": "Ações de {name}",
+      "warnings": "Avisos de {name}"
+    },
+    "list": {
+      "plural": "os saldos",
+      "empty-title": "Nenhuma carteira ativa",
+      "empty-description": "As carteiras são criadas em Cadastros.",
+      "empty-action": "Ir para Carteiras",
+      "error-description": "Erro de comunicação com o servidor."
+    },
+    "warnings": {
+      "title": "Avisos de {name}",
+      "free-balance": "Saldo livre {amount}",
+      "uncovered": "O saldo livre não cobre a fatura de {date}",
+      "uncovered-many": "O saldo livre não cobre {count} faturas",
+      "detail": "{card} · vence {due} · faltam {missing}",
+      "alert-detail": "{card}, {value}. Faltam {missing}.",
+      "alert-detail-dated": "{card}, vence {due}, {value}. Faltam {missing}.",
+      "view-wallet": "Ver saldo da carteira"
+    },
+    "detail": {
+      "balance": "Saldo",
+      "movement": "Movimentação",
+      "free": "Livre",
+      "in-compartments": "Nos cofrinhos",
+      "total": "Total",
+      "current": "Saldo atual",
+      "last-entry": "Última movimentação",
+      "last-reconciliation": "Última conciliação",
+      "split": "Livre {free}%, cofrinhos {compartments}%"
+    },
+    "home": {
+      "attention": "{count} sem saldo para fatura | {count} sem saldo para fatura"
     }
   },
   "compartment": {

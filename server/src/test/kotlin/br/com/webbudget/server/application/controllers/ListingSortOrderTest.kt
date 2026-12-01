@@ -34,6 +34,16 @@ class ListingSortOrderTest : BaseIntegrationTest() {
             "sort=name,desc",
             "Personal", "Old wallet", "Investments", "Bank account"
         )
+        assertNames(
+            "/financial/wallets",
+            "",
+            "Old wallet", "Bank account", "Investments", "Personal"
+        )
+        assertNames(
+            "/financial/wallets",
+            "sort=name,asc",
+            "Bank account", "Investments", "Old wallet", "Personal"
+        )
     }
 
     @Test
