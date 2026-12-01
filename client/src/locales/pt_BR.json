@@ -2310,12 +2310,13 @@
       "cost-center": "Centro de custo",
       "classification": "Classificação",
       "paid": "Lançar já pago",
+      "paid-income": "Lançar já recebido",
       "paid-on": "Data do pagamento",
       "wallet": "Carteira",
       "discount": "Desconto",
-      "discount-hint": "Opcional.",
       "submit-post": "Lançar",
       "submit-post-paid": "Lançar e pagar",
+      "submit-post-received": "Lançar e receber",
       "title-new": "Novo movimento",
       "title-edit": "Editar movimento",
       "name-example": {
@@ -2326,7 +2327,6 @@
       "wallet-option": "{name} · saldo {balance}",
       "paid-by": "Pago por",
       "card": "Cartão",
-      "card-hint": "Entra na fatura aberta do período.",
       "no-open-invoice": "Não há fatura aberta de {card} em {period}",
       "no-open-invoice-hint": "Nada é lançado. Escolha outro período ou cartão.",
       "classification-of": {

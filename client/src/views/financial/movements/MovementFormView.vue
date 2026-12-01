@@ -18,6 +18,7 @@ import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
+import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
 import {
   MOVEMENT_TYPES,
   movementFormDefaults,
@@ -118,17 +119,43 @@ const walletChoices = computed(() =>
 const cardChoices = computed(() =>
   activeCards.cards.value.map((card) => ({ value: card.id, label: cardLabel(card) })),
 )
+const invoiceMissing = computed(
+  () => Boolean(form.values.paid) && onCard.value && openInvoice.missing.value,
+)
 const submitLabel = computed(() => {
   if (updating.value) {
     return t('form.save')
   }
-  return t(form.values.paid ? 'movement.form.submit-post-paid' : 'movement.form.submit-post')
+  if (!form.values.paid) {
+    return t('movement.form.submit-post')
+  }
+  return t(income.value ? 'movement.form.submit-post-received' : 'movement.form.submit-post-paid')
 })
 const selectedCard = computed(() =>
   activeCards.cards.value.find((card) => card.id === form.values.card),
 )
 const selectedPeriod = computed(() =>
   options.periods.value.find((period) => period.id === form.values.financialPeriod),
+)
+
+const { resetAmounts } = usePaymentAmounts(
+  form,
+  () => (typeof form.values.value === 'number' ? form.values.value : 0),
+  () => Boolean(form.values.paid),
+)
+
+watch(
+  () => [form.values.value, form.values.paid] as const,
+  ([value, paid]) => {
+    if (!paid) {
+      return
+    }
+    if (typeof value === 'number') {
+      resetAmounts()
+    } else {
+      form.setFieldValue('amountToPay', undefined)
+    }
+  },
 )
 
 watch(
@@ -167,9 +194,24 @@ onMounted(async () => {
     :messages="messages"
     :fields="fields"
     :submit-label="submitLabel"
+    :submit-blocked="invoiceMissing"
     @submit="onSubmit"
     @back="changeToList"
   >
+    <template #before>
+      <Alert v-if="invoiceMissing" variant="destructive" data-slot="no-open-invoice">
+        <CircleAlert />
+        <AlertTitle>
+          {{
+            $t('movement.form.no-open-invoice', {
+              card: selectedCard?.name,
+              period: selectedPeriod?.name,
+            })
+          }}
+        </AlertTitle>
+        <AlertDescription>{{ $t('movement.form.no-open-invoice-hint') }}</AlertDescription>
+      </Alert>
+    </template>
     <FormSection
       :title="$t('movement.sections.type')"
       :description="updating ? $t('movement.form.type-hint') : undefined"
@@ -235,15 +277,21 @@ onMounted(async () => {
       v-if="!updating"
       :title="$t('movement.sections.payment')"
       :description="$t('movement.sections.payment-help')"
+      columns="md:grid-cols-3"
     >
-      <StatusToggle name="paid" :label="$t('movement.form.paid')" heading="" />
+      <StatusToggle
+        name="paid"
+        :label="$t(income ? 'movement.form.paid-income' : 'movement.form.paid')"
+        heading=""
+        class="md:col-span-3"
+      />
       <template v-if="form.values.paid">
-        <InputField name="paidOn" type="date" :label="$t('movement.form.paid-on')" mono required />
         <SegmentedField
           v-if="!income"
           name="via"
           :label="$t('movement.form.paid-by')"
           :options="viaChoices"
+          class="md:col-span-3"
           required
         />
         <SelectField
@@ -251,6 +299,7 @@ onMounted(async () => {
           name="wallet"
           :label="$t('movement.form.wallet')"
           :options="walletChoices"
+          class="md:col-span-3"
           required
         />
         <SelectField
@@ -258,31 +307,16 @@ onMounted(async () => {
           name="card"
           :label="$t('movement.form.card')"
           :options="cardChoices"
-          :hint="$t('movement.form.card-hint')"
+          class="md:col-span-3"
           required
         />
-        <Alert
-          v-if="onCard && openInvoice.missing.value"
-          variant="destructive"
-          class="md:col-span-2"
-          data-slot="no-open-invoice"
-        >
-          <CircleAlert />
-          <AlertTitle>
-            {{
-              $t('movement.form.no-open-invoice', {
-                card: selectedCard?.name,
-                period: selectedPeriod?.name,
-              })
-            }}
-          </AlertTitle>
-          <AlertDescription>{{ $t('movement.form.no-open-invoice-hint') }}</AlertDescription>
-        </Alert>
+        <InputField name="paidOn" type="date" :label="$t('movement.form.paid-on')" mono required />
         <MoneyField
-          name="discount"
-          :label="$t('movement.form.discount')"
-          :hint="$t('movement.form.discount-hint')"
+          name="amountToPay"
+          :label="$t(income ? 'movement.pay.amount-to-receive' : 'movement.pay.amount-to-pay')"
+          required
         />
+        <MoneyField name="discount" :label="$t('movement.form.discount')" />
       </template>
     </FormSection>
   </FormCard>

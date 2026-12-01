@@ -2310,12 +2310,13 @@
       "cost-center": "Cost center",
       "classification": "Classification",
       "paid": "Post as already paid",
+      "paid-income": "Post as already received",
       "paid-on": "Payment date",
       "wallet": "Wallet",
       "discount": "Discount",
-      "discount-hint": "Optional.",
       "submit-post": "Post",
       "submit-post-paid": "Post and pay",
+      "submit-post-received": "Post and receive",
       "title-new": "New movement",
       "title-edit": "Edit movement",
       "name-example": {
@@ -2326,7 +2327,6 @@
       "wallet-option": "{name} · balance {balance}",
       "paid-by": "Paid by",
       "card": "Card",
-      "card-hint": "It goes into the open invoice of the period.",
       "no-open-invoice": "There is no open invoice for {card} in {period}",
       "no-open-invoice-hint": "Nothing is posted. Choose another period or card.",
       "classification-of": {
