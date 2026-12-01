@@ -59,15 +59,15 @@ function choose(option: SelectedOption, setValue: (value: SelectedOption) => voi
                 type="button"
                 variant="outline"
                 role="combobox"
-                class="flex-1 justify-between font-normal"
+                class="min-w-0 flex-1 justify-between font-normal"
                 :disabled="disabled"
                 :aria-expanded="open"
                 :data-field="name"
               >
-                <span :class="{ 'text-muted-foreground': !value }">
+                <span class="min-w-0 truncate" :class="{ 'text-muted-foreground': !value }">
                   {{ value ? value.label : placeholder }}
                 </span>
-                <ChevronsUpDown class="size-4 opacity-50" />
+                <ChevronsUpDown class="size-4 shrink-0 opacity-50" />
               </Button>
             </FormControl>
           </PopoverTrigger>

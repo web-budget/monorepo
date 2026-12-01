@@ -83,6 +83,7 @@ watch(query, async () => {
   <Combobox
     ref="root"
     v-model:open="open"
+    class="w-full min-w-0"
     :model-value="selectedValue"
     :disabled="disabled || loading"
     ignore-filter

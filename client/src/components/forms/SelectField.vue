@@ -54,7 +54,7 @@ withDefaults(
         "
       >
         <FormControl>
-          <SelectTrigger class="w-full">
+          <SelectTrigger class="w-full min-w-0">
             <SelectValue :placeholder="placeholder" />
           </SelectTrigger>
         </FormControl>
