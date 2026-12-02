@@ -64,6 +64,31 @@ export const financialRoutes: RouteRecordRaw[] = [
         ],
       },
       {
+        path: 'balances',
+        meta: { breadcrumb: 'balance.menu' },
+        children: [
+          {
+            path: '',
+            name: 'balances',
+            component: () => import('@/views/financial/balances/BalanceListView.vue'),
+          },
+          {
+            path: ':id/detail',
+            name: 'balances.detail',
+            props: true,
+            meta: { breadcrumb: 'balance.detailing' },
+            component: () => import('@/views/financial/balances/BalanceDetailView.vue'),
+          },
+          {
+            path: ':id/compartments/:compartmentId/detail',
+            name: 'balances.compartments.detail',
+            props: true,
+            meta: { breadcrumb: 'balance.detailing' },
+            component: () => import('@/views/financial/balances/CompartmentHistoryView.vue'),
+          },
+        ],
+      },
+      {
         path: 'invoices',
         meta: { breadcrumb: 'credit-card-invoice.menu' },
         children: [

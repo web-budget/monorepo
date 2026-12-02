@@ -71,4 +71,13 @@ describe('ImportLineResult', () => {
       'Resgatado de Viagem',
     )
   })
+
+  it('tells when an ignored line was refunded and the day of the pair', () => {
+    const wrapper = render({
+      action: 'IGNORE',
+      ignoreReason: { code: 'refund-pair', date: '2026-11-09' },
+    })
+
+    expect(wrapper.text()).toBe('Estornada em 09/11/2026')
+  })
 })

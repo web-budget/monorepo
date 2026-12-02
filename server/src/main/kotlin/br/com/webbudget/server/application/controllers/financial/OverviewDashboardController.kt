@@ -5,6 +5,7 @@ import br.com.webbudget.server.application.payloads.financial.OverviewAdjustment
 import br.com.webbudget.server.application.payloads.financial.OverviewCostOfLivingView
 import br.com.webbudget.server.application.payloads.financial.OverviewGenericClassificationView
 import br.com.webbudget.server.application.payloads.financial.OverviewGenericView
+import br.com.webbudget.server.application.payloads.financial.OverviewInitialBalancesView
 import br.com.webbudget.server.application.payloads.financial.OverviewPeriodView
 import br.com.webbudget.server.application.payloads.financial.OverviewReliabilityView
 import br.com.webbudget.server.application.payloads.financial.OverviewReserveView
@@ -85,6 +86,10 @@ class OverviewDashboardController(
                     balancesTotal = overview.reliability.balancesTotal,
                     walletCount = overview.reliability.walletCount,
                     difference = overview.reliability.difference,
+                    initialBalances = OverviewInitialBalancesView(
+                        total = overview.reliability.initialBalances.total,
+                        count = overview.reliability.initialBalances.count
+                    ),
                     adjustmentsTotal = overview.reliability.adjustmentsTotal,
                     residue = overview.reliability.residue,
                     adjustments = OverviewAdjustmentsView(

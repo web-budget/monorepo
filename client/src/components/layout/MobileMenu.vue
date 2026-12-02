@@ -44,7 +44,17 @@ function openAccount() {
     </Button>
   </SidebarHeader>
   <SidebarContent>
-    <SideMenu :items="visibleSections" flat />
+    <div
+      v-for="section in visibleSections"
+      :key="section.path"
+      data-slot="mobile-menu-section"
+      class="border-sidebar-border flex flex-col border-t first:border-t-0"
+    >
+      <div class="px-4 pt-3.5 pb-0.5 text-sm font-semibold">{{ $t(section.label) }}</div>
+      <div class="*:pt-0">
+        <SideMenu :items="[section]" hide-section-label />
+      </div>
+    </div>
   </SidebarContent>
   <SidebarFooter class="border-sidebar-border gap-3 border-t p-3">
     <div class="flex items-center gap-2.5">

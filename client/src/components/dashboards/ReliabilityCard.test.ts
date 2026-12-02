@@ -37,16 +37,17 @@ async function render(
 }
 
 describe('ReliabilityCard', () => {
-  it('lays eight figures in two rows of four, with the accumulated, the balances and the adjustments', async () => {
+  it('lays nine figures in two rows, with the accumulated, the balances, the initial balances and the adjustments', async () => {
     const wrapper = await render()
 
     expect(wrapper.find('h2').text()).toBe('Confiabilidade')
-    expect(wrapper.find('[data-slot="figure-strip"]').classes()).toContain('lg:grid-cols-4')
+    expect(wrapper.find('[data-slot="figure-strip"]').classes()).toContain('lg:grid-cols-20')
     const figures = wrapper.findAll('[data-figure]')
     expect(figures.map((figure) => figure.attributes('data-figure'))).toEqual([
       'accumulated',
       'balances-total',
       'difference',
+      'initial-balances',
       'adjustments-total',
       'adjustments',
       'credited',
@@ -56,16 +57,31 @@ describe('ReliabilityCard', () => {
     expect(figures[0]!.text()).toMatch(/^Acumulado\s*R\$\s*5\.000,00$/)
     expect(figures[1]!.text()).toMatch(/^Soma dos saldos\s*R\$\s*5\.300,00\s*3 carteiras$/)
     expect(figures[2]!.text()).toMatch(/^Diferença\s*R\$\s*300,00$/)
-    expect(figures[3]!.text()).toMatch(/^Total dos ajustes\s*R\$\s*300,00$/)
-    expect(figures[4]!.text()).toBe('Ajustes em 20262')
-    expect(figures[5]!.text()).toMatch(/^Creditado\s*R\$\s*400,00$/)
-    expect(figures[6]!.text()).toMatch(/^Debitado\s*R\$\s*100,00$/)
+    expect(figures[3]!.text()).toMatch(/^Saldos iniciais\s*R\$\s*1\.000,00\s*2 carteiras$/)
+    expect(figures[4]!.text()).toMatch(/^Total dos ajustes\s*R\$\s*300,00$/)
+    expect(figures[5]!.text()).toBe('Ajustes em 20262')
+    expect(figures[6]!.text()).toMatch(/^Creditado\s*R\$\s*400,00$/)
+    expect(figures[7]!.text()).toMatch(/^Debitado\s*R\$\s*100,00$/)
+  })
+
+  it('writes the singular wallet and signs only a negative total on the initial balances', async () => {
+    const positive = await render({ initialBalances: { total: 250, count: 1 } })
+    expect(positive.find('[data-figure="initial-balances"]').text()).toMatch(
+      /^Saldos iniciais\s*R\$\s*250,00\s*1 carteira$/,
+    )
+
+    const negative = await render({ initialBalances: { total: -80, count: 2 } })
+    const currency = negative.find('[data-figure="initial-balances"] [data-slot="currency"]')
+    expect(currency.text()).toMatch(/^−R\$\s*80,00$/)
+    expect(currency.classes()).toContain('text-expense')
   })
 
   it('says the reliability matches when there is no residue', async () => {
     const wrapper = await render()
 
-    expect(wrapper.find('[data-slot="reliability-status"]').text()).toBe('Bate com os ajustes')
+    expect(wrapper.find('[data-slot="reliability-status"]').text()).toBe(
+      'Bate com saldos iniciais e ajustes',
+    )
     expect(wrapper.find('[data-slot="reliability-status"]').classes()).toContain('text-income')
     expect(wrapper.find('[data-slot="residue-alert"]').exists()).toBe(false)
   })
@@ -80,7 +96,7 @@ describe('ReliabilityCard', () => {
     )
     const alert = positive.find('[data-slot="residue-alert"]')
     expect(alert.find('[role="alert"]').text()).toMatch(
-      /^A diferença não bate com os ajustesResíduo de R\$\s7,00$/,
+      /^A diferença não bate com saldos iniciais e ajustesResíduo de R\$\s7,00$/,
     )
 
     const negative = await render({ residue: -12.5 })
@@ -93,7 +109,9 @@ describe('ReliabilityCard', () => {
   it('treats a residue smaller than a cent as matching', async () => {
     const wrapper = await render({ residue: 0.001 })
 
-    expect(wrapper.find('[data-slot="reliability-status"]').text()).toBe('Bate com os ajustes')
+    expect(wrapper.find('[data-slot="reliability-status"]').text()).toBe(
+      'Bate com saldos iniciais e ajustes',
+    )
   })
 
   it('signs only the negative values, in red, and colors the credited and the debited by their tone', async () => {

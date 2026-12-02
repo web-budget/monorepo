@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cardPurchasesApi } from '@/api/cardPurchases'
 import { invoicesApi } from '@/api/invoices'
 import { toInvoiceQuery, useInvoicesStore } from '@/stores/invoices'
-import type { InvoiceView } from '@/types'
+import type { CardPurchaseListView, InvoiceView } from '@/types'
 import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 
 vi.mock('@/api/invoices')
@@ -76,20 +76,35 @@ describe('useInvoicesStore', () => {
   it('loads one invoice, its purchases and closes it', async () => {
     vi.mocked(invoicesApi.findById).mockResolvedValue(invoice)
     vi.mocked(invoicesApi.close).mockResolvedValue({ ...invoice, status: 'CLOSED' })
-    vi.mocked(cardPurchasesApi.findAll).mockResolvedValue({
-      content: [],
-      page: { size: 50, number: 0, totalElements: 4, totalPages: 1 },
-    })
+    vi.mocked(cardPurchasesApi.findAll)
+      .mockResolvedValueOnce({
+        content: [{ id: 'cp-1' }, { id: 'cp-2' }] as CardPurchaseListView[],
+        page: { size: 100, number: 0, totalElements: 3, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        content: [{ id: 'cp-3' }] as CardPurchaseListView[],
+        page: { size: 100, number: 1, totalElements: 3, totalPages: 2 },
+      })
     const store = useInvoicesStore()
 
     await store.findOne('i-1')
     expect(store.invoice).toEqual(invoice)
 
     await store.findPurchases('i-1')
-    expect(cardPurchasesApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ invoice: 'i-1' }),
-    )
-    expect(store.purchases.totalElements).toBe(4)
+    expect(cardPurchasesApi.findAll).toHaveBeenCalledTimes(2)
+    expect(cardPurchasesApi.findAll).toHaveBeenNthCalledWith(1, {
+      invoice: 'i-1',
+      sort: 'purchasedOn,desc',
+      size: 100,
+      page: 0,
+    })
+    expect(cardPurchasesApi.findAll).toHaveBeenNthCalledWith(2, {
+      invoice: 'i-1',
+      sort: 'purchasedOn,desc',
+      size: 100,
+      page: 1,
+    })
+    expect(store.purchases.map((purchase) => purchase.id)).toEqual(['cp-1', 'cp-2', 'cp-3'])
 
     await store.close('i-1')
     expect(store.invoice?.status).toBe('CLOSED')
@@ -107,5 +122,6 @@ describe('useInvoicesStore', () => {
     expect(store.filters).toEqual({})
     expect(store.invoice).toBeNull()
     expect(store.pageResponse.content).toEqual([])
+    expect(store.purchases).toEqual([])
   })
 })

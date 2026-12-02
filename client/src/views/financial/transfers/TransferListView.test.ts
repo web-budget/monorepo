@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transfersApi } from '@/api/transfers'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import BarFilter from '@/components/listing/BarFilter.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import {
@@ -14,11 +14,11 @@ import {
   problem,
   useCompactViewport,
 } from '@/test/crud'
-import type { TransferQuery, TransferView, WalletView } from '@/types'
+import type { TransferQuery, TransferView, WalletBalanceView } from '@/types'
 import TransferListView from '@/views/financial/transfers/TransferListView.vue'
 
 vi.mock('@/api/transfers')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -65,8 +65,8 @@ const transfers: TransferView[] = [
 const COUNT_OF_THE_COPY = 6
 
 function serve(content = transfers, total = content.length) {
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
-  vi.mocked(walletsApi.findById).mockResolvedValue({ currentBalance: 100 } as WalletView)
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: 100 } as WalletBalanceView)
   vi.mocked(transfersApi.findAll).mockImplementation((query) =>
     Promise.resolve(
       query.size === 1 ? pageOf<TransferView>([], COUNT_OF_THE_COPY) : pageOf(content, total),
@@ -533,7 +533,7 @@ describe('TransferListView', () => {
 
   it('shows the server error when the wallets cannot be loaded', async () => {
     serve()
-    vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(TransferListView, 'transfers')
 

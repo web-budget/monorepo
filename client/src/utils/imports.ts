@@ -97,7 +97,7 @@ const CANDIDATE_ROUTES: Record<ImportCandidateKind, string> = {
   PURCHASE: 'purchases.detail',
   TRANSFER: 'transfers.detail',
   RECURRING: 'recurring-movements.detail',
-  COMPARTMENT: 'wallets.compartments.detail',
+  COMPARTMENT: 'balances.compartments.detail',
 }
 
 export function resultTarget(
@@ -131,7 +131,7 @@ export function compartmentTarget(
 } | null {
   return line.compartment && line.compartmentMovement && walletId
     ? {
-        name: 'wallets.compartments.detail',
+        name: 'balances.compartments.detail',
         params: { id: walletId, compartmentId: line.compartment.id },
         query: { movement: line.compartmentMovement },
       }

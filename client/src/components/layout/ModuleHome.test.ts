@@ -1,9 +1,11 @@
 import { mount } from '@vue/test-utils'
+import { Coins } from 'lucide-vue-next'
 import { describe, expect, it } from 'vitest'
 import ModuleHome from '@/components/layout/ModuleHome.vue'
 import {
   configurationSection,
   financialSection,
+  registrationSection,
   type ModuleSectionDefinition,
 } from '@/components/layout/sections'
 import { createTestPlugins } from '@/test/mounting'
@@ -25,7 +27,7 @@ describe('ModuleHome', () => {
 
     expect(wrapper.find('[data-slot="page-title"]').text()).toBe('Configurações')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe(
-      'Contas de usuários, parâmetros, e-mail e integrações.',
+      'Contas de usuários, parâmetros e e-mail.',
     )
   })
 
@@ -90,25 +92,75 @@ describe('ModuleHome', () => {
   })
 
   it('dims an item without a screen, makes it unclickable and tags it as coming soon', () => {
-    const wrapper = render(configurationSection)
+    const wrapper = render({
+      ...configurationSection,
+      items: [
+        ...configurationSection.items,
+        { label: 'balance.menu', icon: Coins, description: 'module-home.items.balance' },
+      ],
+    })
 
-    const disabled = wrapper
-      .findAll('[data-slot="module-card"]')
-      .find((card) => card.text().includes('Integrações'))!
-    expect(disabled.element.tagName).toBe('DIV')
+    const disabled = wrapper.find('div[data-slot="module-card"]')
     expect(disabled.attributes('aria-disabled')).toBe('true')
     expect(disabled.classes()).toContain('opacity-60')
     expect(disabled.text()).toContain('Em breve')
-    expect(disabled.text()).toContain('Conexões com bancos e serviços externos.')
+    expect(disabled.text()).toContain('Saldos')
+    expect(disabled.text()).toContain('Quanto há em cada carteira, livre e guardado.')
     expect(wrapper.findAll('a[data-slot="module-card"]')).toHaveLength(3)
   })
 
   it('links every financial item, none of them as coming soon', () => {
     const wrapper = render(financialSection)
 
-    expect(wrapper.findAll('a')).toHaveLength(8)
+    expect(wrapper.findAll('a')).toHaveLength(9)
     const cards = wrapper.findAll('[aria-disabled="true"]')
     expect(cards).toHaveLength(0)
+  })
+
+  it('titles each group of the financial module with the cards of its items under it', () => {
+    const wrapper = render(financialSection)
+
+    const groups = wrapper.findAll('[data-slot="module-group"]')
+    expect(groups.map((group) => group.find('[data-slot="module-group-title"]').text())).toEqual([
+      'Lançamentos',
+      'Carteiras',
+      'Cartões',
+      'Período',
+    ])
+    expect(
+      groups.map((group) =>
+        group.findAll('[data-slot="module-card"]').map((card) => card.attributes('href')),
+      ),
+    ).toEqual([
+      ['/financial/movements', '/financial/recurring-movements', '/financial/imports'],
+      ['/financial/balances', '/financial/statement', '/financial/transfers'],
+      ['/financial/invoices'],
+      ['/financial/periods', '/financial/closing'],
+    ])
+  })
+
+  it('titles the groups of the registration module', () => {
+    const wrapper = render(registrationSection)
+
+    expect(
+      wrapper.findAll('[data-slot="module-group-title"]').map((title) => title.text()),
+    ).toEqual(['Dinheiro', 'Organização'])
+  })
+
+  it('draws a section without groups as a single block with no title', () => {
+    const wrapper = render(configurationSection)
+
+    expect(wrapper.findAll('[data-slot="module-group"]')).toHaveLength(1)
+    expect(wrapper.find('[data-slot="module-group-title"]').exists()).toBe(false)
+  })
+
+  it('styles the group title like the label of the side menu', () => {
+    const title = render(financialSection).find('[data-slot="module-group-title"]')
+
+    expect(title.classes()).toEqual(
+      expect.arrayContaining(['text-xs', 'font-medium', 'uppercase', 'text-muted-foreground']),
+    )
+    expect(title.classes()).toContain('tracking-[0.05em]')
   })
 
   it('lays the cards out on an auto-fill grid of at least 320px', () => {

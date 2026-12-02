@@ -13,10 +13,10 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { walletBalancesApi } from '@/api/walletBalances'
 import CompartmentFormDialog from '@/components/compartments/CompartmentFormDialog.vue'
 import CompartmentGoalInfo from '@/components/compartments/CompartmentGoalInfo.vue'
 import CompartmentMovementDialog from '@/components/compartments/CompartmentMovementDialog.vue'
-import CompartmentTypeBadge from '@/components/compartments/CompartmentTypeBadge.vue'
 import DeleteCompartmentDialog from '@/components/compartments/DeleteCompartmentDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
@@ -34,8 +34,7 @@ import { useCompartmentActions } from '@/composables/useCompartmentActions'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useCompartmentsStore } from '@/stores/compartments'
-import { useWalletsStore } from '@/stores/wallets'
-import type { CompartmentMovementView } from '@/types'
+import type { CompartmentMovementView, WalletBalanceView } from '@/types'
 import { typeKey } from '@/utils/typeLabels'
 
 const props = defineProps<{ id: string; compartmentId: string }>()
@@ -47,8 +46,11 @@ const router = useRouter()
 const compartmentsStore = useCompartmentsStore()
 const { compartment, compartments, pageRequest, pageResponse, loading } =
   storeToRefs(compartmentsStore)
-const walletsStore = useWalletsStore()
-const { wallet } = storeToRefs(walletsStore)
+const wallet = ref<WalletBalanceView | null>(null)
+
+async function loadWallet() {
+  wallet.value = await walletBalancesApi.findById(props.id)
+}
 
 const loadErrors = useServerErrors()
 const highlighted = ref<Record<string, string>>({})
@@ -73,7 +75,7 @@ async function reload() {
     Promise.all([
       compartmentsStore.findOne(props.id, props.compartmentId),
       compartmentsStore.findAll(props.id),
-      walletsStore.findOne(props.id),
+      loadWallet(),
       compartmentsStore.findMovements(props.id, props.compartmentId),
     ]),
   )
@@ -83,7 +85,7 @@ const actions = useCompartmentActions({
   walletId: () => props.id,
   walletName: () => wallet.value!.name,
   reload,
-  onRemoved: () => router.push({ name: 'wallets.detail', params: { id: props.id } }),
+  onRemoved: () => router.push({ name: 'balances.detail', params: { id: props.id } }),
 })
 
 async function load() {
@@ -91,7 +93,7 @@ async function load() {
     await Promise.all([
       compartmentsStore.findOne(props.id, props.compartmentId),
       compartmentsStore.findAll(props.id),
-      walletsStore.findOne(props.id),
+      loadWallet(),
     ])
     const movement = highlighted.value.movement
     if (movement && !route.query.page) {
@@ -187,9 +189,6 @@ const columns = computed(() => [
 <template>
   <PageContainer>
     <PageHeader :title="compartment?.name ?? $t('compartment.form.detailing')">
-      <template #badge>
-        <CompartmentTypeBadge v-if="compartment" :type="compartment.type" />
-      </template>
       <template #actions>
         <Button
           type="button"
@@ -217,7 +216,7 @@ const columns = computed(() => [
         </DetailField>
         <DetailField :label="$t('compartment.history.wallet')">
           <RouterLink
-            :to="{ name: 'wallets.detail', params: { id } }"
+            :to="{ name: 'balances.detail', params: { id } }"
             class="text-primary underline-offset-4 hover:underline"
             >{{ wallet?.name }}</RouterLink
           >

@@ -15,6 +15,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringMovementU
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementView
 import br.com.webbudget.server.application.payloads.financial.RecurringSkippedView
 import br.com.webbudget.server.application.payloads.financial.RecurringValueView
+import br.com.webbudget.server.application.payloads.financial.SuggestedGoalsView
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodCreationPreview
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.LaunchRequest
@@ -85,7 +86,12 @@ class RecurringMovementMapper(
                     installments = it.installments
                 )
             },
-            invoices = preview.cards.map { PaymentCardView(it.externalId, it.name, it.lastFourDigits) }
+            invoices = preview.cards.map { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
+            suggestedGoals = SuggestedGoalsView(
+                revenues = preview.suggestedGoals.revenues,
+                expenses = preview.suggestedGoals.expenses,
+                periods = preview.suggestedGoals.periods
+            )
         )
 
     private fun mapToPeriodView(period: FinancialPeriodReference) =

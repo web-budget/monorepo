@@ -406,16 +406,20 @@
     "configuration": "Settings",
     "registration": "Registrations",
     "dashboards": "Dashboards",
-    "financial-daily": "Day to day",
+    "financial-entries": "Entries",
+    "financial-wallets": "Wallets",
+    "financial-cards": "Cards",
     "financial-period": "Period",
+    "registration-money": "Money",
+    "registration-organization": "Organization",
     "home": "Home",
     "sections": "Sections"
   },
   "module-home": {
     "description": {
-      "financial": "Entries, cards, recurring items and the closing of each period.",
+      "financial": "Entries, wallets, cards and the closing of each period.",
       "registration": "Choose what to register or look up.",
-      "configuration": "User accounts, settings, e-mail and integrations."
+      "configuration": "User accounts, settings and e-mail."
     },
     "items": {
       "recurrent-movement": "Post movements and purchases every period.",
@@ -430,9 +434,9 @@
       "users": "Accounts, access areas and approvals.",
       "settings": "How many months of living costs the ideal reserve covers.",
       "mail": "SMTP server and delivery of the e-mails.",
-      "integrations": "Connections with banks and external services.",
       "movement": "Income and expenses of the period.",
       "transfer": "Money that moves between wallets.",
+      "balance": "How much is in each wallet, free and saved.",
       "statement": "Balance changes of each wallet."
     },
     "attention": {
@@ -580,10 +584,6 @@
       "active": "Active",
       "inactive": "Inactive"
     }
-  },
-  "integrations": {
-    "title": "Integrations",
-    "menu": "Integrations"
   },
   "settings": {
     "title": "Settings",
@@ -1148,6 +1148,7 @@
       "incoming": "Incoming",
       "outgoing": "Outgoing",
       "memory": "Suggested from memory",
+      "in-file": "In the file",
       "and": " and ",
       "choose": "Choose",
       "duration": {
@@ -1207,6 +1208,7 @@
         "user": "Ignored by you",
         "payment-received": "Payment of the previous invoice",
         "iof-pair": "IOF of a foreign purchase",
+        "refund-pair": "Refunded on {date}",
         "credit": "Card credit",
         "already-imported": "Already imported on {date}",
         "already-registered": "Already registered"
@@ -1395,7 +1397,7 @@
   },
   "credit-card-invoice": {
     "title": "Card invoice",
-    "menu": "Card invoice",
+    "menu": "Invoices",
     "detail": {
       "title": "Detailing invoice",
       "breadcrumb": "Viewing",
@@ -1403,7 +1405,24 @@
       "purchases": "Purchases",
       "due-date": "Due date",
       "no-purchases": "No purchases on this invoice",
-      "payment-bar": "Paid by movement:"
+      "payment-bar": "Paid by movement:",
+      "subtotals": "Subtotals",
+      "subtotals-by": "Subtotals by",
+      "no-subtotals": "No purchases",
+      "show-all": "Show all ({count})",
+      "show-less": "Show less",
+      "purchase-count": "{count} purchase | {count} purchases",
+      "shown-of-total": "{shown} of {total} purchase | {shown} of {total} purchases",
+      "search-placeholder": "Purchase name",
+      "all-cost-centers": "All cost centers",
+      "all-classifications": "All classifications",
+      "clear": "Clear",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "more-actions": "More actions",
+      "no-result": "No purchases found",
+      "no-result-query": "for “{query}”",
+      "no-result-filters": "with these filters"
     },
     "list": {
       "description": "Purchases of each card by period.",
@@ -1599,9 +1618,7 @@
       "name": "Name",
       "type": "Type",
       "bank": "Bank",
-      "agency-number": "Agency / account",
-      "total": "Total (R$)",
-      "free": "Free (R$)"
+      "agency-number": "Agency / account"
     },
     "form": {
       "new": "Creating",
@@ -1619,12 +1636,7 @@
       "type-placeholder": "Select a type",
       "active-label": "Active",
       "active-hint": "Deactivate to remove from listings",
-      "type-hint": "The type does not change after creation.",
-      "balance": "Current balance",
-      "last-entry": "Last entry",
-      "total": "Total",
-      "free-balance": "Free balance",
-      "last-reconciliation": "Last reconciliation"
+      "type-hint": "The type does not change after creation."
     },
     "type": {
       "bank-account": "Bank account",
@@ -1660,13 +1672,11 @@
       "identification": "Identification",
       "identification-help": "How the wallet appears in entries and dashboards.",
       "bank": "Bank details",
-      "bank-help": "Shown for Bank account and Investment.",
-      "balance": "Balance"
+      "bank-help": "Shown for Bank account and Investment."
     },
     "actions": {
-      "view-statement": "View statement",
       "reconcile": "Reconcile",
-      "transfer": "Transfer"
+      "view-balance": "View balance"
     },
     "reconcile": {
       "title": "Reconcile {name}",
@@ -1691,10 +1701,6 @@
         "debit": "Debit adjustment of {amount} in {name}. It does not count in the result."
       }
     },
-    "notices": {
-      "balance": "The balance is not edited on the wallet",
-      "balance-description": "It comes from the statement."
-    },
     "reconciliation": {
       "none": "None yet",
       "last-credit": "Credit adjustment of {amount}",
@@ -1709,6 +1715,67 @@
       "view-adjustment": "View adjustment",
       "informed": "Reported",
       "wallet": "Wallet"
+    }
+  },
+  "balance": {
+    "menu": "Balances",
+    "title": "Balances",
+    "description": "What is in each wallet, free and in the piggy banks.",
+    "detailing": "Viewing",
+    "inactive": "Inactive",
+    "total-general": "Grand total",
+    "cash": "Cash",
+    "table-columns": {
+      "wallet": "Wallet",
+      "free": "Free (R$)",
+      "compartments": "Piggy banks (R$)",
+      "total": "Total (R$)",
+      "last-reconciliation": "Last reconciliation"
+    },
+    "line": {
+      "free": "Free {amount}",
+      "compartments": "Piggy banks {amount}"
+    },
+    "compartment-count": "{count} piggy bank | {count} piggy banks",
+    "actions": {
+      "deposit": "Save",
+      "withdraw": "Withdraw",
+      "reconcile": "Reconcile",
+      "view-statement": "View statement",
+      "transfer": "Transfer",
+      "more": "Actions for {name}",
+      "warnings": "Warnings for {name}"
+    },
+    "list": {
+      "plural": "the balances",
+      "empty-title": "No active wallet",
+      "empty-description": "Wallets are created in Registration.",
+      "empty-action": "Go to Wallets",
+      "error-description": "Communication error with the server."
+    },
+    "warnings": {
+      "title": "Warnings for {name}",
+      "free-balance": "Free balance {amount}",
+      "uncovered": "The free balance does not cover the invoice of {date}",
+      "uncovered-many": "The free balance does not cover {count} invoices",
+      "detail": "{card} · due {due} · {missing} short",
+      "alert-detail": "{card}, {value}. {missing} short.",
+      "alert-detail-dated": "{card}, due {due}, {value}. {missing} short.",
+      "view-wallet": "View wallet balance"
+    },
+    "detail": {
+      "balance": "Balance",
+      "movement": "Activity",
+      "free": "Free",
+      "in-compartments": "In piggy banks",
+      "total": "Total",
+      "current": "Current balance",
+      "last-entry": "Last entry",
+      "last-reconciliation": "Last reconciliation",
+      "split": "Free {free}%, piggy banks {compartments}%"
+    },
+    "home": {
+      "attention": "{count} without balance for invoice | {count} without balance for invoice"
     }
   },
   "compartment": {
@@ -1993,7 +2060,8 @@
       "title": "When this period is created",
       "recurring": "Automatic recurring movements launched:",
       "invoices": "Invoices opened:"
-    }
+    },
+    "suggested-goals": "Suggested by the median of the last period. | Suggested by the median of the last {count} periods."
   },
   "classification": {
     "title": "Classifications",
@@ -2271,7 +2339,7 @@
       "received-note": "Paid income",
       "paid": "Paid",
       "paid-note": "Paid expenses",
-      "paid-note-on-card": "Paid expenses · {amount} on card",
+      "paid-note-on-card": "Paid expenses · {amount} of them on card",
       "result": "Result",
       "result-note": "Income − expenses",
       "to-pay": "To pay",
@@ -2726,9 +2794,9 @@
     },
     "reliability": {
       "title": "Reliability",
-      "matches": "Matches the adjustments",
+      "matches": "Matches initial balances and adjustments",
       "residue": "Residue of {value}",
-      "alert": "The difference does not match the adjustments",
+      "alert": "The difference does not match initial balances and adjustments",
       "until-today": "Until today",
       "wallets": "{count} wallet | {count} wallets",
       "wallets-until-today": "{count} wallet · until today | {count} wallets · until today",
@@ -2738,6 +2806,7 @@
         "accumulated": "Accumulated",
         "balances-total": "Sum of the balances",
         "difference": "Difference",
+        "initial-balances": "Initial balances",
         "adjustments-total": "Total of the adjustments",
         "adjustments": "Adjustments in {cut}",
         "credited": "Credited",
@@ -2755,19 +2824,19 @@
     },
     "figures": {
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Paid expenses",
       "result": "Result",
       "savings-rate": "Savings rate",
       "red-periods": "Periods in the red",
       "red-of": "of {count}",
-      "card-to-pay": "{amount} on card, unpaid"
+      "card-to-pay": "Open invoices: {amount}"
     },
     "chart": {
       "title": "Revenues and expenses by period"
     },
     "legend": {
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Paid expenses",
       "provisional": "Provisional (open period)"
     },
     "year-chart": {
@@ -2779,7 +2848,7 @@
     "table": {
       "period": "Period",
       "revenues": "Revenues (R$)",
-      "expenses": "Expenses (R$)",
+      "expenses": "Paid expenses (R$)",
       "result": "Result (R$)",
       "empty": "No paid movement in {cut}"
     }
@@ -2800,7 +2869,7 @@
       "title": "Goal × realized",
       "edit": "Edit goals",
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Period spending",
       "of": "of",
       "meter": "{label}: {percentage}% of the goal",
       "income": {
@@ -2844,6 +2913,7 @@
       "suggested": "Suggested (R$)",
       "suggested-short": "Suggested",
       "overspent": "overspent",
+      "direct": "Directly in {name}",
       "of": "of"
     },
     "upcoming": {

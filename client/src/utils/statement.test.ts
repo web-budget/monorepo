@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { WalletEntryView, WalletListView } from '@/types'
+import type { WalletBalanceView, WalletEntryView } from '@/types'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 
 const entry = {
@@ -47,7 +47,7 @@ describe('entryLabel', () => {
 
 describe('defaultStatementWallet', () => {
   const wallet = (id: string, name: string, active: boolean, lastEntryOn?: string) =>
-    ({ id, name, active, lastEntryOn }) as WalletListView
+    ({ id, name, active, lastEntryOn }) as WalletBalanceView
 
   it('is the active wallet whose last line is the most recent', () => {
     const wallets = [

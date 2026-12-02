@@ -364,7 +364,7 @@ class WalletReconciliationControllerTest : BaseIntegrationTest() {
     fun `should tell the last reconciliation in the wallet detail, and nothing when there is none`() {
 
         restTestClient.get()
-            .uri("/private/v1/registration/wallets/$OTHER_WALLET")
+            .uri("/private/v1/financial/wallets/$OTHER_WALLET")
             .exchange()
             .expectStatus().isOk
             .expectBody()
@@ -373,7 +373,7 @@ class WalletReconciliationControllerTest : BaseIntegrationTest() {
             .jsonPath("$.lastReconciliation.difference").isEqualTo(0.5)
 
         restTestClient.get()
-            .uri("/private/v1/registration/wallets/$WALLET")
+            .uri("/private/v1/financial/wallets/$WALLET")
             .exchange()
             .expectStatus().isOk
             .expectBody()
@@ -382,7 +382,7 @@ class WalletReconciliationControllerTest : BaseIntegrationTest() {
         reconcile(WALLET, body("600.50", "500.50", "Interest")).expectStatus().isCreated
 
         restTestClient.get()
-            .uri("/private/v1/registration/wallets/$WALLET")
+            .uri("/private/v1/financial/wallets/$WALLET")
             .exchange()
             .expectStatus().isOk
             .expectBody()

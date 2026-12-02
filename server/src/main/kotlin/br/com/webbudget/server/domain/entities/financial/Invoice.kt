@@ -32,6 +32,8 @@ class Invoice(
 
     fun isOpen(): Boolean = status == Status.OPEN
 
+    fun dueDate(): LocalDate = payment?.dueDate ?: paymentDueDate()
+
     fun paymentDueDate(): LocalDate {
         val endingAt = financialPeriod.endingAt
         val paymentDay = card.invoicePaymentDay

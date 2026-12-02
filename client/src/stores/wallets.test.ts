@@ -11,18 +11,12 @@ const row: WalletListView = {
   name: 'Main',
   type: 'PERSONAL',
   bank: null,
-  currentBalance: 0,
-  totalBalance: 0,
-  compartmentCount: 0,
   agency: null,
   number: null,
   active: true,
 }
 const view: WalletView = {
   ...row,
-  currentBalance: 120.5,
-  totalBalance: 120.5,
-  compartmentCount: 0,
   description: null,
   number: null,
   agency: null,

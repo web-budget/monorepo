@@ -1,14 +1,16 @@
 import {
   ArrowLeftRight,
-  ArrowRightLeft,
+  CalendarDays,
   CalendarRange,
   ChartBarBig,
+  Coins,
   CreditCard,
   FileUp,
   Gauge,
   Lock,
   Mail,
   Network,
+  NotebookPen,
   ReceiptText,
   RefreshCw,
   ScrollText,
@@ -51,22 +53,10 @@ export const financialSection: ModuleSectionDefinition = {
   items: [
     {
       label: 'movement.menu',
-      icon: ReceiptText,
+      icon: NotebookPen,
       to: '/financial/movements',
       description: 'module-home.items.movement',
-      group: 'menu.financial-daily',
-    },
-    {
-      label: 'transfer.menu',
-      icon: ArrowLeftRight,
-      to: '/financial/transfers',
-      description: 'module-home.items.transfer',
-    },
-    {
-      label: 'statement.menu',
-      icon: ScrollText,
-      to: '/financial/statement',
-      description: 'module-home.items.statement',
+      group: 'menu.financial-entries',
     },
     {
       label: 'recurrent-movement.menu',
@@ -75,20 +65,40 @@ export const financialSection: ModuleSectionDefinition = {
       description: 'module-home.items.recurrent-movement',
     },
     {
-      label: 'credit-card-invoice.menu',
-      icon: CreditCard,
-      to: '/financial/invoices',
-      description: 'module-home.items.credit-card-invoice',
-    },
-    {
       label: 'imports.menu',
       icon: FileUp,
       to: '/financial/imports',
       description: 'module-home.items.import',
     },
     {
+      label: 'balance.menu',
+      icon: Coins,
+      to: '/financial/balances',
+      description: 'module-home.items.balance',
+      group: 'menu.financial-wallets',
+    },
+    {
+      label: 'statement.menu',
+      icon: ScrollText,
+      to: '/financial/statement',
+      description: 'module-home.items.statement',
+    },
+    {
+      label: 'transfer.menu',
+      icon: ArrowLeftRight,
+      to: '/financial/transfers',
+      description: 'module-home.items.transfer',
+    },
+    {
+      label: 'credit-card-invoice.menu',
+      icon: ReceiptText,
+      to: '/financial/invoices',
+      description: 'module-home.items.credit-card-invoice',
+      group: 'menu.financial-cards',
+    },
+    {
       label: 'financial-period.menu',
-      icon: CalendarRange,
+      icon: CalendarDays,
       to: '/financial/periods',
       description: 'module-home.items.financial-period',
       group: 'menu.financial-period',
@@ -112,6 +122,7 @@ export const registrationSection: ModuleSectionDefinition = {
       icon: Wallet,
       to: '/registration/wallets',
       description: 'module-home.items.wallet',
+      group: 'menu.registration-money',
     },
     {
       label: 'card.menu',
@@ -124,6 +135,7 @@ export const registrationSection: ModuleSectionDefinition = {
       icon: Tags,
       to: '/registration/classifications',
       description: 'module-home.items.classification',
+      group: 'menu.registration-organization',
     },
     {
       label: 'cost-center.menu',
@@ -156,11 +168,6 @@ export const configurationSection: ModuleSectionDefinition = {
       icon: Mail,
       to: '/configuration/mail',
       description: 'module-home.items.mail',
-    },
-    {
-      label: 'integrations.menu',
-      icon: ArrowRightLeft,
-      description: 'module-home.items.integrations',
     },
   ],
 }

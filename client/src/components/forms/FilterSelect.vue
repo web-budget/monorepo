@@ -16,6 +16,8 @@ const props = defineProps<{
   noneLabel?: string
   options: { label: string; value: string }[]
   class?: string
+  hideLabel?: boolean
+  triggerClass?: string
   required?: boolean
 }>()
 
@@ -31,12 +33,12 @@ const selected = computed({
 
 <template>
   <div :class="['grid min-w-0 content-start gap-2', props.class]">
-    <Label>
+    <Label v-if="!hideLabel">
       {{ label }}
       <span v-if="required" class="text-destructive" aria-hidden="true">*</span>
     </Label>
     <Select v-model="selected">
-      <SelectTrigger class="w-full min-w-0" :aria-label="label">
+      <SelectTrigger :class="['w-full min-w-0', triggerClass]" :aria-label="label">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

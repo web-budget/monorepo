@@ -406,16 +406,20 @@
     "configuration": "Configurações",
     "registration": "Cadastros",
     "dashboards": "Dashboards",
-    "financial-daily": "Dia a dia",
+    "financial-entries": "Lançamentos",
+    "financial-wallets": "Carteiras",
+    "financial-cards": "Cartões",
     "financial-period": "Período",
+    "registration-money": "Dinheiro",
+    "registration-organization": "Organização",
     "home": "Início",
     "sections": "Seções"
   },
   "module-home": {
     "description": {
-      "financial": "Lançamentos, cartões, recorrentes e fechamento de cada período.",
+      "financial": "Lançamentos, carteiras, cartões e o fechamento de cada período.",
       "registration": "Escolha o que cadastrar ou consultar.",
-      "configuration": "Contas de usuários, parâmetros, e-mail e integrações."
+      "configuration": "Contas de usuários, parâmetros e e-mail."
     },
     "items": {
       "recurrent-movement": "Lançam movimentos e compras a cada período.",
@@ -430,9 +434,9 @@
       "users": "Contas, áreas de acesso e aprovações.",
       "settings": "Quantos meses de custo de vida a reserva ideal cobre.",
       "mail": "Servidor SMTP e envio dos e-mails.",
-      "integrations": "Conexões com bancos e serviços externos.",
       "movement": "Receitas e despesas do período.",
       "transfer": "Dinheiro que muda de carteira.",
+      "balance": "Quanto há em cada carteira, livre e guardado.",
       "statement": "Mudanças de saldo de cada carteira."
     },
     "attention": {
@@ -580,10 +584,6 @@
       "active": "Ativa",
       "inactive": "Inativa"
     }
-  },
-  "integrations": {
-    "title": "Integrações",
-    "menu": "Integrações"
   },
   "settings": {
     "title": "Parâmetros",
@@ -1148,6 +1148,7 @@
       "incoming": "Entrada",
       "outgoing": "Saída",
       "memory": "Sugerida pela memória",
+      "in-file": "No arquivo",
       "and": " e ",
       "choose": "Escolher",
       "duration": {
@@ -1207,6 +1208,7 @@
         "user": "Ignorada por você",
         "payment-received": "Pagamento da fatura anterior",
         "iof-pair": "IOF de uma compra no exterior",
+        "refund-pair": "Estornada em {date}",
         "credit": "Crédito do cartão",
         "already-imported": "Já importada em {date}",
         "already-registered": "Já registrada"
@@ -1395,7 +1397,7 @@
   },
   "credit-card-invoice": {
     "title": "Fatura do cartão",
-    "menu": "Fatura do cartão",
+    "menu": "Faturas",
     "detail": {
       "title": "Detalhando fatura",
       "breadcrumb": "Detalhando",
@@ -1403,7 +1405,24 @@
       "purchases": "Compras",
       "due-date": "Vencimento",
       "no-purchases": "Nenhuma compra nesta fatura",
-      "payment-bar": "Pago no movimento:"
+      "payment-bar": "Pago no movimento:",
+      "subtotals": "Subtotais",
+      "subtotals-by": "Subtotais por",
+      "no-subtotals": "Nenhuma compra",
+      "show-all": "Mostrar todos ({count})",
+      "show-less": "Mostrar menos",
+      "purchase-count": "{count} compra | {count} compras",
+      "shown-of-total": "{shown} de {total} compra | {shown} de {total} compras",
+      "search-placeholder": "Nome da compra",
+      "all-cost-centers": "Todos os centros de custo",
+      "all-classifications": "Todas as classificações",
+      "clear": "Limpar",
+      "expand": "Expandir",
+      "collapse": "Recolher",
+      "more-actions": "Mais ações",
+      "no-result": "Nenhuma compra encontrada",
+      "no-result-query": "para “{query}”",
+      "no-result-filters": "com esses filtros"
     },
     "list": {
       "description": "Compras de cada cartão por período.",
@@ -1599,9 +1618,7 @@
       "name": "Nome",
       "type": "Tipo",
       "bank": "Banco",
-      "agency-number": "Agência / conta",
-      "total": "Total (R$)",
-      "free": "Livre (R$)"
+      "agency-number": "Agência / conta"
     },
     "form": {
       "new": "Criando",
@@ -1619,12 +1636,7 @@
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
       "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada.",
-      "balance": "Saldo atual",
-      "last-entry": "Última movimentação",
-      "total": "Total",
-      "free-balance": "Saldo livre",
-      "last-reconciliation": "Última conciliação"
+      "type-hint": "O tipo não muda depois de criada."
     },
     "type": {
       "bank-account": "Conta bancária",
@@ -1660,17 +1672,11 @@
       "identification": "Identificação",
       "identification-help": "Como a carteira aparece nos lançamentos e dashboards.",
       "bank": "Dados do banco",
-      "bank-help": "Aparece para Conta bancária e Investimento.",
-      "balance": "Saldo"
+      "bank-help": "Aparece para Conta bancária e Investimento."
     },
     "actions": {
-      "view-statement": "Ver extrato",
       "reconcile": "Conciliar",
-      "transfer": "Transferir"
-    },
-    "notices": {
-      "balance": "O saldo não se edita na carteira",
-      "balance-description": "Ele vem do extrato."
+      "view-balance": "Ver saldo"
     },
     "reconciliation": {
       "none": "Nenhuma ainda",
@@ -1709,6 +1715,67 @@
         "credit": "Ajuste de crédito de {amount} em {name}. Não entra no resultado.",
         "debit": "Ajuste de débito de {amount} em {name}. Não entra no resultado."
       }
+    }
+  },
+  "balance": {
+    "menu": "Saldos",
+    "title": "Saldos",
+    "description": "O que há em cada carteira, livre e nos cofrinhos.",
+    "detailing": "Detalhando",
+    "inactive": "Inativa",
+    "total-general": "Total geral",
+    "cash": "Dinheiro em espécie",
+    "table-columns": {
+      "wallet": "Carteira",
+      "free": "Livre (R$)",
+      "compartments": "Cofrinhos (R$)",
+      "total": "Total (R$)",
+      "last-reconciliation": "Última conciliação"
+    },
+    "line": {
+      "free": "Livre {amount}",
+      "compartments": "Cofrinhos {amount}"
+    },
+    "compartment-count": "{count} cofrinho | {count} cofrinhos",
+    "actions": {
+      "deposit": "Guardar",
+      "withdraw": "Resgatar",
+      "reconcile": "Conciliar",
+      "view-statement": "Ver extrato",
+      "transfer": "Transferir",
+      "more": "Ações de {name}",
+      "warnings": "Avisos de {name}"
+    },
+    "list": {
+      "plural": "os saldos",
+      "empty-title": "Nenhuma carteira ativa",
+      "empty-description": "As carteiras são criadas em Cadastros.",
+      "empty-action": "Ir para Carteiras",
+      "error-description": "Erro de comunicação com o servidor."
+    },
+    "warnings": {
+      "title": "Avisos de {name}",
+      "free-balance": "Saldo livre {amount}",
+      "uncovered": "O saldo livre não cobre a fatura de {date}",
+      "uncovered-many": "O saldo livre não cobre {count} faturas",
+      "detail": "{card} · vence {due} · faltam {missing}",
+      "alert-detail": "{card}, {value}. Faltam {missing}.",
+      "alert-detail-dated": "{card}, vence {due}, {value}. Faltam {missing}.",
+      "view-wallet": "Ver saldo da carteira"
+    },
+    "detail": {
+      "balance": "Saldo",
+      "movement": "Movimentação",
+      "free": "Livre",
+      "in-compartments": "Nos cofrinhos",
+      "total": "Total",
+      "current": "Saldo atual",
+      "last-entry": "Última movimentação",
+      "last-reconciliation": "Última conciliação",
+      "split": "Livre {free}%, cofrinhos {compartments}%"
+    },
+    "home": {
+      "attention": "{count} sem saldo para fatura | {count} sem saldo para fatura"
     }
   },
   "compartment": {
@@ -1993,7 +2060,8 @@
       "title": "Ao criar este período",
       "recurring": "Recorrentes automáticos lançados:",
       "invoices": "Faturas abertas criadas:"
-    }
+    },
+    "suggested-goals": "Sugerido pela mediana do último período. | Sugerido pela mediana dos últimos {count} períodos."
   },
   "classification": {
     "title": "Classificações",
@@ -2271,7 +2339,7 @@
       "received-note": "Receitas pagas",
       "paid": "Pago",
       "paid-note": "Despesas pagas",
-      "paid-note-on-card": "Despesas pagas · {amount} no cartão",
+      "paid-note-on-card": "Despesas pagas · {amount} delas no cartão",
       "result": "Resultado",
       "result-note": "Receitas − despesas",
       "to-pay": "A pagar",
@@ -2726,9 +2794,9 @@
     },
     "reliability": {
       "title": "Confiabilidade",
-      "matches": "Bate com os ajustes",
+      "matches": "Bate com saldos iniciais e ajustes",
       "residue": "Resíduo de {value}",
-      "alert": "A diferença não bate com os ajustes",
+      "alert": "A diferença não bate com saldos iniciais e ajustes",
       "until-today": "Até hoje",
       "wallets": "{count} carteira | {count} carteiras",
       "wallets-until-today": "{count} carteira · até hoje | {count} carteiras · até hoje",
@@ -2738,6 +2806,7 @@
         "accumulated": "Acumulado",
         "balances-total": "Soma dos saldos",
         "difference": "Diferença",
+        "initial-balances": "Saldos iniciais",
         "adjustments-total": "Total dos ajustes",
         "adjustments": "Ajustes em {cut}",
         "credited": "Creditado",
@@ -2755,19 +2824,19 @@
     },
     "figures": {
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Despesas pagas",
       "result": "Resultado",
       "savings-rate": "Taxa de poupança",
       "red-periods": "Períodos no vermelho",
       "red-of": "de {count}",
-      "card-to-pay": "{amount} no cartão a pagar"
+      "card-to-pay": "Faturas em aberto: {amount}"
     },
     "chart": {
       "title": "Receitas e despesas por período"
     },
     "legend": {
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Despesas pagas",
       "provisional": "Provisório (período aberto)"
     },
     "year-chart": {
@@ -2779,7 +2848,7 @@
     "table": {
       "period": "Período",
       "revenues": "Receitas (R$)",
-      "expenses": "Despesas (R$)",
+      "expenses": "Despesas pagas (R$)",
       "result": "Resultado (R$)",
       "empty": "Nenhum movimento pago em {cut}"
     }
@@ -2800,7 +2869,7 @@
       "title": "Meta × realizado",
       "edit": "Editar metas",
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Gastos do período",
       "of": "de",
       "meter": "{label}: {percentage}% da meta",
       "income": {
@@ -2844,6 +2913,7 @@
       "suggested": "Sugerido (R$)",
       "suggested-short": "Sugerido",
       "overspent": "estourado",
+      "direct": "Direto em {name}",
       "of": "de"
     },
     "upcoming": {

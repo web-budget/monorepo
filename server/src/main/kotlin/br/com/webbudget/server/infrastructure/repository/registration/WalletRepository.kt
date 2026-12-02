@@ -7,11 +7,17 @@ import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.infrastructure.repository.withoutAccentsAndCase
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_RECONCILIATIONS
+import br.com.webbudget.server.jooq.registration.tables.WalletTotals
+import br.com.webbudget.server.jooq.registration.tables.Wallets
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLET_TOTALS
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Record
+import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -72,19 +78,8 @@ class WalletRepository(
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<Wallet> {
 
         val wallets = WALLETS.`as`("wallets")
-
-        val textCondition = filter?.let { text ->
-            DSL.or(
-                wallets.NAME.containsIgnoringAccents(text),
-                wallets.BANK.containsIgnoringAccents(text),
-                wallets.AGENCY.containsIgnoringAccents(text),
-                wallets.NUMBER.containsIgnoringAccents(text)
-            )
-        }
-
-        val condition = DSL.and(listOfNotNull(active?.let { wallets.ACTIVE.eq(it) }, textCondition))
-
         val totals = WALLET_TOTALS.`as`("wallet_totals")
+        val condition = filterCondition(wallets, filter, active)
 
         val sortable = mapOf(
             "name" to wallets.NAME,
@@ -99,31 +94,130 @@ class WalletRepository(
             "createdOn" to wallets.CREATED_ON
         )
 
+        val content = selectWithBalances(wallets, totals)
+            .where(condition)
+            .orderBy(pageable.toOrderBy(sortable, wallets.CREATED_ON, wallets.ID))
+            .limit(pageable.pageSize)
+            .offset(pageable.offset)
+            .fetch { record -> record.toWalletWithBalances(wallets, totals) }
+            .also { loadLastReconciliations(it) }
+
+        val total = dsl.fetchCount(wallets, condition)
+
+        return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    fun findAllWithBalances(): List<Wallet> {
+
+        val wallets = WALLETS.`as`("wallets")
+        val totals = WALLET_TOTALS.`as`("wallet_totals")
+
+        return selectWithBalances(wallets, totals)
+            .orderBy(wallets.NAME.withoutAccentsAndCase().asc(), wallets.ID.desc())
+            .fetch { record -> record.toWalletWithBalances(wallets, totals) }
+            .also { loadLastReconciliations(it) }
+    }
+
+    fun findAllForRegistration(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<Wallet> {
+
+        val wallets = WALLETS.`as`("wallets")
+        val condition = filterCondition(wallets, filter, active)
+
+        val sortable = mapOf(
+            "name" to wallets.NAME,
+            "type" to wallets.TYPE,
+            "active" to wallets.ACTIVE,
+            "description" to wallets.DESCRIPTION,
+            "bank" to wallets.BANK,
+            "agency" to wallets.AGENCY,
+            "number" to wallets.NUMBER,
+            "createdOn" to wallets.CREATED_ON
+        )
+
+        val content = dsl.selectFrom(wallets)
+            .where(condition)
+            .orderBy(pageable.toOrderBy(sortable, wallets.CREATED_ON, wallets.ID))
+            .limit(pageable.pageSize)
+            .offset(pageable.offset)
+            .fetch { record -> record.toWallet() }
+
+        val total = dsl.fetchCount(wallets, condition)
+
+        return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    private fun filterCondition(wallets: Wallets, filter: String?, active: Boolean?): Condition {
+
+        val textCondition = filter?.let { text ->
+            DSL.or(
+                wallets.NAME.containsIgnoringAccents(text),
+                wallets.BANK.containsIgnoringAccents(text),
+                wallets.AGENCY.containsIgnoringAccents(text),
+                wallets.NUMBER.containsIgnoringAccents(text)
+            )
+        }
+
+        return DSL.and(listOfNotNull(active?.let { wallets.ACTIVE.eq(it) }, textCondition))
+    }
+
+    private fun selectWithBalances(wallets: Wallets, totals: WalletTotals): SelectJoinStep<Record> {
+
         val entries = WALLET_ENTRIES.`as`("wallet_entries")
         val lastEntryOn = DSL.field(
             dsl.select(DSL.max(entries.CREATED_ON))
                 .from(entries)
                 .where(entries.ID_WALLET.eq(wallets.ID))
-        ).`as`("last_entry_on")
+        ).`as`(LAST_ENTRY_ON)
 
-        val content = dsl.select(wallets.asterisk(), lastEntryOn, totals.COMPARTMENTS_BALANCE, totals.COMPARTMENT_COUNT)
+        return dsl.select(wallets.asterisk(), lastEntryOn, totals.COMPARTMENTS_BALANCE, totals.COMPARTMENT_COUNT)
             .from(wallets)
             .leftJoin(totals).on(totals.ID_WALLET.eq(wallets.ID))
-            .where(condition)
-            .orderBy(pageable.toOrderBy(sortable, wallets.CREATED_ON, wallets.ID))
-            .limit(pageable.pageSize)
-            .offset(pageable.offset)
-            .fetch { record ->
-                record.into(wallets).toWallet().also { wallet ->
-                    wallet.lastEntryOn = record.get(lastEntryOn)
-                    wallet.compartmentsBalance = record.get(totals.COMPARTMENTS_BALANCE) ?: BigDecimal.ZERO
-                    wallet.compartmentCount = record.get(totals.COMPARTMENT_COUNT)?.toInt() ?: 0
-                }
+    }
+
+    private fun Record.toWalletWithBalances(wallets: Wallets, totals: WalletTotals): Wallet =
+        into(wallets).toWallet().also { wallet ->
+            wallet.lastEntryOn = get(LAST_ENTRY_ON, LocalDateTime::class.java)
+            wallet.compartmentsBalance = get(totals.COMPARTMENTS_BALANCE) ?: BigDecimal.ZERO
+            wallet.compartmentCount = get(totals.COMPARTMENT_COUNT)?.toInt() ?: 0
+        }
+
+    private fun loadLastReconciliations(wallets: List<Wallet>) {
+
+        if (wallets.isEmpty()) {
+            return
+        }
+
+        val reconciliations = WALLET_RECONCILIATIONS.`as`("wallet_reconciliations")
+        val newer = WALLET_RECONCILIATIONS.`as`("newer_reconciliations")
+
+        val lastByWallet = dsl.select(
+            reconciliations.ID_WALLET,
+            reconciliations.EXTERNAL_ID,
+            reconciliations.CREATED_ON,
+            reconciliations.DIFFERENCE
+        )
+            .from(reconciliations)
+            .where(reconciliations.ID_WALLET.`in`(wallets.map { it.id }))
+            .and(
+                DSL.notExists(
+                    dsl.selectOne().from(newer)
+                        .where(newer.ID_WALLET.eq(reconciliations.ID_WALLET))
+                        .and(
+                            DSL.row(newer.CREATED_ON, newer.ID)
+                                .gt(DSL.row(reconciliations.CREATED_ON, reconciliations.ID))
+                        )
+                )
+            )
+            .fetch()
+            .associate { record ->
+                record.get(reconciliations.ID_WALLET)!! to LastReconciliation(
+                    externalId = record.get(reconciliations.EXTERNAL_ID)!!,
+                    createdOn = record.get(reconciliations.CREATED_ON)!!,
+                    difference = record.get(reconciliations.DIFFERENCE)!!
+                )
             }
 
-        val total = dsl.fetchCount(wallets, condition)
-
-        return pagedModelOf(content, pageable, total.toLong())
+        wallets.forEach { wallet -> wallet.lastReconciliation = lastByWallet[wallet.id] }
     }
 
     fun existsByName(name: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(
@@ -185,5 +279,9 @@ class WalletRepository(
         dsl.deleteFrom(WALLETS)
             .where(WALLETS.ID.eq(wallet.id))
             .execute()
+    }
+
+    private companion object {
+        const val LAST_ENTRY_ON = "last_entry_on"
     }
 }

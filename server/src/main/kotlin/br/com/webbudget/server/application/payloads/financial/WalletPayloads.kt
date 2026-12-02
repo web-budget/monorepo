@@ -3,7 +3,9 @@ package br.com.webbudget.server.application.payloads.financial
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
+import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.WalletEntry
+import br.com.webbudget.server.domain.entities.registration.Wallet
 import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
@@ -165,4 +167,56 @@ data class TransferFilter(
     val minValue: BigDecimal? = null,
     val maxValue: BigDecimal? = null,
     val filter: String? = null
+)
+
+data class LastReconciliationView(
+    val id: UUID,
+    val createdOn: LocalDateTime,
+    val difference: BigDecimal
+)
+
+data class UpcomingInvoiceCardView(
+    val id: UUID,
+    val name: String,
+    val lastFourDigits: String
+)
+
+data class UpcomingInvoiceView(
+    val id: UUID,
+    val card: UpcomingInvoiceCardView,
+    val dueDate: LocalDate,
+    val value: BigDecimal,
+    val status: Invoice.Status
+)
+
+data class UpcomingInvoicesView(
+    val total: BigDecimal,
+    val shortfall: BigDecimal,
+    val until: LocalDate,
+    val items: List<UpcomingInvoiceView>
+)
+
+data class WalletBalanceView(
+    val id: UUID,
+    val name: String,
+    val type: Wallet.Type,
+    val active: Boolean,
+    val bank: String?,
+    val agency: String?,
+    val number: String?,
+    val currentBalance: BigDecimal,
+    val compartmentsBalance: BigDecimal,
+    val totalBalance: BigDecimal,
+    val compartmentCount: Int,
+    val lastEntryOn: LocalDateTime?,
+    val lastReconciliation: LastReconciliationView?,
+    val upcomingInvoices: UpcomingInvoicesView?
+)
+
+data class WalletBalancesView(
+    val wallets: List<WalletBalanceView>,
+    val currentBalance: BigDecimal,
+    val compartmentsBalance: BigDecimal,
+    val totalBalance: BigDecimal,
+    val shortfallCount: Int
 )

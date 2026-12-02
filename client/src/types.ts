@@ -146,16 +146,11 @@ export interface WalletView {
   id: string
   name: string
   type: WalletType
-  currentBalance: number
-  totalBalance: number
-  compartmentCount: number
   active: boolean
   description: string | null
-  bank: string | null
-  number: string | null
-  agency: string | null
-  lastEntryOn?: string | null
-  lastReconciliation?: LastReconciliationView | null
+  bank?: string | null
+  number?: string | null
+  agency?: string | null
 }
 
 export interface LastReconciliationView {
@@ -164,18 +159,60 @@ export interface LastReconciliationView {
   difference: number
 }
 
+export interface UpcomingInvoiceCardView {
+  id: string
+  name: string
+  lastFourDigits: string
+}
+
+export interface UpcomingInvoiceView {
+  id: string
+  card: UpcomingInvoiceCardView
+  dueDate: string
+  value: number
+  status: 'OPEN' | 'CLOSED' | 'PAID'
+}
+
+export interface UpcomingInvoicesView {
+  total: number
+  shortfall: number
+  until: string
+  items: UpcomingInvoiceView[]
+}
+
+export interface WalletBalanceView {
+  id: string
+  name: string
+  type: WalletType
+  active: boolean
+  bank?: string | null
+  agency?: string | null
+  number?: string | null
+  currentBalance: number
+  compartmentsBalance: number
+  totalBalance: number
+  compartmentCount: number
+  lastEntryOn?: string | null
+  lastReconciliation?: LastReconciliationView | null
+  upcomingInvoices?: UpcomingInvoicesView | null
+}
+
+export interface WalletBalancesView {
+  wallets: WalletBalanceView[]
+  currentBalance: number
+  compartmentsBalance: number
+  totalBalance: number
+  shortfallCount: number
+}
+
 export interface WalletListView {
   id: string
   name: string
   type: WalletType
-  currentBalance: number
-  totalBalance: number
-  compartmentCount: number
-  bank: string | null
-  agency: string | null
-  number: string | null
+  bank?: string | null
+  agency?: string | null
+  number?: string | null
   active: boolean
-  lastEntryOn?: string | null
 }
 
 export interface CardCreateForm {
@@ -832,6 +869,11 @@ export interface OverviewReserve {
   ideal: number | null
 }
 
+export interface OverviewInitialBalances {
+  total: number
+  count: number
+}
+
 export interface OverviewAdjustments {
   count: number
   credited: number
@@ -849,6 +891,7 @@ export interface OverviewReliability {
   balancesTotal: number
   walletCount: number
   difference: number
+  initialBalances: OverviewInitialBalances
   adjustmentsTotal: number
   residue: number
   adjustments: OverviewAdjustments
@@ -1068,9 +1111,16 @@ export interface CreationPreviewRecurringView {
   installments?: number | null
 }
 
+export interface SuggestedGoals {
+  revenues: number | null
+  expenses: number | null
+  periods: number
+}
+
 export interface FinancialPeriodCreationPreview {
   recurringMovements: CreationPreviewRecurringView[]
   invoices: { id: string; name: string; lastFourDigits: string }[]
+  suggestedGoals: SuggestedGoals
 }
 
 export interface RecurringMovementQuery {
@@ -1276,7 +1326,12 @@ export type ImportCandidateKind = 'MOVEMENT' | 'PURCHASE' | 'TRANSFER' | 'RECURR
 export type ImportLineStatusFilter = 'PENDING' | 'IGNORED' | 'ALL'
 
 export type ImportIgnoreReasonCode =
-  'payment-received' | 'iof-pair' | 'credit' | 'already-imported' | 'already-registered'
+  | 'payment-received'
+  | 'iof-pair'
+  | 'refund-pair'
+  | 'credit'
+  | 'already-imported'
+  | 'already-registered'
 
 export interface ImportCandidateView {
   kind: ImportCandidateKind

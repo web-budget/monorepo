@@ -41,6 +41,7 @@ class ImportNameMemoryRepository(
             .set(IMPORT_NAME_MEMORIES.ID_WALLET, memory.wallet?.id)
             .set(IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT, memory.recurringId)
             .set(IMPORT_NAME_MEMORIES.ID_COMPARTMENT, memory.compartment?.id)
+            .set(IMPORT_NAME_MEMORIES.DISPLAY_NAME, memory.displayName)
             .onConflict(IMPORT_NAME_MEMORIES.TARGET, IMPORT_NAME_MEMORIES.NORMALIZED_NAME)
             .doUpdate()
             .set(IMPORT_NAME_MEMORIES.ACTION, memory.action.name)
@@ -49,6 +50,7 @@ class ImportNameMemoryRepository(
             .set(IMPORT_NAME_MEMORIES.ID_WALLET, memory.wallet?.id)
             .set(IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT, memory.recurringId)
             .set(IMPORT_NAME_MEMORIES.ID_COMPARTMENT, memory.compartment?.id)
+            .set(IMPORT_NAME_MEMORIES.DISPLAY_NAME, memory.displayName)
             .set(IMPORT_NAME_MEMORIES.VERSION, IMPORT_NAME_MEMORIES.VERSION.plus(1))
             .set(IMPORT_NAME_MEMORIES.LAST_UPDATE, now)
             .execute()
@@ -80,6 +82,7 @@ class ImportNameMemoryRepository(
                 classification = classificationRecord.id?.let { classificationRecord.toClassificationReference() },
                 wallet = walletRecord.id?.let { walletRecord.toWalletReference() },
                 recurringId = memoryRecord.idRecurringMovement,
+                displayName = memoryRecord.displayName,
                 compartment = compartmentRecord.id?.let {
                     ImportCompartment(
                         id = compartmentRecord.id!!,

@@ -3,8 +3,6 @@ import { Plus, Wallet } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
@@ -13,16 +11,13 @@ import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { FEMININE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
-import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import WalletRowActions from '@/components/wallets/WalletRowActions.vue'
 import { useCrudList } from '@/composables/useCrudList'
-import { useReconciliation } from '@/composables/useReconciliation'
 import { useWalletsStore } from '@/stores/wallets'
 import type { WalletListView } from '@/types'
 import { typeKey } from '@/utils/typeLabels'
 
 const { t } = useI18n()
-const router = useRouter()
 
 const store = useWalletsStore()
 const { pageRequest, pageResponse, loading } = storeToRefs(store)
@@ -48,7 +43,7 @@ const {
   entity: 'wallet',
   initialStatus: 'ACTIVE',
   statuses: FEMININE_STATUS_OPTIONS.map((option) => option.value),
-  sortFields: ['name', 'type', 'totalBalance', 'currentBalance'],
+  sortFields: ['name', 'type'],
   defaultSort: { sortField: 'name', direction: 'asc' },
   pageRequest,
   pageResponse,
@@ -94,31 +89,11 @@ const columns = computed(() => [
     mobile: 'line' as const,
     mobileLabel: false,
   },
-  {
-    field: 'totalBalance',
-    header: t('wallet.table-columns.total'),
-    sortable: true,
-    align: 'end' as const,
-    mobile: 'value' as const,
-  },
-  {
-    field: 'currentBalance',
-    header: t('wallet.table-columns.free'),
-    sortable: true,
-    align: 'end' as const,
-    mobile: 'line' as const,
-  },
 ])
 
 function agencyAndNumber(wallet: WalletListView) {
-  return [wallet.agency, wallet.number].filter(Boolean).join(' / ') || '—'
+  return [wallet.agency, wallet.number].filter(Boolean).join(' / ')
 }
-
-function openStatement(wallet: WalletListView) {
-  return router.push({ path: '/financial/statement', query: { wallet: wallet.id } })
-}
-
-const reconciliation = useReconciliation(reload)
 </script>
 
 <template>
@@ -160,6 +135,7 @@ const reconciliation = useReconciliation(reload)
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"
         feminine-status
+        compact-status
         :summary="searchSummary"
         :noun="$t('wallet.list.noun', pageResponse.totalElements)"
         :columns="columns"
@@ -174,39 +150,21 @@ const reconciliation = useReconciliation(reload)
         @row-selected="changeToDetail"
       >
         <template #cell-type="{ item }">{{ $t(typeKey('wallet', item.type)) }}</template>
-        <template #cell-bank="{ item }">{{ item.bank || '—' }}</template>
+        <template #cell-bank="{ item }">
+          <span :class="{ 'max-md:hidden': !item.bank }">{{ item.bank || '—' }}</span>
+        </template>
         <template #cell-agency="{ item }">
-          <span class="text-muted-foreground font-mono">{{ agencyAndNumber(item) }}</span>
-        </template>
-        <template #cell-totalBalance="{ item }">
-          <CurrencyDisplay :value="item.totalBalance" :signed="item.totalBalance < 0" bare glued />
-        </template>
-        <template #cell-currentBalance="{ item }">
-          <CurrencyDisplay
-            :value="item.currentBalance"
-            :signed="item.currentBalance < 0"
-            bare
-            glued
-          />
+          <span
+            class="text-muted-foreground font-mono"
+            :class="{ 'max-md:hidden': !agencyAndNumber(item) }"
+          >
+            {{ agencyAndNumber(item) || '—' }}
+          </span>
         </template>
         <template #actions="{ item }">
-          <WalletRowActions
-            :reconcilable="item.active"
-            @statement="openStatement(item)"
-            @reconcile="reconciliation.open(item)"
-            @edit="changeToUpdate(item.id)"
-            @remove="remove(item)"
-          />
+          <WalletRowActions @edit="changeToUpdate(item.id)" @remove="remove(item)" />
         </template>
       </ItemsTable>
     </div>
-    <ReconcileDialog
-      :wallet="reconciliation.target.value"
-      :loading="reconciliation.loading.value"
-      :messages="reconciliation.messages.value"
-      :balance-change="reconciliation.balanceChange.value"
-      @close="reconciliation.close()"
-      @reconcile="reconciliation.reconcile"
-    />
   </PageContainer>
 </template>

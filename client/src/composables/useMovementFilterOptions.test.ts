@@ -1,19 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { pageOf } from '@/test/crud'
 
-vi.mock('@/api/classifications')
-vi.mock('@/api/costCenters')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/financialPeriods')
 
 describe('useMovementFilterOptions', () => {
   it('loads the periods, the cost centers and the active classifications', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([{ id: 'p-1' }] as never[]))
-    vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([{ id: 'cc-1' }] as never[]))
-    vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([{ id: 'cl-1' }] as never[]))
+    vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(
+      pageOf([{ id: 'cc-1' }] as never[]),
+    )
+    vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(
+      pageOf([{ id: 'cl-1' }] as never[]),
+    )
     const options = useMovementFilterOptions()
 
     await options.load()
@@ -21,10 +23,10 @@ describe('useMovementFilterOptions', () => {
     expect(options.periods.value).toEqual([{ id: 'p-1' }])
     expect(options.costCenters.value).toEqual([{ id: 'cc-1' }])
     expect(options.classifications.value).toEqual([{ id: 'cl-1' }])
-    expect(costCentersApi.findAll).toHaveBeenCalledWith(
+    expect(financialCostCentersApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'fullName,asc' }),
     )
-    expect(classificationsApi.findAll).toHaveBeenCalledWith(
+    expect(financialClassificationsApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
   })
@@ -39,10 +41,10 @@ describe('useMovementFilterOptions', () => {
       content,
       page: { size: 100, number: 0, totalElements: 101, totalPages: 2 },
     })
-    vi.mocked(costCentersApi.findAll)
+    vi.mocked(financialCostCentersApi.findAll)
       .mockResolvedValueOnce(firstPage([{ id: 'cc-1' }] as never[]))
       .mockResolvedValueOnce(secondPage([{ id: 'cc-101' }] as never[]))
-    vi.mocked(classificationsApi.findAll)
+    vi.mocked(financialClassificationsApi.findAll)
       .mockResolvedValueOnce(firstPage([{ id: 'cl-1' }] as never[]))
       .mockResolvedValueOnce(secondPage([{ id: 'cl-101' }] as never[]))
     const options = useMovementFilterOptions()
@@ -55,8 +57,8 @@ describe('useMovementFilterOptions', () => {
 
   it('is loading only while the options are being fetched', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
     const options = useMovementFilterOptions()
 
     const pending = options.load()
@@ -68,8 +70,8 @@ describe('useMovementFilterOptions', () => {
 
   it('stops loading when a request fails', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockRejectedValue(new Error('down'))
-    vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf([]))
-    vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
+    vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
     const options = useMovementFilterOptions()
 
     await expect(options.load()).rejects.toThrow('down')

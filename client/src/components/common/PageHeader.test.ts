@@ -77,6 +77,15 @@ describe('PageHeader', () => {
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe('Onde o dinheiro mora.')
   })
 
+  it('lets the description slot take the place of the text', () => {
+    const wrapper = mount(PageHeader, {
+      props: { title: 'Conta corrente' },
+      slots: { description: () => h('span', { class: 'font-mono' }, '0001 / 23456-7') },
+    })
+
+    expect(wrapper.find('[data-slot="page-description"] .font-mono').text()).toBe('0001 / 23456-7')
+  })
+
   it('has no description nor actions when it gets none', () => {
     const wrapper = mount(PageHeader, { props: { title: 'Carteiras' } })
 

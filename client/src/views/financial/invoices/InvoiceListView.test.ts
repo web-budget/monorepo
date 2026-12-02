@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
@@ -24,7 +24,7 @@ import type {
 import InvoiceListView from '@/views/financial/invoices/InvoiceListView.vue'
 
 vi.mock('@/api/invoices')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/financialPeriods')
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -80,7 +80,7 @@ const invoices: InvoiceView[] = [
 
 function serve(content = invoices, total = content.length, periodList = periods) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periodList))
-  vi.mocked(cardsApi.findAll).mockResolvedValue(
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(
     pageOf([{ id: 'c-1', name: 'Visa Platinum' }] as CardListView[]),
   )
   vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf(content, total))
@@ -298,7 +298,7 @@ describe('InvoiceListView', () => {
 
   it('shows the server error when the options cannot be loaded', async () => {
     serve()
-    vi.mocked(cardsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(financialCardsApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(InvoiceListView, 'invoices')
 
@@ -393,7 +393,7 @@ describe('InvoiceListView', () => {
 
   it('previews the close from the row menu, then closes and reloads', async () => {
     const { wrapper } = await render()
-    vi.mocked(cardsApi.findById).mockResolvedValue({
+    vi.mocked(financialCardsApi.findById).mockResolvedValue({
       id: 'c-1',
       invoicePaymentDay: 10,
       wallet: { name: 'Conta corrente' },

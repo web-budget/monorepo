@@ -11,12 +11,12 @@ import type {
   PagedResponse,
 } from '@/types'
 
-function registrationPath(walletId: string) {
-  return `/registration/wallets/${encodeURIComponent(walletId)}/compartments`
+function compartmentsPath(walletId: string) {
+  return `/financial/wallets/${encodeURIComponent(walletId)}/compartments`
 }
 
 function financialPath(walletId: string, compartmentId: string) {
-  return `/financial/wallets/${encodeURIComponent(walletId)}/compartments/${encodeURIComponent(compartmentId)}/movements`
+  return `${compartmentsPath(walletId)}/${encodeURIComponent(compartmentId)}/movements`
 }
 
 export interface MovementsQuery {
@@ -27,17 +27,17 @@ export interface MovementsQuery {
 
 export const compartmentsApi = {
   findAll(walletId: string): Promise<CompartmentView[]> {
-    return apiClient.get<CompartmentView[]>(registrationPath(walletId)).then((r) => r.data)
+    return apiClient.get<CompartmentView[]>(compartmentsPath(walletId)).then((r) => r.data)
   },
 
   findById(walletId: string, compartmentId: string): Promise<CompartmentView> {
     return apiClient
-      .get<CompartmentView>(`${registrationPath(walletId)}/${encodeURIComponent(compartmentId)}`)
+      .get<CompartmentView>(`${compartmentsPath(walletId)}/${encodeURIComponent(compartmentId)}`)
       .then((r) => r.data)
   },
 
   create(walletId: string, form: CompartmentCreateForm): Promise<string> {
-    return apiClient.post(registrationPath(walletId), form).then(createdId)
+    return apiClient.post(compartmentsPath(walletId), form).then(createdId)
   },
 
   update(
@@ -47,7 +47,7 @@ export const compartmentsApi = {
   ): Promise<CompartmentView> {
     return apiClient
       .put<CompartmentView>(
-        `${registrationPath(walletId)}/${encodeURIComponent(compartmentId)}`,
+        `${compartmentsPath(walletId)}/${encodeURIComponent(compartmentId)}`,
         form,
       )
       .then((r) => r.data)
@@ -55,7 +55,7 @@ export const compartmentsApi = {
 
   remove(walletId: string, compartmentId: string): Promise<void> {
     return apiClient
-      .delete(`${registrationPath(walletId)}/${encodeURIComponent(compartmentId)}`)
+      .delete(`${compartmentsPath(walletId)}/${encodeURIComponent(compartmentId)}`)
       .then(() => undefined)
   },
 

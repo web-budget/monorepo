@@ -27,9 +27,17 @@ const props = withDefaults(
     message?: string
     creatable?: boolean
     outlineAction?: boolean
+    actionIcon?: Component
     copy?: ListStateCopy
   }>(),
-  { query: '', message: undefined, creatable: true, outlineAction: false, copy: () => ({}) },
+  {
+    query: '',
+    message: undefined,
+    creatable: true,
+    outlineAction: false,
+    actionIcon: undefined,
+    copy: () => ({}),
+  },
 )
 
 const emit = defineEmits<{ create: []; clear: []; retry: [] }>()
@@ -104,6 +112,7 @@ function act() {
     >
       <Plus v-if="kind === 'empty' && !outlineAction" />
       <RotateCw v-else-if="kind === 'error'" />
+      <component :is="actionIcon" v-else-if="kind === 'empty' && actionIcon" />
       {{ texts.action }}
     </Button>
   </Card>
