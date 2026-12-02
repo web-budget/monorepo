@@ -2326,7 +2326,7 @@
       "received-note": "Paid income",
       "paid": "Paid",
       "paid-note": "Paid expenses",
-      "paid-note-on-card": "Paid expenses · {amount} on card",
+      "paid-note-on-card": "Paid expenses · {amount} of them on card",
       "result": "Result",
       "result-note": "Income − expenses",
       "to-pay": "To pay",
@@ -2778,9 +2778,9 @@
     },
     "reliability": {
       "title": "Reliability",
-      "matches": "Matches the adjustments",
+      "matches": "Matches initial balances and adjustments",
       "residue": "Residue of {value}",
-      "alert": "The difference does not match the adjustments",
+      "alert": "The difference does not match initial balances and adjustments",
       "until-today": "Until today",
       "wallets": "{count} wallet | {count} wallets",
       "wallets-until-today": "{count} wallet · until today | {count} wallets · until today",
@@ -2790,6 +2790,7 @@
         "accumulated": "Accumulated",
         "balances-total": "Sum of the balances",
         "difference": "Difference",
+        "initial-balances": "Initial balances",
         "adjustments-total": "Total of the adjustments",
         "adjustments": "Adjustments in {cut}",
         "credited": "Credited",
@@ -2807,19 +2808,19 @@
     },
     "figures": {
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Paid expenses",
       "result": "Result",
       "savings-rate": "Savings rate",
       "red-periods": "Periods in the red",
       "red-of": "of {count}",
-      "card-to-pay": "{amount} on card, unpaid"
+      "card-to-pay": "Open invoices: {amount}"
     },
     "chart": {
       "title": "Revenues and expenses by period"
     },
     "legend": {
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Paid expenses",
       "provisional": "Provisional (open period)"
     },
     "year-chart": {
@@ -2831,7 +2832,7 @@
     "table": {
       "period": "Period",
       "revenues": "Revenues (R$)",
-      "expenses": "Expenses (R$)",
+      "expenses": "Paid expenses (R$)",
       "result": "Result (R$)",
       "empty": "No paid movement in {cut}"
     }
@@ -2852,7 +2853,7 @@
       "title": "Goal × realized",
       "edit": "Edit goals",
       "revenues": "Revenues",
-      "expenses": "Expenses",
+      "expenses": "Period spending",
       "of": "of",
       "meter": "{label}: {percentage}% of the goal",
       "income": {
@@ -2896,6 +2897,7 @@
       "suggested": "Suggested (R$)",
       "suggested-short": "Suggested",
       "overspent": "overspent",
+      "direct": "Directly in {name}",
       "of": "of"
     },
     "upcoming": {

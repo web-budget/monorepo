@@ -2326,7 +2326,7 @@
       "received-note": "Receitas pagas",
       "paid": "Pago",
       "paid-note": "Despesas pagas",
-      "paid-note-on-card": "Despesas pagas · {amount} no cartão",
+      "paid-note-on-card": "Despesas pagas · {amount} delas no cartão",
       "result": "Resultado",
       "result-note": "Receitas − despesas",
       "to-pay": "A pagar",
@@ -2778,9 +2778,9 @@
     },
     "reliability": {
       "title": "Confiabilidade",
-      "matches": "Bate com os ajustes",
+      "matches": "Bate com saldos iniciais e ajustes",
       "residue": "Resíduo de {value}",
-      "alert": "A diferença não bate com os ajustes",
+      "alert": "A diferença não bate com saldos iniciais e ajustes",
       "until-today": "Até hoje",
       "wallets": "{count} carteira | {count} carteiras",
       "wallets-until-today": "{count} carteira · até hoje | {count} carteiras · até hoje",
@@ -2790,6 +2790,7 @@
         "accumulated": "Acumulado",
         "balances-total": "Soma dos saldos",
         "difference": "Diferença",
+        "initial-balances": "Saldos iniciais",
         "adjustments-total": "Total dos ajustes",
         "adjustments": "Ajustes em {cut}",
         "credited": "Creditado",
@@ -2807,19 +2808,19 @@
     },
     "figures": {
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Despesas pagas",
       "result": "Resultado",
       "savings-rate": "Taxa de poupança",
       "red-periods": "Períodos no vermelho",
       "red-of": "de {count}",
-      "card-to-pay": "{amount} no cartão a pagar"
+      "card-to-pay": "Faturas em aberto: {amount}"
     },
     "chart": {
       "title": "Receitas e despesas por período"
     },
     "legend": {
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Despesas pagas",
       "provisional": "Provisório (período aberto)"
     },
     "year-chart": {
@@ -2831,7 +2832,7 @@
     "table": {
       "period": "Período",
       "revenues": "Receitas (R$)",
-      "expenses": "Despesas (R$)",
+      "expenses": "Despesas pagas (R$)",
       "result": "Resultado (R$)",
       "empty": "Nenhum movimento pago em {cut}"
     }
@@ -2852,7 +2853,7 @@
       "title": "Meta × realizado",
       "edit": "Editar metas",
       "revenues": "Receitas",
-      "expenses": "Despesas",
+      "expenses": "Gastos do período",
       "of": "de",
       "meter": "{label}: {percentage}% da meta",
       "income": {
@@ -2896,6 +2897,7 @@
       "suggested": "Sugerido (R$)",
       "suggested-short": "Sugerido",
       "overspent": "estourado",
+      "direct": "Direto em {name}",
       "of": "de"
     },
     "upcoming": {

@@ -8,10 +8,12 @@ export interface BudgetRow {
   name: string
   depth: number
   hasChildren: boolean
+  direct: boolean
   figures: PeriodBudgetFigures
 }
 
 const MILLISECONDS_IN_DAY = 86_400_000
+const CENT_TOLERANCE = 0.005
 
 export function budgetTabOf(value: string): BudgetTab {
   return value === 'income' ? 'income' : 'expense'
@@ -31,10 +33,30 @@ export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow
 
   const roots = lines.filter((line) => line.costCenter.parent === null)
 
+  const directRow = (line: PeriodBudgetLine, depth: number): BudgetRow[] => {
+    const childLines = byParent.get(line.costCenter.id) ?? []
+    const childrenUsed = childLines.reduce((total, child) => total + child[tab].used, 0)
+    const directUsed = line[tab].used - childrenUsed
+    if (childLines.length === 0 || directUsed <= CENT_TOLERANCE) {
+      return []
+    }
+    return [
+      {
+        id: `${line.costCenter.id}:direct`,
+        name: line.costCenter.name,
+        depth,
+        hasChildren: false,
+        direct: true,
+        figures: { budget: null, used: directUsed, suggested: null },
+      },
+    ]
+  }
+
   const visit = (line: PeriodBudgetLine, depth: number): BudgetRow[] => {
-    const children = (byParent.get(line.costCenter.id) ?? []).flatMap((child) =>
-      visit(child, depth + 1),
-    )
+    const children = [
+      ...(byParent.get(line.costCenter.id) ?? []).flatMap((child) => visit(child, depth + 1)),
+      ...directRow(line, depth + 1),
+    ]
     const figures = line[tab]
     const own = figures.budget !== null || figures.used > 0 || figures.suggested !== null
     if (!own && children.length === 0) {
@@ -46,6 +68,7 @@ export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow
         name: line.costCenter.name,
         depth,
         hasChildren: children.length > 0,
+        direct: false,
         figures,
       },
       ...children,

@@ -82,7 +82,7 @@ describe('FinancialFlowChart', () => {
     expect(data.labels).toEqual(['Setembro', 'Outubro'])
     expect(data.datasets.map((dataset: { label: string }) => dataset.label)).toEqual([
       'Receitas',
-      'Despesas',
+      'Despesas pagas',
     ])
     expect(data.datasets[0].data).toEqual([1000, 800])
     expect(data.datasets[1].data).toEqual([400, 300])
@@ -353,7 +353,7 @@ describe('FinancialFlowChart', () => {
     const { wrapper } = render()
 
     expect(wrapper.find('[data-slot="chart-legend"]').text()).toBe(
-      'ReceitasDespesas Provisório (período aberto)',
+      'ReceitasDespesas pagas Provisório (período aberto)',
     )
     expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe(
       'Receitas e despesas por período',

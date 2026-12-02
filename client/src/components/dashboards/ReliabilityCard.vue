@@ -60,6 +60,11 @@ const figures = computed<Figure[]>(() => [
     note: untilTodayNote.value,
   },
   {
+    key: 'initial-balances',
+    label: t('overview.reliability.figures.initial-balances'),
+    note: t('overview.reliability.wallets', props.reliability.initialBalances.count),
+  },
+  {
     key: 'adjustments-total',
     label: t('overview.reliability.figures.adjustments-total'),
     note: untilTodayNote.value,
@@ -113,6 +118,13 @@ const figures = computed<Figure[]>(() => [
         <CurrencyDisplay
           :value="reliability.difference"
           :signed="reliability.difference < 0"
+          glued
+        />
+      </template>
+      <template #value-initial-balances>
+        <CurrencyDisplay
+          :value="reliability.initialBalances.total"
+          :signed="reliability.initialBalances.total < 0"
           glued
         />
       </template>
