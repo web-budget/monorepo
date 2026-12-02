@@ -11,16 +11,10 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
+import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import UserAvatar from '@/components/users/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import {
   Sheet,
   SheetContent,
@@ -154,39 +148,33 @@ function choose(action: Action) {
         </Button>
       </SheetContent>
     </Sheet>
-    <DropdownMenu v-else>
-      <DropdownMenuTrigger as-child>
-        <Button variant="ghost" size="icon-sm" :aria-label="$t('crud.actions.more')">
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="min-w-52">
-        <DropdownMenuLabel>
-          {{ own ? $t('users.own-account') : user.name }}
-        </DropdownMenuLabel>
-        <DropdownMenuItem v-if="pending" @select="emit('approve')">
-          <Check />{{ $t('users.approve.shortcut') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem :disabled="own" @select="emit('edit')">
-          <Pencil />{{ $t('crud.actions.edit') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="approved" :disabled="own" @select="emit('block')">
-          <Lock />{{ $t('users.block.menu') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="blocked" :disabled="own" @select="emit('unblock')">
-          <LockOpen />{{ $t('users.unblock.menu') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem :disabled="own" @select="emit('resetPassword')">
-          <KeyRound />{{ $t('users.password.action') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="user.totpEnabled" :disabled="own" @select="emit('resetTotp')">
-          <ShieldOff />{{ $t('users.totp-reset.menu') }}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
+    <RowActionsMenu v-else>
+      <DropdownMenuLabel>
+        {{ own ? $t('users.own-account') : user.name }}
+      </DropdownMenuLabel>
+      <DropdownMenuItem v-if="pending" @select="emit('approve')">
+        <Check />{{ $t('users.approve.shortcut') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :disabled="own" @select="emit('edit')">
+        <Pencil />{{ $t('crud.actions.edit') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="approved" :disabled="own" @select="emit('block')">
+        <Lock />{{ $t('users.block.menu') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="blocked" :disabled="own" @select="emit('unblock')">
+        <LockOpen />{{ $t('users.unblock.menu') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :disabled="own" @select="emit('resetPassword')">
+        <KeyRound />{{ $t('users.password.action') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="user.totpEnabled" :disabled="own" @select="emit('resetTotp')">
+        <ShieldOff />{{ $t('users.totp-reset.menu') }}
+      </DropdownMenuItem>
+      <template #danger>
         <DropdownMenuItem :disabled="own" variant="destructive" @select="emit('remove')">
           <Trash2 />{{ $t('crud.actions.remove') }}
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </template>
+    </RowActionsMenu>
   </div>
 </template>
