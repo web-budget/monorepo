@@ -7,11 +7,8 @@ import i18n from '@/locales'
 import { useInvoicesStore } from '@/stores/invoices'
 import type { CardView, FinancialPeriodView, InvoiceView } from '@/types'
 import { invoicePaymentDueDate } from '@/utils/invoices'
+import { formatBare } from '@/utils/money'
 import { periodMonthName } from '@/utils/periods'
-
-function formatBare(value: number): string {
-  return i18n.global.n(value, 'currency').replace(/^R\$\s*/, '')
-}
 
 export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   const store = useInvoicesStore()
@@ -64,7 +61,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
         'credit-card-invoice.toast.closed',
         'credit-card-invoice.toast.closed-detail',
         true,
-        { value: formatBare(invoice.value) },
+        { value: formatBare(i18n.global.n, invoice.value) },
       )
       await onClosed()
     }

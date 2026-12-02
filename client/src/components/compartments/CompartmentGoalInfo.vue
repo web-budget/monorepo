@@ -6,6 +6,7 @@ import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import { Badge } from '@/components/ui/badge'
 import type { CompartmentView } from '@/types'
 import { percentageOf, progressWidth } from '@/utils/compartments'
+import { formatBare } from '@/utils/money'
 
 defineProps<{ compartment: CompartmentView }>()
 
@@ -40,9 +41,7 @@ const { n } = useI18n()
           >
         </template>
         <template #target>
-          <span class="font-mono tabular-nums">{{
-            n(compartment.targetValue, 'currency').replace(/^R\$\s*/, '')
-          }}</span>
+          <span class="font-mono tabular-nums">{{ formatBare(n, compartment.targetValue) }}</span>
         </template>
       </i18n-t>
       <Badge v-if="compartment.achieved" variant="approved">

@@ -11,6 +11,7 @@ import type {
   CompartmentMovementForm,
   CompartmentView,
 } from '@/types'
+import { formatBare } from '@/utils/money'
 
 interface CompartmentActionsOptions {
   walletId: () => string
@@ -39,7 +40,7 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
   }
 
   function money(value: number): string {
-    return n(value, 'currency').replace(/^R\$\s*/, '')
+    return formatBare(n, value)
   }
 
   function openCreate() {

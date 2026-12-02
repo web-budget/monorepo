@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/client'
 import type { ReconciliationCompartmentView } from '@/types'
+import { formatBare } from '@/utils/money'
 
 export type FormatAmount = (amount: number, key: string) => string
 
@@ -13,7 +14,7 @@ export interface BalanceChange {
 const BALANCE_CHANGED = 'reconciliation-balance-changed'
 
 export function bareAmount(amount: number, format: FormatAmount): string {
-  return format(Math.abs(amount), 'currency').replace(/^R\$\s*/, '')
+  return formatBare(format, Math.abs(amount))
 }
 
 export function signedAmount(amount: number, format: FormatAmount): string {

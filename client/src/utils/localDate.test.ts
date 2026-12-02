@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLocalDate, parseLocalDate } from './localDate'
+import { formatDayMonth, formatLocalDate, parseLocalDate } from './localDate'
 
 describe('parseLocalDate', () => {
   it('reads an ISO date as local midnight', () => {
@@ -8,6 +8,15 @@ describe('parseLocalDate', () => {
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
       2026, 0, 31, 0,
     ])
+  })
+})
+
+describe('formatDayMonth', () => {
+  it('writes day and month in the order of the locale', () => {
+    const date = parseLocalDate('2026-12-03')
+
+    expect(formatDayMonth(date, 'pt-BR')).toBe('03/12')
+    expect(formatDayMonth(date, 'en-US')).toBe('12/03')
   })
 })
 

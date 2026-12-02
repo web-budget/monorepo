@@ -27,6 +27,7 @@ import { useCrudDetail } from '@/composables/useCrudDetail'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useMovementsStore } from '@/stores/movements'
+import { parseLocalDate } from '@/utils/localDate'
 import { daysOverdue } from '@/utils/movements'
 
 const props = defineProps<{ id: string }>()
@@ -168,7 +169,7 @@ const viewTarget = computed(() => {
           <AlertTitle>
             {{
               $t('movement.notices.overdue', {
-                date: $d(new Date(`${movement.dueDate}T00:00:00`), 'short'),
+                date: $d(parseLocalDate(movement.dueDate), 'short'),
               })
             }}
           </AlertTitle>
