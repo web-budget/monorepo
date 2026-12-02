@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { Search, X } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useSlots, watch } from 'vue'
 import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { MASCULINE_STATUS_OPTIONS, type StatusOption } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ const props = withDefaults(
     defaultStatus?: string
     dirty?: boolean
     embedded?: boolean
+    searchable?: boolean
   }>(),
   {
     placeholder: '',
@@ -25,8 +27,21 @@ const props = withDefaults(
     defaultStatus: undefined,
     dirty: false,
     embedded: false,
+    searchable: true,
   },
 )
+
+const slots = useSlots()
+const compact = useMediaQuery('(max-width: 767px)')
+
+const resetClass = 'text-muted-foreground hover:bg-muted hover:text-foreground h-10 shrink-0 px-3'
+
+const separateReset = computed(() => !props.searchable || Boolean(slots.chips))
+const resetInSearchRow = computed(() => compact.value && !props.embedded && !separateReset.value)
+const searchRow = computed(
+  () => props.searchable || resetInSearchRow.value || (compact.value && Boolean(slots.advanced)),
+)
+const trailingRow = computed(() => Boolean(slots.chips) || (compact.value && separateReset.value))
 
 const emit = defineEmits<{
   'update:status': [status: string]
@@ -101,8 +116,9 @@ function resetAll() {
       <div v-if="$slots.default" class="flex flex-col gap-3 md:contents">
         <slot />
       </div>
-      <div class="flex min-w-0 items-center gap-3 md:contents">
+      <div v-if="searchRow" class="flex min-w-0 items-center gap-3 md:contents">
         <form
+          v-if="props.searchable"
           role="search"
           class="flex min-w-0 flex-1 items-center md:basis-55"
           @submit.prevent="searchNow()"
@@ -138,15 +154,47 @@ function resetAll() {
             </button>
           </div>
         </form>
+        <slot v-if="compact" name="advanced" />
         <Button
-          v-if="!props.embedded"
+          v-if="resetInSearchRow"
           type="button"
           variant="ghost"
-          class="text-muted-foreground hover:bg-muted hover:text-foreground h-10 shrink-0 px-3"
+          :class="resetClass"
           :disabled="!resettable"
           @click="resetAll()"
         >
           <X />{{ $t('search-control.actions.reset') }}
+        </Button>
+      </div>
+      <div v-if="$slots.filters" class="flex flex-col gap-3 md:contents">
+        <slot name="filters" />
+      </div>
+      <slot v-if="!compact" name="advanced" />
+      <Button
+        v-if="!compact && !props.embedded"
+        type="button"
+        variant="ghost"
+        :class="resetClass"
+        :disabled="!resettable"
+        @click="resetAll()"
+      >
+        <X />{{ $t('search-control.actions.reset') }}
+      </Button>
+      <div
+        v-if="trailingRow"
+        data-slot="filter-chips-row"
+        class="flex min-w-0 flex-wrap items-center gap-2 empty:hidden md:basis-full"
+      >
+        <slot name="chips" />
+        <Button
+          v-if="compact && separateReset && resettable"
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="text-muted-foreground hover:bg-muted hover:text-foreground h-7 px-2 text-[13px]"
+          @click="resetAll()"
+        >
+          <X class="size-3.5" />{{ $t('search-control.actions.reset') }}
         </Button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileUp, Plus, X } from 'lucide-vue-next'
+import { FileUp, Plus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -8,24 +8,27 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ImportDestination from '@/components/imports/ImportDestination.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
+import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
-import type { StatusOption } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { IMPORT_FILTER_KEYS, IMPORT_STATUSES, useImportsStore } from '@/stores/imports'
-import type { FinancialPeriodListView, ImportListView, ImportStatusFilter } from '@/types'
+import { IMPORT_FILTER_KEYS, sanitizeImportFilters, useImportsStore } from '@/stores/imports'
+import type { FinancialPeriodListView, ImportListView } from '@/types'
+import {
+  destinationValue,
+  IMPORT_STATUS_ORDER,
+  importStatusesOf,
+  importStatusText,
+} from '@/utils/imports'
 import { cardLabel } from '@/utils/invoices'
-import { destinationValue } from '@/utils/imports'
 import { walletLabel } from '@/utils/walletLabel'
 
 const OPTIONS_PAGE_SIZE = 100
@@ -45,21 +48,12 @@ const periods = ref<FinancialPeriodListView[]>([])
 const loadFailed = ref(false)
 const initializing = ref(true)
 
-const statusOptions: StatusOption<ImportStatusFilter>[] = [
-  { label: 'imports.status-tabs.READY', value: 'READY' },
-  { label: 'imports.status-tabs.PROCESSING', value: 'PROCESSING' },
-  { label: 'imports.status-tabs.FAILED', value: 'FAILED' },
-  { label: 'imports.status-tabs.SAVED', value: 'SAVED' },
-  { label: 'imports.status-tabs.UNDONE', value: 'UNDONE' },
-  { label: 'search-control.feminine.all', value: 'ALL' },
-]
-
 const { writeRoute } = useListFilters({
   pageRequest,
   initialStatus: 'READY',
-  statuses: IMPORT_STATUSES,
+  statuses: ['READY'],
   sortFields: ['name', 'period', 'createdOn'],
-  extra: { keys: IMPORT_FILTER_KEYS, values: filters },
+  extra: { keys: IMPORT_FILTER_KEYS, values: filters, sanitize: sanitizeImportFilters },
   onExternalChange: reload,
 })
 
@@ -81,16 +75,22 @@ onMounted(reload)
 
 const statusCounts = computed(() =>
   counts.value === null
-    ? {}
+    ? undefined
     : {
         READY: counts.value.ready,
         PROCESSING: counts.value.processing,
         FAILED: counts.value.failed,
         SAVED: counts.value.saved,
         UNDONE: counts.value.undone,
-        ALL: counts.value.total,
       },
 )
+const statusChoices = computed(() =>
+  IMPORT_STATUS_ORDER.map((status) => ({
+    value: status,
+    label: t(`imports.status-tabs.${status}`),
+  })),
+)
+const selectedStatuses = computed(() => importStatusesOf(filters.value.status ?? ''))
 
 const busy = computed(() => loading.value || initializing.value)
 const narrowed = computed(
@@ -99,6 +99,7 @@ const narrowed = computed(
     Boolean(filters.value.period) ||
     Boolean(pageRequest.value.filterText),
 )
+const dirty = computed(() => Object.values(filters.value).some((value) => value !== ''))
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
     return 'error'
@@ -127,9 +128,6 @@ const periodChoices = computed(() =>
     label:
       period.status === 'CLOSED' ? t('imports.filters.closed', { name: period.name }) : period.name,
   })),
-)
-const filtersActive = computed(
-  () => Boolean(filters.value.destination) || Boolean(filters.value.period),
 )
 
 const columns = computed(() => [
@@ -178,8 +176,8 @@ const listCopy = computed(() => {
     noResultHint: t('imports.list.no-result-hint'),
     noResultAction: t('imports.list.no-result-action'),
   }
-  const status = pageRequest.value.status
-  if (narrowed.value || status === 'ALL') {
+  const [status, other] = selectedStatuses.value
+  if (narrowed.value || status === undefined || other !== undefined) {
     return copy
   }
   return {
@@ -200,14 +198,14 @@ function changeFilter(key: string, value: string) {
   return search()
 }
 
-function clearFilters() {
-  pageRequest.value.status = 'ALL'
+function showAll() {
   pageRequest.value.filterText = ''
-  filters.value = {}
+  filters.value = { status: 'ALL' }
   return search()
 }
 
-function clearOptionFilters() {
+function clearAll() {
+  pageRequest.value.filterText = ''
   filters.value = {}
   return search()
 }
@@ -245,48 +243,44 @@ function showsLines(item: ImportListView) {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
-        <SearchControls
-          embedded
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('imports.search')"
-          :status-options="statusOptions"
-          :counts="statusCounts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
+      <SearchControls
+        v-model:filter="pageRequest.filterText"
+        :searchable="false"
+        :status="pageRequest.status"
+        :status-options="[]"
+        :dirty="dirty"
+        @reset="clearAll()"
+      >
+        <BarFilter
+          class="md:w-65"
+          :label="$t('imports.filters.period')"
+          :all-label="$t('imports.filters.all')"
+          :search-placeholder="$t('imports.filters.search-period')"
+          :options="periodChoices"
+          :model-value="filters.period ?? ''"
+          @update:model-value="(value) => changeFilter('period', value)"
         />
-        <div
-          class="border-border grid grid-cols-2 items-end gap-3 border-t pt-4 md:grid-cols-[240px_240px_auto]"
-          data-slot="filters"
-        >
-          <FilterSelect
-            class="col-span-2 md:col-span-1"
-            :label="$t('imports.filters.destination')"
-            :none-label="$t('imports.filters.all')"
-            :options="destinationChoices"
-            :model-value="filters.destination ?? ''"
-            @update:model-value="(value: string) => changeFilter('destination', value)"
-          />
-          <FilterSelect
-            class="col-span-2 md:col-span-1"
-            :label="$t('imports.filters.period')"
-            :none-label="$t('imports.filters.all')"
-            :options="periodChoices"
-            :model-value="filters.period ?? ''"
-            @update:model-value="(value: string) => changeFilter('period', value)"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            class="col-span-2 justify-self-start md:col-span-1"
-            :disabled="!filtersActive"
-            @click="clearOptionFilters()"
-          >
-            <X />{{ $t('imports.filters.clear') }}
-          </Button>
-        </div>
-      </Card>
+        <BarFilter
+          class="md:w-65"
+          :label="$t('imports.filters.destination')"
+          :all-label="$t('imports.filters.all')"
+          :search-placeholder="$t('imports.filters.search-destination')"
+          :options="destinationChoices"
+          :model-value="filters.destination ?? ''"
+          @update:model-value="(value) => changeFilter('destination', value)"
+        />
+        <BarFilter
+          multiple
+          class="md:w-65"
+          :label="$t('imports.filters.status')"
+          :all-label="$t('search-control.feminine.all')"
+          :options="statusChoices"
+          :counts="statusCounts"
+          :model-value="selectedStatuses"
+          :default-value="['READY']"
+          @update:model-value="(value) => changeFilter('status', importStatusText(value))"
+        />
+      </SearchControls>
       <ServerErrorAlert :messages="optionErrors.messages.value" />
       <ListState
         v-if="listState !== 'table'"
@@ -297,7 +291,7 @@ function showsLines(item: ImportListView) {
         :query="pageRequest.filterText"
         :copy="listCopy"
         @create="create()"
-        @clear="clearFilters()"
+        @clear="showAll()"
         @retry="reload()"
       />
       <ItemsTable

@@ -171,3 +171,37 @@ export async function expectLimparToDefault(
   expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   return listingCalls(findAll).slice(-1)[0]!
 }
+
+export function barFilterButton(wrapper: ReturnType<typeof mount>, label: string) {
+  const button = wrapper
+    .findAll('button[data-slot="bar-filter"]')
+    .find((candidate) => candidate.find('span').text() === label)
+  if (!button) {
+    throw new Error(`no bar filter "${label}"`)
+  }
+  return button
+}
+
+export async function chooseBarOption(
+  wrapper: ReturnType<typeof mount>,
+  label: string,
+  option: string,
+) {
+  const button = barFilterButton(wrapper, label)
+  if (button.attributes('aria-expanded') !== 'true') {
+    await button.trigger('click')
+    await flushPromises()
+  }
+  const item = [
+    ...document.body.querySelectorAll<HTMLElement>('[data-slot="bar-filter-option"]'),
+  ].find((candidate) => candidate.textContent?.trim().startsWith(option))
+  if (!item) {
+    throw new Error(`no option "${option}" in "${label}"`)
+  }
+  item.click()
+  await flushPromises()
+}
+
+export function propsOf(component: { props: () => object }) {
+  return component.props() as Record<string, unknown>
+}

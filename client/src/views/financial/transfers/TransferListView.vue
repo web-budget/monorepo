@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus, Undo2, X } from 'lucide-vue-next'
+import { ArrowLeftRight, Plus, Undo2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -8,25 +8,38 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import DateInput from '@/components/forms/DateInput.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import AdvancedFiltersButton from '@/components/listing/AdvancedFiltersButton.vue'
+import AdvancedFiltersSheet from '@/components/listing/AdvancedFiltersSheet.vue'
+import BarFilter from '@/components/listing/BarFilter.vue'
+import DateRangeField from '@/components/listing/DateRangeField.vue'
+import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import MoneyRangeField from '@/components/listing/MoneyRangeField.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { TRANSFER_FILTER_KEYS, useTransfersStore } from '@/stores/transfers'
+import {
+  sanitizeTransferFilters,
+  TRANSFER_ADVANCED_KEYS,
+  TRANSFER_FILTER_KEYS,
+  useTransfersStore,
+} from '@/stores/transfers'
+import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
+import type { ExtraQuery } from '@/utils/listQuery'
 import { walletLabel } from '@/utils/walletLabel'
 
-const { t, locale } = useI18n()
+const ADVANCED_CHIP_KEYS = { value: ['minValue', 'maxValue'], date: ['from', 'to'] }
+
+type AdvancedChipKey = keyof typeof ADVANCED_CHIP_KEYS
+
+const { t, n, locale } = useI18n()
 const router = useRouter()
 
 const store = useTransfersStore()
@@ -39,13 +52,14 @@ const giveBack = useGiveBack()
 
 const loadFailed = ref(false)
 const initializing = ref(true)
+const advancedOpen = ref(false)
 
 const { writeRoute } = useListFilters({
   pageRequest,
   initialStatus: 'ALL',
   statuses: ['ALL'],
   sortFields: ['createdOn', 'value', 'fromWallet', 'toWallet'],
-  extra: { keys: TRANSFER_FILTER_KEYS, values: filters },
+  extra: { keys: TRANSFER_FILTER_KEYS, values: filters, sanitize: sanitizeTransferFilters },
   onExternalChange: reload,
 })
 
@@ -62,11 +76,6 @@ onMounted(reload)
 
 const busy = computed(() => loading.value || initializing.value)
 const hasFilters = computed(() => TRANSFER_FILTER_KEYS.some((key) => filters.value[key]))
-const invalidDates = ref({ from: false, to: false })
-const dateFieldsKey = ref(0)
-const canClearFilters = computed(
-  () => hasFilters.value || invalidDates.value.from || invalidDates.value.to,
-)
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
     return 'error'
@@ -89,6 +98,29 @@ const listCopy = computed(() => ({
 const walletChoices = computed(() =>
   activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
+
+const rangeWords = computed<RangeWords>(() => ({
+  between: t('advanced-filters.range.between'),
+  startingAt: t('advanced-filters.range.starting-at'),
+  upTo: t('advanced-filters.range.up-to'),
+}))
+const advancedChips = computed(() => {
+  const valueText = moneyRangeText(
+    filters.value.minValue,
+    filters.value.maxValue,
+    (amount) => n(amount, 'currency'),
+    rangeWords.value,
+  )
+  const dateText = dateRangeText(filters.value.from, filters.value.to, rangeWords.value)
+  return [
+    ...(valueText === null
+      ? []
+      : [{ key: 'value', label: t('transfer.filters.value'), value: valueText }]),
+    ...(dateText === null
+      ? []
+      : [{ key: 'date', label: t('transfer.filters.date'), value: dateText }]),
+  ]
+})
 
 const columns = computed(() => [
   {
@@ -145,15 +177,27 @@ function changeFilter(key: string, value: string) {
   return search()
 }
 
-function clearFilters() {
-  invalidDates.value = { from: false, to: false }
-  dateFieldsKey.value++
-  filters.value = {}
+function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
+}
+
+function applyAdvanced(draft: ExtraQuery) {
+  filters.value = { ...withoutKeys(filters.value, TRANSFER_ADVANCED_KEYS), ...draft }
   return search()
 }
 
-function clearSearch() {
+function countAdvanced(draft: ExtraQuery) {
+  return store.countWith({ ...withoutKeys(filters.value, TRANSFER_ADVANCED_KEYS), ...draft })
+}
+
+function removeAdvanced(key: string) {
+  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key as AdvancedChipKey])
+  return search()
+}
+
+function clearAll() {
   pageRequest.value.filterText = ''
+  filters.value = {}
   return search()
 }
 
@@ -186,60 +230,45 @@ function create() {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
-        <SearchControls
-          embedded
-          :status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('transfer.search.placeholder')"
-          :status-options="[]"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-        <div
-          class="border-border grid grid-cols-2 items-end gap-3 border-t pt-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
-          data-slot="filters"
-        >
-          <FilterSelect
-            class="col-span-2 lg:col-span-1"
-            :label="$t('transfer.filters.wallet')"
-            :none-label="$t('transfer.filters.all-wallets')"
+      <SearchControls
+        v-model:filter="pageRequest.filterText"
+        :status="pageRequest.status"
+        :placeholder="$t('transfer.search.placeholder')"
+        :status-options="[]"
+        :dirty="hasFilters"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="clearAll()"
+      >
+        <template #filters>
+          <BarFilter
+            :label="$t('transfer.filters.origin')"
+            :all-label="$t('search-control.feminine.all')"
+            :search-placeholder="$t('transfer.filters.search-wallet')"
             :options="walletChoices"
-            :model-value="filters.wallet ?? ''"
-            @update:model-value="(value: string) => changeFilter('wallet', value)"
+            :model-value="filters.origin ?? ''"
+            @update:model-value="(value) => changeFilter('origin', value)"
           />
-          <div class="grid min-w-0 content-start gap-2">
-            <Label for="transfer-from">{{ $t('transfer.filters.from') }}</Label>
-            <DateInput
-              id="transfer-from"
-              :key="`from-${dateFieldsKey}`"
-              show-error
-              :model-value="filters.from ?? ''"
-              @update:model-value="(value: string) => changeFilter('from', value)"
-              @commit="(invalid: boolean) => (invalidDates.from = invalid)"
-            />
-          </div>
-          <div class="grid min-w-0 content-start gap-2">
-            <Label for="transfer-to">{{ $t('transfer.filters.to') }}</Label>
-            <DateInput
-              id="transfer-to"
-              :key="`to-${dateFieldsKey}`"
-              show-error
-              :model-value="filters.to ?? ''"
-              @update:model-value="(value: string) => changeFilter('to', value)"
-              @commit="(invalid: boolean) => (invalidDates.to = invalid)"
-            />
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            :disabled="!canClearFilters"
-            @click="clearFilters()"
-          >
-            <X />{{ $t('transfer.filters.clear') }}
-          </Button>
-        </div>
-      </Card>
+          <BarFilter
+            :label="$t('transfer.filters.destination')"
+            :all-label="$t('search-control.feminine.all')"
+            :search-placeholder="$t('transfer.filters.search-wallet')"
+            :options="walletChoices"
+            :model-value="filters.destination ?? ''"
+            @update:model-value="(value) => changeFilter('destination', value)"
+          />
+        </template>
+        <template #advanced>
+          <AdvancedFiltersButton :count="advancedChips.length" @open="advancedOpen = true" />
+        </template>
+        <template #chips>
+          <FilterChips
+            :chips="advancedChips"
+            @edit="advancedOpen = true"
+            @remove="removeAdvanced"
+          />
+        </template>
+      </SearchControls>
       <ServerErrorAlert :messages="optionErrors.messages.value" />
       <ListState
         v-if="listState !== 'table'"
@@ -250,7 +279,7 @@ function create() {
         :message="loadErrors.messages.value[0]"
         :copy="listCopy"
         @create="create()"
-        @clear="clearSearch()"
+        @clear="clearAll()"
         @retry="reload()"
       />
       <ItemsTable
@@ -305,6 +334,32 @@ function create() {
         </template>
       </ItemsTable>
     </div>
+    <AdvancedFiltersSheet
+      v-model:open="advancedOpen"
+      :applied="filters"
+      :keys="TRANSFER_ADVANCED_KEYS"
+      :current-count="pageResponse.totalElements"
+      :count="countAdvanced"
+      :view-label="(count: number) => $t('transfer.filters.view', { count }, count)"
+      @apply="applyAdvanced"
+    >
+      <template #default="{ draft, set }">
+        <MoneyRangeField
+          :label="$t('transfer.filters.value')"
+          :minimum="draft.minValue ?? ''"
+          :maximum="draft.maxValue ?? ''"
+          @update:minimum="(value: string) => set('minValue', value)"
+          @update:maximum="(value: string) => set('maxValue', value)"
+        />
+        <DateRangeField
+          :label="$t('transfer.filters.date')"
+          :from="draft.from ?? ''"
+          :until="draft.to ?? ''"
+          @update:from="(value: string) => set('from', value)"
+          @update:until="(value: string) => set('to', value)"
+        />
+      </template>
+    </AdvancedFiltersSheet>
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="loading"

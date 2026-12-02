@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import i18n from '@/locales'
+import { useCompactViewport } from '@/test/crud'
 
 function render(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
   return mount(SearchControls, {
@@ -23,6 +24,10 @@ function buttonWithText(wrapper: ReturnType<typeof render>, text: string) {
 }
 
 describe('SearchControls', () => {
+  afterEach(() => {
+    useCompactViewport(false)
+  })
+
   it('lists the most used status first and ends with all', () => {
     const wrapper = render()
 
@@ -204,6 +209,7 @@ describe('SearchControls', () => {
     })
 
     it('puts the search and Limpar in the same row, with the slot above them on a phone', () => {
+      useCompactViewport(true)
       const wrapper = render({}, { default: '<span data-slot="extra">Tipo</span>' })
 
       const searchRow = wrapper.find('form').element.parentElement!
@@ -295,6 +301,120 @@ describe('SearchControls', () => {
       expect(wrapper.find('[data-slot="filter-card"]').exists()).toBe(false)
       expect(wrapper.findAll('button').some((button) => button.text() === 'Limpar')).toBe(false)
       expect(wrapper.find('form').exists()).toBe(true)
+    })
+  })
+
+  describe('with filters, an advanced-filters button and tags', () => {
+    const slots = {
+      filters: '<span data-slot="bar-filters">Origem</span>',
+      advanced: '<button data-slot="advanced">Filtros avançados</button>',
+      chips: '<span data-slot="chip">Valor</span>',
+    }
+
+    function follows(first: Element, second: Element) {
+      return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    }
+
+    afterEach(() => {
+      useCompactViewport(false)
+    })
+
+    it('lays out the search, the filters, the advanced button, Limpar and the tags in that order on a desktop', () => {
+      const wrapper = render({ statusOptions: [] }, slots)
+
+      const search = wrapper.find('form').element
+      const filters = wrapper.find('[data-slot="bar-filters"]')
+      const advanced = wrapper.find('[data-slot="advanced"]').element
+      const clear = buttonWithText(wrapper, 'Limpar')
+      const row = wrapper.find('[data-slot="filter-chips-row"]')
+      expect(follows(search, filters.element)).toBe(true)
+      expect(follows(filters.element, advanced)).toBe(true)
+      expect(follows(advanced, clear.element)).toBe(true)
+      expect(follows(clear.element, row.element)).toBe(true)
+      expect(filters.element.parentElement!.classList).toContain('md:contents')
+      expect(row.classes()).toEqual(expect.arrayContaining(['empty:hidden', 'md:basis-full']))
+      expect(row.find('[data-slot="chip"]').exists()).toBe(true)
+      expect(row.text()).not.toContain('Limpar')
+    })
+
+    it('puts the advanced button beside the search on a phone, and Limpar after the tags only when something is off', async () => {
+      useCompactViewport(true)
+      const wrapper = render({ statusOptions: [] }, slots)
+
+      const searchRow = wrapper.find('form').element.parentElement!
+      expect(searchRow.contains(wrapper.find('[data-slot="advanced"]').element)).toBe(true)
+      expect(searchRow.querySelectorAll('button')).toHaveLength(2)
+      expect(wrapper.findAll('button').filter((button) => button.text() === 'Limpar')).toHaveLength(
+        0,
+      )
+
+      await wrapper.setProps({ dirty: true })
+
+      const row = wrapper.find('[data-slot="filter-chips-row"]')
+      expect(searchRow.contains(buttonWithText(wrapper, 'Limpar').element)).toBe(false)
+      expect(row.element.contains(buttonWithText(wrapper, 'Limpar').element)).toBe(true)
+      expect(
+        follows(row.find('[data-slot="chip"]').element, buttonWithText(wrapper, 'Limpar').element),
+      ).toBe(true)
+      await buttonWithText(wrapper, 'Limpar').trigger('click')
+      expect(wrapper.emitted('reset')).toHaveLength(1)
+    })
+
+    it('clears from beside the search on a phone when there are no tags', async () => {
+      useCompactViewport(true)
+      const wrapper = render({ filter: 'abc' })
+
+      expect(
+        wrapper
+          .find('form')
+          .element.parentElement!.contains(buttonWithText(wrapper, 'Limpar').element),
+      ).toBe(true)
+      await buttonWithText(wrapper, 'Limpar').trigger('click')
+
+      expect(wrapper.emitted('reset')).toHaveLength(1)
+    })
+
+    it('keeps the tags row out when there are no tags and nothing to clear on a desktop', () => {
+      const wrapper = render({ statusOptions: [] }, { filters: slots.filters })
+
+      expect(wrapper.find('[data-slot="filter-chips-row"]').exists()).toBe(false)
+    })
+  })
+
+  describe('without the search', () => {
+    afterEach(() => {
+      useCompactViewport(false)
+    })
+
+    it('shows only the slot and Limpar, which still clears', async () => {
+      const wrapper = render(
+        { statusOptions: [], searchable: false, dirty: true },
+        { default: '<span data-slot="extra">Período</span>' },
+      )
+
+      expect(wrapper.find('form').exists()).toBe(false)
+      expect(wrapper.find('input').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="extra"]').exists()).toBe(true)
+      await buttonWithText(wrapper, 'Limpar').trigger('click')
+      expect(wrapper.emitted('reset')).toHaveLength(1)
+    })
+
+    it('leaves Limpar to the end of the bar on a phone, only when something is off, with no empty row before it', async () => {
+      useCompactViewport(true)
+      const wrapper = render(
+        { statusOptions: [], searchable: false },
+        { default: '<span data-slot="extra">Período</span>' },
+      )
+
+      expect(wrapper.findAll('button')).toHaveLength(0)
+      expect(
+        wrapper.find('[data-slot="extra"]').element.parentElement!.nextElementSibling!.tagName,
+      ).toBe('DIV')
+      expect(wrapper.find('[data-slot="filter-chips-row"]').exists()).toBe(true)
+
+      await wrapper.setProps({ dirty: true })
+
+      expect(buttonWithText(wrapper, 'Limpar').exists()).toBe(true)
     })
   })
 })

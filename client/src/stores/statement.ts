@@ -14,6 +14,7 @@ import type {
   WalletEntryOrigin,
 } from '@/types'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { amountOf } from '@/utils/money'
 import {
   createPageRequest,
   createPageResponse,
@@ -34,11 +35,6 @@ export const WALLET_ENTRY_ORIGINS: WalletEntryOrigin[] = [
   'INVOICE_PAYMENT',
   'COMPARTMENT',
 ]
-
-function amountOf(text: string | undefined): number | undefined {
-  const amount = Number(text)
-  return text && Number.isFinite(amount) ? amount : undefined
-}
 
 export function sanitizeStatementFilters(values: ExtraQuery): ExtraQuery {
   return {

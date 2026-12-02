@@ -1,31 +1,72 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends string | string[] = string">
 import { Check, ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { filterOptions, type ComboboxOption } from '@/utils/comboboxSearch'
 
-const props = defineProps<{
-  label: string
-  options: ComboboxOption[]
-  allLabel: string
-  searchPlaceholder?: string
-  class?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    label: string
+    options: ComboboxOption[]
+    allLabel: string
+    searchPlaceholder?: string
+    multiple?: boolean
+    counts?: Record<string, number | null | undefined>
+    defaultValue?: Value
+    class?: string
+  }>(),
+  {
+    searchPlaceholder: undefined,
+    multiple: false,
+    counts: undefined,
+    defaultValue: undefined,
+    class: undefined,
+  },
+)
 
-const model = defineModel<string>({ required: true })
+const model = defineModel<Value>({ required: true })
 
 const open = ref(false)
 const query = ref('')
 
+function listOf(value: string | string[]): string[] {
+  if (Array.isArray(value)) {
+    return value
+  }
+  return value === '' ? [] : [value]
+}
+
+const chosen = computed(() => listOf(model.value))
+const chosenOptions = computed(() =>
+  props.options.filter((option) => chosen.value.includes(option.value)),
+)
 const filtered = computed(() =>
   filterOptions(props.options, query.value).map(({ option }) => option),
 )
 const showAll = computed(() => query.value.trim() === '')
-const applied = computed(() => model.value !== '')
-const selectedLabel = computed(
-  () => props.options.find((option) => option.value === model.value)?.label ?? props.allLabel,
-)
+const rows = computed(() => [
+  ...(showAll.value ? [{ value: '', label: props.allLabel }] : []),
+  ...filtered.value,
+])
+const applied = computed(() => {
+  const initial = listOf(props.defaultValue ?? '')
+  return (
+    chosen.value.length !== initial.length || chosen.value.some((value) => !initial.includes(value))
+  )
+})
+const selectedLabel = computed(() => {
+  const [first, second] = chosenOptions.value
+  if (first === undefined) {
+    return props.allLabel
+  }
+  if (second === undefined) {
+    return first.label
+  }
+  return chosenOptions.value.length === 2
+    ? `${first.label}, ${second.label}`
+    : `${first.label} +${chosenOptions.value.length - 1}`
+})
 
 watch(open, (isOpen) => {
   if (!isOpen) {
@@ -33,9 +74,27 @@ watch(open, (isOpen) => {
   }
 })
 
-function choose(value: string) {
-  model.value = value
-  open.value = false
+function isOn(value: string) {
+  return value === '' ? chosen.value.length === 0 : chosen.value.includes(value)
+}
+
+function pick(value: string) {
+  if (!props.multiple) {
+    model.value = value as Value
+    open.value = false
+    return
+  }
+  const toggled = isOn(value)
+    ? chosen.value.filter((candidate) => candidate !== value)
+    : [...chosen.value, value]
+  const next = value === '' ? [] : toggled
+  model.value = props.options
+    .filter((option) => next.includes(option.value))
+    .map((option) => option.value) as Value
+}
+
+function countOf(value: string): number | null {
+  return props.counts?.[value] ?? null
 }
 </script>
 
@@ -72,27 +131,38 @@ function choose(value: string) {
       />
       <div role="group" :aria-label="label" class="grid max-h-60 gap-px overflow-y-auto">
         <button
-          v-if="showAll"
+          v-for="row in rows"
+          :key="row.value"
           type="button"
           data-slot="bar-filter-option"
-          :aria-pressed="!applied"
+          :aria-pressed="isOn(row.value)"
           class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
-          @click="choose('')"
+          @click="pick(row.value)"
         >
-          <Check :class="['text-primary size-4 shrink-0', applied && 'invisible']" />
-          <span class="truncate">{{ allLabel }}</span>
-        </button>
-        <button
-          v-for="option in filtered"
-          :key="option.value"
-          type="button"
-          data-slot="bar-filter-option"
-          :aria-pressed="model === option.value"
-          class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
-          @click="choose(option.value)"
-        >
-          <Check :class="['text-primary size-4 shrink-0', model !== option.value && 'invisible']" />
-          <span class="truncate">{{ option.label }}</span>
+          <span
+            v-if="multiple"
+            data-slot="bar-filter-checkbox"
+            :class="[
+              'flex size-4 shrink-0 items-center justify-center rounded-xs border',
+              isOn(row.value)
+                ? 'bg-primary border-primary text-primary-foreground'
+                : 'border-input bg-card',
+            ]"
+          >
+            <Check v-if="isOn(row.value)" class="size-3 stroke-3" />
+          </span>
+          <Check
+            v-else
+            :class="['text-primary size-4 shrink-0', !isOn(row.value) && 'invisible']"
+          />
+          <span class="truncate">{{ row.label }}</span>
+          <span
+            v-if="countOf(row.value) !== null"
+            data-slot="bar-filter-count"
+            class="text-muted-foreground ml-auto pl-4 font-mono text-xs tabular-nums"
+          >
+            {{ countOf(row.value) }}
+          </span>
         </button>
       </div>
     </PopoverContent>

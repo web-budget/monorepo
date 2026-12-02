@@ -692,9 +692,12 @@ export interface TransferView {
 }
 
 export interface TransferQuery {
-  wallet?: string
+  origin?: string
+  destination?: string
   from?: string
   to?: string
+  minValue?: number
+  maxValue?: number
   filter?: string
   page?: number
   size?: number

@@ -146,4 +146,142 @@ describe('BarFilter', () => {
 
     expect(listedOptions()).toHaveLength(3)
   })
+
+  it('turns green when the value is off a default that is not the all option', () => {
+    const atDefault = render({ modelValue: 'INCOME', defaultValue: 'INCOME' })
+    const offDefault = render({ modelValue: '', defaultValue: 'INCOME' })
+
+    expect(trigger(atDefault).attributes('data-applied')).toBe('false')
+    expect(trigger(offDefault).attributes('data-applied')).toBe('true')
+  })
+
+  describe('with several options', () => {
+    const STATUSES = [
+      { value: 'READY', label: 'Prontas' },
+      { value: 'PROCESSING', label: 'Processando' },
+      { value: 'FAILED', label: 'Com erro' },
+      { value: 'SAVED', label: 'Salvas' },
+    ]
+
+    function renderMultiple(props: Record<string, unknown> = {}) {
+      const wrapper = render({
+        label: 'Situação',
+        allLabel: 'Todas',
+        options: STATUSES,
+        multiple: true,
+        modelValue: [],
+        'onUpdate:modelValue': (value: string[]) => wrapper.setProps({ modelValue: value }),
+        ...props,
+      })
+      return wrapper
+    }
+
+    function valueText(wrapper: ReturnType<typeof render>) {
+      return trigger(wrapper).findAll('span')[1]!.text()
+    }
+
+    it('shows the all label when none is chosen, the label for one, both for two and the rest as a number', async () => {
+      const wrapper = renderMultiple()
+      expect(valueText(wrapper)).toBe('Todas')
+
+      await wrapper.setProps({ modelValue: ['READY'] })
+      expect(valueText(wrapper)).toBe('Prontas')
+
+      await wrapper.setProps({ modelValue: ['READY', 'FAILED'] })
+      expect(valueText(wrapper)).toBe('Prontas, Com erro')
+
+      await wrapper.setProps({ modelValue: ['READY', 'FAILED', 'SAVED'] })
+      expect(valueText(wrapper)).toBe('Prontas +2')
+    })
+
+    it('draws a box that is checked for each chosen option and for the all option when none is', async () => {
+      const wrapper = renderMultiple({ modelValue: ['FAILED'] })
+
+      await open(wrapper)
+
+      const boxes = [...document.body.querySelectorAll('[data-slot="bar-filter-checkbox"]')]
+      expect(boxes).toHaveLength(5)
+      expect(boxes.map((box) => box.querySelector('svg') !== null)).toEqual([
+        false,
+        false,
+        false,
+        true,
+        false,
+      ])
+      expect(listedOptions().map((option) => option.getAttribute('aria-pressed'))).toEqual([
+        'false',
+        'false',
+        'false',
+        'true',
+        'false',
+      ])
+
+      await wrapper.setProps({ modelValue: [] })
+      expect(listedOptions()[0]!.getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('keeps the list open and applies each click at once', async () => {
+      const wrapper = renderMultiple({ modelValue: ['READY'] })
+      await open(wrapper)
+
+      listedOptions()[3]!.click()
+      await flushPromises()
+      listedOptions()[2]!.click()
+      await flushPromises()
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([
+        [['READY', 'FAILED']],
+        [['READY', 'PROCESSING', 'FAILED']],
+      ])
+      expect(listedOptions()).toHaveLength(5)
+    })
+
+    it('emits the chosen options in the order of the list and drops an option that is clicked again', async () => {
+      const wrapper = renderMultiple({ modelValue: ['SAVED'] })
+      await open(wrapper)
+
+      listedOptions()[1]!.click()
+      await flushPromises()
+      listedOptions()[4]!.click()
+      await flushPromises()
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[['READY', 'SAVED']], [['READY']]])
+    })
+
+    it('clears the choice with the all option', async () => {
+      const wrapper = renderMultiple({ modelValue: ['READY', 'FAILED'] })
+      await open(wrapper)
+
+      listedOptions()[0]!.click()
+      await flushPromises()
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[[]]])
+      expect(listedOptions()).toHaveLength(5)
+    })
+
+    it('shows the count of each option that has one, in mono at the right', async () => {
+      const wrapper = renderMultiple({ counts: { READY: 2, PROCESSING: 0, FAILED: null } })
+
+      await open(wrapper)
+
+      const counts = [...document.body.querySelectorAll('[data-slot="bar-filter-count"]')]
+      expect(counts.map((count) => count.textContent?.trim())).toEqual(['2', '0'])
+      expect(counts[0]!.classList.contains('font-mono')).toBe(true)
+      expect(counts[0]!.classList.contains('ml-auto')).toBe(true)
+    })
+
+    it('turns green only when the choice differs from the default set', async () => {
+      const wrapper = renderMultiple({ modelValue: ['READY'], defaultValue: ['READY'] })
+      expect(trigger(wrapper).attributes('data-applied')).toBe('false')
+
+      await wrapper.setProps({ modelValue: ['READY', 'FAILED'] })
+      expect(trigger(wrapper).attributes('data-applied')).toBe('true')
+
+      await wrapper.setProps({ modelValue: ['FAILED'] })
+      expect(trigger(wrapper).attributes('data-applied')).toBe('true')
+
+      await wrapper.setProps({ modelValue: [] })
+      expect(trigger(wrapper).attributes('data-applied')).toBe('true')
+    })
+  })
 })

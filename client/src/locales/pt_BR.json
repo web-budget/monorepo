@@ -529,6 +529,21 @@
       "all": "Todas"
     }
   },
+  "advanced-filters": {
+    "title": "Filtros avançados",
+    "applied": "Filtros avançados ({count} aplicado) | Filtros avançados ({count} aplicados)",
+    "close": "Fechar",
+    "remove": "Remover o filtro {name}",
+    "range": {
+      "from": "De",
+      "until": "Até",
+      "minimum": "Mínimo",
+      "maximum": "Máximo",
+      "between": "a",
+      "starting-at": "a partir de",
+      "up-to": "até"
+    }
+  },
   "items-table": {
     "state": {
       "empty": "Nenhum registro encontrado",
@@ -1017,7 +1032,6 @@
   "imports": {
     "title": "Importações",
     "menu": "Importações",
-    "search": "Nome do arquivo, cartão ou carteira",
     "actions": {
       "create": "Criar"
     },
@@ -1060,8 +1074,10 @@
       "destination": "Destino",
       "period": "Período",
       "all": "Todos",
-      "closed": "{name} · encerrado",
-      "clear": "Limpar"
+      "status": "Situação",
+      "search-period": "Buscar período",
+      "search-destination": "Buscar carteira ou cartão",
+      "closed": "{name} · encerrado"
     },
     "columns": {
       "file": "Arquivo",
@@ -2490,14 +2506,15 @@
       "no-result-action": "Limpar filtros"
     },
     "search": {
-      "placeholder": "Carteira de origem, carteira de destino ou observação"
+      "placeholder": "Observação"
     },
     "filters": {
-      "wallet": "Carteira (origem ou destino)",
-      "all-wallets": "Todas",
-      "from": "De",
-      "to": "Até",
-      "clear": "Limpar"
+      "origin": "Origem",
+      "destination": "Destino",
+      "search-wallet": "Buscar carteira",
+      "value": "Valor",
+      "date": "Data",
+      "view": "Ver {count} transferência | Ver {count} transferências"
     },
     "table-columns": {
       "created-on": "Data e hora",
