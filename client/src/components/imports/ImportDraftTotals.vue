@@ -6,6 +6,8 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { ImportView } from '@/types'
+import { parseLocalDate } from '@/utils/localDate'
+import { formatBalance } from '@/utils/money'
 
 const props = defineProps<{ item: ImportView }>()
 
@@ -18,12 +20,9 @@ const before = computed(() =>
   wallet.value ? (props.item.warnings.ledgerBalance ?? 0) : (props.item.warnings.fileTotal ?? 0),
 )
 const difference = computed(() => props.item.warnings.afterSave - before.value)
-const differenceText = computed(() => {
-  const formatted = n(Math.abs(difference.value), 'currency')
-  return difference.value < 0 ? `−${formatted}` : formatted
-})
+const differenceText = computed(() => formatBalance(n, difference.value))
 const ledgerDate = computed(() =>
-  props.item.ledgerBalanceOn ? d(`${props.item.ledgerBalanceOn}T00:00:00`, 'short') : '',
+  props.item.ledgerBalanceOn ? d(parseLocalDate(props.item.ledgerBalanceOn), 'short') : '',
 )
 const compartments = computed(() => wallet.value && (props.item.wallet?.compartmentCount ?? 0) > 0)
 const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)

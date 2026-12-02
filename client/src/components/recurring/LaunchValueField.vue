@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MoneyField from '@/components/forms/MoneyField.vue'
+import { formatBare } from '@/utils/money'
 
 const props = defineProps<{ suggestedValue: number }>()
 
 const { n } = useI18n()
 
-const placeholder = computed(() => n(props.suggestedValue, 'currency').replace(/^R\$\s*/, ''))
+const placeholder = computed(() => formatBare(n, props.suggestedValue))
 </script>
 
 <template>

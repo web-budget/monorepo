@@ -29,6 +29,7 @@ import type {
   CompartmentMovementForm,
   CompartmentView,
 } from '@/types'
+import { formatBare } from '@/utils/money'
 
 export interface MovementRequest {
   direction: CompartmentMovementDirection
@@ -83,14 +84,14 @@ const turnsNegative = computed(
 const compartmentOptions = computed(() =>
   props.compartments.map((compartment) => ({
     value: compartment.id,
-    label: `${compartment.name} · ${n(compartment.balance, 'currency').replace(/^R\$\s*/, '')}`,
+    label: `${compartment.name} · ${formatBare(n, compartment.balance)}`,
   })),
 )
 function overdrawnText() {
   const target = selected.value as CompartmentView
   return t('compartment.movement.over', {
     name: target.name,
-    balance: n(target.balance, 'currency').replace(/^R\$\s*/, ''),
+    balance: formatBare(n, target.balance),
   })
 }
 

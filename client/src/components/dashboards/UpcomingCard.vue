@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
@@ -14,11 +15,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { PeriodUpcoming, PeriodUpcomingItem } from '@/types'
-import { dayAndMonth } from '@/utils/invoices'
+import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 
 defineProps<{ upcoming: PeriodUpcoming }>()
 
 const emit = defineEmits<{ open: [item: PeriodUpcomingItem] }>()
+
+const { locale } = useI18n()
 
 const compact = useMediaQuery('(max-width: 767px)')
 
@@ -76,7 +79,9 @@ function tone(item: PeriodUpcomingItem) {
           @click="emit('open', item)"
           @keydown.enter="emit('open', item)"
         >
-          <TableCell class="font-mono tabular-nums">{{ dayAndMonth(item.dueDate) }}</TableCell>
+          <TableCell class="font-mono tabular-nums">{{
+            formatDayMonth(parseLocalDate(item.dueDate), locale)
+          }}</TableCell>
           <TableCell>
             <span class="inline-flex items-center gap-2">
               {{ item.name }}
@@ -128,7 +133,9 @@ function tone(item: PeriodUpcomingItem) {
         <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span
             >{{ $t('period-dashboard.upcoming.due-on') }}
-            <span class="font-mono">{{ dayAndMonth(item.dueDate) }}</span></span
+            <span class="font-mono">{{
+              formatDayMonth(parseLocalDate(item.dueDate), locale)
+            }}</span></span
           >
           <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
         </div>

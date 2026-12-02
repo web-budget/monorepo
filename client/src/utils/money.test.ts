@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBalance, fromCents, parseMoneyInput, toCents } from '@/utils/money'
+import { formatBalance, formatBare, fromCents, parseMoneyInput, toCents } from '@/utils/money'
 
 describe('parseMoneyInput', () => {
   it.each([
@@ -30,6 +30,18 @@ describe('formatBalance', () => {
     expect(formatBalance(format, 312.08)).toBe('R$ 312.08')
     expect(formatBalance(format, 0)).toBe('R$ 0.00')
     expect(formatBalance(format, -312.08)).toBe('−R$ 312.08')
+  })
+})
+
+describe('formatBare', () => {
+  const format = (value: number, key: string) => `R$ ${value.toFixed(2)} ${key}`
+
+  it('drops the currency prefix and keeps the rest', () => {
+    expect(formatBare(format, 12.5)).toBe('12.50 currency')
+  })
+
+  it('leaves a value without the prefix as it is', () => {
+    expect(formatBare((value) => value.toFixed(2), 3)).toBe('3.00')
   })
 })
 

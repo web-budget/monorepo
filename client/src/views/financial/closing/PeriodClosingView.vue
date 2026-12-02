@@ -54,6 +54,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { cn } from '@/lib/utils'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
+import { formatBalance } from '@/utils/money'
 import { accumulatedUntil, monthOf, oldestOpen } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
@@ -225,10 +226,9 @@ async function closePeriod() {
     })
   ) {
     closing.value = false
-    const formatted = `${recordedResult < 0 ? '−' : ''}${n(Math.abs(recordedResult), 'currency')}`
     showSuccess('period-closing.toast.closed', 'period-closing.toast.closed-detail', true, {
       name: period.name,
-      result: formatted,
+      result: formatBalance(n, recordedResult),
     })
     await optionErrors.run(options.load)
     await choose(oldestOpen(options.periods.value)?.id ?? '')

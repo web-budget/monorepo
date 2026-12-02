@@ -5,6 +5,7 @@ import InstallmentBadge from '@/components/common/InstallmentBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import type { ImportLineView } from '@/types'
 import { fileDifference } from '@/utils/imports'
+import { formatBalance } from '@/utils/money'
 
 defineProps<{
   line: ImportLineView
@@ -16,9 +17,7 @@ defineProps<{
 const { n } = useI18n()
 
 function difference(line: ImportLineView): string {
-  const value = fileDifference(line)
-  const formatted = n(Math.abs(value), 'currency')
-  return value < 0 ? `−${formatted}` : formatted
+  return formatBalance(n, fileDifference(line))
 }
 </script>
 

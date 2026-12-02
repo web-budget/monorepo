@@ -52,6 +52,7 @@ import {
 import type { FinancialPeriodResultView, MovementListView, MovementStatusFilter } from '@/types'
 import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
 
@@ -416,7 +417,7 @@ onMounted(async () => {
           {{
             $t('movement.expired-notice.title', {
               name: selectedPeriod.name,
-              date: $d(new Date(`${selectedPeriod.endingAt}T00:00:00`), 'short'),
+              date: $d(parseLocalDate(selectedPeriod.endingAt), 'short'),
             })
           }}
         </AlertTitle>
