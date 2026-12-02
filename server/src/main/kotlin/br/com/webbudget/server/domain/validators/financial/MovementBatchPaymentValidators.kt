@@ -7,6 +7,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_MIXED_
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_PAYMENT_NOT_BATCHABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.validators.BusinessValidator
+import br.com.webbudget.server.domain.validators.OnBatchPayInvoiceValidation
 import br.com.webbudget.server.domain.validators.OnBatchPayValidation
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import org.springframework.core.annotation.Order
@@ -50,7 +51,7 @@ class MovementInvoicePaymentNotBatchableValidator : MovementValidator {
 }
 
 @Component
-@OnBatchPayValidation
+@OnBatchPayInvoiceValidation
 class MovementCardOpenInvoiceValidator(
     private val invoiceRepository: InvoiceRepository
 ) : MovementValidator {

@@ -9,6 +9,7 @@ import br.com.webbudget.server.domain.entities.financial.WalletEntry.Direction
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Origin
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_REFUSED
+import br.com.webbudget.server.domain.validators.OnBatchPayInvoiceValidation
 import br.com.webbudget.server.domain.validators.OnBatchPayValidation
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
@@ -47,6 +48,8 @@ class MovementService(
     private val batchPaymentValidators: List<BatchPaymentValidator>,
     @OnBatchPayValidation
     private val batchPaymentLineValidators: List<MovementValidator>,
+    @OnBatchPayInvoiceValidation
+    private val batchPaymentInvoiceValidators: List<MovementValidator>,
     @OnMoveValidation
     private val moveValidators: List<MovementValidator>,
     @OnMoveValidation
@@ -55,7 +58,7 @@ class MovementService(
     private val undoPaymentValidators: List<MovementValidator>
 ) {
 
-    private val batchLineValidators = batchPaymentLineValidators + paymentValidators
+    private val batchLineValidators = batchPaymentLineValidators + paymentValidators + batchPaymentInvoiceValidators
 
     @Transactional
     fun create(movement: Movement, payment: Payment? = null): UUID {

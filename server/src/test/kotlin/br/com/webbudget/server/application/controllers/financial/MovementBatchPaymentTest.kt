@@ -198,6 +198,46 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should report the payment rules before the open invoice rule on a card line`() {
+
+        restTestClient.patch()
+            .uri("$MOVEMENTS_URL/$AUGUST_ID/pay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"wallet": "$WALLET"}""")
+            .exchange()
+            .expectStatus().isOk
+
+        batchPay("""{"card": "$CARD", "wallet": "$WALLET", "movements": [{"id": "$AUGUST_ID"}, {"id": "$GYM_ID"}]}""")
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.lines[0].error").isEqualTo("movement-already-paid")
+            .jsonPath("$.parameters.lines[1].error").isEqualTo("payment-requires-wallet-or-card")
+
+        batchPay("""{"card": "$CARD", "movements": [{"id": "$AUGUST_ID"}]}""")
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.lines[0].error").isEqualTo("movement-already-paid")
+    }
+
+    @Test
+    fun `should refuse an invoice payment inside a card batch as not batchable`() {
+
+        restTestClient.patch()
+            .uri("/private/v1/financial/invoices/$OPEN_INVOICE/close")
+            .exchange()
+            .expectStatus().isOk
+
+        val invoicePayment = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID_INVOICE.isNotNull).fetchSingle().externalId.toString()
+
+        batchPay("""{"card": "$CARD", "movements": [{"id": "$GYM_ID"}, {"id": "$invoicePayment"}]}""")
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.lines.length()").isEqualTo(2)
+            .jsonPath("$.parameters.lines[0].error").isEqualTo("no-open-invoice")
+            .jsonPath("$.parameters.lines[1].error").isEqualTo("invoice-payment-not-batchable")
+    }
+
+    @Test
     fun `should refuse a card payment of revenues line by line`() {
 
         batchPay("""{"card": "$CARD", "movements": [{"id": "$FREELANCE_ID"}, {"id": "$REFUND_ID"}]}""")
