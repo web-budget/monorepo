@@ -102,21 +102,34 @@ class ImportSaveService(
     private fun saverOf(import: Import): ImportSaver = savers.first { it.supports(import) }
 
     private fun remembered(line: ImportLine): Boolean =
-        !line.alreadyImported && !line.alreadyRegistered && !(line.action == ImportAction.IGNORE && line.isCredit)
+        !line.alreadyImported &&
+            !line.alreadyRegistered &&
+            !(line.action == ImportAction.IGNORE && line.isCredit) &&
+            !(line.action == ImportAction.IGNORE && line.ignoreReason in PAIR_REASONS)
 
-    private fun toMemory(import: Import, line: ImportLine) = ImportNameMemory(
-        target = import.target,
-        normalizedName = ImportNameMemory.normalize(ofxReader.deriveName(line.description, import.expectedFileType)),
-        action = line.action,
-        costCenter = line.costCenter,
-        classification = line.classification,
-        wallet = line.targetWallet,
-        compartment = if (line.action == ImportAction.COMPARTMENT) line.targetCompartment else null,
-        recurringId = when (line.action) {
-            ImportAction.LINK -> line.link?.recurringId
-            ImportAction.LAUNCH_RECURRING -> line.link?.id
-            ImportAction.CREATE_RECURRING -> line.createdRecurringId
-            else -> null
-        }
-    )
+    private fun toMemory(import: Import, line: ImportLine): ImportNameMemory {
+
+        val ofxName = ofxReader.deriveName(line.description, import.expectedFileType)
+
+        return ImportNameMemory(
+            target = import.target,
+            normalizedName = ImportNameMemory.normalize(ofxName),
+            action = line.action,
+            costCenter = line.costCenter,
+            classification = line.classification,
+            wallet = line.targetWallet,
+            compartment = if (line.action == ImportAction.COMPARTMENT) line.targetCompartment else null,
+            recurringId = when (line.action) {
+                ImportAction.LINK -> line.link?.recurringId
+                ImportAction.LAUNCH_RECURRING -> line.link?.id
+                ImportAction.CREATE_RECURRING -> line.createdRecurringId
+                else -> null
+            },
+            displayName = line.name.takeIf { it != ofxName.take(OfxReader.NAME_MAX_LENGTH) }
+        )
+    }
+
+    companion object {
+        private val PAIR_REASONS = setOf(ImportLine.IOF_PAIR, ImportLine.REFUND_PAIR)
+    }
 }

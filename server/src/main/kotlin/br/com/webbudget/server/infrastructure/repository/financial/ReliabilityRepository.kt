@@ -27,6 +27,7 @@ class ReliabilityRepository(
     private val periods = FINANCIAL_PERIODS.`as`("financial_periods")
     private val classifications = CLASSIFICATIONS.`as`("classifications")
     private val entries = WALLET_ENTRIES.`as`("wallet_entries")
+    private val earlierEntries = WALLET_ENTRIES.`as`("earlier_wallet_entries")
     private val walletTotals = WALLET_TOTALS.`as`("wallet_totals")
 
     private val endingYear = DSL.extract(periods.ENDING_AT, DatePart.YEAR)
@@ -34,6 +35,21 @@ class ReliabilityRepository(
     private val isAdjustment = entries.ORIGIN.eq(WalletEntry.Origin.ADJUSTMENT.name)
     private val isCredit = entries.DIRECTION.eq(WalletEntry.Direction.CREDIT.name)
     private val isDebit = entries.DIRECTION.eq(WalletEntry.Direction.DEBIT.name)
+
+    private val hasEarlierEntry = DSL.exists(
+        DSL.selectOne()
+            .from(earlierEntries)
+            .where(
+                earlierEntries.ID_WALLET.eq(entries.ID_WALLET).and(
+                    earlierEntries.CREATED_ON.lt(entries.CREATED_ON).or(
+                        earlierEntries.CREATED_ON.eq(entries.CREATED_ON).and(earlierEntries.ID.lt(entries.ID))
+                    )
+                )
+            )
+    )
+
+    private val isInitialBalance = isAdjustment.and(DSL.not(hasEarlierEntry))
+    private val isRegularAdjustment = isAdjustment.and(hasEarlierEntry)
 
     fun sumWalletTotals(): WalletBalances {
 
@@ -44,6 +60,19 @@ class ReliabilityRepository(
         return WalletBalances(record.value1(), record.value2())
     }
 
+    fun sumInitialBalances(): Overview.InitialBalances {
+
+        val credited = DSL.coalesce(DSL.sum(entries.VALUE).filterWhere(isCredit), BigDecimal.ZERO)
+        val debited = DSL.coalesce(DSL.sum(entries.VALUE).filterWhere(isDebit), BigDecimal.ZERO)
+
+        val record = dsl.select(DSL.count(), credited, debited)
+            .from(entries)
+            .where(isInitialBalance)
+            .fetchSingle()
+
+        return Overview.InitialBalances(record.value2().subtract(record.value3()), record.value1())
+    }
+
     fun sumAdjustmentsNet(): BigDecimal {
 
         val credited = DSL.coalesce(DSL.sum(entries.VALUE).filterWhere(isCredit), BigDecimal.ZERO)
@@ -51,7 +80,7 @@ class ReliabilityRepository(
 
         val record = dsl.select(credited, debited)
             .from(entries)
-            .where(isAdjustment)
+            .where(isRegularAdjustment)
             .fetchSingle()
 
         return record.value1().subtract(record.value2())
@@ -64,7 +93,7 @@ class ReliabilityRepository(
 
         val record = dsl.select(DSL.count(), credited, debited)
             .from(entries)
-            .where(isAdjustment.and(year?.let { adjustmentYear.eq(it) } ?: DSL.noCondition()))
+            .where(isRegularAdjustment.and(year?.let { adjustmentYear.eq(it) } ?: DSL.noCondition()))
             .fetchSingle()
 
         return Overview.Adjustments(record.value1(), record.value2(), record.value3())

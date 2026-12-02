@@ -864,6 +864,11 @@ export interface OverviewReserve {
   ideal: number | null
 }
 
+export interface OverviewInitialBalances {
+  total: number
+  count: number
+}
+
 export interface OverviewAdjustments {
   count: number
   credited: number
@@ -881,6 +886,7 @@ export interface OverviewReliability {
   balancesTotal: number
   walletCount: number
   difference: number
+  initialBalances: OverviewInitialBalances
   adjustmentsTotal: number
   residue: number
   adjustments: OverviewAdjustments
@@ -1100,9 +1106,16 @@ export interface CreationPreviewRecurringView {
   installments?: number | null
 }
 
+export interface SuggestedGoals {
+  revenues: number | null
+  expenses: number | null
+  periods: number
+}
+
 export interface FinancialPeriodCreationPreview {
   recurringMovements: CreationPreviewRecurringView[]
   invoices: { id: string; name: string; lastFourDigits: string }[]
+  suggestedGoals: SuggestedGoals
 }
 
 export interface RecurringMovementQuery {
@@ -1308,7 +1321,12 @@ export type ImportCandidateKind = 'MOVEMENT' | 'PURCHASE' | 'TRANSFER' | 'RECURR
 export type ImportLineStatusFilter = 'PENDING' | 'IGNORED' | 'ALL'
 
 export type ImportIgnoreReasonCode =
-  'payment-received' | 'iof-pair' | 'credit' | 'already-imported' | 'already-registered'
+  | 'payment-received'
+  | 'iof-pair'
+  | 'refund-pair'
+  | 'credit'
+  | 'already-imported'
+  | 'already-registered'
 
 export interface ImportCandidateView {
   kind: ImportCandidateKind

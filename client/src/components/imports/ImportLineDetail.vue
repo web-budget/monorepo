@@ -15,6 +15,11 @@ const missing = computed(() =>
     .map((reason) => t(`imports.draft.reasons.${missingKey(props.line, reason)}`))
     .join(t('imports.draft.and')),
 )
+const fileText = computed(() =>
+  props.line.fromMemory && props.line.name !== props.line.description
+    ? props.line.description
+    : null,
+)
 const other = computed(() => {
   const period = props.line.link?.financialPeriod
   return period && period.id !== props.periodId ? periodMonth(period.name) : null
@@ -61,4 +66,7 @@ const ignored = computed(() => {
     {{ line.link?.name }}
     <span v-if="other" class="text-muted-foreground">· {{ other }}</span>
   </template>
+  <div v-if="fileText" class="text-muted-foreground text-xs" data-slot="line-file-text">
+    {{ $t('imports.draft.in-file') }}: <span class="font-mono">{{ fileText }}</span>
+  </div>
 </template>

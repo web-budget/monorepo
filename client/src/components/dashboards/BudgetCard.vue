@@ -95,7 +95,13 @@ function overspent(row: BudgetRow): boolean {
             <span class="flex items-center gap-1.5" :style="{ paddingLeft: `${row.depth * 20}px` }">
               <ChevronDown v-if="row.hasChildren" class="text-muted-foreground size-3.5" />
               <span v-else class="inline-block w-3.5" />
-              <span :class="row.depth === 0 && 'font-medium'">{{ row.name }}</span>
+              <span
+                v-if="row.direct"
+                class="text-muted-foreground italic"
+                data-slot="direct-label"
+                >{{ $t('period-dashboard.budget.direct', { name: row.name }) }}</span
+              >
+              <span v-else :class="row.depth === 0 && 'font-medium'">{{ row.name }}</span>
               <Badge v-if="overspent(row)" variant="blocked" data-slot="overspent">{{
                 $t('period-dashboard.budget.overspent')
               }}</Badge>
@@ -103,9 +109,14 @@ function overspent(row: BudgetRow): boolean {
           </TableCell>
           <TableCell class="text-right" data-slot="budget-value">
             <CurrencyDisplay v-if="budgetOf(row) !== null" :value="budgetOf(row)" bare />
+            <span v-else class="text-muted-foreground font-mono text-[13px]">---</span>
           </TableCell>
           <TableCell class="text-right" data-slot="used-value">
-            <CurrencyDisplay :value="row.figures.used" bare />
+            <CurrencyDisplay
+              :class="row.direct && 'text-muted-foreground'"
+              :value="row.figures.used"
+              bare
+            />
           </TableCell>
           <TableCell class="text-right" data-slot="share-value">
             <span v-if="budgetOf(row) !== null" class="flex items-center justify-end gap-2.5">
@@ -119,6 +130,7 @@ function overspent(row: BudgetRow): boolean {
                 >{{ percentageOf(row) }}%</span
               >
             </span>
+            <span v-else class="text-muted-foreground font-mono text-[13px]">---</span>
           </TableCell>
           <TableCell v-if="withSuggestion" class="text-right" data-slot="suggested-value">
             <CurrencyDisplay
@@ -143,12 +155,19 @@ function overspent(row: BudgetRow): boolean {
             class="flex min-w-0 flex-wrap items-center gap-1.5"
             :style="{ paddingLeft: `${row.depth * 14}px` }"
           >
-            <span :class="row.depth === 0 && 'font-medium'">{{ row.name }}</span>
+            <span v-if="row.direct" class="text-muted-foreground italic" data-slot="direct-label">{{
+              $t('period-dashboard.budget.direct', { name: row.name })
+            }}</span>
+            <span v-else :class="row.depth === 0 && 'font-medium'">{{ row.name }}</span>
             <Badge v-if="overspent(row)" variant="blocked" data-slot="overspent">{{
               $t('period-dashboard.budget.overspent')
             }}</Badge>
           </span>
-          <CurrencyDisplay class="shrink-0" :value="row.figures.used" bare />
+          <CurrencyDisplay
+            :class="['shrink-0', row.direct && 'text-muted-foreground']"
+            :value="row.figures.used"
+            bare
+          />
         </div>
         <div
           v-if="budgetOf(row) !== null"
@@ -165,6 +184,14 @@ function overspent(row: BudgetRow): boolean {
             >{{ percentageOf(row) }}% {{ $t('period-dashboard.budget.of') }}
             <CurrencyDisplay :value="budgetOf(row)" bare
           /></span>
+        </div>
+        <div
+          v-else
+          class="text-muted-foreground font-mono text-xs"
+          :style="{ paddingLeft: `${row.depth * 14}px` }"
+          data-slot="no-budget"
+        >
+          ---
         </div>
         <div
           v-if="row.figures.suggested !== null"
