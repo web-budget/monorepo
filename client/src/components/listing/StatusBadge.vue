@@ -2,14 +2,25 @@
 import { computed } from 'vue'
 import { Badge } from '@/components/ui/badge'
 
-const props = withDefaults(defineProps<{ active?: boolean; feminine?: boolean }>(), {
-  active: false,
-  feminine: false,
-})
+const props = withDefaults(
+  defineProps<{
+    active?: boolean
+    feminine?: boolean
+    activeLabel?: string
+    inactiveLabel?: string
+  }>(),
+  {
+    active: false,
+    feminine: false,
+    activeLabel: undefined,
+    inactiveLabel: undefined,
+  },
+)
 
 const label = computed(() => {
   const prefix = props.feminine ? 'status.feminine' : 'status'
-  return `${prefix}.${props.active ? 'active' : 'inactive'}`
+  const fallback = `${prefix}.${props.active ? 'active' : 'inactive'}`
+  return (props.active ? props.activeLabel : props.inactiveLabel) ?? fallback
 })
 </script>
 

@@ -16,10 +16,10 @@ import DetailCard from '@/components/common/DetailCard.vue'
 import DetailField from '@/components/common/DetailField.vue'
 import DetailSection from '@/components/common/DetailSection.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
+import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
@@ -186,9 +186,7 @@ const viewTarget = computed(() => {
       <DetailSection :title="$t('movement.sections.identification')" columns="md:grid-cols-3">
         <DetailField :label="$t('movement.detail.name')" :value="movement.name" />
         <DetailField :label="$t('movement.detail.type')">
-          <Badge :variant="movement.type === 'INCOME' ? 'approved' : 'neutral'">
-            {{ $t(`movement.type.${movement.type === 'INCOME' ? 'income' : 'expense'}`) }}
-          </Badge>
+          <MovementTypeBadge :type="movement.type" />
         </DetailField>
         <DetailField :label="$t('movement.detail.value')">
           <CurrencyDisplay :value="movement.value" class="text-base font-semibold" />

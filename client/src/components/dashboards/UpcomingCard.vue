@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { ArrowDownLeft, ArrowUpRight, Clock } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
-import { Badge } from '@/components/ui/badge'
+import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
+import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import { Card } from '@/components/ui/card'
 import {
   Table,
@@ -14,9 +15,8 @@ import {
 } from '@/components/ui/table'
 import type { PeriodUpcoming, PeriodUpcomingItem } from '@/types'
 import { dayAndMonth } from '@/utils/invoices'
-import { daysOverdue } from '@/utils/periodDashboard'
 
-defineProps<{ upcoming: PeriodUpcoming; today: Date }>()
+defineProps<{ upcoming: PeriodUpcoming }>()
 
 const emit = defineEmits<{ open: [item: PeriodUpcomingItem] }>()
 
@@ -78,10 +78,10 @@ function tone(item: PeriodUpcomingItem) {
         >
           <TableCell class="font-mono tabular-nums">{{ dayAndMonth(item.dueDate) }}</TableCell>
           <TableCell>
-            {{ item.name }}
-            <Badge v-if="item.invoicePayment" variant="outline">{{
-              $t('period-dashboard.upcoming.invoice')
-            }}</Badge>
+            <span class="inline-flex items-center gap-2">
+              {{ item.name }}
+              <InvoicePaymentBadge v-if="item.invoicePayment" />
+            </span>
           </TableCell>
           <TableCell class="text-muted-foreground">{{ item.financialPeriod.name }}</TableCell>
           <TableCell class="text-right">
@@ -94,12 +94,7 @@ function tone(item: PeriodUpcomingItem) {
             </span>
           </TableCell>
           <TableCell>
-            <Badge v-if="item.overdue" variant="highlight" data-slot="overdue">
-              <Clock />{{
-                $t('period-dashboard.upcoming.overdue', daysOverdue(item.dueDate, today))
-              }}
-            </Badge>
-            <Badge v-else variant="neutral">{{ $t('period-dashboard.upcoming.open') }}</Badge>
+            <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
           </TableCell>
         </TableRow>
       </TableBody>
@@ -118,11 +113,9 @@ function tone(item: PeriodUpcomingItem) {
         @keydown.enter="emit('open', item)"
       >
         <div class="flex items-start justify-between gap-3">
-          <span class="min-w-0 font-medium">
+          <span class="inline-flex min-w-0 flex-wrap items-center gap-2 font-medium">
             {{ item.name }}
-            <Badge v-if="item.invoicePayment" variant="outline">{{
-              $t('period-dashboard.upcoming.invoice')
-            }}</Badge>
+            <InvoicePaymentBadge v-if="item.invoicePayment" />
           </span>
           <span class="inline-flex items-center gap-1">
             <component
@@ -137,10 +130,7 @@ function tone(item: PeriodUpcomingItem) {
             >{{ $t('period-dashboard.upcoming.due-on') }}
             <span class="font-mono">{{ dayAndMonth(item.dueDate) }}</span></span
           >
-          <Badge v-if="item.overdue" variant="highlight" data-slot="overdue">
-            <Clock />{{ $t('period-dashboard.upcoming.overdue', daysOverdue(item.dueDate, today)) }}
-          </Badge>
-          <Badge v-else variant="neutral">{{ $t('period-dashboard.upcoming.open') }}</Badge>
+          <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
         </div>
       </div>
     </div>

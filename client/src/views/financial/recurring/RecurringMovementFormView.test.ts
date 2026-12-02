@@ -304,6 +304,6 @@ describe('RecurringMovementFormView', () => {
 
     expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
     expect(field(wrapper, 'installments').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Receita')
+    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Receita')
   })
 })

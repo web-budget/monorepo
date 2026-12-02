@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PeriodBudgetFigures, PeriodBudgetLine } from '@/types'
-import {
-  budgetRows,
-  budgetTabOf,
-  daysOverdue,
-  formatDate,
-  hasSuggestions,
-} from '@/utils/periodDashboard'
+import { budgetRows, budgetTabOf, formatDate, hasSuggestions } from '@/utils/periodDashboard'
 
 const EMPTY: PeriodBudgetFigures = { budget: null, used: 0, suggested: null }
 
@@ -140,16 +134,6 @@ describe('hasSuggestions', () => {
     expect(hasSuggestions([line('a', null)])).toBe(false)
     expect(hasSuggestions([line('a', null, { suggested: 10 })])).toBe(true)
     expect(hasSuggestions([line('a', null, {}, { suggested: 10 })])).toBe(true)
-  })
-})
-
-describe('daysOverdue', () => {
-  it('counts the whole days and never goes below zero', () => {
-    const today = new Date(2026, 10, 27, 15, 30)
-
-    expect(daysOverdue('2026-11-24', today)).toBe(3)
-    expect(daysOverdue('2026-11-27', today)).toBe(0)
-    expect(daysOverdue('2026-12-01', today)).toBe(0)
   })
 })
 

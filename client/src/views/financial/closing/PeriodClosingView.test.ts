@@ -356,7 +356,8 @@ describe('PeriodClosingView', () => {
       'selected',
       'selected',
     ])
-    expect(rows[0]!.text()).toContain('vencido')
+    expect(rows[0]!.text()).toContain('Vencido há 32 dias')
+    expect(rows[0]!.find('[data-slot="overdue"] svg').exists()).toBe(true)
     expect(rows[0]!.text()).toContain('20/10/2026')
     expect(rows[0]!.text()).toContain('100,00')
     expect(rows[0]!.text()).not.toMatch(/[+−]/)
@@ -410,12 +411,13 @@ describe('PeriodClosingView', () => {
 
     const cards = wrapper.findAll('[data-slot="pendency-card"]')
     expect(cards).toHaveLength(3)
-    expect(cards[0]!.text()).toContain('Vence em 20/10/2026 · vencido')
+    expect(cards[0]!.text()).toContain('Vence em 20/10/2026 Vencido há 32 dias')
+    expect(cards[0]!.find('[data-slot="overdue"] svg').exists()).toBe(true)
     expect(cards[0]!.text()).toContain('100,00')
     expect(cards[0]!.text()).not.toMatch(/[+−]/)
     expect(cards[0]!.find('[data-slot="currency"]').classes()).toContain('text-expense')
     expect(cards[1]!.text()).toContain('fatura')
-    expect(cards[1]!.text()).not.toContain('vencido')
+    expect(cards[1]!.text()).not.toContain('Vencido')
     expect(cards[2]!.text()).toContain('Receber')
 
     const buttons = cards[0]!.findAll('button:not([role="checkbox"])')

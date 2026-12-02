@@ -12,7 +12,7 @@ import ComboboxField from '@/components/forms/ComboboxField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import StatusToggle from '@/components/forms/StatusToggle.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
+import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useCrudForm } from '@/composables/useCrudForm'
@@ -216,9 +216,7 @@ onMounted(async () => {
       :title="$t('movement.sections.type')"
       :description="updating ? $t('movement.form.type-hint') : undefined"
     >
-      <Badge v-if="updating" :variant="form.values.type === 'INCOME' ? 'approved' : 'neutral'">
-        {{ $t(`movement.type.${form.values.type}`) }}
-      </Badge>
+      <MovementTypeBadge v-if="updating" :type="typeKey" />
       <SegmentedField v-else name="type" :options="typeChoices" />
     </FormSection>
     <FormSection :title="$t('movement.sections.identification')">
