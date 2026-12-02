@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { walletsApi } from '@/api/wallets'
 import FormCard from '@/components/forms/FormCard.vue'
 import FormSection from '@/components/forms/FormSection.vue'
 import InputField from '@/components/forms/InputField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import StatusSection from '@/components/forms/StatusSection.vue'
-import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useCrudForm } from '@/composables/useCrudForm'
 import {
   CARD_FLAGS,
@@ -18,13 +18,14 @@ import {
   toCardUpdateForm,
 } from '@/schemas/cardSchema'
 import { useCardsStore } from '@/stores/cards'
+import type { WalletListView } from '@/types'
 import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{ id?: string }>()
 
 const { t } = useI18n()
 const store = useCardsStore()
-const activeWallets = useActiveWallets()
+const activeWallets = ref<WalletListView[]>([])
 
 const form = useForm({ validationSchema: cardFormSchema, initialValues: cardFormDefaults })
 
@@ -50,7 +51,7 @@ const flagOptions = computed(() => {
 })
 
 const walletOptions = computed(() => {
-  const wallets = activeWallets.wallets.value.map((wallet) => ({
+  const wallets = activeWallets.value.map((wallet) => ({
     value: wallet.id,
     label: walletLabel(wallet),
   }))
@@ -60,7 +61,12 @@ const walletOptions = computed(() => {
     : wallets
 })
 
-onMounted(() => run(() => activeWallets.load()))
+onMounted(() =>
+  run(async () => {
+    const page = await walletsApi.findAll({ status: 'ACTIVE', size: 100, sort: 'name,asc' })
+    activeWallets.value = page.content
+  }),
+)
 </script>
 
 <template>

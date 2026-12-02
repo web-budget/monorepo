@@ -47,7 +47,7 @@ watch(
       <Button as-child variant="outline">
         <RouterLink
           :to="{
-            name: 'wallets.compartments.detail',
+            name: 'balances.compartments.detail',
             params: { id: wallet, compartmentId: entry.compartment.id },
           }"
         >
@@ -59,7 +59,7 @@ watch(
       <Button as-child variant="outline">
         <RouterLink
           :to="{
-            name: 'wallets.detail',
+            name: 'balances.detail',
             params: { id: wallet },
             query: { reconciliation: entry.reconciliation.id },
           }"
@@ -109,7 +109,7 @@ watch(
       <DetailField :label="$t('statement.detail.compartment')">
         <RouterLink
           :to="{
-            name: 'wallets.compartments.detail',
+            name: 'balances.compartments.detail',
             params: { id: wallet, compartmentId: entry.compartment.id },
           }"
           class="text-primary underline-offset-4 hover:underline"

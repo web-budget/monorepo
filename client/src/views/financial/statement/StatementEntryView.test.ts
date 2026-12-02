@@ -8,8 +8,8 @@ import StatementEntryView from '@/views/financial/statement/StatementEntryView.v
 vi.mock('@/api/walletEntries')
 
 const walletDetailRoute = {
-  path: '/registration/wallets/:id/detail',
-  name: 'wallets.detail',
+  path: '/financial/balances/:id/detail',
+  name: 'balances.detail',
   component: { render: () => h('div') },
 }
 
@@ -107,7 +107,7 @@ describe('StatementEntryView', () => {
     const footer = wrapper.find('[data-slot="detail-footer"]')
     expect(footer.text()).toBe('Abrir a conciliação')
     expect(footer.find('a').attributes('href')).toBe(
-      '/registration/wallets/w-1/detail?reconciliation=r-1',
+      '/financial/balances/w-1/detail?reconciliation=r-1',
     )
   })
 

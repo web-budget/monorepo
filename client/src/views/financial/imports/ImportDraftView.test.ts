@@ -1,9 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { importsApi } from '@/api/imports'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import { filterFields } from '@/test/combobox'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -22,14 +21,13 @@ import type {
   ImportLineQuery,
   ImportLineView,
   ImportView,
-  WalletListView,
+  WalletBalanceView,
 } from '@/types'
 import ImportDraftScreen from '@/views/financial/imports/ImportDraftView.vue'
 
 vi.mock('@/api/imports')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
-vi.mock('@/api/wallets')
+vi.mock('@/api/financialLookups')
+vi.mock('@/api/walletBalances')
 
 const period = { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false }
 const visa = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -155,12 +153,12 @@ const classifications = [
 const wallets = [
   { id: 'w-1', name: 'Conta corrente', type: 'BANK_ACCOUNT' },
   { id: 'w-2', name: 'Poupança', type: 'SAVINGS' },
-] as WalletListView[]
+] as WalletBalanceView[]
 
 function serve(item = draft(), content = lines, total = content.length) {
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf(costCenters))
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf(classifications))
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf(wallets))
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf(costCenters))
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf(classifications))
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets))
   vi.mocked(importsApi.findById).mockResolvedValue(item)
   vi.mocked(importsApi.findLines).mockResolvedValue(pageOf(content, total))
 }
@@ -224,7 +222,7 @@ describe('ImportDraftView', () => {
   it('loads the cost center options in hierarchy order', async () => {
     await render()
 
-    expect(costCentersApi.findAll).toHaveBeenCalledWith(
+    expect(financialCostCentersApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'fullName,asc' }),
     )
   })
@@ -234,20 +232,20 @@ describe('ImportDraftView', () => {
       content,
       page: { size: 100, number, totalElements: 101, totalPages: 2 },
     })
-    vi.mocked(costCentersApi.findAll)
+    vi.mocked(financialCostCentersApi.findAll)
       .mockResolvedValueOnce(page(costCenters, 0) as never)
       .mockResolvedValueOnce(page([], 1) as never)
-    vi.mocked(classificationsApi.findAll)
+    vi.mocked(financialClassificationsApi.findAll)
       .mockResolvedValueOnce(page(classifications, 0) as never)
       .mockResolvedValueOnce(page([], 1) as never)
 
     await render()
 
-    expect(costCentersApi.findAll).toHaveBeenCalledTimes(2)
-    expect(costCentersApi.findAll).toHaveBeenLastCalledWith(
+    expect(financialCostCentersApi.findAll).toHaveBeenCalledTimes(2)
+    expect(financialCostCentersApi.findAll).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'fullName,asc', page: 1 }),
     )
-    expect(classificationsApi.findAll).toHaveBeenCalledTimes(2)
+    expect(financialClassificationsApi.findAll).toHaveBeenCalledTimes(2)
   })
 
   it('falls back to the send time when nothing was updated yet', async () => {

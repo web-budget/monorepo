@@ -38,7 +38,7 @@ class WalletController(
 
     @GetMapping
     fun get(filter: WalletFilter, pageable: Pageable): ResponseEntity<PagedModel<WalletListView>> =
-        walletRepository.findAll(filter.filter, filter.status?.value, pageable)
+        walletRepository.findAllForRegistration(filter.filter, filter.status?.value, pageable)
             .map { walletMapper.mapToListView(it) }
             .let { ResponseEntity.ok(it) }
 

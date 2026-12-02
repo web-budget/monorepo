@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { Wallet } from 'lucide-vue-next'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import i18n from '@/locales'
 
@@ -32,6 +33,28 @@ describe('ListState', () => {
     expect(wrapper.emitted('create')).toHaveLength(1)
     expect(wrapper.emitted('clear')).toBeUndefined()
     expect(wrapper.emitted('retry')).toBeUndefined()
+  })
+
+  it('puts the icon of the action in the button of an empty list, and only there', () => {
+    const icon = { render: () => h('svg', { 'data-slot': 'action-icon' }) }
+    const empty = mount(ListState, {
+      props: {
+        entity: 'wallet',
+        icon: Wallet,
+        kind: 'empty',
+        outlineAction: true,
+        actionIcon: icon,
+      },
+      global: { plugins: [i18n] },
+    })
+    const error = mount(ListState, {
+      props: { entity: 'wallet', icon: Wallet, kind: 'error', actionIcon: icon },
+      global: { plugins: [i18n] },
+    })
+
+    expect(empty.find('button [data-slot="action-icon"]').exists()).toBe(true)
+    expect(error.find('button [data-slot="action-icon"]').exists()).toBe(false)
+    expect(render({ kind: 'empty' }).find('[data-slot="action-icon"]').exists()).toBe(false)
   })
 
   it('hides the create action of an empty list that cannot create', () => {

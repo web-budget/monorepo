@@ -6,10 +6,10 @@ import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { recurringMovementsApi } from '@/api/recurringMovements'
 import { transfersApi } from '@/api/transfers'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
 import { createTestPlugins } from '@/test/mounting'
-import type { FinancialPeriodListView, WalletListView } from '@/types'
+import type { FinancialPeriodListView, WalletBalanceView } from '@/types'
 import FinancialHomeView from '@/views/financial/FinancialHomeView.vue'
 
 vi.mock('@/api/financialPeriods')
@@ -18,7 +18,7 @@ vi.mock('@/api/invoices')
 vi.mock('@/api/movements')
 vi.mock('@/api/recurringMovements')
 vi.mock('@/api/transfers')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 
 function pageOf(total: number) {
   return { content: [], page: { size: 1, number: 0, totalElements: total, totalPages: total } }
@@ -47,7 +47,15 @@ function period(
   } as FinancialPeriodListView
 }
 
-const wallet = { id: 'w-1', name: 'Conta corrente', active: true } as WalletListView
+const wallet = { id: 'w-1', name: 'Conta corrente', active: true } as WalletBalanceView
+
+const balances = {
+  wallets: [],
+  currentBalance: 11000,
+  compartmentsBalance: 3261.4,
+  totalBalance: 14261.4,
+  shortfallCount: 1,
+}
 
 function render() {
   const { plugins } = createTestPlugins()
@@ -82,7 +90,8 @@ describe('FinancialHomeView', () => {
       pageOf(query.overdue ? 5 : 24),
     )
     vi.mocked(transfersApi.findAll).mockResolvedValue(pageOf(6))
-    vi.mocked(walletsApi.findAll).mockResolvedValue(listOf([wallet]))
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(listOf([wallet]))
+    vi.mocked(walletBalancesApi.balances).mockResolvedValue(balances)
     vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf(11))
     vi.mocked(invoicesApi.findAll).mockImplementation(async (query) =>
       pageOf(query.statuses ? 1 : 4),
@@ -109,6 +118,7 @@ describe('FinancialHomeView', () => {
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/financial/movements',
       '/financial/transfers',
+      '/financial/balances',
       '/financial/statement',
       '/financial/recurring-movements',
       '/financial/invoices',
@@ -130,6 +140,11 @@ describe('FinancialHomeView', () => {
     expect(card(wrapper, '/financial/movements').attention.text()).toBe('5 vencidos')
     expect(card(wrapper, '/financial/transfers').count.text()).toBe('6')
     expect(card(wrapper, '/financial/transfers').attention.exists()).toBe(false)
+    expect(card(wrapper, '/financial/balances').count.text()).toMatch(/^R\$\s14\.261,40$/)
+    expect(card(wrapper, '/financial/balances').attention.text()).toBe('1 sem saldo para fatura')
+    expect(card(wrapper, '/financial/balances').link.text()).toContain(
+      'Quanto há em cada carteira, livre e guardado.',
+    )
     expect(card(wrapper, '/financial/statement').count.text()).toBe('Conta corrente')
     expect(card(wrapper, '/financial/recurring-movements').count.text()).toBe('11')
     expect(card(wrapper, '/financial/invoices').count.text()).toBe('4')
@@ -145,12 +160,12 @@ describe('FinancialHomeView', () => {
   })
 
   it('shows on the statement card the wallet the statement opens on', async () => {
-    vi.mocked(walletsApi.findAll).mockResolvedValue(
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
       listOf([
         { id: 'w-1', name: 'Alfa', active: true, lastEntryOn: '2026-11-10T10:00:00' },
         { id: 'w-2', name: 'Beta', active: true, lastEntryOn: '2026-11-20T10:00:00' },
         { id: 'w-3', name: 'Gama', active: false, lastEntryOn: '2026-11-25T10:00:00' },
-      ] as WalletListView[]),
+      ] as WalletBalanceView[]),
     )
     const { wrapper } = render()
     await flushPromises()
@@ -165,6 +180,27 @@ describe('FinancialHomeView', () => {
     expect(movementsApi.findAll).toHaveBeenCalledWith({ financialPeriods: ['nov'], size: 1 })
     expect(invoicesApi.findAll).toHaveBeenCalledWith({ financialPeriod: 'nov', size: 1 })
     expect(recurringMovementsApi.findAll).toHaveBeenCalledWith({ ended: false, size: 1 })
+  })
+
+  it('writes a negative grand total with the minus sign and no badge without shortfall', async () => {
+    vi.mocked(walletBalancesApi.balances).mockResolvedValue({
+      ...balances,
+      totalBalance: -12.4,
+      shortfallCount: 0,
+    })
+    const { wrapper } = render()
+    await flushPromises()
+
+    expect(card(wrapper, '/financial/balances').count.text()).toMatch(/^−R\$\s12,40$/)
+    expect(card(wrapper, '/financial/balances').attention.exists()).toBe(false)
+  })
+
+  it('pluralizes the shortfall badge of the balances', async () => {
+    vi.mocked(walletBalancesApi.balances).mockResolvedValue({ ...balances, shortfallCount: 3 })
+    const { wrapper } = render()
+    await flushPromises()
+
+    expect(card(wrapper, '/financial/balances').attention.text()).toBe('3 sem saldo para fatura')
   })
 
   it('uses the singular and shows no badge when nothing asks for attention', async () => {
@@ -197,7 +233,7 @@ describe('FinancialHomeView', () => {
 
   it('leaves the period counts out when there is no open period or active wallet', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(listOf([]))
-    vi.mocked(walletsApi.findAll).mockResolvedValue(listOf([]))
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(listOf([]))
     const { wrapper } = render()
     await flushPromises()
 
@@ -212,7 +248,8 @@ describe('FinancialHomeView', () => {
     vi.mocked(financialPeriodsApi.findAll).mockRejectedValue(failure)
     vi.mocked(movementsApi.findAll).mockRejectedValue(failure)
     vi.mocked(transfersApi.findAll).mockRejectedValue(failure)
-    vi.mocked(walletsApi.findAll).mockRejectedValue(failure)
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(failure)
+    vi.mocked(walletBalancesApi.balances).mockRejectedValue(failure)
     vi.mocked(recurringMovementsApi.findAll).mockRejectedValue(failure)
     vi.mocked(invoicesApi.findAll).mockRejectedValue(failure)
     vi.mocked(importsApi.counts).mockRejectedValue(failure)

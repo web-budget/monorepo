@@ -15,8 +15,12 @@ defineProps<{ title: string; description?: string; actionsClass?: string }>()
         </h1>
         <slot name="badge" />
       </div>
-      <p v-if="description" class="text-muted-foreground text-sm" data-slot="page-description">
-        {{ description }}
+      <p
+        v-if="description || $slots.description"
+        class="text-muted-foreground text-sm"
+        data-slot="page-description"
+      >
+        <slot name="description">{{ description }}</slot>
       </p>
     </div>
     <div
