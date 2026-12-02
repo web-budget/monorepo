@@ -9,15 +9,16 @@ import type {
   ImportLinesBatchForm,
   ImportLineStatusFilter,
   ImportLineUpdateForm,
+  ImportLineUpdateView,
   ImportLineView,
   ImportQuery,
   ImportResultFilter,
-  ImportStatus,
   ImportStatusFilter,
   ImportView,
   PageQuery,
 } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
+import { importStatusesOf, sanitizeImportStatus } from '@/utils/imports'
 import type { ExtraQuery } from '@/utils/listQuery'
 import {
   createPageRequest,
@@ -28,23 +29,18 @@ import {
 } from '@/utils/pageRequest'
 import type { ImportListView } from '@/types'
 
-export const IMPORT_FILTER_KEYS = ['destination', 'period']
+export const IMPORT_FILTER_KEYS = ['destination', 'period', 'status']
 
-export const IMPORT_STATUSES: ImportStatusFilter[] = [
-  'READY',
-  'PROCESSING',
-  'FAILED',
-  'SAVED',
-  'UNDONE',
-  'ALL',
-]
+export function sanitizeImportFilters(values: ExtraQuery): ExtraQuery {
+  return { ...values, status: sanitizeImportStatus(values.status ?? '') }
+}
 
 export function toImportQuery(query: PageQuery, filters: ExtraQuery): ImportQuery {
-  const status = query.status as ImportStatusFilter | undefined
+  const statuses = importStatusesOf(filters.status ?? '')
   const [kind, destinationId] = (filters.destination ?? '').split(':')
   return {
     filter: query.filter || undefined,
-    statuses: status === undefined || status === 'ALL' ? undefined : [status as ImportStatus],
+    statuses: statuses.length === 0 ? undefined : statuses,
     card: kind === 'card' ? destinationId : undefined,
     wallet: kind === 'wallet' ? destinationId : undefined,
     financialPeriod: filters.period || undefined,
@@ -197,7 +193,7 @@ export const useImportsStore = defineStore('imports', () => {
     id: string,
     lineId: string,
     form: ImportLineUpdateForm,
-  ): Promise<ImportLineView> {
+  ): Promise<ImportLineUpdateView> {
     return track(() => importsApi.updateLine(id, lineId, form))
   }
 

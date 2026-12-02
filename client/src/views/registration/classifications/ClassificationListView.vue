@@ -44,6 +44,7 @@ const {
   initialStatus: 'ACTIVE',
   statuses: FEMININE_STATUS_OPTIONS.map((option) => option.value),
   sortFields: ['name', 'type', 'active'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
   pageRequest,
   pageResponse,
   loading,
@@ -68,7 +69,7 @@ const columns = computed(() => [
         <Button type="button" @click="changeToAdd()"> <Plus />{{ $t('form.create') }} </Button>
       </template>
     </PageHeader>
-    <div class="grid gap-3">
+    <div class="grid gap-4">
       <SearchControls
         v-model:status="pageRequest.status"
         v-model:filter="pageRequest.filterText"
@@ -77,6 +78,7 @@ const columns = computed(() => [
         :counts="counts"
         @on-filter-change="search()"
         @on-filter-reset="search()"
+        @reset="search()"
       />
       <ServerErrorAlert :messages="messages" />
       <ListState
@@ -94,8 +96,11 @@ const columns = computed(() => [
         v-else
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"
+        active-sort-icon-only
+        default-sort-field="name"
         feminine-status
         :summary="searchSummary"
+        :noun="$t('classification.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :loading="busy"
         :current-page="pageRequest.current"

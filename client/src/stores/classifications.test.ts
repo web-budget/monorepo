@@ -22,14 +22,14 @@ describe('useClassificationsStore', () => {
     vi.clearAllMocks()
   })
 
-  it('lists active classifications sorted by creation', async () => {
+  it('lists active classifications sorted by name', async () => {
     vi.mocked(classificationsApi.findAll).mockResolvedValue(page)
     const store = useClassificationsStore()
 
     await store.findAll()
 
     expect(classificationsApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'ACTIVE', sort: 'createdOn,desc' }),
+      expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
     expect(store.pageResponse.content).toEqual([row])
   })

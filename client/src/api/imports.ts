@@ -6,6 +6,7 @@ import type {
   ImportLineQuery,
   ImportLinesBatchForm,
   ImportLineUpdateForm,
+  ImportLineUpdateView,
   ImportLineView,
   ImportListView,
   ImportQuery,
@@ -54,9 +55,13 @@ export const importsApi = {
       .then((response) => response.data)
   },
 
-  updateLine(id: string, lineId: string, form: ImportLineUpdateForm): Promise<ImportLineView> {
+  updateLine(
+    id: string,
+    lineId: string,
+    form: ImportLineUpdateForm,
+  ): Promise<ImportLineUpdateView> {
     return apiClient
-      .patch<ImportLineView>(
+      .patch<ImportLineUpdateView>(
         `${PATH}/${encodeURIComponent(id)}/lines/${encodeURIComponent(lineId)}`,
         form,
       )

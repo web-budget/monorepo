@@ -49,6 +49,7 @@ import type {
   ImportAction,
   ImportCompartmentRejection,
   ImportLineStatusFilter,
+  ImportLineUpdateView,
   ImportLineView,
 } from '@/types'
 import { actionsOf, isIncoming, rejectionsOf, timeOf } from '@/utils/imports'
@@ -299,7 +300,7 @@ async function applyBulk(change: {
   }
 }
 
-async function closeLine(changed: boolean) {
+async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
   const line = editing.value!
   editing.value = null
   if (changed) {
@@ -307,6 +308,12 @@ async function closeLine(changed: boolean) {
       Object.entries(rejections.value).filter(([id]) => id !== line.id),
     )
     await reload()
+  }
+  if (update?.propagatedLines) {
+    showSuccess('imports.draft.propagated', undefined, true, {
+      count: update.propagatedLines,
+      name: update.name,
+    })
   }
 }
 
@@ -395,6 +402,7 @@ async function discard() {
       <ImportDraftTotals :item="item" @show-recurring="showingRecurring = true" />
       <Card class="grid gap-4 p-4">
         <SearchControls
+          embedded
           v-model:status="lineRequest.status"
           v-model:filter="lineRequest.filterText"
           :placeholder="$t('imports.draft.search')"

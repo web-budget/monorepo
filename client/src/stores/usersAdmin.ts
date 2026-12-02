@@ -10,7 +10,11 @@ export const INITIAL_USER_STATUS: UserStatusFilter = 'APPROVED'
 
 export const useUsersAdminStore = defineStore('usersAdmin', () => {
   const resource = useCrudResource(usersApi, () =>
-    createPageRequest<UserStatusFilter>({ status: INITIAL_USER_STATUS }),
+    createPageRequest<UserStatusFilter>({
+      status: INITIAL_USER_STATUS,
+      sortField: 'name',
+      direction: 'asc',
+    }),
   )
   const roles = ref<string[]>([])
 

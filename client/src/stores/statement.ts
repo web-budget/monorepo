@@ -13,7 +13,9 @@ import type {
   WalletEntryDirectionFilter,
   WalletEntryOrigin,
 } from '@/types'
+import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { amountOf } from '@/utils/money'
 import {
   createPageRequest,
   createPageResponse,
@@ -23,7 +25,9 @@ import {
 } from '@/utils/pageRequest'
 import type { WalletEntryView } from '@/types'
 
-export const STATEMENT_FILTER_KEYS = ['wallet', 'period', 'origin', 'from', 'to', 'min', 'max']
+export const STATEMENT_ADVANCED_KEYS = ['from', 'to', 'period', 'origin', 'min', 'max']
+
+export const STATEMENT_FILTER_KEYS = ['wallet', ...STATEMENT_ADVANCED_KEYS]
 
 export const WALLET_ENTRY_ORIGINS: WalletEntryOrigin[] = [
   'INCOME',
@@ -34,11 +38,6 @@ export const WALLET_ENTRY_ORIGINS: WalletEntryOrigin[] = [
   'INVOICE_PAYMENT',
   'COMPARTMENT',
 ]
-
-function amountOf(text: string | undefined): number | undefined {
-  const amount = Number(text)
-  return text && Number.isFinite(amount) ? amount : undefined
-}
 
 export function sanitizeStatementFilters(values: ExtraQuery): ExtraQuery {
   return {
@@ -86,6 +85,23 @@ export const useStatementStore = defineStore('statement', () => {
       pageResponse.value = { content, ...page }
     } finally {
       pending.value--
+    }
+  }
+
+  async function countWith(extra: ExtraQuery): Promise<number | null> {
+    if (!extra.wallet) {
+      return null
+    }
+    try {
+      const { page } = await walletEntriesApi.findStatement(extra.wallet, {
+        ...toStatementFilter(pageRequest.value, extra),
+        page: 0,
+        size: 1,
+      })
+      return page.totalElements
+    } catch (error) {
+      markHandled(error)
+      return null
     }
   }
 
@@ -166,6 +182,7 @@ export const useStatementStore = defineStore('statement', () => {
     summary,
     loading,
     findAll,
+    countWith,
     findSummary,
     findEntry,
     findReconciliationBalance,

@@ -82,6 +82,26 @@ describe('FigureStrip', () => {
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(8)
   })
 
+  it('lays nine figures in five and four across the desktop, two columns on the phone with the last across', () => {
+    const wrapper = render(9)
+
+    expect(wrapper.find('[data-slot="figure-strip"]').classes()).toEqual(
+      expect.arrayContaining(['grid-cols-2', 'lg:grid-cols-20']),
+    )
+    const cells = wrapper.findAll('[role="listitem"]')
+    expect(cells.map((cell) => cell.classes().filter((name) => name.includes('span')))).toEqual([
+      ['lg:col-span-4'],
+      ['lg:col-span-4'],
+      ['lg:col-span-4'],
+      ['lg:col-span-4'],
+      ['lg:col-span-4'],
+      ['lg:col-span-5'],
+      ['lg:col-span-5'],
+      ['lg:col-span-5'],
+      ['col-span-2', 'lg:col-span-5'],
+    ])
+  })
+
   it('lays three figures in two columns with the odd one across, three on the tablet', () => {
     const wrapper = render(3)
 

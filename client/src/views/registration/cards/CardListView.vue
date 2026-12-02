@@ -14,7 +14,6 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import StatusBadge from '@/components/listing/StatusBadge.vue'
 import { MASCULINE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useCrudList } from '@/composables/useCrudList'
 import { useCardsStore } from '@/stores/cards'
 import type { CardListView, StatusFilter } from '@/types'
@@ -47,6 +46,7 @@ const {
   initialStatus: 'ACTIVE',
   statuses: MASCULINE_STATUS_OPTIONS.map((option) => option.value),
   sortFields: ['name', 'invoicePaymentDay'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
   countsFollowFilters: true,
   pageRequest,
   pageResponse,
@@ -116,17 +116,16 @@ function viewInvoices(card: CardListView) {
       </template>
     </PageHeader>
     <div class="grid gap-4">
-      <Card class="p-4">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('card.search.placeholder')"
-          :status-options="MASCULINE_STATUS_OPTIONS"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-      </Card>
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        :placeholder="$t('card.search.placeholder')"
+        :status-options="MASCULINE_STATUS_OPTIONS"
+        :counts="counts"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="search()"
+      />
       <ServerErrorAlert :messages="messages" />
       <ListState
         v-if="listState !== 'table'"
@@ -143,6 +142,7 @@ function viewInvoices(card: CardListView) {
       <ItemsTable
         v-else
         active-sort-icon-only
+        default-sort-field="name"
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"
         :summary="searchSummary"

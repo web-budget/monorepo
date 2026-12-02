@@ -42,6 +42,7 @@ class OverviewService(
                 accumulated = accumulated,
                 balancesTotal = walletBalances.total,
                 walletCount = walletBalances.count,
+                initialBalances = reliabilityRepository.sumInitialBalances(),
                 adjustmentsTotal = reliabilityRepository.sumAdjustmentsNet(),
                 adjustments = reliabilityRepository.sumAdjustments(year),
                 generic = Overview.Generic(

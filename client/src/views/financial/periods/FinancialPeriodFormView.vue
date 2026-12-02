@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate'
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FormCard from '@/components/forms/FormCard.vue'
 import FormSection from '@/components/forms/FormSection.vue'
@@ -24,6 +24,23 @@ const store = useFinancialPeriodsStore()
 
 const form = useForm({ validationSchema: financialPeriodFormSchema })
 
+const previewLoaded = props.id === undefined ? store.findCreationPreview() : Promise.resolve()
+
+let firstFill = true
+
+async function findCreationDefaults() {
+  const keepTyped = firstFill
+  firstFill = false
+  const dates = await store.findNextDates()
+  await previewLoaded
+  const { revenues, expenses } = store.creationPreview.suggestedGoals
+  return {
+    ...dates,
+    revenuesGoal: keepTyped ? (form.values.revenuesGoal ?? revenues) : revenues,
+    expensesGoal: keepTyped ? (form.values.expensesGoal ?? expenses) : expenses,
+  }
+}
+
 const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubmit } = useCrudForm({
   routeName: 'financial-periods',
   entity: 'financial-period',
@@ -36,7 +53,7 @@ const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubm
   detailAfterUpdate: true,
   successDetail: (updating) =>
     updating ? 'financial-period.toast.updated-detail' : 'financial-period.toast.created-detail',
-  createDefaults: store.findNextDates,
+  createDefaults: findCreationDefaults,
   toastParams: () => ({
     launched: t('financial-period.toast.launched-count', store.recurringLaunch.launched.length),
     invoices: t('financial-period.toast.invoices-count', store.openedInvoices),
@@ -52,11 +69,9 @@ const showPreview = computed(
       store.creationPreview.invoices.length > 0),
 )
 
-onMounted(() => {
-  if (!updating.value) {
-    return store.findCreationPreview()
-  }
-})
+const suggestedPeriods = computed(() =>
+  updating.value ? 0 : store.creationPreview.suggestedGoals.periods,
+)
 </script>
 
 <template>
@@ -111,6 +126,13 @@ onMounted(() => {
     >
       <MoneyField name="revenuesGoal" :label="$t('financial-period.form.revenues-goal')" />
       <MoneyField name="expensesGoal" :label="$t('financial-period.form.expenses-goal')" />
+      <p
+        v-if="suggestedPeriods > 0"
+        class="text-muted-foreground text-xs md:col-span-2"
+        data-slot="suggested-goals-note"
+      >
+        {{ $t('financial-period.suggested-goals', suggestedPeriods) }}
+      </p>
     </FormSection>
     <template v-if="showPreview" #aside>
       <PeriodCreationPreview :preview="store.creationPreview" />

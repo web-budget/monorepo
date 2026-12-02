@@ -38,9 +38,12 @@ class TransferController(
     fun getAll(filter: TransferFilter, pageable: Pageable): ResponseEntity<PagedModel<TransferView>> {
 
         val criteria = TransferCriteria(
-            wallet = filter.wallet,
+            origin = filter.origin,
+            destination = filter.destination,
             from = filter.from,
             to = filter.to,
+            minValue = filter.minValue,
+            maxValue = filter.maxValue,
             text = filter.filter
         )
 

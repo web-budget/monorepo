@@ -67,13 +67,7 @@ class MovementRepository(
 
         val condition = DSL.and(
             listOfNotNull(
-                filter.text?.let { text ->
-                    DSL.or(
-                        movements.NAME.containsIgnoringAccents(text),
-                        costCenters.NAME.containsIgnoringAccents(text),
-                        classifications.NAME.containsIgnoringAccents(text)
-                    )
-                },
+                filter.text?.let { text -> movements.NAME.containsIgnoringAccents(text) },
                 filter.type?.let { type -> movements.TYPE.eq(type.name) },
                 filter.statuses?.takeIf { it.isNotEmpty() }
                     ?.let { statuses -> movements.STATUS.`in`(statuses.map(Movement.Status::name)) },

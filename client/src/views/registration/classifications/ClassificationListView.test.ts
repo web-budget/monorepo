@@ -5,6 +5,8 @@ import { classificationsApi } from '@/api/classifications'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
+  expectLimparToDefault,
+  expectStandardBar,
   chooseRowAction,
   listingCalls,
   mountView,
@@ -57,7 +59,7 @@ describe('ClassificationListView', () => {
     const { wrapper } = await render()
 
     expect(classificationsApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'ACTIVE', sort: 'createdOn,desc' }),
+      expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
@@ -226,5 +228,31 @@ describe('ClassificationListView', () => {
       sort: 'type,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
+  })
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Ativas', 'Inativas', 'Todas'])
+    expect(wrapper.text()).toMatch(/de \d+ classificações/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="ascending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Nome'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(
+      wrapper,
+      router,
+      vi.mocked(classificationsApi.findAll),
+      {
+        other: 'Todas',
+        initial: 'Ativas',
+      },
+    )
+    expect(query.status).toBe('ACTIVE')
   })
 })

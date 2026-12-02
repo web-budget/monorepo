@@ -11,7 +11,6 @@ import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { FEMININE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import WalletRowActions from '@/components/wallets/WalletRowActions.vue'
 import { useCrudList } from '@/composables/useCrudList'
 import { useWalletsStore } from '@/stores/wallets'
@@ -105,17 +104,16 @@ function agencyAndNumber(wallet: WalletListView) {
       </template>
     </PageHeader>
     <div class="grid gap-4">
-      <Card class="p-4" data-slot="filter-card">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('wallet.search.placeholder')"
-          :status-options="FEMININE_STATUS_OPTIONS"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-      </Card>
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        :placeholder="$t('wallet.search.placeholder')"
+        :status-options="FEMININE_STATUS_OPTIONS"
+        :counts="counts"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="search()"
+      />
       <ServerErrorAlert :messages="messages" />
       <ListState
         v-if="listState !== 'table'"

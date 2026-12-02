@@ -69,6 +69,11 @@ class Overview(
         val debited: BigDecimal
     )
 
+    class InitialBalances(
+        val total: BigDecimal,
+        val count: Int
+    )
+
     class GenericClassification(
         val id: UUID,
         val name: String
@@ -84,6 +89,7 @@ class Overview(
         val accumulated: BigDecimal,
         val balancesTotal: BigDecimal,
         val walletCount: Int,
+        val initialBalances: InitialBalances,
         val adjustmentsTotal: BigDecimal,
         val adjustments: Adjustments,
         val generic: Generic
@@ -93,7 +99,7 @@ class Overview(
             get() = balancesTotal.subtract(accumulated)
 
         val residue: BigDecimal
-            get() = difference.subtract(adjustmentsTotal)
+            get() = difference.subtract(initialBalances.total).subtract(adjustmentsTotal)
     }
 
     companion object {

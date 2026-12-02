@@ -29,6 +29,7 @@ import type {
   ImportAction,
   ImportCandidateView,
   ImportLineUpdateForm,
+  ImportLineUpdateView,
   ImportLineView,
   WalletListView,
 } from '@/types'
@@ -46,7 +47,7 @@ const props = defineProps<{
   wallets: WalletListView[]
 }>()
 
-const emit = defineEmits<{ close: [changed: boolean] }>()
+const emit = defineEmits<{ close: [changed: boolean, update?: ImportLineUpdateView] }>()
 
 const { t, n } = useI18n()
 
@@ -232,12 +233,10 @@ async function dismiss() {
 }
 
 async function save() {
-  const saved = await errors.run(() =>
-    store.updateLine(props.importId, working.value!.id, payload()),
-  )
-  if (saved) {
-    emit('close', true)
-  }
+  await errors.run(async () => {
+    const update = await store.updateLine(props.importId, working.value!.id, payload())
+    emit('close', true, update)
+  })
 }
 </script>
 

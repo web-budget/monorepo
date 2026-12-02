@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ListChecks, Plus, RefreshCw, X, Zap } from 'lucide-vue-next'
+import { ListChecks, Plus, RefreshCw, Zap } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
@@ -17,7 +17,6 @@ import RecurringRowActions from '@/components/recurring/RecurringRowActions.vue'
 import RecurringStatusBadge from '@/components/recurring/RecurringStatusBadge.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useCrudList } from '@/composables/useCrudList'
 import { useReadjustValue } from '@/composables/useReadjustValue'
 import { RECURRING_FILTER_KEYS, useRecurringMovementsStore } from '@/stores/recurringMovements'
@@ -131,6 +130,8 @@ const listCopy = computed(() => ({
   noResultAction: t('recurrent-movement.list.no-result-action'),
 }))
 
+const typeFilter = computed(() => filters.value.type ?? '')
+
 function changeType(value: string) {
   filters.value = { ...filters.value, type: value }
   return search()
@@ -168,30 +169,25 @@ function openDetail(recurringMovement: RecurringMovementView) {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <Card class="p-4" data-slot="filter-card">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('recurrent-movement.search.placeholder')"
-          :status-options="statusOptions"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        >
-          <FilterSelect
-            class="w-44"
-            hide-label
-            :label="$t('recurrent-movement.filters.type')"
-            :none-label="$t('recurrent-movement.filters.all-types')"
-            :options="typeChoices"
-            :model-value="filters.type ?? ''"
-            @update:model-value="changeType"
-          />
-          <Button v-if="filters.type" type="button" variant="ghost" @click="clearFilters()">
-            <X />{{ $t('recurrent-movement.filters.clear') }}
-          </Button>
-        </SearchControls>
-      </Card>
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        :placeholder="$t('recurrent-movement.search.placeholder')"
+        :status-options="statusOptions"
+        :counts="counts"
+        :dirty="typeFilter !== ''"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="clearFilters()"
+      >
+        <BarFilter
+          :label="$t('recurrent-movement.filters.type')"
+          :all-label="$t('search-control.all')"
+          :options="typeChoices"
+          :model-value="typeFilter"
+          @update:model-value="changeType"
+        />
+      </SearchControls>
       <ServerErrorAlert :messages="messages" />
       <ListState
         v-if="listState !== 'table'"

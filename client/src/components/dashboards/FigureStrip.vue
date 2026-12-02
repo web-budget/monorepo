@@ -10,6 +10,7 @@ const GRIDS: Record<number, string> = {
   4: 'grid-cols-2 lg:grid-cols-4',
   5: 'grid-cols-2 md:grid-cols-6 lg:grid-cols-5',
   8: 'grid-cols-2 lg:grid-cols-4',
+  9: 'grid-cols-2 lg:grid-cols-20',
 }
 
 const CELLS: Record<number, string[]> = {
@@ -23,6 +24,17 @@ const CELLS: Record<number, string[]> = {
     'col-span-2 md:col-span-3 lg:col-span-1',
   ],
   8: ['', '', '', '', '', '', '', ''],
+  9: [
+    'lg:col-span-4',
+    'lg:col-span-4',
+    'lg:col-span-4',
+    'lg:col-span-4',
+    'lg:col-span-4',
+    'lg:col-span-5',
+    'lg:col-span-5',
+    'lg:col-span-5',
+    'col-span-2 lg:col-span-5',
+  ],
 }
 
 defineProps<{ figures: Figure[] }>()

@@ -112,17 +112,20 @@ describe('FinancialHomeView', () => {
 
     expect(wrapper.find('[data-slot="page-title"]').text()).toBe('Financeiro')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe(
-      'Lançamentos, cartões, recorrentes e fechamento de cada período.',
+      'Lançamentos, carteiras, cartões e o fechamento de cada período.',
     )
+    expect(
+      wrapper.findAll('[data-slot="module-group-title"]').map((title) => title.text()),
+    ).toEqual(['Lançamentos', 'Carteiras', 'Cartões', 'Período'])
     const links = wrapper.findAll('a[data-slot="module-card"]')
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/financial/movements',
-      '/financial/transfers',
+      '/financial/recurring-movements',
+      '/financial/imports',
       '/financial/balances',
       '/financial/statement',
-      '/financial/recurring-movements',
+      '/financial/transfers',
       '/financial/invoices',
-      '/financial/imports',
       '/financial/periods',
       '/financial/closing',
     ])

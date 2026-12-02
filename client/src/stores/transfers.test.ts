@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { transfersApi } from '@/api/transfers'
-import { toTransferQuery, useTransfersStore } from '@/stores/transfers'
+import { sanitizeTransferFilters, toTransferQuery, useTransfersStore } from '@/stores/transfers'
+import { isHandled } from '@/utils/handledErrors'
 import { createPageRequest } from '@/utils/pageRequest'
 import type { TransferView } from '@/types'
 
@@ -50,12 +51,18 @@ describe('useTransfersStore', () => {
       page: { size: 15, number: 0, totalElements: 1, totalPages: 1 },
     })
     const store = useTransfersStore()
-    store.filters = { wallet: 'w-1', from: '2026-11-01' }
+    store.filters = { origin: 'w-1', destination: 'w-2', from: '2026-11-01', minValue: '100.5' }
 
     await store.findAll()
 
     expect(transfersApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ wallet: 'w-1', from: '2026-11-01', page: 0 }),
+      expect.objectContaining({
+        origin: 'w-1',
+        destination: 'w-2',
+        from: '2026-11-01',
+        minValue: 100.5,
+        page: 0,
+      }),
     )
     expect(store.pageResponse.content).toEqual([transfer])
     expect(store.loading).toBe(false)
@@ -64,13 +71,72 @@ describe('useTransfersStore', () => {
   it('leaves out everything that is not filled', () => {
     expect(toTransferQuery(createPageRequest({ status: 'ALL' }), {})).toEqual({
       filter: undefined,
-      wallet: undefined,
+      origin: undefined,
+      destination: undefined,
       from: undefined,
       to: undefined,
+      minValue: undefined,
+      maxValue: undefined,
       page: 0,
       size: 15,
       sort: 'createdOn,desc',
     })
+  })
+
+  it('sends the range of values as numbers and the dates as they are', () => {
+    expect(
+      toTransferQuery(createPageRequest({ status: 'ALL' }), {
+        minValue: '100',
+        maxValue: '500.25',
+        from: '2026-11-01',
+        to: '2026-11-30',
+      }),
+    ).toMatchObject({ minValue: 100, maxValue: 500.25, from: '2026-11-01', to: '2026-11-30' })
+  })
+
+  it('drops a value of the URL that is not a number', () => {
+    expect(sanitizeTransferFilters({ origin: 'w-1', minValue: 'abc', maxValue: '20' })).toEqual({
+      origin: 'w-1',
+      minValue: '',
+      maxValue: '20',
+    })
+    expect(sanitizeTransferFilters({})).toEqual({ minValue: '', maxValue: '' })
+  })
+
+  it('counts the transfers of a set of filters without touching the page', async () => {
+    vi.mocked(transfersApi.findAll).mockResolvedValue({
+      content: [],
+      page: { size: 1, number: 0, totalElements: 6, totalPages: 6 },
+    })
+    const store = useTransfersStore()
+    store.pageRequest.filterText = 'aluguel'
+
+    await expect(store.countWith({ origin: 'w-1', minValue: '100' })).resolves.toBe(6)
+
+    expect(transfersApi.findAll).toHaveBeenCalledWith({
+      filter: 'aluguel',
+      origin: 'w-1',
+      destination: undefined,
+      from: undefined,
+      to: undefined,
+      minValue: 100,
+      maxValue: undefined,
+      page: 0,
+      size: 1,
+      sort: undefined,
+    })
+    expect(store.pageResponse.content).toEqual([])
+    expect(store.loading).toBe(false)
+  })
+
+  it('counts nothing, without an error toast, when the count fails', async () => {
+    const failure = new Error('boom')
+    vi.mocked(transfersApi.findAll).mockRejectedValue(failure)
+    const store = useTransfersStore()
+
+    await expect(store.countWith({})).resolves.toBeNull()
+
+    expect(isHandled(failure)).toBe(true)
   })
 
   it('forgets the transfer when it is reset', async () => {
@@ -78,7 +144,7 @@ describe('useTransfersStore', () => {
     const store = useTransfersStore()
     await store.findOne('t-1')
 
-    store.filters = { wallet: 'w-1' }
+    store.filters = { origin: 'w-1' }
     store.reset()
 
     expect(store.transfer).toBeNull()

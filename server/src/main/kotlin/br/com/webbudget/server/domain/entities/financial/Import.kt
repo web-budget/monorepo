@@ -176,6 +176,7 @@ class ImportLine(
         const val COMPARTMENT = "compartment"
         const val PAYMENT_RECEIVED = "payment-received"
         const val IOF_PAIR = "iof-pair"
+        const val REFUND_PAIR = "refund-pair"
         const val CREDIT = "credit"
         const val ALREADY_IMPORTED = "already-imported"
         const val ALREADY_REGISTERED = "already-registered"
@@ -190,7 +191,8 @@ class ImportNameMemory(
     var classification: ClassificationReference?,
     var wallet: WalletReference?,
     var recurringId: Long?,
-    var compartment: ImportCompartment? = null
+    var compartment: ImportCompartment? = null,
+    var displayName: String? = null
 ) : PersistentEntity() {
 
     companion object {
@@ -198,12 +200,21 @@ class ImportNameMemory(
         private val DIACRITICS = Regex("\\p{M}+")
         private val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
 
-        fun normalize(name: String): String = Normalizer.normalize(name, Normalizer.Form.NFD)
-            .replace(DIACRITICS, "")
-            .lowercase()
-            .replace(NON_ALPHANUMERIC, " ")
-            .trim()
-            .take(MAX_LENGTH)
+        fun normalize(name: String): String {
+
+            val plain = Normalizer.normalize(name, Normalizer.Form.NFD)
+                .replace(DIACRITICS, "")
+                .lowercase()
+                .replace(NON_ALPHANUMERIC, " ")
+                .trim()
+                .take(MAX_LENGTH)
+
+            val withoutDigitWords = plain.split(' ')
+                .filter { word -> word.isNotEmpty() && word.none { it.isDigit() } }
+                .joinToString(" ")
+
+            return withoutDigitWords.ifEmpty { plain }
+        }
 
         private const val MAX_LENGTH = 150
     }
@@ -251,6 +262,11 @@ class ImportSummary(
 class ImportLinkReference(
     val kind: ImportCandidateKind,
     val externalId: UUID
+)
+
+class ImportLineUpdate(
+    val line: ImportLine,
+    val propagatedLines: Int
 )
 
 class ImportLineChange(

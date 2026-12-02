@@ -7,6 +7,7 @@ import br.com.webbudget.server.application.payloads.financial.ImportCreatedView
 import br.com.webbudget.server.application.payloads.financial.ImportFilter
 import br.com.webbudget.server.application.payloads.financial.ImportLineFilter
 import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateForm
+import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateView
 import br.com.webbudget.server.application.payloads.financial.ImportLineView
 import br.com.webbudget.server.application.payloads.financial.ImportLinesBatchForm
 import br.com.webbudget.server.application.payloads.financial.ImportListView
@@ -163,13 +164,13 @@ class ImportController(
         @PathVariable id: UUID,
         @PathVariable lineId: UUID,
         @RequestBody @Valid form: ImportLineUpdateForm
-    ): ResponseEntity<ImportLineView> {
+    ): ResponseEntity<ImportLineUpdateView> {
 
         val import = findImport(id)
 
-        val line = importService.updateLine(import, findLine(import, lineId), importMapper.mapToChange(form))
+        val update = importService.updateLine(import, findLine(import, lineId), importMapper.mapToChange(form))
 
-        return ResponseEntity.ok(importMapper.mapToLineView(line))
+        return ResponseEntity.ok(importMapper.mapToLineUpdateView(update))
     }
 
     @PatchMapping("/{id}/lines")

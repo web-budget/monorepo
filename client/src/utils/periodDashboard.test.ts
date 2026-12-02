@@ -51,6 +51,76 @@ describe('budgetRows', () => {
     expect(rows[0]!.figures.budget).toBe(800)
   })
 
+  it('adds a direct row after the children when the parent spent more than they did', () => {
+    const rows = budgetRows(
+      [
+        line('food', null, { budget: 800, used: 500 }),
+        line('market', 'food', { used: 300 }),
+        line('bakery', 'food', { used: 50 }),
+      ],
+      'expense',
+    )
+
+    expect(rows.map((row) => [row.id, row.depth, row.direct])).toEqual([
+      ['food', 0, false],
+      ['market', 1, false],
+      ['bakery', 1, false],
+      ['food:direct', 1, true],
+    ])
+    expect(rows[3]!.name).toBe('FOOD')
+    expect(rows[3]!.hasChildren).toBe(false)
+    expect(rows[3]!.figures).toEqual({ budget: null, used: 150, suggested: null })
+  })
+
+  it('counts only the direct children, which already hold their own subtree', () => {
+    const rows = budgetRows(
+      [
+        line('food', null, { used: 500 }),
+        line('market', 'food', { used: 400 }),
+        line('fruit', 'market', { used: 400 }),
+      ],
+      'expense',
+    )
+
+    expect(rows.map((row) => row.id)).toEqual(['food', 'market', 'fruit', 'food:direct'])
+    expect(rows[3]!.figures.used).toBe(100)
+  })
+
+  it('shows the direct row of a parent whose children have no use', () => {
+    const rows = budgetRows(
+      [line('food', null, { used: 120 }), line('market', 'food', { budget: 50 })],
+      'expense',
+    )
+
+    expect(rows.map((row) => row.id)).toEqual(['food', 'market', 'food:direct'])
+    expect(rows[0]!.hasChildren).toBe(true)
+  })
+
+  it('skips the direct row when the children add up to the parent, within half a cent', () => {
+    const lines = [line('food', null, { used: 300.004 }), line('market', 'food', { used: 300 })]
+
+    expect(budgetRows(lines, 'expense').map((row) => row.id)).toEqual(['food', 'market'])
+  })
+
+  it('never adds a direct row to a cost center without child lines', () => {
+    expect(budgetRows([line('food', null, { used: 500 })], 'expense').map((row) => row.id)).toEqual(
+      ['food'],
+    )
+  })
+
+  it('builds the direct row on the income tab too', () => {
+    const rows = budgetRows(
+      [line('job', null, {}, { used: 900 }), line('extra', 'job', {}, { used: 200 })],
+      'income',
+    )
+
+    expect(rows.map((row) => [row.id, row.figures.used])).toEqual([
+      ['job', 900],
+      ['extra', 200],
+      ['job:direct', 700],
+    ])
+  })
+
   it('keeps a row that only has a descendant with figures and drops the empty ones', () => {
     const rows = budgetRows(lines, 'income')
 
