@@ -928,7 +928,7 @@ describe('MovementListView', () => {
 
     it('shows the tag without a value while the options are not known yet', async () => {
       serve()
-      vi.mocked(costCentersApi.findAll).mockReturnValue(new Promise(() => undefined))
+      vi.mocked(financialCostCentersApi.findAll).mockReturnValue(new Promise(() => undefined))
       const { wrapper } = await mountView(
         MovementListViewUnderTest,
         'movements',
