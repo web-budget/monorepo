@@ -122,8 +122,8 @@ kover {
             excludes {
                 packages("br.com.webbudget.server.jooq")
                 classes(
-                    "br.com.webbudget.server.ServerApplication",
-                    "br.com.webbudget.server.ServerApplicationKt"
+                    "br.com.webbudget.server.Application",
+                    "br.com.webbudget.server.ApplicationKt"
                 )
             }
         }
