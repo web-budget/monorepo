@@ -2514,6 +2514,8 @@
       "expenses": "{count} despesa | {count} despesas",
       "incomes": "{count} receita | {count} receitas",
       "clear": "Limpar seleção",
+      "pay-all": "Pagar selecionados",
+      "receive-all": "Receber selecionados",
       "mixed-hint": "Selecione só despesas ou só receitas",
       "select-all": "Selecionar todas",
       "select-row": "Selecionar {name}",

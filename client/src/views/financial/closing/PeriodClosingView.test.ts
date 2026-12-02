@@ -988,7 +988,7 @@ describe('PeriodClosingView', () => {
     }
 
     async function openBatch(wrapper: Wrapper) {
-      await barButton(wrapper, 'Pagar').trigger('click')
+      await barButton(wrapper, 'Pagar selecionados').trigger('click')
       await flushPromises()
       return wrapper.getComponent(BatchPaymentDialog)
     }

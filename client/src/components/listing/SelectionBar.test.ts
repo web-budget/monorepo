@@ -16,12 +16,12 @@ function payButton(wrapper: ReturnType<typeof render>) {
 }
 
 describe('SelectionBar', () => {
-  it('counts the selection with its total and offers to pay', () => {
+  it('counts the selection with its total and offers to pay the selected', () => {
     const wrapper = render()
 
     expect(wrapper.text()).toContain('3 selecionados')
     expect(wrapper.text()).toContain('393,80')
-    expect(payButton(wrapper).text()).toBe('Pagar')
+    expect(payButton(wrapper).text()).toBe('Pagar selecionados')
     expect(payButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
@@ -29,17 +29,25 @@ describe('SelectionBar', () => {
     expect(render({ expenses: 1, total: 10 }).text()).toContain('1 selecionado')
   })
 
-  it('offers to receive when only incomes are selected', () => {
+  it('tones the total by the direction of the selection', () => {
+    expect(render().find('.text-expense').exists()).toBe(true)
+    expect(render({ expenses: 0, incomes: 2, total: 1080 }).find('.text-income').exists()).toBe(
+      true,
+    )
+  })
+
+  it('offers to receive the selected when only incomes are selected', () => {
     const wrapper = render({ expenses: 0, incomes: 2, total: 1080 })
 
     expect(wrapper.text()).toContain('2 selecionados')
-    expect(payButton(wrapper).text()).toBe('Receber')
+    expect(payButton(wrapper).text()).toBe('Receber selecionados')
   })
 
-  it('splits the count and blocks the button when expenses and incomes are mixed', () => {
+  it('splits the count, hides the total and blocks the button when expenses and incomes are mixed', () => {
     const wrapper = render({ expenses: 2, incomes: 1 })
 
     expect(wrapper.text()).toContain('2 despesas · 1 receita')
+    expect(wrapper.text()).not.toContain('R$')
     expect(payButton(wrapper).attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-slot="pay-wrapper"]').attributes('title')).toBe(
       'Selecione só despesas ou só receitas',
