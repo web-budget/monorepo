@@ -208,7 +208,7 @@ describe('BarFilter', () => {
         true,
         false,
       ])
-      expect(listedOptions().map((option) => option.getAttribute('aria-pressed'))).toEqual([
+      expect(listedOptions().map((option) => option.getAttribute('aria-checked'))).toEqual([
         'false',
         'false',
         'false',
@@ -217,7 +217,7 @@ describe('BarFilter', () => {
       ])
 
       await wrapper.setProps({ modelValue: [] })
-      expect(listedOptions()[0]!.getAttribute('aria-pressed')).toBe('true')
+      expect(listedOptions()[0]!.getAttribute('aria-checked')).toBe('true')
     })
 
     it('keeps the list open and applies each click at once', async () => {
@@ -246,6 +246,26 @@ describe('BarFilter', () => {
       await flushPromises()
 
       expect(wrapper.emitted('update:modelValue')).toEqual([[['READY', 'SAVED']], [['READY']]])
+    })
+
+    it('does not emit again when the all option is clicked with nothing checked', async () => {
+      const wrapper = renderMultiple()
+      await open(wrapper)
+
+      listedOptions()[0]!.click()
+      await flushPromises()
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('marks each option as a checkbox for screen readers', async () => {
+      const wrapper = renderMultiple({ modelValue: ['READY'] })
+      await open(wrapper)
+
+      expect(listedOptions().map((option) => option.getAttribute('role'))).toEqual(
+        Array(5).fill('checkbox'),
+      )
+      expect(listedOptions()[1]!.getAttribute('aria-pressed')).toBeNull()
     })
 
     it('clears the choice with the all option', async () => {

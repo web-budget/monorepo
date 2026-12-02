@@ -88,9 +88,12 @@ function pick(value: string) {
     ? chosen.value.filter((candidate) => candidate !== value)
     : [...chosen.value, value]
   const next = value === '' ? [] : toggled
-  model.value = props.options
+  const ordered = props.options
     .filter((option) => next.includes(option.value))
-    .map((option) => option.value) as Value
+    .map((option) => option.value)
+  if (ordered.join() !== chosen.value.join()) {
+    model.value = ordered as Value
+  }
 }
 
 function countOf(value: string): number | null {
@@ -135,7 +138,9 @@ function countOf(value: string): number | null {
           :key="row.value"
           type="button"
           data-slot="bar-filter-option"
-          :aria-pressed="isOn(row.value)"
+          :role="multiple ? 'checkbox' : undefined"
+          :aria-pressed="multiple ? undefined : isOn(row.value)"
+          :aria-checked="multiple ? isOn(row.value) : undefined"
           class="hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent flex min-h-8 items-center gap-2 rounded-sm px-2 text-left text-sm outline-none"
           @click="pick(row.value)"
         >

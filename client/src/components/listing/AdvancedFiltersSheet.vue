@@ -48,8 +48,7 @@ function apply() {
   open.value = false
 }
 
-const recount = useDebounceFn(async () => {
-  const ticket = ++latestCount
+const recount = useDebounceFn(async (ticket: number) => {
   const result = await props.count({ ...draft.value })
   if (ticket === latestCount && result !== null) {
     total.value = result
@@ -67,12 +66,12 @@ watch(open, (isOpen) => {
 })
 
 watch(draft, (values) => {
+  const ticket = ++latestCount
   if (JSON.stringify(values) === openedWith.value) {
-    latestCount++
     total.value = props.currentCount
     return
   }
-  void recount()
+  void recount(ticket)
 })
 </script>
 

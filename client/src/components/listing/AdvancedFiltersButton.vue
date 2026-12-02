@@ -44,6 +44,7 @@ const accessibleName = computed(() =>
     variant="outline"
     data-slot="advanced-filters-button"
     aria-haspopup="dialog"
+    :aria-label="accessibleName"
     class="h-10 shrink-0 gap-2"
     @click="emit('open')"
   >

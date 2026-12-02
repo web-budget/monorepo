@@ -24,6 +24,11 @@ describe('AdvancedFiltersButton', () => {
     expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
   })
 
+  it('names itself after the applied filters on a desktop too', () => {
+    expect(render().get('button').attributes('aria-label')).toBe('Filtros avançados')
+    expect(render(2).get('button').attributes('aria-label')).toBe('Filtros avançados (2 aplicados)')
+  })
+
   it('shows the number of applied filters in a badge', () => {
     const wrapper = render(2)
 

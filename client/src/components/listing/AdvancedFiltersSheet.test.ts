@@ -248,6 +248,29 @@ describe('AdvancedFiltersSheet', () => {
     expect(footerButton('Ver 3 transferências')).toBeDefined()
   })
 
+  it('ignores the answer of a choice that was replaced before its own count started', async () => {
+    const first = deferred<number | null>()
+    const second = deferred<number | null>()
+    const count = vi
+      .fn<(draft: Record<string, string>) => Promise<number | null>>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const { wrapper } = render({ count })
+    await open(wrapper)
+
+    part('set-min').click()
+    await wait(300)
+    part('set-max').click()
+    first.resolve(99)
+    await flushPromises()
+
+    expect(footerButton('Ver 9 transferências')).toBeDefined()
+    await wait(300)
+    second.resolve(4)
+    await flushPromises()
+    expect(footerButton('Ver 4 transferências')).toBeDefined()
+  })
+
   it('keeps the last total when the count fails', async () => {
     const { wrapper } = render({
       count: vi.fn<(draft: Record<string, string>) => Promise<number | null>>(() =>

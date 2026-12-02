@@ -145,7 +145,7 @@ describe('ImportListView', () => {
       'Salvas1',
       'Desfeitas0',
     ])
-    expect(options.map((option) => option.getAttribute('aria-pressed'))).toEqual([
+    expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
       'false',
       'true',
       'false',
