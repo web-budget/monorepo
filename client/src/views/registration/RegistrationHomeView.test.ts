@@ -30,6 +30,9 @@ describe('RegistrationHomeView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-slot="page-title"]').text()).toBe('Cadastros')
+    expect(
+      wrapper.findAll('[data-slot="module-group-title"]').map((title) => title.text()),
+    ).toEqual(['Dinheiro', 'Organização'])
     const cards = wrapper.findAll('a[data-slot="module-card"]')
     expect(cards.map((card) => card.attributes('href'))).toEqual([
       '/registration/wallets',
