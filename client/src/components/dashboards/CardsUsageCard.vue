@@ -3,7 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import MiniBars from '@/components/dashboards/MiniBars.vue'
-import { Badge } from '@/components/ui/badge'
+import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import { Card } from '@/components/ui/card'
 import {
   Table,
@@ -13,15 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { InvoiceStatus, PeriodCard } from '@/types'
+import type { PeriodCard } from '@/types'
 
 const props = defineProps<{ cards: PeriodCard[] }>()
 
 const emit = defineEmits<{ open: [card: PeriodCard] }>()
 
 const compact = useMediaQuery('(max-width: 767px)')
-
-const BADGES = { PAID: 'approved', CLOSED: 'pending', OPEN: 'neutral' } as const
 
 const total = computed(() => props.cards.reduce((sum, card) => sum + card.purchases, 0))
 
@@ -34,10 +32,6 @@ function bars(card: PeriodCard) {
     label: entry.financialPeriod.name,
     value: entry.purchases,
   }))
-}
-
-function badgeOf(status: InvoiceStatus) {
-  return BADGES[status]
 }
 </script>
 
@@ -76,9 +70,7 @@ function badgeOf(status: InvoiceStatus) {
             <span class="text-muted-foreground font-mono">••{{ card.lastFourDigits }}</span>
           </TableCell>
           <TableCell>
-            <Badge v-if="card.invoiceStatus !== null" :variant="badgeOf(card.invoiceStatus)">{{
-              $t(`period-dashboard.cards.status.${card.invoiceStatus}`)
-            }}</Badge>
+            <InvoiceStatusBadge v-if="card.invoiceStatus !== null" :status="card.invoiceStatus" />
           </TableCell>
           <TableCell class="text-right">
             <CurrencyDisplay :value="card.purchases" tone="expense" bare />
@@ -107,9 +99,7 @@ function badgeOf(status: InvoiceStatus) {
           <CurrencyDisplay :value="card.purchases" tone="expense" bare />
         </div>
         <div class="flex items-end justify-between gap-3">
-          <Badge v-if="card.invoiceStatus !== null" :variant="badgeOf(card.invoiceStatus)">{{
-            $t(`period-dashboard.cards.status.${card.invoiceStatus}`)
-          }}</Badge>
+          <InvoiceStatusBadge v-if="card.invoiceStatus !== null" :status="card.invoiceStatus" />
           <span v-else />
           <MiniBars :bars="bars(card)" :description="`${card.name} ••${card.lastFourDigits}`" />
         </div>

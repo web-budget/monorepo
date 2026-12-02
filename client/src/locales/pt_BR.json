@@ -1537,8 +1537,6 @@
       "movement": "Movimento",
       "due-date": "Vencimento",
       "value": "Valor (R$)",
-      "invoice": "fatura",
-      "overdue": "vencido",
       "move": "Mover",
       "move-disabled": "Não há período aberto depois deste",
       "no-next": "Não há período aberto depois de {name}",
@@ -2318,8 +2316,6 @@
       "paid": "Pagos"
     },
     "type": {
-      "income": "Receita",
-      "expense": "Despesa",
       "INCOME": "Receita",
       "EXPENSE": "Despesa"
     },
@@ -2977,9 +2973,6 @@
       "period": "Período",
       "value": "Valor (R$)",
       "situation": "Situação",
-      "invoice": "fatura",
-      "overdue": "Vencido há {count} dia | Vencido há {count} dias",
-      "open": "Em aberto",
       "due-on": "Vence em"
     },
     "cards": {
@@ -2988,12 +2981,7 @@
       "card": "Cartão",
       "invoice": "Fatura",
       "value": "Compras (R$)",
-      "history": "Último período | Últimos {count} períodos",
-      "status": {
-        "OPEN": "Aberta",
-        "CLOSED": "Fechada",
-        "PAID": "Paga"
-      }
+      "history": "Último período | Últimos {count} períodos"
     }
   },
   "composition": {

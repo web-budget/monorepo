@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
+import InstallmentBadge from '@/components/common/InstallmentBadge.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import MoneyInput from '@/components/forms/MoneyInput.vue'
@@ -153,13 +154,6 @@ function toggleRow({ data }: { data: RecurringMovementView }) {
   }
 }
 
-function installmentBadge(recurringMovement: RecurringMovementView) {
-  const { installments, nextInstallment } = recurringMovement
-  return installments == null || nextInstallment == null
-    ? null
-    : `${nextInstallment}/${installments}`
-}
-
 function typedValue(recurringMovement: RecurringMovementView) {
   return launchValueOf(recurringMovement, typedValues.value[recurringMovement.id])
 }
@@ -290,9 +284,11 @@ async function launch() {
               @update:model-value="(checked) => store.toggle(item, checked === true)"
             />
             <span class="font-medium">{{ item.name }}</span>
-            <Badge v-if="installmentBadge(item)" variant="outline">
-              {{ installmentBadge(item) }}
-            </Badge>
+            <InstallmentBadge
+              v-if="item.installments != null && item.nextInstallment != null"
+              :installment="item.nextInstallment"
+              :installments="item.installments"
+            />
           </span>
         </template>
         <template #cell-valueKind="{ item }">
