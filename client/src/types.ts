@@ -1308,7 +1308,12 @@ export type ImportCandidateKind = 'MOVEMENT' | 'PURCHASE' | 'TRANSFER' | 'RECURR
 export type ImportLineStatusFilter = 'PENDING' | 'IGNORED' | 'ALL'
 
 export type ImportIgnoreReasonCode =
-  'payment-received' | 'iof-pair' | 'credit' | 'already-imported' | 'already-registered'
+  | 'payment-received'
+  | 'iof-pair'
+  | 'refund-pair'
+  | 'credit'
+  | 'already-imported'
+  | 'already-registered'
 
 export interface ImportCandidateView {
   kind: ImportCandidateKind

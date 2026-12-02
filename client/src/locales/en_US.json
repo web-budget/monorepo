@@ -1133,6 +1133,7 @@
       "incoming": "Incoming",
       "outgoing": "Outgoing",
       "memory": "Suggested from memory",
+      "in-file": "In the file",
       "and": " and ",
       "choose": "Choose",
       "duration": {
@@ -1192,6 +1193,7 @@
         "user": "Ignored by you",
         "payment-received": "Payment of the previous invoice",
         "iof-pair": "IOF of a foreign purchase",
+        "refund-pair": "Refunded on {date}",
         "credit": "Card credit",
         "already-imported": "Already imported on {date}",
         "already-registered": "Already registered"

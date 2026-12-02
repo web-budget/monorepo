@@ -1133,6 +1133,7 @@
       "incoming": "Entrada",
       "outgoing": "Saída",
       "memory": "Sugerida pela memória",
+      "in-file": "No arquivo",
       "and": " e ",
       "choose": "Escolher",
       "duration": {
@@ -1192,6 +1193,7 @@
         "user": "Ignorada por você",
         "payment-received": "Pagamento da fatura anterior",
         "iof-pair": "IOF de uma compra no exterior",
+        "refund-pair": "Estornada em {date}",
         "credit": "Crédito do cartão",
         "already-imported": "Já importada em {date}",
         "already-registered": "Já registrada"

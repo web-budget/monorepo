@@ -76,4 +76,42 @@ describe('ImportLineDetail', () => {
       'Falta cofrinho',
     )
   })
+
+  it('tells when an ignored line was refunded and the day of the pair', () => {
+    const wrapper = render({
+      action: 'IGNORE',
+      ignoreReason: { code: 'refund-pair', date: '2026-11-09' },
+    })
+
+    expect(wrapper.text()).toBe('Estornada em 09/11/2026')
+  })
+
+  it('shows the text of the file under the detail when the name came from the memory', () => {
+    const wrapper = render({
+      action: 'CREATE',
+      costCenter: { name: 'Casa' } as never,
+      classification: { name: 'Mercado' } as never,
+      fromMemory: true,
+      name: 'Lanche',
+      description: 'IFOOD *8F3K2',
+    })
+
+    expect(wrapper.find('[data-slot="line-file-text"]').text()).toBe('No arquivo: IFOOD *8F3K2')
+    expect(wrapper.text()).toContain('Casa · Mercado')
+  })
+
+  it('hides the text of the file when the name is the one of the file or did not come from the memory', () => {
+    const base = { action: 'IGNORE' as const, name: 'IFOOD', description: 'IFOOD' }
+
+    expect(
+      render({ ...base, fromMemory: true })
+        .find('[data-slot="line-file-text"]')
+        .exists(),
+    ).toBe(false)
+    expect(
+      render({ ...base, name: 'Lanche', fromMemory: false })
+        .find('[data-slot="line-file-text"]')
+        .exists(),
+    ).toBe(false)
+  })
 })
