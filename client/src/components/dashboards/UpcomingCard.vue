@@ -78,8 +78,10 @@ function tone(item: PeriodUpcomingItem) {
         >
           <TableCell class="font-mono tabular-nums">{{ dayAndMonth(item.dueDate) }}</TableCell>
           <TableCell>
-            {{ item.name }}
-            <InvoicePaymentBadge v-if="item.invoicePayment" />
+            <span class="inline-flex items-center gap-2">
+              {{ item.name }}
+              <InvoicePaymentBadge v-if="item.invoicePayment" />
+            </span>
           </TableCell>
           <TableCell class="text-muted-foreground">{{ item.financialPeriod.name }}</TableCell>
           <TableCell class="text-right">
@@ -111,7 +113,7 @@ function tone(item: PeriodUpcomingItem) {
         @keydown.enter="emit('open', item)"
       >
         <div class="flex items-start justify-between gap-3">
-          <span class="min-w-0 font-medium">
+          <span class="inline-flex min-w-0 flex-wrap items-center gap-2 font-medium">
             {{ item.name }}
             <InvoicePaymentBadge v-if="item.invoicePayment" />
           </span>

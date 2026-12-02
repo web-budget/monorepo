@@ -608,7 +608,7 @@ onMounted(async () => {
           />
         </template>
         <template #cell-name="{ item }">
-          <span class="inline-flex items-center gap-2">
+          <span class="inline-flex flex-wrap items-center gap-2">
             {{ item.name }}
             <InvoicePaymentBadge v-if="item.invoicePayment" />
           </span>
