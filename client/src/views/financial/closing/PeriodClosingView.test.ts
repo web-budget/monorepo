@@ -151,6 +151,7 @@ function serve(
     pendencies?: MovementListView[]
     list?: typeof periods
     totals?: { revenues: number; expenses: number; result: number; accumulated: number }
+    laterPeriodResult?: number
   } = {},
 ) {
   const totals = options.totals ?? { revenues: 1000, expenses: 400, result: 600, accumulated: 2000 }
@@ -168,10 +169,23 @@ function serve(
     paidOnCard: 0,
   })
   vi.mocked(periodResultsApi.findAccumulated).mockResolvedValue({
-    recorded: 1400,
-    provisional: 600,
-    accumulated: totals.accumulated,
-    provisionalPeriods: [],
+    recorded: totals.accumulated - totals.result,
+    provisional: totals.result + (options.laterPeriodResult ?? 0),
+    accumulated: totals.accumulated + (options.laterPeriodResult ?? 0),
+    provisionalPeriods: [
+      {
+        financialPeriod: {
+          id: 'p-10',
+          name: 'Outubro',
+          startingAt: '2026-10-01',
+          endingAt: '2026-10-31',
+        },
+        result: totals.result,
+      },
+      ...(options.laterPeriodResult === undefined
+        ? []
+        : [{ financialPeriod: november, result: options.laterPeriodResult }]),
+    ],
   })
   vi.mocked(movementsApi.findAll).mockResolvedValue(pageOf(options.pendencies ?? movements))
   vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
@@ -287,6 +301,12 @@ describe('PeriodClosingView', () => {
     expect(summary).toMatch(/AcumuladoR\$\s2\.000,00/)
     expect(summary).not.toMatch(/[+−]R\$/)
     expect(summary).toContain('Anteriores + atual')
+  })
+
+  it('leaves out of the accumulated the open periods that start after the one being closed', async () => {
+    const { wrapper } = await render('/financial/closing', blocked, { laterPeriodResult: 5300 })
+
+    expect(wrapper.find('[data-slot="summary"]').text()).toMatch(/AcumuladoR\$\s2\.000,00/)
   })
 
   it('signs only a negative result and accumulated, painting revenues and expenses by tone', async () => {
