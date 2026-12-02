@@ -33,6 +33,9 @@ describe('layouts', () => {
       'Classificações',
       'Centros de custo',
     ])
+    expect(
+      wrapper.findAll('[data-slot="sidebar-group-label"]').map((label) => label.text()),
+    ).toEqual(['Dinheiro', 'Organização'])
     expect(wrapper.findAll('[data-slot="sidebar-menu"] a')).toHaveLength(4)
     expect(wrapper.find('main').text()).toContain('root')
   })
@@ -50,35 +53,38 @@ describe('layouts', () => {
     ])
   })
 
-  it('FinancialLayout lists the financial entries in two groups, only the movements, the transfers, the balances, the statement, the invoices, the imports and the periods enabled', async () => {
+  it('FinancialLayout lists the financial entries in four groups, all of them enabled', async () => {
     const wrapper = await render(FinancialLayout)
 
     expect(menuLabels(wrapper)).toEqual([
       'Movimentos',
-      'Transferências',
+      'Recorrentes',
+      'Importações',
       'Saldos',
       'Extrato',
-      'Recorrentes',
-      'Fatura do cartão',
-      'Importações',
+      'Transferências',
+      'Faturas',
       'Períodos',
       'Fechamento',
     ])
     expect(
       wrapper.findAll('[data-slot="sidebar-group-label"]').map((label) => label.text()),
-    ).toEqual(['Dia a dia', 'Período'])
+    ).toEqual(['Lançamentos', 'Carteiras', 'Cartões', 'Período'])
     expect(wrapper.findAll('[data-slot="sidebar"] button[disabled]')).toHaveLength(0)
     expect(wrapper.findAll('[data-slot="sidebar-menu"] a')).toHaveLength(9)
   })
 
-  it('ConfigurationLayout links the users, the settings and the e-mail and still lists the integrations, disabled', async () => {
+  it('ConfigurationLayout links the users, the settings and the e-mail, without the integrations', async () => {
     const wrapper = await render(ConfigurationLayout)
 
-    expect(menuLabels(wrapper)).toEqual(['Usuários', 'Parâmetros', 'E-mail', 'Integrações'])
+    expect(menuLabels(wrapper)).toEqual(['Usuários', 'Parâmetros', 'E-mail'])
     expect(
       wrapper.findAll('[data-slot="sidebar-menu"] a').map((link) => link.attributes('href')),
     ).toEqual(['/configuration/users', '/configuration/settings', '/configuration/mail'])
-    expect(wrapper.findAll('[data-slot="sidebar"] button[disabled]')).toHaveLength(1)
+    expect(wrapper.findAll('[data-slot="sidebar"] button[disabled]')).toHaveLength(0)
+    expect(
+      wrapper.findAll('[data-slot="sidebar-group-label"]').map((label) => label.text()),
+    ).toEqual(['Configurações'])
   })
 
   it('AuthLayout puts the routed step beside the ruled aside, with the brand on top for phones', async () => {

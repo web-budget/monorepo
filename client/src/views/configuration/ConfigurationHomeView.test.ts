@@ -36,12 +36,12 @@ function mailCard(wrapper: Awaited<ReturnType<typeof render>>) {
 }
 
 describe('ConfigurationHomeView', () => {
-  it('shows the users shortcut with the unfiltered count, the settings and the e-mail shortcuts and the integrations as coming soon', async () => {
+  it('shows the users shortcut with the unfiltered count and the settings and the e-mail shortcuts, without the integrations', async () => {
     const wrapper = await render(mailSettings)
 
     expect(wrapper.find('[data-slot="page-title"]').text()).toBe('Configurações')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe(
-      'Contas de usuários, parâmetros, e-mail e integrações.',
+      'Contas de usuários, parâmetros e e-mail.',
     )
     const link = wrapper.find('a[data-slot="module-card"]')
     expect(link.attributes('href')).toBe('/configuration/users')
@@ -54,9 +54,8 @@ describe('ConfigurationHomeView', () => {
     expect(mailCard(wrapper).attributes('href')).toBe('/configuration/mail')
     expect(mailCard(wrapper).text()).toContain('E-mail')
     expect(mailCard(wrapper).text()).toContain('Servidor SMTP e envio dos e-mails.')
-    const disabled = wrapper.find('[aria-disabled="true"]')
-    expect(disabled.text()).toContain('Integrações')
-    expect(disabled.text()).toContain('Em breve')
+    expect(wrapper.findAll('[data-slot="module-card"]')).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('Integrações')
   })
 
   it('flags the e-mail card as having no server until one is saved, with no count', async () => {
