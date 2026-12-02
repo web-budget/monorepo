@@ -105,6 +105,8 @@
       "compartment-with-balance": "O cofrinho ainda tem saldo e não pode ser excluído",
       "invalid-compartment-movement-value": "O valor precisa ser maior que zero.",
       "insufficient-compartment-balance": "O resgate passa do saldo do cofrinho, que é {balance}.",
+      "batch-payment-duplicated-movement": "O mesmo movimento está duas vezes no lote. Tire a repetida e confirme de novo.",
+      "batch-payment-mixed-types": "Não dá para pagar despesas e receitas no mesmo lote.",
       "mail-not-configured": "Salve o servidor de e-mail antes de enviar o teste.",
       "mail-encryption-key-missing": "Falta a chave de cifra do e-mail. Defina a MAIL_ENCRYPTION_KEY no server e reinicie-o.",
       "mail-password-unreadable": "A senha salva não pode ser lida com a chave atual. Digite a senha de novo.",
@@ -2384,7 +2386,12 @@
       "created-paid-detail": "Lançado já pago, com o pagamento registrado.",
       "received": "Recebimento registrado",
       "received-detail": "Entrou em {wallet}, linha nova no extrato.",
-      "paid-on-card-detail": "Entrou na fatura de {card}."
+      "paid-on-card-detail": "Entrou na fatura de {card}.",
+      "paid-all": "{count} pagamento registrado | {count} pagamentos registrados",
+      "paid-all-detail": "Saíram {amount} de {wallet}, linhas novas no extrato.",
+      "received-all": "{count} recebimento registrado | {count} recebimentos registrados",
+      "received-all-detail": "Entraram {amount} em {wallet}, linhas novas no extrato.",
+      "paid-all-on-card-detail": "Entraram na fatura de {card}."
     },
     "form": {
       "new": "Lançando",
@@ -2500,6 +2507,46 @@
     },
     "badge": {
       "invoice": "fatura"
+    },
+    "selection": {
+      "selected": "{count} selecionado | {count} selecionados",
+      "expenses": "{count} despesa | {count} despesas",
+      "incomes": "{count} receita | {count} receitas",
+      "clear": "Limpar seleção",
+      "mixed-hint": "Selecione só despesas ou só receitas",
+      "select-all": "Selecionar todas",
+      "select-row": "Selecionar {name}",
+      "not-pickable": {
+        "paid": "Já pago",
+        "invoice-payment": "Pagamento de fatura se paga pela fatura"
+      }
+    },
+    "batch": {
+      "title-pay": "Pagar {count} movimento | Pagar {count} movimentos",
+      "title-receive": "Receber {count} movimento | Receber {count} movimentos",
+      "and": "e",
+      "movement": "Movimento",
+      "expected": "Previsto",
+      "discount": "Desconto",
+      "amount-paid": "Valor pago",
+      "amount-received": "Valor recebido",
+      "due": "Vence {date}",
+      "remove-line": "Tirar {name} do lote",
+      "expected-total": "Valor previsto",
+      "discount-total": "Descontos",
+      "paid-total": "Total pago",
+      "received-total": "Total recebido",
+      "above-value": "Maior que o previsto.",
+      "refused-title": "Nenhum movimento foi pago",
+      "refused-description": "{count} linha tem um problema. Corrija ou tire a linha do lote e confirme de novo. | {count} linhas têm um problema. Corrija ou tire as linhas do lote e confirme de novo.",
+      "refusal": {
+        "movement-already-paid": "Este movimento já foi pago.",
+        "invoice-payment-not-batchable": "Pagamento de fatura se paga pela fatura.",
+        "no-open-invoice": "Não há fatura aberta para este movimento.",
+        "invalid-discount": "O desconto precisa estar entre zero e o valor, sem chegar nele.",
+        "financial-period-not-open": "O período deste movimento não está aberto.",
+        "unknown": "Este movimento não pôde ser pago."
+      }
     }
   },
   "transfer": {

@@ -9,6 +9,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.PositiveOrZero
@@ -22,6 +23,22 @@ data class PaymentForm(
     val wallet: UUID?,
     val card: UUID?,
     val paidOn: LocalDate?,
+    @field:PositiveOrZero(message = IS_NEGATIVE)
+    val discount: BigDecimal?
+)
+
+data class BatchPaymentForm(
+    val wallet: UUID?,
+    val card: UUID?,
+    val paidOn: LocalDate?,
+    @field:NotEmpty(message = IS_NULL_OR_BLANK)
+    @field:Valid
+    val movements: List<BatchPaymentLineForm>?
+)
+
+data class BatchPaymentLineForm(
+    @field:NotNull(message = IS_NULL)
+    val id: UUID?,
     @field:PositiveOrZero(message = IS_NEGATIVE)
     val discount: BigDecimal?
 )

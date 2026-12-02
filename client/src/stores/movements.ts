@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { movementsApi } from '@/api/movements'
 import { useCrudResource } from '@/composables/useCrudResource'
 import type {
+  BatchPaymentForm,
   MovementQuery,
   PaymentForm,
   MovementStatus,
@@ -99,6 +100,7 @@ export const useMovementsStore = defineStore('movements', () => {
         resource.current.value = await movementsApi.pay(id, form)
         return resource.current.value
       }),
+    payAll: (form: BatchPaymentForm) => resource.track(() => movementsApi.payAll(form)),
     undoPayment: (id: string) =>
       resource.track(async () => {
         resource.current.value = await movementsApi.undoPayment(id)
