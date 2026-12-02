@@ -1218,6 +1218,7 @@
         "title": "Recorrentes que não vieram no arquivo",
         "open": "Em aberto"
       },
+      "propagated": "Também aplicado a {count} linha de {name} | Também aplicado a {count} linhas de {name}",
       "bulk": {
         "label": "Ações em lote",
         "selected": "{count} linha selecionada | {count} linhas selecionadas",

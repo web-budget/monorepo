@@ -144,4 +144,86 @@ abstract class ImportTestSupport : BaseIntegrationTest() {
     protected fun ResponseSpec.isNotFound() {
         expectStatus().isNotFound
     }
+
+    protected fun statement(vararg entries: Entry): ByteArray = ofx(
+        entries,
+        """
+        |<CREDITCARDMSGSRSV1>
+        |<CCSTMTTRNRS>
+        |<TRNUID>1
+        |<STATUS><CODE>0<SEVERITY>INFO</STATUS>
+        |<CCSTMTRS>
+        |<CURDEF>BRL
+        |%s
+        |</CCSTMTRS>
+        |</CCSTMTTRNRS>
+        |</CREDITCARDMSGSRSV1>
+        """
+    )
+
+    protected fun accountStatement(vararg entries: Entry): ByteArray = ofx(
+        entries,
+        """
+        |<BANKMSGSRSV1>
+        |<STMTTRNRS>
+        |<TRNUID>1
+        |<STATUS><CODE>0<SEVERITY>INFO</STATUS>
+        |<STMTRS>
+        |<CURDEF>BRL
+        |<BANKACCTFROM>
+        |<BANKID>0000
+        |<ACCTID>00000000-0
+        |<ACCTTYPE>CHECKING
+        |</BANKACCTFROM>
+        |%s
+        |</STMTRS>
+        |</STMTTRNRS>
+        |</BANKMSGSRSV1>
+        """
+    )
+
+    private fun ofx(entries: Array<out Entry>, envelope: String): ByteArray {
+
+        val transactions = entries.joinToString("\n") { entry ->
+            """
+            |<STMTTRN>
+            |<TRNTYPE>${if (entry.amount.startsWith("-")) "DEBIT" else "CREDIT"}
+            |<DTPOSTED>${entry.date.replace("-", "")}000000[-3:BRT]
+            |<TRNAMT>${entry.amount}
+            |<FITID>history-${entry.fitId}
+            |<MEMO>${entry.memo}
+            |</STMTTRN>
+            """.trimMargin()
+        }
+
+        val list = """
+            |<BANKTRANLIST>
+            |<DTSTART>20241101000000[-3:BRT]
+            |<DTEND>20241130000000[-3:BRT]
+            |$transactions
+            |</BANKTRANLIST>
+            |<LEDGERBAL>
+            |<BALAMT>-100.00
+            |<DTASOF>20241130000000[-3:BRT]
+            |</LEDGERBAL>
+            """.trimMargin()
+
+        return """
+            |OFXHEADER:100
+            |DATA:OFXSGML
+            |VERSION:102
+            |SECURITY:NONE
+            |ENCODING:UTF-8
+            |CHARSET:NONE
+            |COMPRESSION:NONE
+            |OLDFILEUID:NONE
+            |NEWFILEUID:NONE
+            |
+            |<OFX>
+            |${envelope.trimMargin().format(list)}
+            |</OFX>
+            """.trimMargin().toByteArray()
+    }
 }
+
+class Entry(val fitId: String, val date: String, val amount: String, val memo: String)

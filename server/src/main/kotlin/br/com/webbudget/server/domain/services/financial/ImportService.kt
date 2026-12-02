@@ -1,11 +1,15 @@
 package br.com.webbudget.server.domain.services.financial
 
+import br.com.webbudget.server.domain.entities.financial.ClassificationReference
+import br.com.webbudget.server.domain.entities.financial.CostCenterReference
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
+import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
+import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_LINK_NOT_AVAILABLE
@@ -27,6 +31,12 @@ class ImportRequested(
     val content: ByteArray
 )
 
+private class PropagatedFields(
+    val name: String,
+    val costCenter: CostCenterReference?,
+    val classification: ClassificationReference?
+)
+
 @Service
 @Transactional(readOnly = true)
 class ImportService(
@@ -34,6 +44,7 @@ class ImportService(
     private val importLineRepository: ImportLineRepository,
     private val importCandidateRepository: ImportCandidateRepository,
     private val eventPublisher: ApplicationEventPublisher,
+    private val ofxReader: OfxReader,
     @OnCreateValidation
     private val creationValidators: List<ImportValidator>,
     @OnUpdateValidation
@@ -63,13 +74,15 @@ class ImportService(
     }
 
     @Transactional
-    fun updateLine(import: Import, line: ImportLine, change: ImportLineChange): ImportLine {
+    fun updateLine(import: Import, line: ImportLine, change: ImportLineChange): ImportLineUpdate {
 
-        val used = usedTargets(import, line)
+        val before = PropagatedFields(line.name, line.costCenter, line.classification)
 
-        apply(line, change, used)
+        apply(line, change, usedTargets(import, line))
 
-        return saveLine(import, line)
+        val saved = saveLine(import, line)
+
+        return ImportLineUpdate(saved, propagate(import, saved, before))
     }
 
     @Transactional
@@ -89,6 +102,68 @@ class ImportService(
 
         return pool(import, line).filter { candidate -> (candidate.kind to candidate.id) !in usedTargets(import, line) }
     }
+
+    private fun propagate(import: Import, edited: ImportLine, before: PropagatedFields): Int {
+
+        val name = edited.name.takeIf { it != before.name }
+        val costCenter = edited.costCenter?.takeIf { it.id != before.costCenter?.id }
+        val classification = edited.classification?.takeIf { it.id != before.classification?.id }
+
+        if (name == null && costCenter == null && classification == null) {
+            return 0
+        }
+
+        val key = establishmentKey(import, edited)
+
+        return importLineRepository.findAll(import)
+            .filter { other -> sharesEstablishment(import, other, edited, key) }
+            .count { other -> receive(import, other, name, costCenter, classification) }
+    }
+
+    private fun receive(
+        import: Import,
+        line: ImportLine,
+        name: String?,
+        costCenter: CostCenterReference?,
+        classification: ClassificationReference?
+    ): Boolean {
+
+        val receivedName = name?.takeIf {
+            it != line.name && (line.fromMemory || line.name == defaultName(import, line))
+        }
+        val receivedCostCenter = costCenter?.takeIf {
+            it.id != line.costCenter?.id && (line.fromMemory || line.costCenter == null)
+        }
+        val receivedClassification = classification?.takeIf {
+            it.id != line.classification?.id && (line.fromMemory || line.classification == null)
+        }
+
+        if (receivedName == null && receivedCostCenter == null && receivedClassification == null) {
+            return false
+        }
+
+        receivedName?.let { line.name = it }
+        receivedCostCenter?.let { line.costCenter = it }
+        receivedClassification?.let { line.classification = it }
+
+        saveLine(import, line)
+
+        return true
+    }
+
+    private fun sharesEstablishment(import: Import, other: ImportLine, edited: ImportLine, key: String): Boolean =
+        other.id != edited.id &&
+            other.action == edited.action &&
+            other.action != ImportAction.IGNORE &&
+            other.link == null &&
+            other.isCredit == edited.isCredit &&
+            establishmentKey(import, other) == key
+
+    private fun establishmentKey(import: Import, line: ImportLine): String =
+        ImportNameMemory.normalize(ofxReader.deriveName(line.description, import.expectedFileType))
+
+    private fun defaultName(import: Import, line: ImportLine): String =
+        ofxReader.deriveName(line.description, import.expectedFileType).take(OfxReader.NAME_MAX_LENGTH)
 
     private fun saveLine(import: Import, line: ImportLine): ImportLine {
 
