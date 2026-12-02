@@ -8,9 +8,9 @@ import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import MoneyInput from '@/components/forms/MoneyInput.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
@@ -82,14 +82,15 @@ onMounted(reload)
 const selectedPeriod = computed(() =>
   openPeriods.periods.value.find((period) => period.id === filters.value.period),
 )
-const periodChoices = computed(() =>
-  openPeriods.periods.value.map((period) => ({
+const periodChoices = computed(() => [
+  { value: '', label: t('recurrent-movement.launch.period-none') },
+  ...openPeriods.periods.value.map((period) => ({
     value: period.id,
     label: period.expired
       ? `${period.name} · ${t('financial-period.status.expired')}`
       : period.name,
   })),
-)
+])
 function dueDateOf(period: FinancialPeriodListView) {
   return d(new Date(`${period.endingAt}T00:00:00`), 'short')
 }
@@ -222,7 +223,16 @@ async function launch() {
     <PageHeader
       :title="$t('recurrent-movement.launch.title')"
       :description="$t('recurrent-movement.launch.description')"
-    />
+    >
+      <template v-if="initializing || openPeriods.periods.value.length > 0" #context>
+        <ContextSelect
+          :label="$t('recurrent-movement.launch.period')"
+          :options="periodChoices"
+          :model-value="filters.period ?? ''"
+          @update:model-value="changePeriod"
+        />
+      </template>
+    </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
       <Alert v-if="!initializing && openPeriods.periods.value.length === 0" variant="destructive">
         <AlertTitle>{{ $t('recurrent-movement.launch.no-open-period') }}</AlertTitle>
@@ -233,26 +243,13 @@ async function launch() {
           </Button>
         </AlertDescription>
       </Alert>
-      <div v-else class="grid gap-3 md:grid-cols-[320px_minmax(0,1fr)] md:items-end">
-        <FilterSelect
-          :label="$t('recurrent-movement.launch.period')"
-          :none-label="$t('recurrent-movement.launch.period-none')"
-          :options="periodChoices"
-          :model-value="filters.period ?? ''"
-          @update:model-value="changePeriod"
-        />
-        <p
-          v-if="selectedPeriod"
-          class="text-muted-foreground pb-2.5 text-xs md:pb-2"
-          data-slot="due-hint"
-        >
-          {{
-            nothingToLaunch
-              ? $t('recurrent-movement.launch.nothing-manual')
-              : $t('recurrent-movement.launch.due-hint', { date: dueDateOf(selectedPeriod) })
-          }}
-        </p>
-      </div>
+      <p v-else-if="selectedPeriod" class="text-muted-foreground text-xs" data-slot="due-hint">
+        {{
+          nothingToLaunch
+            ? $t('recurrent-movement.launch.nothing-manual')
+            : $t('recurrent-movement.launch.due-hint', { date: dueDateOf(selectedPeriod) })
+        }}
+      </p>
       <ServerErrorAlert
         :messages="[...optionErrors.messages.value, ...launchErrors.messages.value]"
       />

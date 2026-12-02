@@ -856,7 +856,7 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="pendencies"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="invoices"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'FilterSelect' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'ContextSelect' }).exists()).toBe(true)
   })
 
   it('signs a negative result in the toast', async () => {
@@ -922,13 +922,13 @@ describe('PeriodClosingView', () => {
   it('changes the period from the selector', async () => {
     const { wrapper, router } = await render()
 
-    wrapper.findComponent({ name: 'FilterSelect' }).vm.$emit('update:modelValue', 'p-11')
+    wrapper.findComponent({ name: 'ContextSelect' }).vm.$emit('update:modelValue', 'p-11')
     await settle()
 
     expect(router.currentRoute.value.query.period).toBe('p-11')
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
 
-    wrapper.findComponent({ name: 'FilterSelect' }).vm.$emit('update:modelValue', '')
+    wrapper.findComponent({ name: 'ContextSelect' }).vm.$emit('update:modelValue', '')
     await settle()
     expect(wrapper.find('h1').text()).toBe('Fechamento')
   })

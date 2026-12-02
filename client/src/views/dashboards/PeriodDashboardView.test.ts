@@ -3,7 +3,7 @@ import { h } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dashboardsApi } from '@/api/dashboards'
 import { financialPeriodsApi } from '@/api/financialPeriods'
-import { Select } from '@/components/ui/select'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -174,7 +174,7 @@ describe('PeriodDashboardView', () => {
 
   it('puts the period in the URL unless it is the current one', async () => {
     const { wrapper, router } = await render()
-    const select = wrapper.findComponent(Select)
+    const select = wrapper.findComponent(ContextSelect)
 
     select.vm.$emit('update:modelValue', 'p-oct')
     await settle()

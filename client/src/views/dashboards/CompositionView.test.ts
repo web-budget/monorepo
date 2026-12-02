@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dashboardsApi } from '@/api/dashboards'
-import { Select } from '@/components/ui/select'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -96,7 +96,7 @@ describe('CompositionView', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 21))
     const { wrapper, router } = await render()
-    const select = wrapper.findComponent(Select)
+    const select = wrapper.findComponent(ContextSelect)
 
     select.vm.$emit('update:modelValue', '2025')
     await settle()

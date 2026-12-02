@@ -17,9 +17,9 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import SelectionBar from '@/components/listing/SelectionBar.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
@@ -248,6 +248,14 @@ function createPeriod() {
       "
       :description="$t('period-closing.description')"
     >
+      <template #context>
+        <ContextSelect
+          :label="$t('period-closing.period')"
+          :options="periodChoices"
+          :model-value="selectedId"
+          @update:model-value="choose"
+        />
+      </template>
       <template v-if="selected" #badge>
         <PeriodStatusBadge :status="selected.status" :expired="selected.expired" />
       </template>
@@ -260,13 +268,6 @@ function createPeriod() {
         ...actions.messages.value,
         ...closeInvoice.messages.value,
       ]"
-    />
-    <FilterSelect
-      class="w-80 max-w-full"
-      :label="$t('period-closing.period')"
-      :options="periodChoices"
-      :model-value="selectedId"
-      @update:model-value="choose"
     />
     <Card
       v-if="periodsLoaded && openPeriods.length === 0"
