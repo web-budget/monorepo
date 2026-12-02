@@ -1449,7 +1449,8 @@
       "period": "Period",
       "all-periods": "All",
       "card": "Card",
-      "all-cards": "All"
+      "search-period": "Search period",
+      "search-card": "Search card"
     },
     "table-columns": {
       "card": "Card",

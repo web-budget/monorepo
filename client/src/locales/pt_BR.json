@@ -1449,7 +1449,8 @@
       "period": "Período",
       "all-periods": "Todos",
       "card": "Cartão",
-      "all-cards": "Todos"
+      "search-period": "Buscar período",
+      "search-card": "Buscar cartão"
     },
     "table-columns": {
       "card": "Cartão",
