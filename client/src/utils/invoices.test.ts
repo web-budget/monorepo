@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   cardLabel,
-  dayAndMonth,
   invoicePaymentDueDate,
   periodMonth,
   purchaseDisplayName,
@@ -38,12 +37,6 @@ describe('cardLabel', () => {
     expect(cardLabel({ name: 'Visa Platinum', lastFourDigits: '4821' })).toBe(
       'Visa Platinum ••4821',
     )
-  })
-})
-
-describe('dayAndMonth', () => {
-  it('drops the year of an ISO date', () => {
-    expect(dayAndMonth('2026-12-10')).toBe('10/12')
   })
 })
 

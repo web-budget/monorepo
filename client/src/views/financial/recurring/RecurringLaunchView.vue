@@ -28,6 +28,7 @@ import {
   useRecurringLaunchStore,
 } from '@/stores/recurringLaunch'
 import type { FinancialPeriodListView, RecurringMovementView } from '@/types'
+import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
 
@@ -91,7 +92,7 @@ const periodChoices = computed(() =>
   })),
 )
 function dueDateOf(period: FinancialPeriodListView) {
-  return d(new Date(`${period.endingAt}T00:00:00`), 'short')
+  return d(parseLocalDate(period.endingAt), 'short')
 }
 
 const busy = computed(() => loading.value || initializing.value)

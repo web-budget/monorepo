@@ -1,5 +1,5 @@
 import type { OverviewPeriod } from '@/types'
-import { parseLocalDate } from '@/utils/localDate'
+import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 
 export interface FlowSlot {
   label: string
@@ -44,8 +44,7 @@ export function cutOf(value: string, currentYear: number): OverviewCut {
 }
 
 export function periodRange(startingAt: string, endingAt: string, locale: string): string {
-  const format = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' })
-  return `${format.format(parseLocalDate(startingAt))} – ${format.format(parseLocalDate(endingAt))}`
+  return `${formatDayMonth(parseLocalDate(startingAt), locale)} – ${formatDayMonth(parseLocalDate(endingAt), locale)}`
 }
 
 /**
