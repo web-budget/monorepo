@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next'
+import { Banknote, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -23,24 +23,42 @@ const receiving = computed(() => props.incomes > 0 && props.expenses === 0)
 
 <template>
   <div
-    class="bg-muted sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-3"
+    class="bg-muted sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 md:px-5"
     data-slot="selection-bar"
   >
-    <span class="text-sm">
-      <b v-if="mixed">
+    <span class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-sm">
+      <b class="font-semibold">{{ t('movement.selection.selected', { count }, count) }}</b>
+      <span class="text-muted-foreground">·</span>
+      <span v-if="mixed">
         {{ t('movement.selection.expenses', { count: expenses }, expenses) }}
         · {{ t('movement.selection.incomes', { count: incomes }, incomes) }}
-      </b>
-      <b v-else>{{ t('movement.selection.selected', { count }, count) }}</b>
-      · <CurrencyDisplay :value="total" />
+      </span>
+      <CurrencyDisplay v-else :value="total" :tone="receiving ? 'income' : 'expense'" />
     </span>
-    <div class="flex gap-2">
-      <Button type="button" variant="outline" @mousedown.prevent @click="emit('clear')">
-        {{ t('movement.selection.clear') }}
+    <div class="flex flex-wrap items-center gap-2 max-md:basis-full">
+      <Button
+        type="button"
+        variant="ghost"
+        class="text-muted-foreground"
+        @mousedown.prevent
+        @click="emit('clear')"
+      >
+        <X />{{ t('movement.selection.clear') }}
       </Button>
-      <span :title="mixed ? t('movement.selection.mixed-hint') : undefined" data-slot="pay-wrapper">
-        <Button type="button" :disabled="mixed || loading" @click="emit('pay')">
-          <Check />{{ t(receiving ? 'movement.actions.receive' : 'movement.actions.pay') }}
+      <span
+        :title="mixed ? t('movement.selection.mixed-hint') : undefined"
+        class="max-md:min-w-max max-md:flex-1"
+        data-slot="pay-wrapper"
+      >
+        <Button
+          type="button"
+          class="max-md:w-full"
+          :disabled="mixed || loading"
+          @click="emit('pay')"
+        >
+          <Banknote />{{
+            t(receiving ? 'movement.selection.receive-all' : 'movement.selection.pay-all')
+          }}
         </Button>
       </span>
     </div>

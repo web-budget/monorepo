@@ -52,7 +52,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { cn } from '@/lib/utils'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
-import { monthOf, oldestOpen } from '@/utils/periods'
+import { accumulatedUntil, monthOf, oldestOpen } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
 const { t, n } = useI18n()
@@ -88,6 +88,10 @@ const periodChoices = computed(() =>
       ? `${period.name} · ${t('financial-period.status.expired-short')}`
       : period.name,
   })),
+)
+
+const accumulatedValue = computed(() =>
+  accumulatedUntil(accumulated.value, selected.value?.startingAt),
 )
 
 function reload() {
@@ -325,8 +329,8 @@ function createPeriod() {
                 $t('period-closing.summary.accumulated')
               }}</span>
               <CurrencyDisplay
-                :value="accumulated.accumulated"
-                :signed="accumulated.accumulated < 0"
+                :value="accumulatedValue"
+                :signed="accumulatedValue < 0"
                 glued
                 class="text-xl font-semibold tracking-tight"
               />

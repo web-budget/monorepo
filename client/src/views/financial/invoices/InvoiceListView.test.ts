@@ -4,9 +4,9 @@ import { toast } from 'vue-sonner'
 import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import {
   buttonWithText,
+  chooseBarOption,
   chooseRowAction,
   mountView,
   namedTestRoutes,
@@ -211,25 +211,67 @@ describe('InvoiceListView', () => {
     expect(lastQuery().financialPeriod).toBeUndefined()
   })
 
+  it('shows the standard bar: the tabs ending in Todas, the filters with the label inside and Limpar', async () => {
+    const { wrapper } = await render()
+
+    expect(wrapper.find('[data-slot="filter-card"]').exists()).toBe(true)
+    expect(wrapper.find('input[type="search"]').exists()).toBe(false)
+    expect(
+      wrapper.findAll('[role="group"] button').map((tab) => tab.text().replace(/\s*\d+$/, '')),
+    ).toEqual(['Abertas', 'Fechadas', 'Pagas', 'Todas'])
+    expect(
+      wrapper.findAll('button[data-slot="bar-filter"]').map((button) => button.text()),
+    ).toEqual(['PeríodoNovembro', 'CartãoTodas'])
+  })
+
   it('reloads with each filter and with the tabs', async () => {
     const { wrapper } = await render()
-    const selects = wrapper.findAllComponents(FilterSelect)
 
-    selects[0]!.vm.$emit('update:modelValue', 'p-10')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Período', 'Outubro')
     expect(lastQuery().financialPeriod).toBe('p-10')
 
-    selects[0]!.vm.$emit('update:modelValue', '')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Período', 'Todos')
     expect(lastQuery().financialPeriod).toBeUndefined()
 
-    selects[1]!.vm.$emit('update:modelValue', 'c-1')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Cartão', 'Visa Platinum')
     expect(lastQuery().card).toBe('c-1')
 
     await buttonWithText(wrapper, 'Fechadas').trigger('click')
     await flushPromises()
     expect(lastQuery().statuses).toEqual(['CLOSED'])
+    expect(listCalls()).toHaveLength(5)
+  })
+
+  it('turns Limpar on with a period, a card or a tab other than Todas, and clears them all', async () => {
+    const { wrapper, router } = await render('/invoices?period=p-10&card=c-1&status=PAID')
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    const callsBefore = listCalls().length
+    await buttonWithText(wrapper, 'Limpar').trigger('click')
+    await flushPromises()
+
+    expect(listCalls()).toHaveLength(callsBefore + 1)
+    expect(lastQuery()).toMatchObject({
+      card: undefined,
+      financialPeriod: undefined,
+      statuses: undefined,
+    })
+    expect(router.currentRoute.value.query).toEqual({ period: 'all' })
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+  })
+
+  it('turns Limpar on with each filter alone', async () => {
+    const onlyPeriod = await render('/invoices?period=p-10')
+    expect(buttonWithText(onlyPeriod.wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    const onlyCard = await render('/invoices?period=all&card=c-1')
+    expect(buttonWithText(onlyCard.wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    const onlyTab = await render('/invoices?period=all&status=OPEN')
+    expect(buttonWithText(onlyTab.wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    const none = await render('/invoices?period=all')
+    expect(buttonWithText(none.wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   })
 
   it('sorts and goes to the next page', async () => {

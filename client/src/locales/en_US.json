@@ -1449,7 +1449,8 @@
       "period": "Period",
       "all-periods": "All",
       "card": "Card",
-      "all-cards": "All"
+      "search-period": "Search period",
+      "search-card": "Search card"
     },
     "table-columns": {
       "card": "Card",
@@ -2513,6 +2514,8 @@
       "expenses": "{count} expense | {count} expenses",
       "incomes": "{count} income | {count} incomes",
       "clear": "Clear selection",
+      "pay-all": "Pay selected",
+      "receive-all": "Receive selected",
       "mixed-hint": "Select only expenses or only incomes",
       "select-all": "Select all",
       "select-row": "Select {name}",
