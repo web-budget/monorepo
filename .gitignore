@@ -4,8 +4,9 @@
 # CodeGraph index
 .codegraph/
 
-# Claude local settings
+# Claude local settings and session worktrees
 **/.claude/settings.local.json
+.claude/worktrees/
 
 # IDE and OS files
 .idea/
