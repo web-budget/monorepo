@@ -7,7 +7,6 @@ import {
   FileUp,
   ScrollText,
   Undo2,
-  X,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -17,18 +16,21 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import DateInput from '@/components/forms/DateInput.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
-import MoneyFilter from '@/components/forms/MoneyFilter.vue'
+import FilterCombobox from '@/components/forms/FilterCombobox.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import AdvancedFiltersButton from '@/components/listing/AdvancedFiltersButton.vue'
+import AdvancedFiltersSheet from '@/components/listing/AdvancedFiltersSheet.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
+import DateRangeField from '@/components/listing/DateRangeField.vue'
+import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import MoneyRangeField from '@/components/listing/MoneyRangeField.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import OperationBadge from '@/components/statement/OperationBadge.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
@@ -38,17 +40,26 @@ import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
   sanitizeStatementFilters,
+  STATEMENT_ADVANCED_KEYS,
   STATEMENT_FILTER_KEYS,
   useStatementStore,
   WALLET_ENTRY_ORIGINS,
 } from '@/stores/statement'
 import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
+import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
+import type { ExtraQuery } from '@/utils/listQuery'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
-import { typeKey } from '@/utils/typeLabels'
 import { walletLabel } from '@/utils/walletLabel'
 
-const { t } = useI18n()
+const ADVANCED_CHIP_KEYS: Record<string, readonly string[]> = {
+  date: ['from', 'to'],
+  period: ['period'],
+  origin: ['origin'],
+  value: ['min', 'max'],
+}
+
+const { t, n } = useI18n()
 const router = useRouter()
 
 const store = useStatementStore()
@@ -68,10 +79,12 @@ const initializing = ref(true)
 
 const statuses: WalletEntryDirectionFilter[] = ['ALL', 'CREDIT', 'DEBIT']
 const statusOptions = [
-  { label: 'statement.options.all', value: 'ALL' },
   { label: 'statement.options.credit', value: 'CREDIT' },
   { label: 'statement.options.debit', value: 'DEBIT' },
+  { label: 'statement.options.all', value: 'ALL' },
 ]
+
+const advancedOpen = ref(false)
 
 const { writeRoute } = useListFilters({
   pageRequest,
@@ -139,14 +152,7 @@ const wallet = computed(() =>
 )
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
 const busy = computed(() => loading.value || initializing.value)
-const hasFilters = computed(() =>
-  ['period', 'origin', 'from', 'to', 'min', 'max'].some((key) => filters.value[key]),
-)
-const invalidDates = ref({ from: false, to: false })
-const dateFieldsKey = ref(0)
-const canClearFilters = computed(
-  () => hasFilters.value || invalidDates.value.from || invalidDates.value.to,
-)
+const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
     return 'error'
@@ -182,6 +188,48 @@ const periodChoices = computed(() =>
 const originChoices = computed(() =>
   WALLET_ENTRY_ORIGINS.map((origin) => ({ value: origin, label: t(`statement.origin.${origin}`) })),
 )
+
+const rangeWords = computed<RangeWords>(() => ({
+  between: t('advanced-filters.range.between'),
+  startingAt: t('advanced-filters.range.starting-at'),
+  upTo: t('advanced-filters.range.up-to'),
+}))
+
+function labelOf(choices: { value: string; label: string }[], value: string) {
+  return choices.find((choice) => choice.value === value)?.label ?? ''
+}
+
+const advancedChips = computed(() => {
+  const { from, to, period, origin, min, max } = filters.value
+  const dateText = dateRangeText(from, to, rangeWords.value)
+  const valueText = moneyRangeText(min, max, (amount) => n(amount, 'currency'), rangeWords.value)
+  return [
+    ...(dateText === null
+      ? []
+      : [{ key: 'date', label: t('statement.filters.date'), value: dateText }]),
+    ...(period
+      ? [
+          {
+            key: 'period',
+            label: t('statement.filters.period'),
+            value: labelOf(periodChoices.value, period),
+          },
+        ]
+      : []),
+    ...(origin
+      ? [
+          {
+            key: 'origin',
+            label: t('statement.filters.origin'),
+            value: labelOf(originChoices.value, origin),
+          },
+        ]
+      : []),
+    ...(valueText === null
+      ? []
+      : [{ key: 'value', label: t('statement.filters.value'), value: valueText }]),
+  ]
+})
 
 const columns = computed(() => [
   {
@@ -282,12 +330,28 @@ function changeFilter(key: string, value: string) {
   return search()
 }
 
-function clearFilters() {
-  invalidDates.value = { from: false, to: false }
-  dateFieldsKey.value++
-  filters.value = Object.fromEntries(
-    Object.entries(filters.value).filter(([key]) => key === 'wallet'),
-  )
+function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
+}
+
+function applyAdvanced(draft: ExtraQuery) {
+  filters.value = { ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft }
+  return search()
+}
+
+function countAdvanced(draft: ExtraQuery) {
+  return store.countWith({ ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft })
+}
+
+function removeAdvanced(key: string) {
+  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
+  return search()
+}
+
+function clearAll() {
+  pageRequest.value.filterText = ''
+  pageRequest.value.status = 'ALL'
+  filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
   return search()
 }
 
@@ -303,11 +367,6 @@ function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) 
   return reload()
 }
 
-function clearSearch() {
-  pageRequest.value.filterText = ''
-  return search()
-}
-
 const reconciliation = useReconciliation(async () => {
   await reload()
   await loadBalance()
@@ -320,6 +379,14 @@ const reconciliation = useReconciliation(async () => {
       :title="$t('statement.title')"
       :description="wallet ? $t('statement.description', { name: wallet.name }) : undefined"
     >
+      <template #context>
+        <ContextSelect
+          :label="$t('statement.filters.wallet')"
+          :options="walletChoices"
+          :model-value="filters.wallet ?? ''"
+          @update:model-value="(value: string) => changeFilter('wallet', value)"
+        />
+      </template>
       <template #actions>
         <Button as-child variant="outline">
           <RouterLink :to="{ name: 'imports.create', query: { wallet: wallet?.id ?? '' } }">
@@ -342,19 +409,7 @@ const reconciliation = useReconciliation(async () => {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card class="col-span-2 content-between gap-2 p-4 lg:col-span-1">
-          <FilterSelect
-            :label="$t('statement.filters.wallet')"
-            :options="walletChoices"
-            :model-value="filters.wallet ?? ''"
-            @update:model-value="(value: string) => changeFilter('wallet', value)"
-          />
-          <span v-if="wallet" class="text-muted-foreground text-xs">
-            {{ $t(typeKey('wallet', wallet.type))
-            }}<template v-if="wallet.bank">, {{ wallet.bank }}</template>
-          </span>
-        </Card>
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Card class="grid content-between gap-1 p-4" data-slot="balance">
           <span class="text-muted-foreground text-xs">{{
             hasCompartments ? $t('statement.free-balance') : $t('statement.balance')
@@ -412,77 +467,28 @@ const reconciliation = useReconciliation(async () => {
           </span>
         </Card>
       </div>
-      <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('statement.search.placeholder')"
-          :status-options="statusOptions"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-        <div
-          class="border-border grid grid-cols-2 items-end gap-3 border-t pt-4 lg:grid-cols-4 2xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]"
-          data-slot="filters"
-        >
-          <div class="grid min-w-0 content-start gap-2">
-            <Label for="statement-from">{{ $t('statement.filters.from') }}</Label>
-            <DateInput
-              id="statement-from"
-              :key="`from-${dateFieldsKey}`"
-              show-error
-              :model-value="filters.from ?? ''"
-              @update:model-value="(value: string) => changeFilter('from', value)"
-              @commit="(invalid: boolean) => (invalidDates.from = invalid)"
-            />
-          </div>
-          <div class="grid min-w-0 content-start gap-2">
-            <Label for="statement-to">{{ $t('statement.filters.to') }}</Label>
-            <DateInput
-              id="statement-to"
-              :key="`to-${dateFieldsKey}`"
-              show-error
-              :model-value="filters.to ?? ''"
-              @update:model-value="(value: string) => changeFilter('to', value)"
-              @commit="(invalid: boolean) => (invalidDates.to = invalid)"
-            />
-          </div>
-          <FilterSelect
-            :label="$t('statement.filters.period')"
-            :none-label="$t('statement.filters.all-periods')"
-            :options="periodChoices"
-            :model-value="filters.period ?? ''"
-            @update:model-value="(value: string) => changeFilter('period', value)"
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        default-status="ALL"
+        :placeholder="$t('statement.search.placeholder')"
+        :status-options="statusOptions"
+        :dirty="hasFilters"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="clearAll()"
+      >
+        <template #advanced>
+          <AdvancedFiltersButton :count="advancedChips.length" @open="advancedOpen = true" />
+        </template>
+        <template #chips>
+          <FilterChips
+            :chips="advancedChips"
+            @edit="advancedOpen = true"
+            @remove="removeAdvanced"
           />
-          <FilterSelect
-            :label="$t('statement.filters.origin')"
-            :none-label="$t('statement.filters.all-origins')"
-            :options="originChoices"
-            :model-value="filters.origin ?? ''"
-            @update:model-value="(value: string) => changeFilter('origin', value)"
-          />
-          <MoneyFilter
-            id="statement-min"
-            :label="$t('statement.filters.min')"
-            :model-value="filters.min ?? ''"
-            @update:model-value="(value: string) => changeFilter('min', value)"
-          />
-          <MoneyFilter
-            id="statement-max"
-            :label="$t('statement.filters.max')"
-            :model-value="filters.max ?? ''"
-            @update:model-value="(value: string) => changeFilter('max', value)"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            :disabled="!canClearFilters"
-            @click="clearFilters()"
-          >
-            <X />{{ $t('statement.filters.clear') }}
-          </Button>
-        </div>
-      </Card>
+        </template>
+      </SearchControls>
       <ServerErrorAlert
         :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
       />
@@ -495,7 +501,7 @@ const reconciliation = useReconciliation(async () => {
         :message="loadErrors.messages.value[0]"
         :copy="listCopy"
         @create="router.push({ name: 'movements.create' })"
-        @clear="clearSearch()"
+        @clear="clearAll()"
         @retry="reload()"
       />
       <ItemsTable
@@ -591,6 +597,51 @@ const reconciliation = useReconciliation(async () => {
         </template>
       </ItemsTable>
     </div>
+    <AdvancedFiltersSheet
+      v-model:open="advancedOpen"
+      :applied="filters"
+      :keys="STATEMENT_ADVANCED_KEYS"
+      :current-count="pageResponse.totalElements"
+      :count="countAdvanced"
+      :view-label="(count: number) => $t('statement.filters.view', { count }, count)"
+      @apply="applyAdvanced"
+    >
+      <template #default="{ draft, set }">
+        <DateRangeField
+          :label="$t('statement.filters.date')"
+          :from="draft.from ?? ''"
+          :until="draft.to ?? ''"
+          @update:from="(value: string) => set('from', value)"
+          @update:until="(value: string) => set('to', value)"
+        />
+        <FilterCombobox
+          :label="$t('statement.filters.period')"
+          :none-label="$t('statement.filters.all-periods')"
+          :options="periodChoices"
+          :search-placeholder="$t('statement.filters.search-period')"
+          :empty-message="$t('statement.filters.empty-period')"
+          :loading="options.loading.value"
+          :model-value="draft.period ?? ''"
+          @update:model-value="(value: string) => set('period', value)"
+        />
+        <FilterCombobox
+          :label="$t('statement.filters.origin')"
+          :none-label="$t('statement.filters.all-origins')"
+          :options="originChoices"
+          :search-placeholder="$t('statement.filters.search-origin')"
+          :empty-message="$t('statement.filters.empty-origin')"
+          :model-value="draft.origin ?? ''"
+          @update:model-value="(value: string) => set('origin', value)"
+        />
+        <MoneyRangeField
+          :label="$t('statement.filters.value')"
+          :minimum="draft.min ?? ''"
+          :maximum="draft.max ?? ''"
+          @update:minimum="(value: string) => set('min', value)"
+          @update:maximum="(value: string) => set('max', value)"
+        />
+      </template>
+    </AdvancedFiltersSheet>
     <ReconcileDialog
       :wallet="reconciliation.target.value"
       :loading="reconciliation.loading.value"

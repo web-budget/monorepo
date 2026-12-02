@@ -5,7 +5,9 @@ import { createPageRequest } from '@/utils/pageRequest'
 import type { StatusFilter } from '@/types'
 
 export const useClassificationsStore = defineStore('classifications', () => {
-  const resource = useCrudResource(classificationsApi, () => createPageRequest<StatusFilter>())
+  const resource = useCrudResource(classificationsApi, () =>
+    createPageRequest<StatusFilter>({ sortField: 'name', direction: 'asc' }),
+  )
 
   return {
     classification: resource.current,

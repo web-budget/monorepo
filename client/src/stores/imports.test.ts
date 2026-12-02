@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
-import { toImportQuery, useImportsStore } from '@/stores/imports'
+import { sanitizeImportFilters, toImportQuery, useImportsStore } from '@/stores/imports'
 import { problem } from '@/test/crud'
 import type { ImportCounts, ImportListView, ImportView } from '@/types'
 import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
@@ -13,12 +13,12 @@ const page = { content: [item], page: { size: 15, number: 0, totalElements: 1, t
 const counts: ImportCounts = { processing: 1, ready: 2, failed: 3, saved: 4, undone: 5, total: 15 }
 
 describe('toImportQuery', () => {
-  const query = toPageQuery(createPageRequest({ status: 'ALL' }))
+  const query = toPageQuery(createPageRequest({ status: 'READY' }))
 
-  it('leaves out what is not filled', () => {
+  it('leaves out what is not filled and opens on the ready imports', () => {
     expect(toImportQuery(query, {})).toEqual({
       filter: undefined,
-      statuses: undefined,
+      statuses: ['READY'],
       card: undefined,
       wallet: undefined,
       financialPeriod: undefined,
@@ -31,12 +31,12 @@ describe('toImportQuery', () => {
   it('translates the status, the text, the destination and the period', () => {
     expect(
       toImportQuery(
-        { ...query, status: 'READY', filter: 'fatura' },
-        { destination: 'card:c-1', period: 'p-1' },
+        { ...query, filter: 'fatura' },
+        { destination: 'card:c-1', period: 'p-1', status: 'SAVED' },
       ),
     ).toMatchObject({
       filter: 'fatura',
-      statuses: ['READY'],
+      statuses: ['SAVED'],
       card: 'c-1',
       wallet: undefined,
       financialPeriod: 'p-1',
@@ -45,7 +45,21 @@ describe('toImportQuery', () => {
       card: undefined,
       wallet: 'w-1',
     })
-    expect(toImportQuery({ ...query, status: undefined as never }, {}).statuses).toBeUndefined()
+  })
+
+  it('sends the chosen statuses in a fixed order and none for all of them', () => {
+    expect(toImportQuery(query, { status: 'READY,FAILED' }).statuses).toEqual(['READY', 'FAILED'])
+    expect(toImportQuery(query, { status: 'ALL' }).statuses).toBeUndefined()
+  })
+})
+
+describe('sanitizeImportFilters', () => {
+  it('keeps the other filters and normalizes the status', () => {
+    expect(sanitizeImportFilters({ destination: 'card:c-1', status: 'FAILED,READY' })).toEqual({
+      destination: 'card:c-1',
+      status: 'READY,FAILED',
+    })
+    expect(sanitizeImportFilters({})).toEqual({ status: '' })
   })
 })
 

@@ -156,10 +156,13 @@ data class TransferReferenceView(
 )
 
 data class TransferFilter(
-    val wallet: UUID? = null,
+    val origin: UUID? = null,
+    val destination: UUID? = null,
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     val from: LocalDate? = null,
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     val to: LocalDate? = null,
+    val minValue: BigDecimal? = null,
+    val maxValue: BigDecimal? = null,
     val filter: String? = null
 )

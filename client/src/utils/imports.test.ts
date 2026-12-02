@@ -4,7 +4,10 @@ import {
   destinationValue,
   fileSize,
   importErrorCode,
+  importStatusesOf,
+  importStatusText,
   retryQuery,
+  sanitizeImportStatus,
 } from '@/utils/imports'
 
 const card = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -47,6 +50,30 @@ describe('imports utils', () => {
       wallet: '',
       period: 'p-11',
     })
+  })
+
+  it('reads the statuses of the URL, where no status means the ready ones', () => {
+    expect(importStatusesOf('')).toEqual(['READY'])
+    expect(importStatusesOf('FAILED,READY')).toEqual(['READY', 'FAILED'])
+    expect(importStatusesOf('SAVED')).toEqual(['SAVED'])
+    expect(importStatusesOf('ALL')).toEqual([])
+  })
+
+  it('writes the statuses for the URL: nothing for the ready ones and ALL for none', () => {
+    expect(importStatusText(['READY'])).toBe('')
+    expect(importStatusText(['FAILED', 'READY'])).toBe('READY,FAILED')
+    expect(importStatusText(['SAVED'])).toBe('SAVED')
+    expect(importStatusText([])).toBe('ALL')
+  })
+
+  it('cleans the status of the URL, keeping the old single-status links working', () => {
+    expect(sanitizeImportStatus('SAVED')).toBe('SAVED')
+    expect(sanitizeImportStatus('READY')).toBe('')
+    expect(sanitizeImportStatus('UNDONE,bogus,FAILED')).toBe('FAILED,UNDONE')
+    expect(sanitizeImportStatus('ALL')).toBe('ALL')
+    expect(sanitizeImportStatus('ALL,READY')).toBe('')
+    expect(sanitizeImportStatus('bogus')).toBe('')
+    expect(sanitizeImportStatus('')).toBe('')
   })
 
   it('writes the size of a file in KB, at least 1', () => {

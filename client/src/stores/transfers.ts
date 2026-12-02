@@ -2,7 +2,9 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { transfersApi } from '@/api/transfers'
 import type { TransferForm, TransferQuery, TransferView } from '@/types'
+import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { amountOf } from '@/utils/money'
 import {
   createPageRequest,
   createPageResponse,
@@ -11,15 +13,28 @@ import {
   type PageResponse,
 } from '@/utils/pageRequest'
 
-export const TRANSFER_FILTER_KEYS = ['wallet', 'from', 'to']
+export const TRANSFER_ADVANCED_KEYS = ['minValue', 'maxValue', 'from', 'to']
+
+export const TRANSFER_FILTER_KEYS = ['origin', 'destination', ...TRANSFER_ADVANCED_KEYS]
+
+export function sanitizeTransferFilters(values: ExtraQuery): ExtraQuery {
+  return {
+    ...values,
+    minValue: amountOf(values.minValue) === undefined ? '' : values.minValue!,
+    maxValue: amountOf(values.maxValue) === undefined ? '' : values.maxValue!,
+  }
+}
 
 export function toTransferQuery(request: PageRequest, filters: ExtraQuery): TransferQuery {
   const query = toPageQuery(request)
   return {
     filter: query.filter || undefined,
-    wallet: filters.wallet || undefined,
+    origin: filters.origin || undefined,
+    destination: filters.destination || undefined,
     from: filters.from || undefined,
     to: filters.to || undefined,
+    minValue: amountOf(filters.minValue),
+    maxValue: amountOf(filters.maxValue),
     page: query.page,
     size: query.size,
     sort: query.sort,
@@ -52,6 +67,21 @@ export const useTransfersStore = defineStore('transfers', () => {
     })
   }
 
+  async function countWith(extra: ExtraQuery): Promise<number | null> {
+    try {
+      const { page } = await transfersApi.findAll({
+        ...toTransferQuery(pageRequest.value, extra),
+        page: 0,
+        size: 1,
+        sort: undefined,
+      })
+      return page.totalElements
+    } catch (error) {
+      markHandled(error)
+      return null
+    }
+  }
+
   function findOne(id: string): Promise<TransferView> {
     return track(async () => {
       transfer.value = await transfersApi.findById(id)
@@ -81,6 +111,7 @@ export const useTransfersStore = defineStore('transfers', () => {
     pageResponse,
     loading,
     findAll,
+    countWith,
     findOne,
     create,
     giveBack,

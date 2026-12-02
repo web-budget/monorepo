@@ -563,6 +563,8 @@ export interface MovementQuery {
   classification?: string
   costCenter?: string
   financialPeriods?: string[]
+  dueFrom?: string
+  dueTo?: string
   invoicePayments?: boolean
   page?: number
   size?: number
@@ -692,9 +694,12 @@ export interface TransferView {
 }
 
 export interface TransferQuery {
-  wallet?: string
+  origin?: string
+  destination?: string
   from?: string
   to?: string
+  minValue?: number
+  maxValue?: number
   filter?: string
   page?: number
   size?: number

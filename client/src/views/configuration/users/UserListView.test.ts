@@ -6,6 +6,8 @@ import { usersApi } from '@/api/users'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
+  expectLimparToDefault,
+  expectStandardBar,
   chooseRowAction,
   listingCalls,
   mountView,
@@ -120,7 +122,7 @@ describe('UserListView', () => {
       status: 'APPROVED',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     const bruno = rowOf(wrapper, 'Bruno')
     expect(bruno.text()).toContain('BR')
@@ -217,7 +219,7 @@ describe('UserListView', () => {
     })
 
     it('opens with the search, page, size and sort of the URL, which stay there', async () => {
-      const location = '/users?filter=bru&status=BLOCKED&page=2&size=30&sort=name,asc'
+      const location = '/users?filter=bru&status=BLOCKED&page=2&size=30&sort=name,desc'
 
       const { wrapper, router } = await render(users, location)
 
@@ -226,7 +228,7 @@ describe('UserListView', () => {
         status: 'BLOCKED',
         page: 1,
         size: 30,
-        sort: 'name,asc',
+        sort: 'name,desc',
       })
       expect((wrapper.find('input').element as HTMLInputElement).value).toBe('bru')
       expect(router.currentRoute.value.fullPath).toBe(location)
@@ -241,7 +243,7 @@ describe('UserListView', () => {
       await buttonWithText(wrapper, 'Nome').trigger('click')
       await settle()
 
-      expect(router.currentRoute.value.query).toEqual({ filter: 'bru', sort: 'name,asc' })
+      expect(router.currentRoute.value.query).toEqual({ filter: 'bru', sort: 'name,desc' })
     })
 
     it('puts the pending tab in the URL from the pending notice', async () => {
@@ -274,8 +276,12 @@ describe('UserListView', () => {
     })
   })
 
-  it('sorts by name in both directions, with the name and e-mail cell, and goes back to the newest first', async () => {
+  it('sorts by name in both directions, with the name and e-mail cell, and never leaves the name order', async () => {
     const { wrapper } = await render()
+
+    await buttonWithText(wrapper, 'Nome').trigger('click')
+    await flushPromises()
+    expect(lastListingCall()).toEqual(expect.objectContaining({ sort: 'name,desc' }))
 
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
@@ -284,10 +290,6 @@ describe('UserListView', () => {
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
     expect(lastListingCall()).toEqual(expect.objectContaining({ sort: 'name,desc' }))
-
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
-    expect(lastListingCall()).toEqual(expect.objectContaining({ sort: 'createdOn,desc' }))
   })
 
   it('opens the forms to create and to edit a user', async () => {
@@ -931,5 +933,26 @@ describe('UserListView', () => {
       expect(field('password').value).toBe('')
       expect(document.body.querySelector('[data-slot="server-error"]')).toBeNull()
     })
+  })
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Aprovados', 'Pendentes', 'Bloqueados', 'Todos'])
+    expect(wrapper.text()).toMatch(/de \d+ usuários/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="ascending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Nome'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(wrapper, router, vi.mocked(usersApi.findAll), {
+      other: 'Todos',
+      initial: 'Aprovados',
+    })
+    expect(query.status).toBe('APPROVED')
   })
 })

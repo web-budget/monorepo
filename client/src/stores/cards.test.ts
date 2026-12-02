@@ -24,14 +24,14 @@ describe('useCardsStore', () => {
     vi.clearAllMocks()
   })
 
-  it('lists active cards sorted by creation', async () => {
+  it('lists active cards sorted by name', async () => {
     vi.mocked(cardsApi.findAll).mockResolvedValue(page)
     const store = useCardsStore()
 
     await store.findAll()
 
     expect(cardsApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'ACTIVE', sort: 'createdOn,desc' }),
+      expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
     expect(store.pageResponse.content).toEqual([row])
   })

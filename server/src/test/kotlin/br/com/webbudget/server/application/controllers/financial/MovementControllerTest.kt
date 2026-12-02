@@ -96,13 +96,21 @@ class MovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should filter the movements by the name, the cost center and the classification names`() {
+    fun `should not find the movements by the cost center or the classification names`() {
 
-        assertTotal("filter=health", 1)
-        assertTotal("filter=TEST HOME", 2)
-        assertTotal("filter=test gym", 2)
-        assertTotal("filter=test salary", 1)
-        assertTotal("filter=gym", 2)
+        assertTotal("filter=health", 0)
+        assertTotal("filter=TEST HOME", 0)
+        assertTotal("filter=test gym", 0)
+        assertTotal("filter=test salary", 0)
+        assertTotal("filter=nothing", 0)
+    }
+
+    @Test
+    fun `should find the movements by the name`() {
+
+        assertTotal("filter=gym", 1)
+        assertTotal("filter=GROCERIES", 1)
+        assertTotal("filter=sal", 1)
         assertTotal("filter=nothing", 0)
     }
 
@@ -116,7 +124,7 @@ class MovementControllerTest : BaseIntegrationTest() {
     @Test
     fun `should filter the movements`() {
 
-        assertTotal("filter=GYM", 2)
+        assertTotal("filter=GYM", 1)
         assertTotal("type=INCOME", 1)
         assertTotal("statuses=OPEN", 3)
         assertTotal("statuses=PAID", 0)

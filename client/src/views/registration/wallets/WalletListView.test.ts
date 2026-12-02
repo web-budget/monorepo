@@ -8,6 +8,8 @@ import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
+  expectLimparToDefault,
+  expectStandardBar,
   chooseRowAction,
   mountView,
   pageOf,
@@ -113,7 +115,7 @@ describe('WalletListView', () => {
       status: 'ACTIVE',
       page: 0,
       size: 15,
-      sort: 'createdOn,desc',
+      sort: 'name,asc',
     })
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
@@ -233,14 +235,16 @@ describe('WalletListView', () => {
 
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
 
     expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
   })
 
-  it('sorts by name in both directions and goes back to the newest first', async () => {
+  it('sorts by name in both directions and never leaves the name order', async () => {
     const { wrapper } = await render()
+
+    await buttonWithText(wrapper, 'Nome').trigger('click')
+    await flushPromises()
+    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
 
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
@@ -249,10 +253,6 @@ describe('WalletListView', () => {
     await buttonWithText(wrapper, 'Nome').trigger('click')
     await flushPromises()
     expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'name,desc' }))
-
-    await buttonWithText(wrapper, 'Nome').trigger('click')
-    await flushPromises()
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ sort: 'createdOn,desc' }))
   })
 
   it('goes to another page and changes the page size', async () => {
@@ -319,7 +319,7 @@ describe('WalletListView', () => {
         status: 'ACTIVE',
         page: 0,
         size: 15,
-        sort: 'createdOn,desc',
+        sort: 'name,asc',
       })
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
       expect(router.currentRoute.value.query).toEqual({})
@@ -347,7 +347,7 @@ describe('WalletListView', () => {
         status: 'ACTIVE',
         page: 0,
         size: 15,
-        sort: 'createdOn,desc',
+        sort: 'name,asc',
       })
     })
 
@@ -376,11 +376,11 @@ describe('WalletListView', () => {
 
       await buttonWithText(wrapper, 'Nome').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30', sort: 'name,asc' })
+      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30', sort: 'name,desc' })
 
       await buttonWithText(wrapper, 'Ativas').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', size: '30', sort: 'name,asc' })
+      expect(query()).toEqual({ filter: 'Mai', size: '30', sort: 'name,desc' })
       expect(push).not.toHaveBeenCalled()
     })
 
@@ -792,5 +792,26 @@ describe('WalletListView', () => {
       expect(stateOf(wrapper)).toBeUndefined()
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     })
+  })
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Ativas', 'Inativas', 'Todas'])
+    expect(wrapper.text()).toMatch(/de \d+ carteiras/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="ascending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Nome'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(wrapper, router, vi.mocked(walletsApi.findAll), {
+      other: 'Todas',
+      initial: 'Ativas',
+    })
+    expect(query.status).toBe('ACTIVE')
   })
 })

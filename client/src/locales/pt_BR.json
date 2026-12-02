@@ -516,7 +516,8 @@
     "actions": {
       "new": "Novo",
       "search": "Buscar",
-      "clear": "Limpar filtro"
+      "clear": "Limpar filtro",
+      "reset": "Limpar"
     },
     "all": "Todos",
     "active": "Ativos",
@@ -526,6 +527,21 @@
       "active": "Ativas",
       "inactive": "Inativas",
       "all": "Todas"
+    }
+  },
+  "advanced-filters": {
+    "title": "Filtros avançados",
+    "applied": "Filtros avançados ({count} aplicado) | Filtros avançados ({count} aplicados)",
+    "close": "Fechar",
+    "remove": "Remover o filtro {name}",
+    "range": {
+      "from": "De",
+      "until": "Até",
+      "minimum": "Mínimo",
+      "maximum": "Máximo",
+      "between": "a",
+      "starting-at": "a partir de",
+      "up-to": "até"
     }
   },
   "items-table": {
@@ -661,12 +677,12 @@
     "menu": "Usuários",
     "own-account": "Sua conta",
     "search": {
-      "placeholder": "Buscar por nome ou e-mail"
+      "placeholder": "Nome ou e-mail"
     },
     "table-columns": {
       "name": "Nome",
       "roles": "Áreas de acesso",
-      "status": "Status",
+      "status": "Situação",
       "totp": "TOTP"
     },
     "status": {
@@ -765,7 +781,8 @@
       "empty-title": "Nenhum usuário ainda",
       "empty-description": "Cadastre as pessoas que vão usar o sistema.",
       "plural": "os usuários",
-      "found": "{count} usuário encontrado para “{query}” | {count} usuários encontrados para “{query}”"
+      "found": "{count} usuário encontrado para “{query}” | {count} usuários encontrados para “{query}”",
+      "noun": "usuário | usuários"
     },
     "remove": {
       "title": "Excluir o usuário “{name}”?",
@@ -839,10 +856,8 @@
     },
     "filters": {
       "type": "Tipo",
-      "all-types": "Todos os tipos",
       "incomes": "Receitas",
-      "expenses": "Despesas",
-      "clear": "Limpar"
+      "expenses": "Despesas"
     },
     "table-columns": {
       "name": "Nome",
@@ -1017,7 +1032,6 @@
   "imports": {
     "title": "Importações",
     "menu": "Importações",
-    "search": "Nome do arquivo, cartão ou carteira",
     "actions": {
       "create": "Criar"
     },
@@ -1060,8 +1074,10 @@
       "destination": "Destino",
       "period": "Período",
       "all": "Todos",
-      "closed": "{name} · encerrado",
-      "clear": "Limpar"
+      "status": "Situação",
+      "search-period": "Buscar período",
+      "search-destination": "Buscar carteira ou cartão",
+      "closed": "{name} · encerrado"
     },
     "columns": {
       "file": "Arquivo",
@@ -1932,7 +1948,6 @@
         "description": "Ainda aceita lançamentos."
       },
       "noun": "período | períodos",
-      "tabs-note": "Resultado só existe depois do fechamento.",
       "provisional": "provisório",
       "edit": "Editar nome e metas"
     },
@@ -2022,7 +2037,8 @@
       "empty-title": "Nenhuma classificação ainda",
       "empty-description": "Crie classificações para agrupar suas receitas e despesas.",
       "plural": "as classificações",
-      "found": "{count} classificação encontrada para “{query}” | {count} classificações encontradas para “{query}”"
+      "found": "{count} classificação encontrada para “{query}” | {count} classificações encontradas para “{query}”",
+      "noun": "classificação | classificações"
     },
     "remove": {
       "title": "Excluir a classificação “{name}”?",
@@ -2078,7 +2094,8 @@
       "empty-title": "Nenhum centro de custo ainda",
       "empty-description": "Crie centros de custo para saber onde o dinheiro é gasto e recebido.",
       "plural": "os centros de custo",
-      "found": "{count} centro de custo encontrado para “{query}” | {count} centros de custo encontrados para “{query}”"
+      "found": "{count} centro de custo encontrado para “{query}” | {count} centros de custo encontrados para “{query}”",
+      "noun": "centro de custo | centros de custo"
     },
     "remove": {
       "title": "Excluir o centro de custo “{name}”?",
@@ -2195,7 +2212,7 @@
   "movement": {
     "title": "Movimentos",
     "search": {
-      "placeholder": "Nome, centro de custo ou classificação"
+      "placeholder": "Nome"
     },
     "actions": {
       "details": "Detalhes",
@@ -2236,22 +2253,18 @@
     },
     "filters": {
       "period": "Período",
-      "all-periods": "Todos os períodos",
+      "all-periods": "Todos",
       "type": "Tipo",
-      "all-types": "Todos os tipos",
+      "all-types": "Todos",
       "incomes": "Receitas",
       "expenses": "Despesas",
       "cost-center": "Centro de custo",
       "all-cost-centers": "Todos",
       "classification": "Classificação",
-      "classification-of-type": {
-        "INCOME": "Classificação de receita",
-        "EXPENSE": "Classificação de despesa"
-      },
       "all-classifications": "Todas",
+      "due": "Vencimento",
       "overdue": "Só vencidos",
-      "clear": "Limpar",
-      "clear-count": "Limpar ({count})"
+      "view": "Ver {count} movimento | Ver {count} movimentos"
     },
     "summary": {
       "received": "Recebido",
@@ -2489,14 +2502,15 @@
       "no-result-action": "Limpar filtros"
     },
     "search": {
-      "placeholder": "Carteira de origem, carteira de destino ou observação"
+      "placeholder": "Observação"
     },
     "filters": {
-      "wallet": "Carteira (origem ou destino)",
-      "all-wallets": "Todas",
-      "from": "De",
-      "to": "Até",
-      "clear": "Limpar"
+      "origin": "Origem",
+      "destination": "Destino",
+      "search-wallet": "Buscar carteira",
+      "value": "Valor",
+      "date": "Data",
+      "view": "Ver {count} transferência | Ver {count} transferências"
     },
     "table-columns": {
       "created-on": "Data e hora",
@@ -2523,15 +2537,17 @@
     },
     "filters": {
       "wallet": "Carteira",
-      "from": "De",
-      "to": "Até",
-      "period": "Período financeiro",
+      "date": "Data",
+      "period": "Período",
       "all-periods": "Todos",
+      "search-period": "Buscar período",
+      "empty-period": "Nenhum período encontrado.",
       "origin": "Operação",
       "all-origins": "Todas",
-      "min": "Valor mínimo",
-      "max": "Valor máximo",
-      "clear": "Limpar"
+      "search-origin": "Buscar operação",
+      "empty-origin": "Nenhuma operação encontrada.",
+      "value": "Valor",
+      "view": "Ver {count} lançamento | Ver {count} lançamentos"
     },
     "origin": {
       "INCOME": "Receita",

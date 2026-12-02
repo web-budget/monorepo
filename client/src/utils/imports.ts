@@ -5,6 +5,7 @@ import type {
   ImportCompartmentRejection,
   ImportLineView,
   ImportListView,
+  ImportStatus,
   ImportTarget,
 } from '@/types'
 import { cardLabel } from '@/utils/invoices'
@@ -135,4 +136,39 @@ export function compartmentTarget(
         query: { movement: line.compartmentMovement },
       }
     : null
+}
+
+export const IMPORT_STATUS_ORDER: ImportStatus[] = [
+  'READY',
+  'PROCESSING',
+  'FAILED',
+  'SAVED',
+  'UNDONE',
+]
+
+const DEFAULT_IMPORT_STATUSES: ImportStatus[] = ['READY']
+
+export function importStatusesOf(text: string): ImportStatus[] {
+  if (text === '') {
+    return DEFAULT_IMPORT_STATUSES
+  }
+  const tokens = text.split(',')
+  return IMPORT_STATUS_ORDER.filter((status) => tokens.includes(status))
+}
+
+export function importStatusText(statuses: readonly string[]): string {
+  const chosen = IMPORT_STATUS_ORDER.filter((status) => statuses.includes(status))
+  if (chosen.length === 0) {
+    return 'ALL'
+  }
+  return chosen.join(',') === DEFAULT_IMPORT_STATUSES.join(',') ? '' : chosen.join(',')
+}
+
+export function sanitizeImportStatus(text: string): string {
+  const tokens = text.split(',')
+  const chosen = IMPORT_STATUS_ORDER.filter((status) => tokens.includes(status))
+  if (chosen.length > 0) {
+    return importStatusText(chosen)
+  }
+  return tokens.includes('ALL') ? 'ALL' : ''
 }

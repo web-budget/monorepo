@@ -74,7 +74,7 @@ const columns = computed(() => [
         <Button type="button" @click="changeToAdd()"> <Plus />{{ $t('form.create') }} </Button>
       </template>
     </PageHeader>
-    <div class="grid grid-cols-1 gap-3 *:min-w-0">
+    <div class="grid grid-cols-1 gap-4 *:min-w-0">
       <SearchControls
         v-model:status="pageRequest.status"
         v-model:filter="pageRequest.filterText"
@@ -83,6 +83,7 @@ const columns = computed(() => [
         :counts="counts"
         @on-filter-change="search()"
         @on-filter-reset="search()"
+        @reset="search()"
       />
       <ServerErrorAlert :messages="messages" />
       <ListState
@@ -101,6 +102,8 @@ const columns = computed(() => [
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"
         :summary="searchSummary"
+        :noun="$t('cost-center.list.noun', pageResponse.totalElements)"
+        active-sort-icon-only
         :columns="columns"
         default-sort-field="fullName"
         :loading="busy"
