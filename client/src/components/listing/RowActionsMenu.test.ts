@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { h } from 'vue'
 import { beforeEach, describe, expect, it } from 'vitest'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import i18n from '@/locales'
@@ -8,7 +9,7 @@ type Slots = Record<string, () => unknown>
 function render(props: { label?: string } = {}, slots: Slots = {}) {
   return mount(RowActionsMenu, {
     props,
-    slots: { default: () => 'Ação', ...slots } as never,
+    slots: { default: () => h('div', 'Ação'), ...slots } as never,
     attachTo: document.body,
     global: { plugins: [i18n] },
   })
@@ -48,12 +49,14 @@ describe('RowActionsMenu', () => {
   })
 
   it('shows the danger slot after a separator', async () => {
-    const wrapper = render({}, { danger: () => 'Perigo' })
+    const wrapper = render({}, { danger: () => h('div', 'Perigo') })
     await openMenu(wrapper)
 
     const menu = document.body.querySelector('[role="menu"]')
-    expect(menu?.querySelector('[role="separator"]')).not.toBeNull()
-    expect(menu?.textContent).toContain('Perigo')
+    const order = Array.from(menu?.children ?? []).map(
+      (child) => child.getAttribute('role') ?? child.textContent,
+    )
+    expect(order).toEqual(['Ação', 'separator', 'Perigo'])
   })
 
   it('omits the separator without a danger slot', async () => {
