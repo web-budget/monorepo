@@ -27,6 +27,7 @@ import type {
   RecurringExtraLaunchForm,
   RecurringMovementView,
 } from '@/types'
+import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { extraLaunchInstallments, maxExtraLaunches } from '@/utils/recurringMovements'
 
@@ -84,7 +85,7 @@ const preview = computed(() => {
   if (!recurringMovement || !period || !quantityValid.value) {
     return null
   }
-  const date = d(new Date(`${period.endingAt}T00:00:00`), 'short')
+  const date = d(parseLocalDate(period.endingAt), 'short')
   if (installmentBased.value) {
     const installments = extraLaunchInstallments(recurringMovement, quantity.value).map(
       (installment) => `${installment}/${recurringMovement.installments}`,

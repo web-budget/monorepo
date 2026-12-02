@@ -16,11 +16,6 @@ export function cardLabel(card: { name: string; lastFourDigits: string }): strin
   return `${card.name} ••${card.lastFourDigits}`
 }
 
-export function dayAndMonth(isoDate: string): string {
-  const [, month, day] = isoDate.split('-')
-  return `${day}/${month}`
-}
-
 export function purchaseDisplayName(purchase: {
   name: string
   recurringMovement?: Pick<PurchaseRecurringView, 'installment' | 'installments'> | null

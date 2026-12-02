@@ -33,6 +33,7 @@ import {
 } from '@/stores/transfers'
 import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { formatDayMonth } from '@/utils/localDate'
 import { walletLabel } from '@/utils/walletLabel'
 
 const ADVANCED_CHIP_KEYS = { value: ['minValue', 'maxValue'], date: ['from', 'to'] }
@@ -162,10 +163,6 @@ const columns = computed(() => [
     mobileLabel: false,
   },
 ])
-
-function shortDay(value: string) {
-  return new Date(value).toLocaleDateString(locale.value, { day: '2-digit', month: '2-digit' })
-}
 
 function search() {
   pageRequest.value.current = 0
@@ -317,7 +314,11 @@ function create() {
             <Undo2 />{{ $t('transfer.status.returned') }}
           </Badge>
           <Badge v-else-if="item.returnOf" variant="outline">
-            {{ $t('transfer.status.return-of', { date: shortDay(item.returnOf!.createdOn) }) }}
+            {{
+              $t('transfer.status.return-of', {
+                date: formatDayMonth(new Date(item.returnOf!.createdOn), locale),
+              })
+            }}
           </Badge>
           <span v-else class="text-muted-foreground">—</span>
         </template>

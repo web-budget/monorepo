@@ -34,7 +34,9 @@ import type {
   WalletListView,
 } from '@/types'
 import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
-import { dayAndMonth, periodMonth } from '@/utils/invoices'
+import { periodMonth } from '@/utils/invoices'
+import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
+import { formatBare } from '@/utils/money'
 import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{
@@ -49,10 +51,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [changed: boolean, update?: ImportLineUpdateView] }>()
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 
 function plain(value: number) {
-  return n(value, 'currency').replace(/^R\$\s*/, '')
+  return formatBare(n, value)
 }
 const store = useImportsStore()
 const errors = useServerErrors()
@@ -247,7 +249,7 @@ async function save() {
         <DialogHeader>
           <DialogTitle class="pr-8">
             {{ $t('imports.draft.dialog.title') }}
-            {{ dayAndMonth(working.postedOn) }}
+            {{ formatDayMonth(parseLocalDate(working.postedOn), locale) }}
           </DialogTitle>
         </DialogHeader>
         <div class="bg-muted/40 grid gap-2 rounded-md border px-3 py-2.5" data-slot="line-file">

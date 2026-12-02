@@ -21,6 +21,7 @@ import {
   type ReadjustFormValues,
 } from '@/schemas/recurringMovementSchema'
 import type { RecurringValueForm } from '@/types'
+import { formatBare } from '@/utils/money'
 
 interface ReadjustableRecurringMovement {
   id: string
@@ -44,7 +45,7 @@ const { n } = useI18n()
 const form = useForm({ validationSchema: readjustFormSchema })
 
 const currentValue = computed(() => props.recurringMovement?.value ?? 0)
-const placeholder = computed(() => n(currentValue.value, 'currency').replace(/^R\$\s*/, ''))
+const placeholder = computed(() => formatBare(n, currentValue.value))
 
 watch(
   () => props.recurringMovement,
