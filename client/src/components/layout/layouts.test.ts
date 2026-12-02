@@ -50,12 +50,13 @@ describe('layouts', () => {
     ])
   })
 
-  it('FinancialLayout lists the financial entries in two groups, only the movements, the transfers, the statement, the invoices, the imports and the periods enabled', async () => {
+  it('FinancialLayout lists the financial entries in two groups, only the movements, the transfers, the balances, the statement, the invoices, the imports and the periods enabled', async () => {
     const wrapper = await render(FinancialLayout)
 
     expect(menuLabels(wrapper)).toEqual([
       'Movimentos',
       'Transferências',
+      'Saldos',
       'Extrato',
       'Recorrentes',
       'Fatura do cartão',
@@ -67,7 +68,7 @@ describe('layouts', () => {
       wrapper.findAll('[data-slot="sidebar-group-label"]').map((label) => label.text()),
     ).toEqual(['Dia a dia', 'Período'])
     expect(wrapper.findAll('[data-slot="sidebar"] button[disabled]')).toHaveLength(0)
-    expect(wrapper.findAll('[data-slot="sidebar-menu"] a')).toHaveLength(8)
+    expect(wrapper.findAll('[data-slot="sidebar-menu"] a')).toHaveLength(9)
   })
 
   it('ConfigurationLayout links the users, the settings and the e-mail and still lists the integrations, disabled', async () => {

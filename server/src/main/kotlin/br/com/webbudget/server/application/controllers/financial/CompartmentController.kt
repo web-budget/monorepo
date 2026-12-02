@@ -1,4 +1,4 @@
-package br.com.webbudget.server.application.controllers.registration
+package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.registration.CompartmentMapper
 import br.com.webbudget.server.application.payloads.registration.CompartmentCreateForm
@@ -26,8 +26,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
-@RequiresRole(Role.REGISTRATION)
-@RequestMapping("/registration/wallets/{id}/compartments")
+@RequiresRole(Role.FINANCIAL)
+@RequestMapping("/financial/wallets/{id}/compartments")
 class CompartmentController(
     private val compartmentMapper: CompartmentMapper,
     private val compartmentService: CompartmentService,

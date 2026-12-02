@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -44,7 +44,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
     period.value = null
     await run(async () => {
       const [loadedCard, loadedPeriod] = await Promise.all([
-        cardsApi.findById(invoice.card.id),
+        financialCardsApi.findById(invoice.card.id),
         financialPeriodsApi.findById(invoice.financialPeriod.id),
       ])
       card.value = loadedCard

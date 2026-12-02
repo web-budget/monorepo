@@ -1,12 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import { filterFields } from '@/test/combobox'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
@@ -31,12 +33,10 @@ import type {
 } from '@/types'
 import MovementListViewUnderTest from '@/views/financial/movements/MovementListView.vue'
 
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/movements')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -150,10 +150,14 @@ const periodResult: FinancialPeriodResultView = {
 
 function serve(periods = [november, october], content = movements) {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([{ id: 'w-1', name: 'Conta' }] as never[]))
-  vi.mocked(cardsApi.findAll).mockResolvedValue(pageOf([{ id: 'c-1', name: 'Visa' }] as never[]))
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(pageOf(costCenters))
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(pageOf(classifications))
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+    pageOf([{ id: 'w-1', name: 'Conta' }] as never[]),
+  )
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(
+    pageOf([{ id: 'c-1', name: 'Visa' }] as never[]),
+  )
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf(costCenters))
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf(classifications))
   vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(periodResult)
   vi.mocked(movementsApi.findAll).mockImplementation((query: MovementQuery) =>
     Promise.resolve(
@@ -923,7 +927,7 @@ describe('MovementListView', () => {
 
     it('shows the server error when the wallets cannot be loaded', async () => {
       serve()
-      vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 

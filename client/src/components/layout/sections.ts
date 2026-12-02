@@ -3,6 +3,7 @@ import {
   ArrowRightLeft,
   CalendarRange,
   ChartBarBig,
+  Coins,
   CreditCard,
   FileUp,
   Gauge,
@@ -61,6 +62,12 @@ export const financialSection: ModuleSectionDefinition = {
       icon: ArrowLeftRight,
       to: '/financial/transfers',
       description: 'module-home.items.transfer',
+    },
+    {
+      label: 'balance.menu',
+      icon: Coins,
+      to: '/financial/balances',
+      description: 'module-home.items.balance',
     },
     {
       label: 'statement.menu',

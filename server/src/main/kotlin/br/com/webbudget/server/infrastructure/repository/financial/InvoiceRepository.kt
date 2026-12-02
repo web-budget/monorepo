@@ -72,6 +72,20 @@ class InvoiceRepository(
         .fetchOne()
         ?.toInvoice()
 
+    fun findUnpaidByWallets(walletIds: Collection<Long>): Map<Long, List<Invoice>> {
+
+        if (walletIds.isEmpty()) {
+            return emptyMap()
+        }
+
+        return selectJoined()
+            .where(cards.ID_WALLET.`in`(walletIds))
+            .and(invoices.STATUS.`in`(Invoice.Status.OPEN.name, Invoice.Status.CLOSED.name))
+            .orderBy(invoices.ID)
+            .fetch()
+            .groupBy({ record -> record.get(cards.ID_WALLET)!! }, { record -> record.toInvoice() })
+    }
+
     fun findAll(criteria: InvoiceCriteria, pageable: Pageable): PagedModel<Invoice> {
 
         val condition = DSL.and(

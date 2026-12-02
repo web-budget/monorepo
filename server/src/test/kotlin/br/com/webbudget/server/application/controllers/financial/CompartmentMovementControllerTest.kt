@@ -320,7 +320,7 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
             .expectStatus().isNotFound
 
         restTestClient.get()
-            .uri("$WALLETS_URL/$OTHER_WALLET/compartments/$EMERGENCY/movements")
+            .uri("$WALLETS_URL_FINANCIAL/$OTHER_WALLET/compartments/$EMERGENCY/movements")
             .exchange()
             .expectStatus().isNotFound
     }
@@ -403,7 +403,7 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
         move(STOCKS, "DEPOSIT", "10.00").expectStatus().isCreated
 
         restTestClient.put()
-            .uri("$WALLETS_URL/$WALLET/compartments/$STOCKS")
+            .uri("$WALLETS_URL_FINANCIAL/$WALLET/compartments/$STOCKS")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"name": "Shares"}""")
             .exchange()
@@ -446,7 +446,6 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
     )
 
     companion object {
-        private const val WALLETS_URL = "/private/v1/registration/wallets"
         private const val WALLETS_URL_FINANCIAL = "/private/v1/financial/wallets"
         private const val WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a01"
         private const val INACTIVE_WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a02"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCheck, Ellipsis, Pencil, ScrollText, Trash2 } from 'lucide-vue-next'
+import { Ellipsis, Pencil, Trash2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -9,9 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-defineProps<{ reconcilable: boolean }>()
-
-const emit = defineEmits<{ statement: []; reconcile: []; edit: []; remove: [] }>()
+const emit = defineEmits<{ edit: []; remove: [] }>()
 </script>
 
 <template>
@@ -22,12 +20,6 @@ const emit = defineEmits<{ statement: []; reconcile: []; edit: []; remove: [] }>
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="min-w-44">
-      <DropdownMenuItem @select="emit('statement')">
-        <ScrollText />{{ $t('wallet.actions.view-statement') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem :disabled="!reconcilable" @select="emit('reconcile')">
-        <CheckCheck />{{ $t('wallet.actions.reconcile') }}
-      </DropdownMenuItem>
       <DropdownMenuItem @select="emit('edit')">
         <Pencil />{{ $t('crud.actions.edit') }}
       </DropdownMenuItem>

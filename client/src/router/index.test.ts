@@ -31,7 +31,7 @@ describe('router', () => {
       .map((record) => record.components?.default)
       .filter((component) => typeof component === 'function')
 
-    expect(loaders).toHaveLength(69)
+    expect(loaders).toHaveLength(71)
     for (const loader of loaders) {
       expect(await (loader as () => Promise<unknown>)()).toHaveProperty('default')
     }
@@ -45,6 +45,37 @@ describe('router', () => {
       name: 'imports.create',
       query: { card: 'c-1', period: 'p-11' },
     })
+  })
+
+  it('sends the old compartment history address to the balances with the parameters and the query', () => {
+    const record = router
+      .getRoutes()
+      .find((candidate) => candidate.name === 'wallets.compartments.detail')
+    const redirect = record?.redirect as (to: ReturnType<typeof router.resolve>) => unknown
+
+    expect(
+      redirect(router.resolve('/registration/wallets/w-1/compartments/k-1/detail?movement=m-1')),
+    ).toEqual({
+      name: 'balances.compartments.detail',
+      params: { id: 'w-1', compartmentId: 'k-1' },
+      query: { movement: 'm-1' },
+    })
+    expect(router.resolve('/financial/balances/w-1/compartments/k-1/detail').name).toBe(
+      'balances.compartments.detail',
+    )
+  })
+
+  it('opens the balances, the wallet balance and the compartment history under the financial role', () => {
+    for (const [path, name] of [
+      ['/financial/balances', 'balances'],
+      ['/financial/balances/w-1/detail', 'balances.detail'],
+      ['/financial/balances/w-1/compartments/k-1/detail', 'balances.compartments.detail'],
+    ] as const) {
+      const resolved = router.resolve(path)
+
+      expect(resolved.name).toBe(name)
+      expect(resolved.matched.some((record) => record.meta.role === 'FINANCIAL')).toBe(true)
+    }
   })
 
   it('treats the authentication and error screens as public', () => {
