@@ -7,17 +7,22 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Direction
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Origin
+import br.com.webbudget.server.domain.exceptions.DomainException
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_REFUSED
+import br.com.webbudget.server.domain.validators.OnBatchPayValidation
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnMoveValidation
 import br.com.webbudget.server.domain.validators.OnPayValidation
 import br.com.webbudget.server.domain.validators.OnUndoPaymentValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
+import br.com.webbudget.server.domain.validators.financial.BatchPaymentValidator
 import br.com.webbudget.server.domain.validators.financial.MovementMoveValidator
 import br.com.webbudget.server.domain.validators.financial.MovementValidator
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.PaymentRepository
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -38,6 +43,10 @@ class MovementService(
     private val deletionValidators: List<MovementValidator>,
     @OnPayValidation
     private val paymentValidators: List<MovementValidator>,
+    @OnBatchPayValidation
+    private val batchPaymentValidators: List<BatchPaymentValidator>,
+    @OnBatchPayValidation
+    private val batchPaymentLineValidators: List<MovementValidator>,
     @OnMoveValidation
     private val moveValidators: List<MovementValidator>,
     @OnMoveValidation
@@ -45,6 +54,8 @@ class MovementService(
     @OnUndoPaymentValidation
     private val undoPaymentValidators: List<MovementValidator>
 ) {
+
+    private val batchLineValidators = batchPaymentLineValidators + paymentValidators
 
     @Transactional
     fun create(movement: Movement, payment: Payment? = null): UUID {
@@ -81,40 +92,33 @@ class MovementService(
     @Transactional
     fun pay(movement: Movement, payment: Payment): Movement {
 
-        payment.value = movement.value
-        movement.payment = payment
+        attach(movement, payment)
 
         paymentValidators.forEach { it.validate(movement) }
 
-        paymentRepository.insert(movement.id!!, payment)
+        return settle(movement, payment)
+    }
 
-        movement.status = Movement.Status.PAID
-        movementRepository.update(movement)
+    @Transactional
+    fun payAll(lines: List<Pair<Movement, Payment>>): List<Movement> {
 
-        if (payment.card != null) {
-            cardPurchaseService.createFromMovement(movement, payment)
-        } else {
-            walletLedger.post(
-                walletId = payment.wallet!!.id,
-                direction = if (movement.type == Movement.Type.INCOME) Direction.CREDIT else Direction.DEBIT,
-                origin = when {
-                    movement.isInvoicePayment() -> Origin.INVOICE_PAYMENT
-                    movement.type == Movement.Type.INCOME -> Origin.INCOME
-                    else -> Origin.EXPENSE
-                },
-                value = payment.valuePaid,
-                name = movement.statementName(),
-                movementId = movement.id,
-                financialPeriodId = movement.financialPeriod.id
+        batchPaymentValidators.forEach { validator -> validator.validate(lines.map { it.first }) }
+
+        val refusals = lines.mapNotNull { (movement, payment) ->
+            attach(movement, payment)
+            refusalOf(movement)?.let { error -> mapOf("id" to movement.externalId, "error" to error) }
+        }
+
+        if (refusals.isNotEmpty()) {
+            throw DomainException(
+                "The batch payment has refused movements, nothing was paid",
+                BATCH_PAYMENT_REFUSED,
+                mapOf("lines" to refusals),
+                HttpStatus.UNPROCESSABLE_CONTENT
             )
         }
 
-        movement.invoice?.let {
-            invoiceRepository.updateStatus(it.id!!, Invoice.Status.CLOSED, Invoice.Status.PAID)
-            it.status = Invoice.Status.PAID
-        }
-
-        return movement
+        return lines.map { (movement, payment) -> settle(movement, payment) }
     }
 
     @Transactional
@@ -158,6 +162,51 @@ class MovementService(
         movement.invoice?.let {
             invoiceRepository.updateStatus(it.id!!, Invoice.Status.PAID, Invoice.Status.CLOSED)
             it.status = Invoice.Status.CLOSED
+        }
+
+        return movement
+    }
+
+    private fun attach(movement: Movement, payment: Payment) {
+        payment.value = movement.value
+        movement.payment = payment
+    }
+
+    private fun refusalOf(movement: Movement): String? = try {
+        batchLineValidators.forEach { it.validate(movement) }
+        null
+    } catch (exception: DomainException) {
+        exception.error
+    }
+
+    private fun settle(movement: Movement, payment: Payment): Movement {
+
+        paymentRepository.insert(movement.id!!, payment)
+
+        movement.status = Movement.Status.PAID
+        movementRepository.update(movement)
+
+        if (payment.card != null) {
+            cardPurchaseService.createFromMovement(movement, payment)
+        } else {
+            walletLedger.post(
+                walletId = payment.wallet!!.id,
+                direction = if (movement.type == Movement.Type.INCOME) Direction.CREDIT else Direction.DEBIT,
+                origin = when {
+                    movement.isInvoicePayment() -> Origin.INVOICE_PAYMENT
+                    movement.type == Movement.Type.INCOME -> Origin.INCOME
+                    else -> Origin.EXPENSE
+                },
+                value = payment.valuePaid,
+                name = movement.statementName(),
+                movementId = movement.id,
+                financialPeriodId = movement.financialPeriod.id
+            )
+        }
+
+        movement.invoice?.let {
+            invoiceRepository.updateStatus(it.id!!, Invoice.Status.CLOSED, Invoice.Status.PAID)
+            it.status = Invoice.Status.PAID
         }
 
         return movement

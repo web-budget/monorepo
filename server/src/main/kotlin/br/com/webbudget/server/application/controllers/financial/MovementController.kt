@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.financial.MovementMapper
+import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
 import br.com.webbudget.server.application.payloads.financial.MovementCreateForm
 import br.com.webbudget.server.application.payloads.financial.MovementFilter
 import br.com.webbudget.server.application.payloads.financial.MovementListView
@@ -107,6 +108,16 @@ class MovementController(
         val paid = movementService.pay(findMovement(id), movementMapper.mapToDomain(form))
 
         return ResponseEntity.ok(movementMapper.mapToView(paid))
+    }
+
+    @PatchMapping("/pay")
+    fun payAll(@RequestBody @Valid form: BatchPaymentForm): ResponseEntity<List<MovementView>> {
+
+        val movements = form.movements!!.map { findMovement(it.id!!) }
+
+        val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)))
+
+        return ResponseEntity.ok(paid.map { movementMapper.mapToView(it) })
     }
 
     @PatchMapping("/{id}/move")
