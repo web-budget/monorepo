@@ -28,7 +28,7 @@ rtkblock() { sed -n '/^<!-- rtk-instructions v2 -->$/,/^<!-- \/rtk-instructions 
 git fetch origin && diff <(rtk proxy git show origin/main:CLAUDE.md | rtkblock) <(rtkblock < CLAUDE.md)
 ```
 
-As âncoras `^…$` são de propósito: o texto do marcador aparece citado neste arquivo, e um padrão mais frouxo casaria numa citação em vez de casar na linha do comentário de verdade. Compare sempre com a `origin/main`: a `main` local do checkout principal não é atualizada pelas sessões e pode estar velha.
+As âncoras `^…$` são de propósito: o texto do marcador aparece citado neste arquivo, e um padrão mais frouxo casaria numa citação em vez de casar na linha do comentário de verdade. Compare sempre com a `origin/main`: a `main` local só fica em dia quando a coordenadora a atualiza (veja [Como o trabalho é conduzido](#como-o-trabalho-é-conduzido)).
 
 ## Ambiente desta máquina
 
@@ -75,7 +75,7 @@ Specs de design e planos de implementação **não** são commitados como arquiv
 
 ## Como o trabalho é conduzido
 
-- **Toda sessão começa dentro do monorepo.** A sessão coordenadora é aberta no app com a pasta `D:/desenvolvimento/web-budget/monorepo`, nunca na pasta-mãe `D:/desenvolvimento/web-budget`: só dentro do repositório o Claude Code carrega este arquivo, os `CLAUDE.md` das camadas e os agentes de `.claude/agents/`, e só num repositório git o app cria worktrees. As sessões filhas herdam a pasta da coordenadora. Quem implementa recebe a sua worktree do próprio app (`start_session` com `use_worktree: true`), que a cria em `.claude/worktrees/` (ignorada pelo `.gitignore`); a coordenadora passa sempre o nome da branch pela convenção semântica (`branch_name: feature/<N>-<slug>` ou `fix/<N>-<slug>`, veja [Nomes de branch](#nomes-de-branch)) e a base (`source_branch`: `main` para uma tarefa, a branch da tarefa ou da irmã anterior para uma subtarefa), porque sem isso o app usa o prefixo `claude/` dele.
+- **Toda sessão começa dentro do monorepo.** A sessão coordenadora é aberta no app com a pasta `D:/desenvolvimento/web-budget/monorepo`, nunca na pasta-mãe `D:/desenvolvimento/web-budget`: só dentro do repositório o Claude Code carrega este arquivo, os `CLAUDE.md` das camadas e os agentes de `.claude/agents/`, e só num repositório git o app cria worktrees. As sessões filhas herdam a pasta da coordenadora. Quem implementa recebe a sua worktree do próprio app (`start_session` com `use_worktree: true`), que a cria em `.claude/worktrees/` (ignorada pelo `.gitignore`). O app parte de uma branch **local** (`source_branch`) e dá à branch nova o prefixo dele (`claude/<nome>`), então: antes de abrir as sessões, a coordenadora atualiza a `main` local com `git pull --ff-only` no checkout principal (e, para uma subtarefa, cria a branch local da tarefa a partir da remota); passa como `source_branch` a `main` para uma tarefa, ou a branch da tarefa ou da irmã anterior para uma subtarefa; e o briefing manda a sessão filha renomear a branch pela convenção semântica (`git branch -m feature/<N>-<slug>` ou `fix/<N>-<slug>`, veja [Nomes de branch](#nomes-de-branch)) antes do primeiro push.
 - **Uma sessão por tarefa ou subtarefa.** Uma sessão coordenadora especifica, abre as sessões (uma por tarefa ou subtarefa, na ordem das dependências), acompanha e confere o PR de cada uma antes de dá-lo por pronto. A sessão filha implementa, faz os commits e abre o PR. O coordenador não implementa no lugar dela.
 - **Três modelos, três papéis.** Cada nível faz o que o seu modelo faz melhor, e os agentes de `.claude/agents/` (versionados) fixam o modelo no frontmatter para a regra valer sem depender de cada sessão lembrar o parâmetro:
   - **Opus coordena, especifica e revisa.** Planejar, escrever ou revisar issues e coordenar as sessões ficam no Opus; uma sessão cujo trabalho principal é especificar fica no Opus.
@@ -221,7 +221,7 @@ As subtarefas são **abertas depois da rodada de design**, não junto com a issu
 - período e ordenação padrão;
 - a versão de celular.
 
-Só o código fica em inglês: identificadores, caminhos de URL e nomes de parâmetro. As exceções já decididas pelo usuário estão no `client/CLAUDE.md`. Uma tarefa com telas só está pronta quando cada tela foi comparada com o design no navegador, lado a lado; passar nos testes não basta. Compare no Chrome do usuário (Claude in Chrome), que já está aberto e logado, contra um Vite descartável em outra porta.
+Só o código fica em inglês (veja [Idioma](#idioma)). As exceções já decididas pelo usuário estão no `client/CLAUDE.md`. Uma tarefa com telas só está pronta quando cada tela foi comparada com o design no navegador, lado a lado; passar nos testes não basta. Compare no Chrome do usuário (Claude in Chrome), que já está aberto e logado, contra um Vite descartável em outra porta.
 
 **Falta de dado no server não corta a tela.** Se o server não entrega o que o design mostra, a tarefa ganha uma subtarefa de server que passa a entregar o dado. A especificação nunca diz "o mock diverge, vale X", nem "fica de fora porque o server não traz", nem troca um elemento do design por outro. Quando o design contradiz uma regra já decidida, pergunte ao usuário antes de escrever a especificação e registre a resposta na issue de design.
 
@@ -265,7 +265,7 @@ Se o `item-add` responder `Content already exists in this project`, a issue já 
 
 Toda branch que o Claude cria é `feature/<N>-<slug>` ou `fix/<N>-<slug>` e começa pelo número da sua issue, sem exceção. Só o próprio usuário pode contornar essa regra.
 
-O prefixo é semântico: `feature/` para o que acrescenta ou muda funcionalidade, `fix/` para correção de bug e manutenção. Não existe prefixo `maintenance/`. Tarefas usam `feature/`; subtarefas usam `feature/` ou `fix/` conforme o trabalho, por exemplo `fix/4-claude-md-raiz`. O prefixo `claude/` que o app põe nas branches das sessões nunca é usado: a coordenadora passa o nome da branch ao abrir a sessão.
+O prefixo é semântico: `feature/` para o que acrescenta ou muda funcionalidade, `fix/` para correção de bug e manutenção. Não existe prefixo `maintenance/`. Tarefas usam `feature/`; subtarefas usam `feature/` ou `fix/` conforme o trabalho, por exemplo `fix/4-claude-md-raiz`. O prefixo `claude/` que o app põe nas branches das sessões nunca chega ao remoto: a sessão renomeia a branch antes do primeiro push.
 
 **Toda worktree fica em `monorepo/.claude/worktrees/<N>-<slug>`**, nunca ao lado do clone. O app a cria ali quando abre uma sessão com worktree; à mão, crie-a depois de um `git fetch origin` (sem ele `origin/feature/...` dá `invalid reference`) a partir da branch remota: `git worktree add -b feature/<N>-<slug> .claude/worktrees/<N>-<slug> origin/<base>`. Use `--detach` só para ler ou testar e `-B` quando a branch local já existe. A worktree não traz `node_modules`: rode `corepack pnpm install --frozen-lockfile` em `client/` antes de qualquer comando do client.
 
@@ -296,7 +296,7 @@ No Git Bash o equivalente é `cmd //c 'rd /s /q \\?\D:\desenvolvimento\web-budge
 - **`arthurgregorio` como assignee.**
 - A issue movida para **In review** no Project 7 (veja [Metadados na criação](#metadados-na-criação)).
 
-**Mensagens de commit** seguem `<tipo>(<camada>): <resumo>`, com o resumo em português, no imperativo e sem ponto final: `feat(client): adiciona o filtro por carteira no Extrato`. Os tipos são `feat`, `fix`, `refactor`, `test`, `docs` e `chore`; a camada é `server`, `client`, `infra` ou `docs` (ou fica de fora quando o commit toca mais de uma). O corpo é opcional, em prosa, um parágrafo por linha, e `Refs #<N>` vem sempre em linha própria, antes do trailer `Co-Authored-By`. Merges também: `chore: mescla a main na feature/<N>-<slug>`.
+**Mensagens de commit** seguem `<tipo>(<camada>): <resumo>`, com o resumo em português, no imperativo e sem ponto final: `feat(client): adiciona o filtro por carteira no Extrato`. Os tipos são `feat`, `fix`, `refactor`, `test`, `docs` e `chore`; a camada é `server`, `client`, `infra` ou `docs` (os arquivos da raiz são `docs` e `.github/` é `infra`; o `CLAUDE.md` de uma camada conta como a camada), e um commit toca uma camada só: mudanças em duas camadas são dois commits. O corpo é opcional, em prosa, um parágrafo por linha, e `Refs #<N>` vem sempre em linha própria, antes do trailer `Co-Authored-By`. O merge da `main` (ou da tarefa anterior) é a única exceção à camada: `chore(merge): mescla a main na feature/<N>-<slug>`.
 
 Se algum deles não foi definido na criação, corrija na hora:
 

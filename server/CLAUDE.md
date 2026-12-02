@@ -82,7 +82,7 @@ A regra vale tanto para o nome da variável em Kotlin quanto para a string do al
 
 **`@RequestParam` e `@PathVariable` com um conjunto fixo de valores são tipados como o próprio enum, nunca como `String`.** O Spring converte a string crua para o enum (pelo nome da constante), então um valor inválido responde 400 antes de o método do controller rodar, sem validação manual.
 
-**Toda classe `@Service` leva `@Transactional(readOnly = true)`**, e cada método de escrita acrescenta o seu próprio `@Transactional`.
+**Toda classe `@Service` que acessa o banco leva `@Transactional(readOnly = true)`**, e cada método de escrita acrescenta o seu próprio `@Transactional`. Um serviço que não toca o banco (como o `TotpService`) não leva.
 
 **Instâncias de `KotlinLogging` se chamam `logger`, não `log`**: `private val logger = KotlinLogging.logger {}`. Cuidado: uma classe que estende um tipo base do Spring com um campo protegido `logger` ou `log` próprio (por exemplo `ResponseEntityExceptionHandler`) faz esse membro esconder a propriedade de arquivo de mesmo nome. As chamadas caem na sobrecarga errada e falham com um erro de compilação confuso, `Argument type mismatch: () -> String vs Throwable!`. Quando isso acontecer, qualifique a propriedade de arquivo por completo na chamada (`<pacote>.logger.error(exception) { }`). A exceção é o `ExceptionHandlerAdvice`, que chama a propriedade de arquivo de `log` justamente para não colidir com o `logger` herdado.
 
@@ -110,7 +110,7 @@ As regras de negócio que precisam ser conferidas antes de gravar seguem o padr�
 
 - `BusinessValidator<T>` é uma `fun interface` com um único `fun validate(value: T)`, que lança uma exceção de domínio quando a regra é violada.
 - Cada entidade tem a sua interface, por exemplo `interface WalletValidator : BusinessValidator<Wallet>`, e cada regra é um `@Component` que a implementa.
-- As anotações `@OnCreateValidation`, `@OnUpdateValidation`, `@OnDeleteValidation` e as das operações do financeiro (`@OnSaveValidation`, `@OnPayValidation`, `@OnUndoPaymentValidation`, `@OnMoveValidation`, `@OnCloseValidation`, `@OnReopenValidation`, `@OnUndoValidation`) são `@Qualifier`s. Cada validador declara em quais operações roda, com uma ou mais delas na classe. Quando a ordem importa (um código de erro antes de outro), os validadores levam `@Order`.
+- As anotações `@OnCreateValidation`, `@OnUpdateValidation`, `@OnDeleteValidation` e as das operações do financeiro (`@OnSaveValidation`, `@OnPayValidation`, `@OnUndoPaymentValidation`, `@OnMoveValidation`, `@OnCloseValidation`, `@OnReopenValidation`, `@OnUndoValidation`, `@OnBatchPayValidation`, `@OnBatchPayInvoiceValidation`) são `@Qualifier`s. Cada validador declara em quais operações roda, com uma ou mais delas na classe. Quando a ordem importa (um código de erro antes de outro), os validadores levam `@Order`.
 - O serviço recebe as listas pelo construtor e roda a lista certa antes de cada gravação:
 
 ```kotlin

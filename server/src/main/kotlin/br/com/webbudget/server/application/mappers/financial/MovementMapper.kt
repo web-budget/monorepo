@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.mappers.financial
 
+import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
 import br.com.webbudget.server.application.payloads.financial.InvoiceSummaryView
 import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
 import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
@@ -116,6 +117,17 @@ class MovementMapper(
         discount = form.discount ?: BigDecimal.ZERO,
         card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
     )
+
+    fun mapToPayments(form: BatchPaymentForm): List<Payment> {
+
+        val wallet = form.wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() }
+        val card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+        val paidOn = form.paidOn ?: LocalDate.now()
+
+        return form.movements!!.map { line ->
+            Payment(wallet = wallet, paidOn = paidOn, discount = line.discount ?: BigDecimal.ZERO, card = card)
+        }
+    }
 
     fun mapToTarget(form: MovementMoveForm?, movement: Movement): FinancialPeriodReference {
 
