@@ -2046,7 +2046,8 @@
       "title": "When this period is created",
       "recurring": "Automatic recurring movements launched:",
       "invoices": "Invoices opened:"
-    }
+    },
+    "suggested-goals": "Suggested by the median of the last period. | Suggested by the median of the last {count} periods."
   },
   "classification": {
     "title": "Classifications",

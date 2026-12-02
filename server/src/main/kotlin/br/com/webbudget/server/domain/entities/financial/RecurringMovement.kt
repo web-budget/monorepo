@@ -71,9 +71,16 @@ class RecurringLaunchEntry(
     val valuePaid: BigDecimal?
 )
 
+class SuggestedGoals(
+    val revenues: BigDecimal?,
+    val expenses: BigDecimal?,
+    val periods: Int
+)
+
 class FinancialPeriodCreationPreview(
     val recurringMovements: List<RecurringMovement>,
-    val cards: List<CardReference>
+    val cards: List<CardReference>,
+    val suggestedGoals: SuggestedGoals
 )
 
 class LaunchRequest(
