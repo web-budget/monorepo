@@ -5,6 +5,7 @@ export const reliability: OverviewReliability = {
   balancesTotal: 5300,
   walletCount: 3,
   difference: 300,
+  initialBalances: { total: 1000, count: 2 },
   adjustmentsTotal: 300,
   residue: 0,
   adjustments: { count: 2, credited: 400, debited: 100 },

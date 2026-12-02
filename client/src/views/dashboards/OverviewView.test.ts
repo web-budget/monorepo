@@ -139,7 +139,7 @@ describe('OverviewView', () => {
       'red-periods',
     ])
     expect(figures[0]!.text()).toMatch(/^Receitas\s*R\$\s*1\.800,00$/)
-    expect(figures[1]!.text()).toMatch(/^Despesas\s*R\$\s*700,00$/)
+    expect(figures[1]!.text()).toMatch(/^Despesas pagas\s*R\$\s*700,00$/)
     expect(figures[2]!.text()).toMatch(/^Resultado\s*R\$\s*1\.100,00$/)
     expect(figures[3]!.text()).toBe('Taxa de poupança61,1%')
     expect(figures[4]!.text()).toMatch(/^Períodos no vermelho0\s+de 2$/)
@@ -164,7 +164,7 @@ describe('OverviewView', () => {
     const { wrapper: withCard } = await render()
 
     const note = withCard.find('[data-note="expenses"]')
-    expect(note.text()).toMatch(/^R\$\s*1\.234,50 no cartão a pagar$/)
+    expect(note.text()).toMatch(/^Faturas em aberto: R\$\s*1\.234,50$/)
     expect(note.find('[data-slot="currency"]').classes()).not.toContain('text-expense')
     expect(withCard.find('[data-figure="expenses"] [data-slot="currency"]').text()).toMatch(
       /R\$\s*700,00$/,
@@ -275,7 +275,12 @@ describe('OverviewView', () => {
 
     const card = wrapper.find('[data-slot="reliability"]')
     expect(card.find('[data-figure="adjustments-total"]').text()).toMatch(/R\$\s*300,00/)
-    expect(card.find('[data-slot="reliability-status"]').text()).toBe('Bate com os ajustes')
+    expect(card.find('[data-figure="initial-balances"]').text()).toMatch(
+      /^Saldos iniciais\s*R\$\s*1\.000,00\s*2 carteiras$/,
+    )
+    expect(card.find('[data-slot="reliability-status"]').text()).toBe(
+      'Bate com saldos iniciais e ajustes',
+    )
   })
 
   it('lists the periods with movement from the newest to the oldest, without a status column', async () => {
@@ -289,7 +294,7 @@ describe('OverviewView', () => {
     expect(wrapper.findAll('th').map((header) => header.text())).toEqual([
       'Período',
       'Receitas (R$)',
-      'Despesas (R$)',
+      'Despesas pagas (R$)',
       'Resultado (R$)',
     ])
     const rows = wrapper.findAll('tbody tr')
@@ -406,7 +411,7 @@ describe('OverviewView', () => {
     const cards = wrapper.findAll('[data-slot="period-card"]')
     expect(cards).toHaveLength(2)
     expect(cards[0]!.text()).toMatch(
-      /^p-10\s*01\/10 – 31\/10\s*provisório500,00\s*Receitas\s*800,00\s*Despesas\s*300,00$/,
+      /^p-10\s*01\/10 – 31\/10\s*provisório500,00\s*Receitas\s*800,00\s*Despesas pagas\s*300,00$/,
     )
     const cardLines = cards[0]!.findAll('span.block')
     expect(cardLines.map((line) => line.text())).toEqual(['p-10', '01/10 – 31/10'])

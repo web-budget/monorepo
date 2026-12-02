@@ -827,6 +827,11 @@ export interface OverviewReserve {
   ideal: number | null
 }
 
+export interface OverviewInitialBalances {
+  total: number
+  count: number
+}
+
 export interface OverviewAdjustments {
   count: number
   credited: number
@@ -844,6 +849,7 @@ export interface OverviewReliability {
   balancesTotal: number
   walletCount: number
   difference: number
+  initialBalances: OverviewInitialBalances
   adjustmentsTotal: number
   residue: number
   adjustments: OverviewAdjustments

@@ -64,6 +64,11 @@ data class OverviewAdjustmentsView(
     val debited: BigDecimal
 )
 
+data class OverviewInitialBalancesView(
+    val total: BigDecimal,
+    val count: Int
+)
+
 data class OverviewGenericClassificationView(
     val id: UUID,
     val name: String
@@ -80,6 +85,7 @@ data class OverviewReliabilityView(
     val balancesTotal: BigDecimal,
     val walletCount: Int,
     val difference: BigDecimal,
+    val initialBalances: OverviewInitialBalancesView,
     val adjustmentsTotal: BigDecimal,
     val residue: BigDecimal,
     val adjustments: OverviewAdjustmentsView,

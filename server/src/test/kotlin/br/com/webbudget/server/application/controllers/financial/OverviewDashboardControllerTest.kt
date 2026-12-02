@@ -387,6 +387,73 @@ class OverviewDashboardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should count the first reconciliation of a wallet as its initial balance and the next one as an adjustment`() {
+
+        reconcile(informedBalance = "1000.00", shownBalance = "0.00")
+        reconcile(informedBalance = "1100.00", shownBalance = "1000.00")
+
+        overview("all")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.reliability.balancesTotal").isEqualTo(1100.0)
+            .jsonPath("$.reliability.difference").isEqualTo(1100.0)
+            .jsonPath("$.reliability.initialBalances.total").isEqualTo(1000.0)
+            .jsonPath("$.reliability.initialBalances.count").isEqualTo(1)
+            .jsonPath("$.reliability.adjustmentsTotal").isEqualTo(100.0)
+            .jsonPath("$.reliability.adjustments.count").isEqualTo(1)
+            .jsonPath("$.reliability.adjustments.credited").isEqualTo(100.0)
+            .jsonPath("$.reliability.adjustments.debited").isEqualTo(0)
+            .jsonPath("$.reliability.residue").isEqualTo(0)
+    }
+
+    @Test
+    fun `should leave the initial balance out of the adjustments of the year cut`() {
+
+        reconcile(informedBalance = "1000.00", shownBalance = "0.00")
+        reconcile(informedBalance = "1100.00", shownBalance = "1000.00")
+
+        overview(LocalDate.now().year.toString())
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.reliability.adjustments.count").isEqualTo(1)
+            .jsonPath("$.reliability.adjustments.credited").isEqualTo(100.0)
+            .jsonPath("$.reliability.initialBalances.total").isEqualTo(1000.0)
+    }
+
+    @Test
+    fun `should count a reconciliation after a movement as an adjustment, not as an initial balance`() {
+
+        createMovement("Salary", "INCOME", "1000.00", AUGUST)
+        reconcile(informedBalance = "1100.00", shownBalance = "1000.00")
+
+        overview("all")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.reliability.initialBalances.total").isEqualTo(0)
+            .jsonPath("$.reliability.initialBalances.count").isEqualTo(0)
+            .jsonPath("$.reliability.adjustmentsTotal").isEqualTo(100.0)
+            .jsonPath("$.reliability.adjustments.count").isEqualTo(1)
+            .jsonPath("$.reliability.residue").isEqualTo(0)
+    }
+
+    @Test
+    fun `should take a debit initial balance as negative and leave no residue with only initial balances`() {
+
+        reconcile(informedBalance = "1000.00", shownBalance = "0.00")
+        reconcile(informedBalance = "-200.00", shownBalance = "0.00", wallet = OTHER_WALLET)
+
+        overview("all")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.reliability.balancesTotal").isEqualTo(800.0)
+            .jsonPath("$.reliability.initialBalances.total").isEqualTo(800.0)
+            .jsonPath("$.reliability.initialBalances.count").isEqualTo(2)
+            .jsonPath("$.reliability.adjustmentsTotal").isEqualTo(0)
+            .jsonPath("$.reliability.adjustments.count").isEqualTo(0)
+            .jsonPath("$.reliability.residue").isEqualTo(0)
+    }
+
+    @Test
     @Sql("/sql/financial/create-compartments.sql")
     fun `should count the compartments in the balances total of every wallet, active or not`() {
 
@@ -481,9 +548,9 @@ class OverviewDashboardControllerTest : BaseIntegrationTest() {
 
     private fun overview(year: String): ResponseSpec = restTestClient.get().uri("$ENDPOINT_URL?year=$year").exchange()
 
-    private fun reconcile(informedBalance: String, shownBalance: String) {
+    private fun reconcile(informedBalance: String, shownBalance: String, wallet: String = WALLET) {
         restTestClient.post()
-            .uri("/private/v1/financial/wallets/$WALLET/reconciliations")
+            .uri("/private/v1/financial/wallets/$wallet/reconciliations")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"informedBalance": $informedBalance, "shownBalance": $shownBalance, "reason": "Bank statement"}""")
             .exchange()
@@ -568,5 +635,6 @@ class OverviewDashboardControllerTest : BaseIntegrationTest() {
         private const val INCOME = "fd17c780-50b0-4669-9c1c-272c6f5d3413"
         private const val COST_CENTER = "338c8eea-6d53-4e68-882d-cec57c0ac49f"
         private const val WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a01"
+        private const val OTHER_WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a05"
     }
 }
