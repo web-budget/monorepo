@@ -124,23 +124,46 @@ describe('PageStructure', () => {
       await openMenu(wrapper)
 
       const sheet = document.body.querySelector('[data-mobile="true"]')!
-      const groups = [...sheet.querySelectorAll('[data-slot="sidebar-group-label"]')].map(
-        (label) => label.textContent,
-      )
+      const sections = [...sheet.querySelectorAll('[data-slot="mobile-menu-section"]')]
 
-      expect(groups).toEqual(['Dashboards', 'Financeiro', 'Cadastros', 'Configurações'])
+      expect(sections.map((section) => section.firstElementChild?.textContent)).toEqual([
+        'Dashboards',
+        'Financeiro',
+        'Cadastros',
+        'Configurações',
+      ])
       expect(sheet.querySelector('a[href="/registration/wallets"]')).not.toBeNull()
       expect(sheet.textContent).not.toContain('side menu content')
+    })
+
+    it('shows the group labels of each section under its name, and none for a section without groups', async () => {
+      const wrapper = await render()
+      await openMenu(wrapper)
+
+      const sheet = document.body.querySelector('[data-mobile="true"]')!
+      const labelsOf = (index: number) =>
+        [
+          ...sheet
+            .querySelectorAll('[data-slot="mobile-menu-section"]')
+            [index]!.querySelectorAll('[data-slot="sidebar-group-label"]'),
+        ].map((label) => label.textContent)
+
+      expect(labelsOf(0)).toEqual([])
+      expect(labelsOf(1)).toEqual(['Lançamentos', 'Carteiras', 'Cartões', 'Período'])
+      expect(labelsOf(2)).toEqual(['Dinheiro', 'Organização'])
+      expect(labelsOf(3)).toEqual([])
     })
 
     it('lists only the sections the roles give access to', async () => {
       const wrapper = await render({ roles: ['FINANCIAL'] })
       await openMenu(wrapper)
 
-      const groups = [
-        ...document.body.querySelectorAll('[data-mobile="true"] [data-slot="sidebar-group-label"]'),
-      ].map((label) => label.textContent)
-      expect(groups).toEqual(['Financeiro'])
+      const sections = [
+        ...document.body.querySelectorAll(
+          '[data-mobile="true"] [data-slot="mobile-menu-section"] > div:first-child',
+        ),
+      ].map((title) => title.textContent)
+      expect(sections).toEqual(['Financeiro'])
     })
 
     it('shows the user, the theme and the logout in the sheet footer', async () => {

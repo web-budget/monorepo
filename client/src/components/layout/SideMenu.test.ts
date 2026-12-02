@@ -41,6 +41,57 @@ describe('SideMenu', () => {
     expect(labels).toEqual(['Cadastros', 'Financeiro', 'Dashboards'])
   })
 
+  it('replaces the section label by the labels of the groups the items open', () => {
+    const { plugins } = createTestPlugins()
+    const wrapper = mountInSidebar(
+      SideMenu,
+      {
+        items: [
+          {
+            label: 'menu.financial',
+            items: [
+              {
+                label: 'movement.menu',
+                to: '/financial/movements',
+                group: 'menu.financial-entries',
+              },
+              { label: 'recurrent-movement.menu', to: '/financial/recurring-movements' },
+              { label: 'balance.menu', to: '/financial/balances', group: 'menu.financial-wallets' },
+            ],
+          },
+        ],
+      },
+      plugins,
+    )
+
+    const labels = wrapper.findAll('[data-slot="sidebar-group-label"]').map((label) => label.text())
+    expect(labels).toEqual(['Lançamentos', 'Carteiras'])
+    expect(
+      wrapper.findAll('[data-slot="sidebar-group"]').map((group) => group.findAll('a').length),
+    ).toEqual([2, 1])
+  })
+
+  it('keeps the icon of an item without a destination, disabled', () => {
+    const { plugins } = createTestPlugins()
+    const wrapper = mountInSidebar(
+      SideMenu,
+      { items: [{ label: 'menu.registration', items: [{ label: 'wallet.menu', icon: Wallet }] }] },
+      plugins,
+    )
+
+    const button = wrapper.get('button[disabled]')
+    expect(button.text()).toBe('Carteiras')
+    expect(button.find('svg').exists()).toBe(true)
+  })
+
+  it('drops the section label of a section without groups when asked to', () => {
+    const { plugins } = createTestPlugins()
+    const wrapper = mountInSidebar(SideMenu, { items, hideSectionLabel: true }, plugins)
+
+    expect(wrapper.findAll('[data-slot="sidebar-group-label"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-slot="sidebar-group"]')).toHaveLength(3)
+  })
+
   it('renders an item with a destination as a link', async () => {
     const wrapper = await render('/')
 
