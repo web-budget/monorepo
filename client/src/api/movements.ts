@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  BatchPaymentForm,
   MovementCreateForm,
   MovementListView,
   MovementQuery,
@@ -44,6 +45,10 @@ export const movementsApi = {
     return apiClient
       .patch<MovementView>(`${PATH}/${id}/pay`, form)
       .then((response) => response.data)
+  },
+
+  payAll(form: BatchPaymentForm): Promise<MovementView[]> {
+    return apiClient.patch<MovementView[]>(`${PATH}/pay`, form).then((response) => response.data)
   },
 
   move(id: string, financialPeriod?: string): Promise<MovementView> {

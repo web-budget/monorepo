@@ -39,6 +39,7 @@ const props = withDefaults(
     detailRoute?: string
     linkField?: string
     markedRow?: (item: T) => boolean
+    pickedRow?: (item: T) => boolean
     summary?: string
     feminineStatus?: boolean
     sortedField?: string
@@ -59,6 +60,7 @@ const props = withDefaults(
     detailRoute: undefined,
     linkField: undefined,
     markedRow: undefined,
+    pickedRow: undefined,
     summary: undefined,
     feminineStatus: false,
     sortedField: undefined,
@@ -81,6 +83,7 @@ const emit = defineEmits<{
 defineSlots<{
   actions?(props: { item: T }): unknown
   'before-cards'?(): unknown
+  'before-title'?(props: { item: T }): unknown
   'after-cards'?(): unknown
   'table-footer'?(): unknown
   [slot: `header-${string}`]: (() => unknown) | undefined
@@ -134,6 +137,10 @@ const statusColumn = computed<ItemsTableColumn>(() => ({
 
 function isMarked(item: T): boolean {
   return props.markedRow?.(item) === true
+}
+
+function isPicked(item: T): boolean {
+  return props.pickedRow?.(item) === true
 }
 
 function cellValue(item: T, field: string): unknown {
@@ -242,8 +249,9 @@ function toggleSort(field: string) {
             <TableRow
               v-for="(item, index) in props.data"
               :key="item.id"
-              class="cursor-pointer"
+              :class="cn('cursor-pointer', isPicked(item) && 'bg-accent hover:bg-accent')"
               :data-state="isMarked(item) ? 'selected' : undefined"
+              :data-picked="isPicked(item) ? 'true' : undefined"
               @click="emit('rowSelected', { data: item, index })"
             >
               <TableCell
@@ -313,14 +321,32 @@ function toggleSort(field: string) {
           cn(
             'grid cursor-pointer gap-1.5 border-b px-3.5 py-3 last:border-b-0',
             isMarked(item) && 'shadow-[inset_3px_0_0_var(--highlight)]',
+            isPicked(item) && 'bg-accent',
           )
         "
+        :data-picked="isPicked(item) ? 'true' : undefined"
         @click="emit('rowSelected', { data: item, index })"
       >
         <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0 font-medium">
-            <RouterLink v-if="props.detailRoute !== undefined" :to="detailTarget(item)" @click.stop>
+          <div class="flex min-w-0 items-start gap-2.5 font-medium">
+            <slot name="before-title" :item="item" />
+            <div class="min-w-0 flex-1">
+              <RouterLink
+                v-if="props.detailRoute !== undefined"
+                :to="detailTarget(item)"
+                @click.stop
+              >
+                <slot
+                  :name="`cell-${titleColumn}`"
+                  :compact="true"
+                  :item="item"
+                  :value="cellValue(item, titleColumn)"
+                >
+                  {{ cellValue(item, titleColumn) }}
+                </slot>
+              </RouterLink>
               <slot
+                v-else
                 :name="`cell-${titleColumn}`"
                 :compact="true"
                 :item="item"
@@ -328,16 +354,7 @@ function toggleSort(field: string) {
               >
                 {{ cellValue(item, titleColumn) }}
               </slot>
-            </RouterLink>
-            <slot
-              v-else
-              :name="`cell-${titleColumn}`"
-              :compact="true"
-              :item="item"
-              :value="cellValue(item, titleColumn)"
-            >
-              {{ cellValue(item, titleColumn) }}
-            </slot>
+            </div>
           </div>
           <div class="flex shrink-0 items-center gap-1" @click.stop>
             <slot
@@ -395,8 +412,10 @@ function toggleSort(field: string) {
           cn(
             'cursor-pointer gap-3 p-4',
             isMarked(item) && 'shadow-[inset_3px_0_0_var(--highlight)]',
+            isPicked(item) && 'bg-accent',
           )
         "
+        :data-picked="isPicked(item) ? 'true' : undefined"
         @click="emit('rowSelected', { data: item, index })"
       >
         <div class="flex items-start justify-between gap-2">

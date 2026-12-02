@@ -19,6 +19,9 @@ import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import SegmentedFilter from '@/components/listing/SegmentedFilter.vue'
+import SelectionBar from '@/components/listing/SelectionBar.vue'
+import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
+import MovementPickBox from '@/components/movements/MovementPickBox.vue'
 import MovementRowActions from '@/components/movements/MovementRowActions.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
@@ -27,13 +30,16 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useCrudList } from '@/composables/useCrudList'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useBatchPayment } from '@/composables/useBatchPayment'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
+import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
 import {
@@ -46,6 +52,9 @@ import type { FinancialPeriodResultView, MovementListView, MovementStatusFilter 
 import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { defaultPeriod } from '@/utils/movements'
+import { queryValue } from '@/utils/queryValue'
+
+const APPLIED_FILTER_KEYS = ['filter', 'status', ...MOVEMENT_FILTER_KEYS]
 
 const ADVANCED_CHIP_KEYS: Record<string, readonly string[]> = {
   type: ['type'],
@@ -127,7 +136,10 @@ const {
   loading,
   findAll,
   count,
-  remove: store.remove,
+  remove: async (id: string) => {
+    await store.remove(id)
+    selection.remove(id)
+  },
   extra: {
     keys: MOVEMENT_FILTER_KEYS,
     values: filters,
@@ -146,6 +158,23 @@ const actions = useMovementActions(async () => {
   await reload()
   await loadResult()
 })
+
+const selection = useMovementSelection(() => pageResponse.value.content)
+const batch = useBatchPayment(async () => {
+  selection.clear()
+  await reload()
+  await loadResult()
+})
+
+watch(
+  () => JSON.stringify(APPLIED_FILTER_KEYS.map((key) => queryValue(route.query[key]))),
+  () => selection.clear(),
+)
+
+function removeFromBatch(id: string) {
+  selection.remove(id)
+  batch.dropRefusal(id)
+}
 
 onMounted(() =>
   walletErrors.run(async () => {
@@ -246,6 +275,11 @@ const advancedChips = computed(() => {
 })
 
 const columns = computed(() => [
+  {
+    field: 'select',
+    header: t('movement.selection.select-all'),
+    mobile: 'hide' as const,
+  },
   {
     field: 'name',
     header: t('movement.table-columns.name'),
@@ -523,16 +557,55 @@ onMounted(async () => {
         default-sort-field="dueDate"
         :show-status="false"
         :marked-row="(item: MovementListView) => item.overdue"
+        :picked-row="(item: MovementListView) => selection.isPicked(item.id)"
         :loading="busy"
         :current-page="pageRequest.current"
         :page-size="pageRequest.size"
         :sorted-field="pageRequest.sortField"
         :sorted-order="pageRequest.direction"
         detail-route="movements.detail"
+        link-field="name"
         @page-changed="onPageChange"
         @table-sorted="onTableSorted"
         @row-selected="changeToDetail"
       >
+        <template #header-select>
+          <Checkbox
+            :model-value="selection.headerState.value"
+            :disabled="selection.eligible.value.length === 0"
+            :aria-label="$t('movement.selection.select-all')"
+            @update:model-value="selection.toggleAll()"
+          />
+        </template>
+        <template #before-cards>
+          <div
+            class="text-muted-foreground border-border flex items-center gap-2.5 border-b px-3.5 py-2 text-xs"
+            data-slot="select-all"
+          >
+            <Checkbox
+              :model-value="selection.headerState.value"
+              :disabled="selection.eligible.value.length === 0"
+              :aria-label="$t('movement.selection.select-all')"
+              @update:model-value="selection.toggleAll()"
+            />
+            {{ $t('movement.selection.select-all') }}
+          </div>
+        </template>
+        <template #cell-select="{ item }">
+          <MovementPickBox
+            :movement="item"
+            :picked="selection.isPicked(item.id)"
+            @toggle="selection.toggle(item)"
+          />
+        </template>
+        <template #before-title="{ item }">
+          <MovementPickBox
+            :movement="item"
+            :picked="selection.isPicked(item.id)"
+            class="mt-0.5"
+            @toggle="selection.toggle(item)"
+          />
+        </template>
         <template #cell-name="{ item }">
           {{ item.name }}
           <Badge v-if="item.invoicePayment" variant="outline" class="ml-1">
@@ -578,6 +651,15 @@ onMounted(async () => {
           />
         </template>
       </ItemsTable>
+      <SelectionBar
+        v-if="selection.selectedMovements.value.length > 0"
+        :expenses="selection.expenses.value"
+        :incomes="selection.incomes.value"
+        :total="selection.total.value"
+        :loading="loading"
+        @clear="selection.clear()"
+        @pay="batch.openDialog()"
+      />
     </div>
     <AdvancedFiltersSheet
       v-model:open="advancedOpen"
@@ -648,6 +730,19 @@ onMounted(async () => {
       :messages="actions.payMessages.value"
       @close="actions.closePay()"
       @pay="actions.pay"
+    />
+    <BatchPaymentDialog
+      :open="batch.open.value"
+      :movements="selection.selectedMovements.value"
+      :wallets="activeWallets.wallets.value"
+      :cards="activeCards.cards.value"
+      :loading="loading"
+      :balance-of="activeWallets.balanceOf"
+      :messages="batch.messages.value"
+      :refusals="batch.refusals.value"
+      @close="batch.close()"
+      @remove="removeFromBatch"
+      @pay="batch.payAll"
     />
   </PageContainer>
 </template>

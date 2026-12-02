@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import type { Ref } from 'vue'
 import { fromCents, toCents } from '@/utils/money'
+import { amountForDiscount, discountForAmount } from '@/utils/paymentAmounts'
 
 type AmountField = 'amountToPay' | 'discount'
 
@@ -38,7 +39,7 @@ export function usePaymentAmounts(
     (amountToPay) => {
       if (active() && editedByUser('amountToPay', amountToPay)) {
         const amountCents = toCents(typeof amountToPay === 'number' ? amountToPay : movementValue())
-        syncField('discount', Math.max(0, toCents(movementValue()) - amountCents))
+        syncField('discount', discountForAmount(toCents(movementValue()), amountCents))
       }
     },
   )
@@ -49,7 +50,7 @@ export function usePaymentAmounts(
       if (active() && editedByUser('discount', discountValue)) {
         syncField(
           'amountToPay',
-          Math.max(0, toCents(movementValue()) - toCents(Number(discountValue))),
+          amountForDiscount(toCents(movementValue()), toCents(Number(discountValue))),
         )
       }
     },

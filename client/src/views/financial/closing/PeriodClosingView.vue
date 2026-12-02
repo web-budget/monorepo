@@ -21,6 +21,9 @@ import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
+import SelectionBar from '@/components/listing/SelectionBar.vue'
+import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
+import MovementPickBox from '@/components/movements/MovementPickBox.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import ClosePeriodDialog from '@/components/periods/ClosePeriodDialog.vue'
 import MoveMovementDialog from '@/components/periods/MoveMovementDialog.vue'
@@ -28,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -38,11 +42,14 @@ import {
 } from '@/components/ui/table'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useBatchPayment } from '@/composables/useBatchPayment'
 import { useCloseClosingInvoice } from '@/composables/useCloseClosingInvoice'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
+import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { cn } from '@/lib/utils'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
 import { monthOf, oldestOpen } from '@/utils/periods'
@@ -89,8 +96,19 @@ function reload() {
 
 const actions = useMovementActions(reload)
 const closeInvoice = useCloseClosingInvoice(reload)
+const selection = useMovementSelection(() => pendencies.value)
+const batch = useBatchPayment(async () => {
+  selection.clear()
+  await reload()
+})
+
+function removeFromBatch(id: string) {
+  selection.remove(id)
+  batch.dropRefusal(id)
+}
 
 async function choose(id: string) {
+  selection.clear()
   selectedId.value = id
   if (id === '') {
     store.reset()
@@ -172,6 +190,7 @@ function openPay(movement: MovementListView) {
 async function move(movement: { id: string; name: string }, target: ClosingPeriodView) {
   if (await moveErrors.run(() => store.move(movement.id, target.id))) {
     moving.value = null
+    selection.remove(movement.id)
     showSuccess('period-closing.toast.moved', 'period-closing.toast.moved-detail', true, {
       name: movement.name,
       period: target.name,
@@ -361,6 +380,14 @@ function createPeriod() {
             <Table class="hidden md:table">
               <TableHeader>
                 <TableRow>
+                  <TableHead class="w-10">
+                    <Checkbox
+                      :model-value="selection.headerState.value"
+                      :disabled="selection.eligible.value.length === 0"
+                      :aria-label="$t('movement.selection.select-all')"
+                      @update:model-value="selection.toggleAll()"
+                    />
+                  </TableHead>
                   <TableHead>{{ $t('period-closing.pendencies.movement') }}</TableHead>
                   <TableHead>{{ $t('period-closing.pendencies.due-date') }}</TableHead>
                   <TableHead class="text-right">{{
@@ -375,11 +402,24 @@ function createPeriod() {
                 <TableRow
                   v-for="movement in pendencies"
                   :key="movement.id"
-                  class="cursor-pointer"
+                  :class="
+                    cn(
+                      'cursor-pointer',
+                      selection.isPicked(movement.id) && 'bg-accent hover:bg-accent',
+                    )
+                  "
+                  :data-picked="selection.isPicked(movement.id) ? 'true' : undefined"
                   data-state="selected"
                   @click="openMovement(movement)"
                 >
                   <TableCell>
+                    <MovementPickBox
+                      :movement="movement"
+                      :picked="selection.isPicked(movement.id)"
+                      @toggle="selection.toggle(movement)"
+                    />
+                  </TableCell>
+                  <TableCell class="whitespace-normal">
                     <span class="inline-flex items-center gap-2">
                       <RouterLink
                         :to="{ name: 'movements.detail', params: { id: movement.id } }"
@@ -393,8 +433,8 @@ function createPeriod() {
                       </Badge>
                     </span>
                   </TableCell>
-                  <TableCell>
-                    <span class="inline-flex items-center gap-2">
+                  <TableCell class="whitespace-normal">
+                    <span class="inline-flex flex-wrap items-center gap-x-2">
                       <DateTimeDisplay
                         fix-time
                         :value="movement.dueDate"
@@ -408,8 +448,8 @@ function createPeriod() {
                   <TableCell class="text-right">
                     <CurrencyDisplay :value="movement.value" :tone="toneOf(movement)" bare />
                   </TableCell>
-                  <TableCell>
-                    <span class="flex flex-wrap justify-end gap-2">
+                  <TableCell class="w-px">
+                    <span class="flex justify-end gap-2">
                       <Button
                         type="button"
                         size="sm"
@@ -437,18 +477,44 @@ function createPeriod() {
             </Table>
             <div class="grid md:hidden">
               <div
+                class="text-muted-foreground border-border flex items-center gap-2.5 border-b px-3.5 py-2 text-xs"
+                data-slot="select-all"
+              >
+                <Checkbox
+                  :model-value="selection.headerState.value"
+                  :disabled="selection.eligible.value.length === 0"
+                  :aria-label="$t('movement.selection.select-all')"
+                  @update:model-value="selection.toggleAll()"
+                />
+                {{ $t('movement.selection.select-all') }}
+              </div>
+              <div
                 v-for="movement in pendencies"
                 :key="movement.id"
-                class="grid cursor-pointer gap-1.5 border-b px-3.5 py-3 shadow-[inset_3px_0_0_var(--highlight)] last:border-b-0"
+                :class="
+                  cn(
+                    'grid cursor-pointer gap-1.5 border-b px-3.5 py-3 shadow-[inset_3px_0_0_var(--highlight)] last:border-b-0',
+                    selection.isPicked(movement.id) && 'bg-accent',
+                  )
+                "
+                :data-picked="selection.isPicked(movement.id) ? 'true' : undefined"
                 data-slot="pendency-card"
                 @click="openMovement(movement)"
               >
                 <div class="flex items-start justify-between gap-3">
-                  <span class="inline-flex flex-wrap items-center gap-2 font-medium">
-                    {{ movement.name }}
-                    <Badge v-if="movement.invoicePayment" variant="outline">
-                      {{ $t('period-closing.pendencies.invoice') }}
-                    </Badge>
+                  <span class="inline-flex items-start gap-2.5 font-medium">
+                    <MovementPickBox
+                      :movement="movement"
+                      :picked="selection.isPicked(movement.id)"
+                      class="mt-0.5"
+                      @toggle="selection.toggle(movement)"
+                    />
+                    <span class="inline-flex flex-wrap items-center gap-2">
+                      {{ movement.name }}
+                      <Badge v-if="movement.invoicePayment" variant="outline">
+                        {{ $t('period-closing.pendencies.invoice') }}
+                      </Badge>
+                    </span>
                   </span>
                   <CurrencyDisplay :value="movement.value" :tone="toneOf(movement)" bare />
                 </div>
@@ -477,6 +543,15 @@ function createPeriod() {
             </div>
           </template>
         </Card>
+        <SelectionBar
+          v-if="selection.selectedMovements.value.length > 0"
+          :expenses="selection.expenses.value"
+          :incomes="selection.incomes.value"
+          :total="selection.total.value"
+          :loading="loading || batch.loading.value"
+          @clear="selection.clear()"
+          @pay="batch.openDialog()"
+        />
         <Card class="gap-0 py-0" data-slot="invoices">
           <div class="grid gap-0.5 border-b p-5">
             <h2 class="text-base font-semibold">{{ $t('period-closing.invoices.title') }}</h2>
@@ -624,6 +699,19 @@ function createPeriod() {
       :messages="actions.payMessages.value"
       @close="actions.closePay()"
       @pay="actions.pay"
+    />
+    <BatchPaymentDialog
+      :open="batch.open.value"
+      :movements="selection.selectedMovements.value"
+      :wallets="activeWallets.wallets.value"
+      :cards="activeCards.cards.value"
+      :loading="loading || batch.loading.value"
+      :balance-of="activeWallets.balanceOf"
+      :messages="batch.messages.value"
+      :refusals="batch.refusals.value"
+      @close="batch.close()"
+      @remove="removeFromBatch"
+      @pay="batch.payAll"
     />
     <CloseInvoiceDialog
       :open="closeInvoice.target.value !== null"
