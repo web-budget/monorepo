@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
@@ -71,7 +71,7 @@ const ready = optionErrors
   .run(async () => {
     const [periodPage, cardPage] = await Promise.all([
       financialPeriodsApi.findAll({ status: 'ALL', size: OPTIONS_PAGE_SIZE }),
-      cardsApi.findAll({ status: 'ACTIVE', size: OPTIONS_PAGE_SIZE, sort: 'name,asc' }),
+      financialCardsApi.findAll({ status: 'ACTIVE', size: OPTIONS_PAGE_SIZE, sort: 'name,asc' }),
     ])
     periods.value = periodPage.content
     cards.value = cardPage.content

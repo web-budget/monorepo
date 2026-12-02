@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import i18n from '@/locales'
@@ -31,7 +31,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   async function open(invoice: ClosingInvoiceView, period: ClosablePeriod) {
     closeErrors.clear()
     await run(async () => {
-      card.value = await cardsApi.findById(invoice.card.id)
+      card.value = await financialCardsApi.findById(invoice.card.id)
       target.value = { invoice, period }
     })
   }
@@ -54,5 +54,15 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
     }
   }
 
-  return { messages, closeMessages: closeErrors.messages, target, purchases, card, dueDate, open, close, confirm }
+  return {
+    messages,
+    closeMessages: closeErrors.messages,
+    target,
+    purchases,
+    card,
+    dueDate,
+    open,
+    close,
+    confirm,
+  }
 }

@@ -8,7 +8,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
-import type { WalletEntryOrigin, WalletEntryView, WalletListView } from '@/types'
+import type { WalletBalanceView, WalletEntryOrigin, WalletEntryView } from '@/types'
 
 type Translate = (key: string, named: Record<string, unknown>) => string
 
@@ -41,7 +41,9 @@ export function entryLabel(entry: WalletEntryView, t: Translate): string {
   return t(`statement.entry.${kind}-${direction}`, { name: entry.name })
 }
 
-export function defaultStatementWallet(wallets: WalletListView[]): WalletListView | undefined {
+export function defaultStatementWallet(
+  wallets: WalletBalanceView[],
+): WalletBalanceView | undefined {
   const active = wallets.filter((wallet) => wallet.active)
   const withEntries = active.filter((wallet) => wallet.lastEntryOn)
   if (withEntries.length === 0) {

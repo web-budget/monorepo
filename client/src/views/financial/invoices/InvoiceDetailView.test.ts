@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { cardPurchasesApi } from '@/api/cardPurchases'
-import { cardsApi } from '@/api/cards'
+import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
@@ -24,7 +24,7 @@ import InvoiceDetailView from '@/views/financial/invoices/InvoiceDetailView.vue'
 
 vi.mock('@/api/invoices')
 vi.mock('@/api/cardPurchases')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('@/api/financialPeriods')
 vi.mock('@/api/movements')
 vi.mock('vue-sonner', () => ({
@@ -89,7 +89,7 @@ function serve(content: Partial<InvoiceView> = {}, purchaseList = purchases) {
     Promise.resolve({ ...invoice, id, ...content }),
   )
   vi.mocked(cardPurchasesApi.findAll).mockResolvedValue(pageOf(purchaseList))
-  vi.mocked(cardsApi.findById).mockResolvedValue({
+  vi.mocked(financialCardsApi.findById).mockResolvedValue({
     id: 'c-1',
     lastFourDigits: '1234',
     invoicePaymentDay: 10,

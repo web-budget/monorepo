@@ -2,16 +2,16 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { transfersApi } from '@/api/transfers'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import SelectField from '@/components/forms/SelectField.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, pageOf, problem, settle } from '@/test/crud'
-import type { WalletView } from '@/types'
+import type { WalletBalanceView } from '@/types'
 import TransferFormView from '@/views/financial/transfers/TransferFormView.vue'
 
 vi.mock('@/api/transfers')
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -31,9 +31,9 @@ const wallets = [
 const balances: Record<string, number> = { 'w-1': 1000, 'w-2': 50 }
 
 function serve() {
-  vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
-  vi.mocked(walletsApi.findById).mockImplementation((id) =>
-    Promise.resolve({ currentBalance: balances[id] } as WalletView),
+  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
+  vi.mocked(walletBalancesApi.findById).mockImplementation((id) =>
+    Promise.resolve({ currentBalance: balances[id] } as WalletBalanceView),
   )
 }
 
@@ -137,7 +137,7 @@ describe('TransferFormView', () => {
 
     expect(transfersApi.create).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Origem e destino precisam ser carteiras diferentes.')
-    expect(walletsApi.findById).toHaveBeenCalledTimes(1)
+    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(1)
   })
 
   it('starts from the wallet of the link when it is active', async () => {
@@ -180,7 +180,7 @@ describe('TransferFormView', () => {
 
   it('shows the server error when the wallets cannot be loaded', async () => {
     serve()
-    vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
     const { wrapper } = await mountView(TransferFormView, 'transfers')
 

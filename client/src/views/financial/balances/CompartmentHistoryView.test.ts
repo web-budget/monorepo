@@ -2,16 +2,16 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { compartmentsApi } from '@/api/compartments'
-import { walletsApi } from '@/api/wallets'
+import { walletBalancesApi } from '@/api/walletBalances'
 import CompartmentFormDialog from '@/components/compartments/CompartmentFormDialog.vue'
 import CompartmentMovementDialog from '@/components/compartments/CompartmentMovementDialog.vue'
 import DeleteCompartmentDialog from '@/components/compartments/DeleteCompartmentDialog.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { buttonWithText, mountView, pageOf, problem } from '@/test/crud'
-import type { CompartmentMovementView, CompartmentView, WalletView } from '@/types'
-import CompartmentHistoryView from '@/views/registration/wallets/CompartmentHistoryView.vue'
+import type { CompartmentMovementView, CompartmentView, WalletBalanceView } from '@/types'
+import CompartmentHistoryView from '@/views/financial/balances/CompartmentHistoryView.vue'
 
-vi.mock('@/api/wallets')
+vi.mock('@/api/walletBalances')
 vi.mock('@/api/compartments')
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -22,15 +22,15 @@ vi.mock('vue-sonner', () => ({
   },
 }))
 
-const wallet: WalletView = {
+const wallet: WalletBalanceView = {
   id: 'w-1',
   name: 'Main',
   type: 'BANK_ACCOUNT',
   currentBalance: 50,
+  compartmentsBalance: 1050,
   totalBalance: 1100,
   compartmentCount: 1,
   active: true,
-  description: null,
   bank: 'ACME',
   agency: '123',
   number: '456',
@@ -75,13 +75,13 @@ const movements: CompartmentMovementView[] = [
 async function render(
   options: {
     compartment?: CompartmentView
-    walletView?: WalletView
+    walletView?: WalletBalanceView
     content?: CompartmentMovementView[]
     total?: number
     location?: string
   } = {},
 ) {
-  vi.mocked(walletsApi.findById).mockResolvedValue(options.walletView ?? wallet)
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue(options.walletView ?? wallet)
   vi.mocked(compartmentsApi.findById).mockResolvedValue(options.compartment ?? trip)
   vi.mocked(compartmentsApi.findAll).mockResolvedValue([options.compartment ?? trip])
   const content = options.content ?? movements
@@ -89,14 +89,14 @@ async function render(
   vi.mocked(compartmentsApi.findPosition).mockResolvedValue({ position: 17 })
   return mountView(
     CompartmentHistoryView,
-    'wallets',
+    'balances',
     { id: 'w-1', compartmentId: 'k-1' },
     {},
     options.location ?? '/c/w-1/k-1',
     [
       {
         path: '/c/:id/:compartmentId',
-        name: 'wallets.compartments.detail',
+        name: 'balances.compartments.detail',
         component: { render: () => null },
       },
       { path: '/s/:wallet/:id', name: 'statement.detail', component: { render: () => null } },
@@ -115,9 +115,12 @@ describe('CompartmentHistoryView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('h1').text()).toBe('Trip')
+    expect(
+      wrapper.find('[data-slot="page-title"]').element.parentElement?.textContent,
+    ).not.toContain('Objetivo')
     expect(wrapper.text()).toContain('Objetivo')
     expect(wrapper.text()).toMatch(/R\$\s?1\.050,00/)
-    expect(wrapper.find('a[href="/wallets/w-1/detail"]').text()).toBe('Main')
+    expect(wrapper.find('a[href="/balances/w-1/detail"]').text()).toBe('Main')
     expect(wrapper.text()).toContain('Beach')
     expect(wrapper.text()).toContain('58% de 1.800,00')
     expect(wrapper.text()).toContain('1.800,00')
@@ -271,12 +274,12 @@ describe('CompartmentHistoryView', () => {
   })
 
   it('shows the error when something cannot be loaded', async () => {
-    vi.mocked(walletsApi.findById).mockRejectedValue(problem(404))
+    vi.mocked(walletBalancesApi.findById).mockRejectedValue(problem(404))
     vi.mocked(compartmentsApi.findById).mockResolvedValue(trip)
     vi.mocked(compartmentsApi.findAll).mockResolvedValue([trip])
     vi.mocked(compartmentsApi.findMovements).mockResolvedValue(pageOf([]))
 
-    const { wrapper } = await mountView(CompartmentHistoryView, 'wallets', {
+    const { wrapper } = await mountView(CompartmentHistoryView, 'balances', {
       id: 'w-1',
       compartmentId: 'k-1',
     })
@@ -295,11 +298,11 @@ describe('CompartmentHistoryView', () => {
   })
 
   it('shows the title of the view while the piggy bank is not loaded yet', async () => {
-    vi.mocked(walletsApi.findById).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(walletBalancesApi.findById).mockReturnValue(new Promise(() => undefined))
     vi.mocked(compartmentsApi.findById).mockReturnValue(new Promise(() => undefined))
     vi.mocked(compartmentsApi.findAll).mockReturnValue(new Promise(() => undefined))
 
-    const { wrapper } = await mountView(CompartmentHistoryView, 'wallets', {
+    const { wrapper } = await mountView(CompartmentHistoryView, 'balances', {
       id: 'w-1',
       compartmentId: 'k-1',
     })
@@ -337,7 +340,7 @@ describe('CompartmentHistoryView', () => {
     await flushPromises()
 
     expect(compartmentsApi.remove).toHaveBeenCalledWith('w-1', 'k-1')
-    expect(router.currentRoute.value.name).toBe('wallets.detail')
+    expect(router.currentRoute.value.name).toBe('balances.detail')
     expect(router.currentRoute.value.params.id).toBe('w-1')
   })
 

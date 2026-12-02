@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
-import java.time.LocalDateTime
 import java.util.UUID
 
 @Sql("/sql/registration/clear-tables.sql", "/sql/registration/create-wallets.sql")
@@ -128,15 +127,14 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should list the balance, agency and number of each wallet`() {
+    fun `should list the bank, agency and number of each wallet`() {
 
         restTestClient.get()
-            .uri("$ENDPOINT_URL?sort=currentBalance,desc&size=1")
+            .uri("$ENDPOINT_URL?sort=name,asc&size=1")
             .exchange()
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.content[0].name").isEqualTo("Bank account")
-            .jsonPath("$.content[0].currentBalance").isEqualTo(150.5)
             .jsonPath("$.content[0].agency").isEqualTo("123")
             .jsonPath("$.content[0].number").isEqualTo("456789")
             .jsonPath("$.content[0].bank").isEqualTo("Bank")
@@ -154,61 +152,37 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should not tell the last entry of a wallet without entries`() {
+    fun `should not bring the balances in the list and in the detail`() {
 
-        restTestClient.get()
-            .uri("$ENDPOINT_URL/$PERSONAL_ID")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.lastEntryOn").doesNotExist()
-    }
-
-    @Test
-    fun `should not tell the last entry of the listed wallets without entries`() {
-
-        val body = listBody()
-
-        assertThat(body).doesNotContain("lastEntryOn")
-    }
-
-    @Test
-    fun `should tell in the list the last entry of a wallet after a reconciliation`() {
-
-        reconcile(PERSONAL_ID, "25", "0")
-
-        assertThat(listedLastEntryOn(PERSONAL_ID)).isNotNull().isEqualTo(detailLastEntryOn(PERSONAL_ID))
-        assertThat(listedLastEntryOn(INVESTMENTS_ID)).isNull()
-        assertThat(listedLastEntryOn(BANK_ACCOUNT_ID)).isNull()
-    }
-
-    @Test
-    fun `should tell in the list the last entry of the two wallets after a transfer`() {
-
-        reconcile(PERSONAL_ID, "100", "0")
-        transfer(PERSONAL_ID, INVESTMENTS_ID, 40)
-
-        val personal = listedLastEntryOn(PERSONAL_ID)
-        val investments = listedLastEntryOn(INVESTMENTS_ID)
-
-        assertThat(personal).isNotNull().isEqualTo(detailLastEntryOn(PERSONAL_ID))
-        assertThat(investments).isNotNull().isEqualTo(detailLastEntryOn(INVESTMENTS_ID))
-        assertThat(listedLastEntryOn(BANK_ACCOUNT_ID)).isNull()
-    }
-
-    @Test
-    fun `should keep the last entry in the list when filtering and sorting`() {
-
-        reconcile(BANK_ACCOUNT_ID, "140.50", "150.50")
-
-        val body = restTestClient.get()
-            .uri("$ENDPOINT_URL?filter=bank&sort=name,asc")
+        val list = restTestClient.get()
+            .uri("$ENDPOINT_URL?size=50")
             .exchange()
             .expectStatus().isOk
             .returnResult(String::class.java)
             .responseBody!!
 
-        assertThat(body).contains("\"name\":\"Bank account\"").contains("lastEntryOn")
+        assertThat(list).doesNotContain("currentBalance", "totalBalance", "compartmentCount", "lastEntryOn", "lastReconciliation")
+
+        val detail = restTestClient.get()
+            .uri("$ENDPOINT_URL/$BANK_ACCOUNT_ID")
+            .exchange()
+            .expectStatus().isOk
+            .returnResult(String::class.java)
+            .responseBody!!
+
+        assertThat(detail).doesNotContain("currentBalance", "totalBalance", "compartmentCount", "lastEntryOn", "lastReconciliation")
+    }
+
+    @Test
+    fun `should ignore the sort by balance`() {
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL?sort=currentBalance,desc&sort=totalBalance,desc")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.content[0].name").isEqualTo("Old wallet")
+            .jsonPath("$.content[3].name").isEqualTo("Personal")
     }
 
     @Test
@@ -234,7 +208,6 @@ class WalletControllerTest : BaseIntegrationTest() {
             .jsonPath("$.id").isEqualTo(BANK_ACCOUNT_ID)
             .jsonPath("$.name").isEqualTo("Bank account")
             .jsonPath("$.type").isEqualTo("BANK_ACCOUNT")
-            .jsonPath("$.currentBalance").isEqualTo(150.50)
             .jsonPath("$.active").isEqualTo(true)
             .jsonPath("$.description").isEqualTo("Bank account wallet")
             .jsonPath("$.bank").isEqualTo("Bank")
@@ -444,7 +417,6 @@ class WalletControllerTest : BaseIntegrationTest() {
             .jsonPath("$.name").isEqualTo("Renamed")
             .jsonPath("$.active").isEqualTo(false)
             .jsonPath("$.description").isEqualTo("Changed")
-            .jsonPath("$.currentBalance").isEqualTo(150.50)
 
         val updated = walletRepository.findByExternalId(UUID.fromString(BANK_ACCOUNT_ID))!!
 
@@ -540,52 +512,6 @@ class WalletControllerTest : BaseIntegrationTest() {
             .isFalse()
         assertThat(Wallet("Wallet", Wallet.Type.PERSONAL, bank = "Bank", agency = "1", number = "1").hasValidBankInformation())
             .isTrue()
-    }
-
-    private fun reconcile(walletId: String, informedBalance: String, shownBalance: String) {
-        restTestClient.post()
-            .uri("/private/v1/financial/wallets/$walletId/reconciliations")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"informedBalance": $informedBalance, "shownBalance": $shownBalance, "reason": "Reconciliation"}""")
-            .exchange()
-            .expectStatus().isCreated
-    }
-
-    private fun transfer(fromWallet: String, toWallet: String, value: Int) {
-        restTestClient.post()
-            .uri("/private/v1/financial/transfers")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"fromWallet": "$fromWallet", "toWallet": "$toWallet", "value": $value}""")
-            .exchange()
-            .expectStatus().isCreated
-    }
-
-    private fun listBody(): String = restTestClient.get()
-        .uri("$ENDPOINT_URL?size=50")
-        .exchange()
-        .expectStatus().isOk
-        .returnResult(String::class.java)
-        .responseBody!!
-
-    private fun listedLastEntryOn(walletId: String): LocalDateTime? {
-        val content = restTestClient.get()
-            .uri("$ENDPOINT_URL?size=50")
-            .exchange()
-            .expectStatus().isOk
-            .returnResult(String::class.java)
-            .responseBody!!
-        val wallet = Regex("\\{[^{}]*\"id\":\"$walletId\"[^{}]*}").find(content)!!.value
-        return Regex("\"lastEntryOn\":\"([^\"]+)\"").find(wallet)?.groupValues?.get(1)?.let(LocalDateTime::parse)
-    }
-
-    private fun detailLastEntryOn(walletId: String): LocalDateTime? {
-        val content = restTestClient.get()
-            .uri("$ENDPOINT_URL/$walletId")
-            .exchange()
-            .expectStatus().isOk
-            .returnResult(String::class.java)
-            .responseBody!!
-        return Regex("\"lastEntryOn\":\"([^\"]+)\"").find(content)?.groupValues?.get(1)?.let(LocalDateTime::parse)
     }
 
     private fun namesFilteredBy(filter: String): List<String> {

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { cardsApi } from '@/api/cards'
-import { classificationsApi } from '@/api/classifications'
-import { costCentersApi } from '@/api/costCenters'
+import {
+  financialCardsApi,
+  financialClassificationsApi,
+  financialCostCentersApi,
+} from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
 import { pickComboboxValue } from '@/test/combobox'
@@ -17,9 +19,7 @@ import RecurringMovementFormView from '@/views/financial/recurring/RecurringMove
 
 vi.mock('@/api/recurringMovements')
 vi.mock('@/api/financialPeriods')
-vi.mock('@/api/costCenters')
-vi.mock('@/api/classifications')
-vi.mock('@/api/cards')
+vi.mock('@/api/financialLookups')
 vi.mock('vue-sonner', () => ({
   toast: {
     success: vi.fn<() => void>(),
@@ -80,16 +80,16 @@ async function submit(wrapper: Wrapper) {
 
 function serve() {
   vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
-  vi.mocked(costCentersApi.findAll).mockResolvedValue(
+  vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(
     pageOf([{ id: 'cc-1', name: 'Casa', fullName: 'Casa' }] as CostCenterListView[]),
   )
-  vi.mocked(classificationsApi.findAll).mockResolvedValue(
+  vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(
     pageOf([
       { id: 'cl-1', name: 'Moradia', type: 'EXPENSE', active: true },
       { id: 'cl-2', name: 'Salário', type: 'INCOME', active: true },
     ] as ClassificationListView[]),
   )
-  vi.mocked(cardsApi.findAll).mockResolvedValue(
+  vi.mocked(financialCardsApi.findAll).mockResolvedValue(
     pageOf([{ id: 'k-1', name: 'Visa', active: true, flag: null }] as CardListView[]),
   )
   vi.mocked(recurringMovementsApi.findById).mockResolvedValue(existing)
