@@ -13,6 +13,7 @@ import type {
   WalletEntryDirectionFilter,
   WalletEntryOrigin,
 } from '@/types'
+import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { amountOf } from '@/utils/money'
 import {
@@ -24,7 +25,9 @@ import {
 } from '@/utils/pageRequest'
 import type { WalletEntryView } from '@/types'
 
-export const STATEMENT_FILTER_KEYS = ['wallet', 'period', 'origin', 'from', 'to', 'min', 'max']
+export const STATEMENT_ADVANCED_KEYS = ['from', 'to', 'period', 'origin', 'min', 'max']
+
+export const STATEMENT_FILTER_KEYS = ['wallet', ...STATEMENT_ADVANCED_KEYS]
 
 export const WALLET_ENTRY_ORIGINS: WalletEntryOrigin[] = [
   'INCOME',
@@ -82,6 +85,20 @@ export const useStatementStore = defineStore('statement', () => {
       pageResponse.value = { content, ...page }
     } finally {
       pending.value--
+    }
+  }
+
+  async function countWith(extra: ExtraQuery): Promise<number | null> {
+    try {
+      const { page } = await walletEntriesApi.findStatement(extra.wallet ?? '', {
+        ...toStatementFilter(pageRequest.value, extra),
+        page: 0,
+        size: 1,
+      })
+      return page.totalElements
+    } catch (error) {
+      markHandled(error)
+      return null
     }
   }
 
@@ -162,6 +179,7 @@ export const useStatementStore = defineStore('statement', () => {
     summary,
     loading,
     findAll,
+    countWith,
     findSummary,
     findEntry,
     findReconciliationBalance,

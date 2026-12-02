@@ -8,6 +8,7 @@ import {
   toStatementQuery,
   useStatementStore,
 } from '@/stores/statement'
+import { isHandled } from '@/utils/handledErrors'
 import { createPageRequest } from '@/utils/pageRequest'
 import type {
   ReconciliationResultView,
@@ -133,6 +134,42 @@ describe('useStatementStore', () => {
     await useStatementStore().findAll()
 
     expect(walletEntriesApi.findStatement).toHaveBeenCalledWith('', expect.anything())
+  })
+
+  it('counts what a draft of filters would give, with the text and the tab of the bar', async () => {
+    vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(page)
+    const store = useStatementStore()
+    store.pageRequest.filterText = 'luz'
+    store.pageRequest.status = 'DEBIT'
+    store.pageRequest.current = 2
+
+    await expect(store.countWith({ wallet: 'w-1', min: '10' })).resolves.toBe(1)
+
+    expect(walletEntriesApi.findStatement).toHaveBeenCalledWith('w-1', {
+      filter: 'luz',
+      direction: 'DEBIT',
+      from: undefined,
+      to: undefined,
+      financialPeriod: undefined,
+      origins: undefined,
+      minValue: 10,
+      maxValue: undefined,
+      page: 0,
+      size: 1,
+    })
+    expect(store.pageResponse.content).toEqual([])
+    expect(store.loading).toBe(false)
+  })
+
+  it('counts nothing, without an error toast, when no wallet was chosen or the count fails', async () => {
+    const failure = new Error('boom')
+    vi.mocked(walletEntriesApi.findStatement).mockRejectedValue(failure)
+    const store = useStatementStore()
+
+    await expect(store.countWith({})).resolves.toBeNull()
+
+    expect(walletEntriesApi.findStatement).toHaveBeenCalledWith('', expect.anything())
+    expect(isHandled(failure)).toBe(true)
   })
 
   it('reconciles the wallet and stops loading even when it fails', async () => {

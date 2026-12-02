@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { movementsApi } from '@/api/movements'
 import { toMovementQuery, useMovementsStore } from '@/stores/movements'
 import type { MovementListView, MovementView } from '@/types'
+import { isHandled } from '@/utils/handledErrors'
 
 vi.mock('@/api/movements')
 
@@ -22,9 +23,18 @@ describe('toMovementQuery', () => {
       classification: undefined,
       overdue: undefined,
       financialPeriods: undefined,
+      dueFrom: undefined,
+      dueTo: undefined,
       page: 0,
       size: 15,
       sort: 'createdOn,desc',
+    })
+  })
+
+  it('sends the due dates as the server filter has them', () => {
+    expect(toMovementQuery(base, { dueFrom: '2026-11-01', dueTo: '2026-11-30' })).toMatchObject({
+      dueFrom: '2026-11-01',
+      dueTo: '2026-11-30',
     })
   })
 
@@ -83,6 +93,40 @@ describe('useMovementsStore', () => {
     expect(movementsApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ statuses: ['PAID'], type: 'EXPENSE', size: 1 }),
     )
+  })
+
+  it('counts what a draft of filters would give, with the situation and the text of the bar', async () => {
+    vi.mocked(movementsApi.findAll).mockResolvedValue(page)
+    const store = useMovementsStore()
+    store.pageRequest.filterText = 'aluguel'
+    store.pageRequest.status = 'OPEN'
+    store.pageRequest.current = 3
+
+    await expect(store.countWith({ period: 'p-1', dueFrom: '2026-11-01' })).resolves.toBe(1)
+
+    expect(movementsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: 'aluguel',
+        statuses: ['OPEN'],
+        financialPeriods: ['p-1'],
+        dueFrom: '2026-11-01',
+        page: 0,
+        size: 1,
+        sort: undefined,
+      }),
+    )
+    expect(store.pageResponse.content).toEqual([])
+    expect(store.loading).toBe(false)
+  })
+
+  it('counts nothing, without an error toast, when the count fails', async () => {
+    const failure = new Error('boom')
+    vi.mocked(movementsApi.findAll).mockRejectedValue(failure)
+    const store = useMovementsStore()
+
+    await expect(store.countWith({})).resolves.toBeNull()
+
+    expect(isHandled(failure)).toBe(true)
   })
 
   it('loads, creates, updates and removes a movement', async () => {

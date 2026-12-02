@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownLeft, ArrowUpRight, Clock, Lock, Plus, ReceiptText, X } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowUpRight, Clock, Lock, Plus, ReceiptText } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -9,11 +9,16 @@ import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import AdvancedFiltersButton from '@/components/listing/AdvancedFiltersButton.vue'
+import AdvancedFiltersSheet from '@/components/listing/AdvancedFiltersSheet.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
+import DateRangeField from '@/components/listing/DateRangeField.vue'
+import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
+import SegmentedFilter from '@/components/listing/SegmentedFilter.vue'
 import MovementRowActions from '@/components/movements/MovementRowActions.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
@@ -31,9 +36,24 @@ import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
-import { ALL_PERIODS, MOVEMENT_FILTER_KEYS, useMovementsStore } from '@/stores/movements'
+import {
+  ALL_PERIODS,
+  MOVEMENT_ADVANCED_KEYS,
+  MOVEMENT_FILTER_KEYS,
+  useMovementsStore,
+} from '@/stores/movements'
 import type { FinancialPeriodResultView, MovementListView, MovementStatusFilter } from '@/types'
+import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
+import type { ExtraQuery } from '@/utils/listQuery'
 import { defaultPeriod } from '@/utils/movements'
+
+const ADVANCED_CHIP_KEYS: Record<string, readonly string[]> = {
+  type: ['type'],
+  costCenter: ['costCenter'],
+  classification: ['classification'],
+  due: ['dueFrom', 'dueTo'],
+  overdue: ['overdue'],
+}
 
 const { t } = useI18n()
 const route = useRoute()
@@ -49,10 +69,12 @@ const resultErrors = useServerErrors()
 const periodResult = ref<FinancialPeriodResultView>()
 
 const statusOptions = [
-  { label: 'movement.options.all', value: 'ALL' },
   { label: 'movement.options.open', value: 'OPEN' },
   { label: 'movement.options.paid', value: 'PAID' },
+  { label: 'movement.options.all', value: 'ALL' },
 ]
+
+const advancedOpen = ref(false)
 
 const defaultPeriodId = computed(() => defaultPeriod(filterOptions.periods.value)?.id)
 
@@ -144,12 +166,13 @@ function periodLabel(period: { name: string; expired: boolean; status: string })
     : period.name
 }
 
-const periodChoices = computed(() =>
-  filterOptions.periods.value.map((period) => ({
+const periodChoices = computed(() => [
+  { value: ALL_PERIODS, label: t('movement.filters.all-periods') },
+  ...filterOptions.periods.value.map((period) => ({
     value: period.id,
     label: periodLabel(period),
   })),
-)
+])
 
 const costCenterChoices = computed(() =>
   filterOptions.costCenters.value.map((costCenter) => ({
@@ -158,22 +181,17 @@ const costCenterChoices = computed(() =>
   })),
 )
 
-const classificationChoices = computed(() =>
-  filterOptions.classifications.value
-    .filter((classification) => !filters.value.type || classification.type === filters.value.type)
-    .map((classification) => ({ value: classification.id, label: classification.name })),
-)
+function classificationChoicesOf(type: string | undefined) {
+  return filterOptions.classifications.value
+    .filter((classification) => !type || classification.type === type)
+    .map((classification) => ({ value: classification.id, label: classification.name }))
+}
 
 const typeChoices = computed(() => [
+  { value: '', label: t('search-control.all') },
   { value: 'INCOME', label: t('movement.filters.incomes') },
   { value: 'EXPENSE', label: t('movement.filters.expenses') },
 ])
-
-const classificationLabel = computed(() =>
-  filters.value.type === 'INCOME' || filters.value.type === 'EXPENSE'
-    ? t(`movement.filters.classification-of-type.${filters.value.type}`)
-    : t('movement.filters.classification'),
-)
 
 const description = computed(() =>
   selectedPeriod.value
@@ -181,11 +199,50 @@ const description = computed(() =>
     : t('movement.list.description-all'),
 )
 
-const activeFilters = computed(() => {
-  const narrowed = ['type', 'costCenter', 'classification', 'overdue'].filter(
-    (key) => filters.value[key],
-  ).length
-  return narrowed + (filters.value.period === defaultPeriodId.value ? 0 : 1)
+const rangeWords = computed<RangeWords>(() => ({
+  between: t('advanced-filters.range.between'),
+  startingAt: t('advanced-filters.range.starting-at'),
+  upTo: t('advanced-filters.range.up-to'),
+}))
+
+function labelOf(choices: { value: string; label: string }[], value: string) {
+  return choices.find((choice) => choice.value === value)?.label ?? ''
+}
+
+const advancedChips = computed(() => {
+  const { type, costCenter, classification, dueFrom, dueTo, overdue } = filters.value
+  const dueText = dateRangeText(dueFrom, dueTo, rangeWords.value)
+  return [
+    ...(type
+      ? [
+          {
+            key: 'type',
+            label: t('movement.filters.type'),
+            value: labelOf(typeChoices.value, type),
+          },
+        ]
+      : []),
+    ...(costCenter
+      ? [
+          {
+            key: 'costCenter',
+            label: t('movement.filters.cost-center'),
+            value: labelOf(costCenterChoices.value, costCenter),
+          },
+        ]
+      : []),
+    ...(classification
+      ? [
+          {
+            key: 'classification',
+            label: t('movement.filters.classification'),
+            value: labelOf(classificationChoicesOf(undefined), classification),
+          },
+        ]
+      : []),
+    ...(dueText === null ? [] : [{ key: 'due', label: t('movement.filters.due'), value: dueText }]),
+    ...(overdue ? [{ key: 'overdue', label: t('movement.filters.overdue') }] : []),
+  ]
 })
 
 const columns = computed(() => [
@@ -230,27 +287,43 @@ const columns = computed(() => [
   },
 ])
 
-function changeFilter(key: string, value: string) {
-  const next = { ...filters.value, [key]: value }
-  if (key === 'type' && value !== '') {
-    const compatible = filterOptions.classifications.value.some(
-      (classification) =>
-        classification.id === next.classification && classification.type === value,
-    )
-    if (!compatible) {
-      next.classification = ''
-    }
-  }
-  filters.value = next
-  return search()
+function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
 }
 
 function changePeriod(value: string) {
-  return changeFilter('period', value === '' ? ALL_PERIODS : value)
+  filters.value = { ...filters.value, period: value }
+  return search()
 }
 
-function clearFilters() {
-  filters.value = { period: defaultPeriodId.value ?? ALL_PERIODS }
+function setType(draft: ExtraQuery, set: (key: string, value: string) => void, type: string) {
+  set('type', type)
+  const compatible = filterOptions.classifications.value.some(
+    (classification) => classification.id === draft.classification && classification.type === type,
+  )
+  if (type !== '' && !compatible) {
+    set('classification', '')
+  }
+}
+
+function applyAdvanced(draft: ExtraQuery) {
+  filters.value = { ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft }
+  return search()
+}
+
+function countAdvanced(draft: ExtraQuery) {
+  return store.countWith({ ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft })
+}
+
+function removeAdvanced(key: string) {
+  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
+  return search()
+}
+
+function clearAll() {
+  pageRequest.value.filterText = ''
+  pageRequest.value.status = 'ALL'
+  filters.value = withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS)
   return search()
 }
 
@@ -265,12 +338,6 @@ const listCopy = computed(() => ({
   noResultHint: t('movement.list.no-result-hint'),
   noResultAction: t('movement.list.no-result-action'),
 }))
-
-function clearListFilters() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  return clearFilters()
-}
 
 async function loadResult() {
   const period = filters.value.period
@@ -295,6 +362,14 @@ onMounted(async () => {
 <template>
   <PageContainer class="gap-6">
     <PageHeader :title="$t('movement.title')" :description="description">
+      <template #context>
+        <ContextSelect
+          :label="$t('movement.filters.period')"
+          :options="periodChoices"
+          :model-value="filters.period ?? ''"
+          @update:model-value="changePeriod"
+        />
+      </template>
       <template #actions>
         <Button type="button" @click="changeToAdd()"> <Plus />{{ $t('form.create') }} </Button>
       </template>
@@ -393,79 +468,29 @@ onMounted(async () => {
           }}</span>
         </Card>
       </div>
-      <Card class="grid grid-cols-1 gap-4 p-4 *:min-w-0" data-slot="filter-card">
-        <SearchControls
-          embedded
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('movement.search.placeholder')"
-          :status-options="statusOptions"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        />
-        <div
-          class="border-border grid grid-cols-2 items-end gap-3 border-t pt-4 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto_auto]"
-          data-slot="filters"
-        >
-          <FilterSelect
-            class="col-span-2 lg:col-span-1"
-            :label="$t('movement.filters.period')"
-            :none-label="$t('movement.filters.all-periods')"
-            :options="periodChoices"
-            :model-value="filters.period === ALL_PERIODS ? '' : (filters.period ?? '')"
-            @update:model-value="changePeriod"
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        default-status="ALL"
+        :placeholder="$t('movement.search.placeholder')"
+        :status-options="statusOptions"
+        :counts="counts"
+        :dirty="advancedChips.length > 0"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="clearAll()"
+      >
+        <template #advanced>
+          <AdvancedFiltersButton :count="advancedChips.length" @open="advancedOpen = true" />
+        </template>
+        <template #chips>
+          <FilterChips
+            :chips="advancedChips"
+            @edit="advancedOpen = true"
+            @remove="removeAdvanced"
           />
-          <FilterSelect
-            :label="$t('movement.filters.type')"
-            :none-label="$t('movement.filters.all-types')"
-            :options="typeChoices"
-            :model-value="filters.type ?? ''"
-            @update:model-value="(value: string) => changeFilter('type', value)"
-          />
-          <FilterCombobox
-            :label="$t('movement.filters.cost-center')"
-            :none-label="$t('movement.filters.all-cost-centers')"
-            :options="costCenterChoices"
-            :search-placeholder="$t('cost-center.combobox.search')"
-            :empty-message="$t('cost-center.combobox.empty')"
-            :loading="filterOptions.loading.value"
-            :model-value="filters.costCenter ?? ''"
-            @update:model-value="(value: string) => changeFilter('costCenter', value)"
-          />
-          <FilterCombobox
-            :label="classificationLabel"
-            :none-label="$t('movement.filters.all-classifications')"
-            :options="classificationChoices"
-            :search-placeholder="$t('classification.combobox.search')"
-            :empty-message="$t('classification.combobox.empty')"
-            :loading="filterOptions.loading.value"
-            :model-value="filters.classification ?? ''"
-            @update:model-value="(value: string) => changeFilter('classification', value)"
-          />
-          <div class="flex h-9 items-center gap-2.5 self-end">
-            <Switch
-              id="movement-overdue"
-              :model-value="filters.overdue === 'true'"
-              @update:model-value="(value: boolean) => changeFilter('overdue', value ? 'true' : '')"
-            />
-            <Label for="movement-overdue">{{ $t('movement.filters.overdue') }}</Label>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            :disabled="activeFilters === 0"
-            @click="clearFilters()"
-          >
-            <X />
-            {{
-              activeFilters > 0
-                ? $t('movement.filters.clear-count', { count: activeFilters })
-                : $t('movement.filters.clear')
-            }}
-          </Button>
-        </div>
-      </Card>
+        </template>
+      </SearchControls>
       <ServerErrorAlert
         :messages="[
           ...messages,
@@ -484,7 +509,7 @@ onMounted(async () => {
         :message="loadMessages[0]"
         :copy="listCopy"
         @create="changeToAdd()"
-        @clear="clearListFilters()"
+        @clear="clearAll()"
         @retry="reload()"
       />
       <ItemsTable
@@ -554,6 +579,59 @@ onMounted(async () => {
         </template>
       </ItemsTable>
     </div>
+    <AdvancedFiltersSheet
+      v-model:open="advancedOpen"
+      :applied="filters"
+      :keys="MOVEMENT_ADVANCED_KEYS"
+      :current-count="pageResponse.totalElements"
+      :count="countAdvanced"
+      :view-label="(count: number) => $t('movement.filters.view', { count }, count)"
+      @apply="applyAdvanced"
+    >
+      <template #default="{ draft, set }">
+        <SegmentedFilter
+          :label="$t('movement.filters.type')"
+          :options="typeChoices"
+          :model-value="draft.type ?? ''"
+          @update:model-value="(value: string) => setType(draft, set, value)"
+        />
+        <FilterCombobox
+          :label="$t('movement.filters.cost-center')"
+          :none-label="$t('movement.filters.all-cost-centers')"
+          :options="costCenterChoices"
+          :search-placeholder="$t('cost-center.combobox.search')"
+          :empty-message="$t('cost-center.combobox.empty')"
+          :loading="filterOptions.loading.value"
+          :model-value="draft.costCenter ?? ''"
+          @update:model-value="(value: string) => set('costCenter', value)"
+        />
+        <FilterCombobox
+          :label="$t('movement.filters.classification')"
+          :none-label="$t('movement.filters.all-classifications')"
+          :options="classificationChoicesOf(draft.type)"
+          :search-placeholder="$t('classification.combobox.search')"
+          :empty-message="$t('classification.combobox.empty')"
+          :loading="filterOptions.loading.value"
+          :model-value="draft.classification ?? ''"
+          @update:model-value="(value: string) => set('classification', value)"
+        />
+        <DateRangeField
+          :label="$t('movement.filters.due')"
+          :from="draft.dueFrom ?? ''"
+          :until="draft.dueTo ?? ''"
+          @update:from="(value: string) => set('dueFrom', value)"
+          @update:until="(value: string) => set('dueTo', value)"
+        />
+        <div class="flex h-9 items-center gap-2.5">
+          <Switch
+            id="movement-overdue"
+            :model-value="draft.overdue === 'true'"
+            @update:model-value="(value: boolean) => set('overdue', value ? 'true' : '')"
+          />
+          <Label for="movement-overdue">{{ $t('movement.filters.overdue') }}</Label>
+        </div>
+      </template>
+    </AdvancedFiltersSheet>
     <UndoPaymentDialog
       :movement="actions.undoTarget.value"
       :loading="loading"

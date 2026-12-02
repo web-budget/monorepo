@@ -563,6 +563,8 @@ export interface MovementQuery {
   classification?: string
   costCenter?: string
   financialPeriods?: string[]
+  dueFrom?: string
+  dueTo?: string
   invoicePayments?: boolean
   page?: number
   size?: number

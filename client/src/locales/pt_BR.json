@@ -2212,7 +2212,7 @@
   "movement": {
     "title": "Movimentos",
     "search": {
-      "placeholder": "Nome, centro de custo ou classificação"
+      "placeholder": "Nome"
     },
     "actions": {
       "details": "Detalhes",
@@ -2253,22 +2253,17 @@
     },
     "filters": {
       "period": "Período",
-      "all-periods": "Todos os períodos",
+      "all-periods": "Todos",
       "type": "Tipo",
-      "all-types": "Todos os tipos",
       "incomes": "Receitas",
       "expenses": "Despesas",
       "cost-center": "Centro de custo",
       "all-cost-centers": "Todos",
       "classification": "Classificação",
-      "classification-of-type": {
-        "INCOME": "Classificação de receita",
-        "EXPENSE": "Classificação de despesa"
-      },
       "all-classifications": "Todas",
+      "due": "Vencimento",
       "overdue": "Só vencidos",
-      "clear": "Limpar",
-      "clear-count": "Limpar ({count})"
+      "view": "Ver {count} movimento | Ver {count} movimentos"
     },
     "summary": {
       "received": "Recebido",
@@ -2541,15 +2536,17 @@
     },
     "filters": {
       "wallet": "Carteira",
-      "from": "De",
-      "to": "Até",
-      "period": "Período financeiro",
+      "date": "Data",
+      "period": "Período",
       "all-periods": "Todos",
+      "search-period": "Buscar período",
+      "empty-period": "Nenhum período encontrado.",
       "origin": "Operação",
       "all-origins": "Todas",
-      "min": "Valor mínimo",
-      "max": "Valor máximo",
-      "clear": "Limpar"
+      "search-origin": "Buscar operação",
+      "empty-origin": "Nenhuma operação encontrada.",
+      "value": "Valor",
+      "view": "Ver {count} lançamento | Ver {count} lançamentos"
     },
     "origin": {
       "INCOME": "Receita",

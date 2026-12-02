@@ -2212,7 +2212,7 @@
   "movement": {
     "title": "Movements",
     "search": {
-      "placeholder": "Name, cost center or classification"
+      "placeholder": "Name"
     },
     "actions": {
       "details": "Details",
@@ -2253,22 +2253,17 @@
     },
     "filters": {
       "period": "Period",
-      "all-periods": "All periods",
+      "all-periods": "All",
       "type": "Type",
-      "all-types": "All types",
       "incomes": "Income",
       "expenses": "Expenses",
       "cost-center": "Cost center",
       "all-cost-centers": "All",
       "classification": "Classification",
-      "classification-of-type": {
-        "INCOME": "Income classification",
-        "EXPENSE": "Expense classification"
-      },
       "all-classifications": "All",
+      "due": "Due date",
       "overdue": "Overdue only",
-      "clear": "Clear",
-      "clear-count": "Clear ({count})"
+      "view": "View {count} movement | View {count} movements"
     },
     "summary": {
       "received": "Received",
@@ -2541,15 +2536,17 @@
     },
     "filters": {
       "wallet": "Wallet",
-      "from": "From",
-      "to": "To",
-      "period": "Financial period",
+      "date": "Date",
+      "period": "Period",
       "all-periods": "All",
+      "search-period": "Search period",
+      "empty-period": "No period found.",
       "origin": "Operation",
       "all-origins": "All",
-      "min": "Minimum value",
-      "max": "Maximum value",
-      "clear": "Clear"
+      "search-origin": "Search operation",
+      "empty-origin": "No operation found.",
+      "value": "Value",
+      "view": "View {count} entry | View {count} entries"
     },
     "origin": {
       "INCOME": "Income",
