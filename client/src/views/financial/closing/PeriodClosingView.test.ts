@@ -11,6 +11,7 @@ import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
 import { walletBalancesApi } from '@/api/walletBalances'
+import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import { buttonWithText, crudTestRoutes, pageOf, problem, settle } from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
@@ -68,6 +69,7 @@ const periods = [
 ] as FinancialPeriodListView[]
 
 const november = { id: 'p-11', name: 'Novembro', startingAt: '2026-11-01', endingAt: '2026-11-30' }
+const october = { id: 'p-10', name: 'Outubro', status: 'OPEN', expired: true } as const
 
 function invoiceOf(
   id: string,
@@ -119,6 +121,7 @@ const movements = [
     dueDate: '2026-10-20',
     overdue: true,
     invoicePayment: false,
+    financialPeriod: october,
   },
   {
     id: 'm-2',
@@ -128,6 +131,7 @@ const movements = [
     dueDate: '2026-10-31',
     overdue: false,
     invoicePayment: true,
+    financialPeriod: october,
   },
   {
     id: 'm-3',
@@ -137,6 +141,7 @@ const movements = [
     dueDate: '2026-10-25',
     overdue: false,
     invoicePayment: false,
+    financialPeriod: october,
   },
 ] as MovementListView[]
 
@@ -393,7 +398,7 @@ describe('PeriodClosingView', () => {
     expect(cards[1]!.text()).not.toContain('vencido')
     expect(cards[2]!.text()).toContain('Receber')
 
-    const buttons = cards[0]!.findAll('button')
+    const buttons = cards[0]!.findAll('button:not([role="checkbox"])')
     await buttons[0]!.trigger('click')
     expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({ id: 'm-1' })
     await buttons[1]!.trigger('click')
@@ -524,7 +529,9 @@ describe('PeriodClosingView', () => {
         .querySelector('[role="dialog"]')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
     escape()
     await flushPromises()
@@ -583,7 +590,7 @@ describe('PeriodClosingView', () => {
 
     await wrapper
       .findAll('[data-slot="pendencies"] tbody tr')[1]!
-      .findAll('button')[0]!
+      .findAll('button:not([role="checkbox"])')[0]!
       .trigger('click')
 
     expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({
@@ -596,7 +603,9 @@ describe('PeriodClosingView', () => {
     const { wrapper } = await render()
     vi.mocked(movementsApi.move).mockResolvedValue({} as never)
 
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Mover “Conta de luz”')
     dialogButton('Mover').click()
@@ -615,7 +624,9 @@ describe('PeriodClosingView', () => {
     const { wrapper } = await render()
     vi.mocked(movementsApi.move).mockRejectedValue(problem(400, { error: 'invoice-payment-moved' }))
 
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
     dialogButton('Mover').click()
     await settle()
@@ -626,7 +637,9 @@ describe('PeriodClosingView', () => {
 
     dialogButton('Cancelar').click()
     await flushPromises()
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
     expect(dialogError()).toBe('')
   })
@@ -634,7 +647,9 @@ describe('PeriodClosingView', () => {
   it('cancels the move dialog and does not move without a chosen period', async () => {
     const { wrapper } = await render()
 
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
     dialogButton('Cancelar').click()
     await flushPromises()
@@ -650,7 +665,9 @@ describe('PeriodClosingView', () => {
       targetPeriods: [past, november],
     })
 
-    await rowOf(wrapper, 'Conta de luz').findAll('button')[1]!.trigger('click')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button:not([role="checkbox"])')[1]!
+      .trigger('click')
     await flushPromises()
 
     expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
@@ -950,5 +967,207 @@ describe('PeriodClosingView', () => {
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
+  })
+
+  describe('selection and batch payment', () => {
+    const water = { ...movements[0]!, id: 'm-4', name: 'Conta de água', value: 50 }
+    const expenses = [movements[0]!, water]
+
+    function boxes(wrapper: Wrapper) {
+      return wrapper.findAll('[data-slot="pendencies"] tbody [data-slot="checkbox"]')
+    }
+
+    function bar(wrapper: Wrapper) {
+      return wrapper.find('[data-slot="selection-bar"]')
+    }
+
+    function barButton(wrapper: Wrapper, text: string) {
+      return bar(wrapper)
+        .findAll('button')
+        .find((button) => button.text() === text)!
+    }
+
+    async function openBatch(wrapper: Wrapper) {
+      await barButton(wrapper, 'Pagar').trigger('click')
+      await flushPromises()
+      return wrapper.getComponent(BatchPaymentDialog)
+    }
+
+    it('has no bar until a pending item is picked', async () => {
+      const { wrapper } = await render()
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('picks a row, tints it and keeps the detail from opening', async () => {
+      const { wrapper, router } = await render()
+      const path = router.currentRoute.value.fullPath
+
+      await boxes(wrapper)[0]!.trigger('click')
+
+      expect(bar(wrapper).text()).toContain('1 selecionado')
+      expect(bar(wrapper).text()).toContain('100,00')
+      const rows = wrapper.findAll('[data-slot="pendencies"] tbody tr')
+      expect(rows[0]!.attributes('data-picked')).toBe('true')
+      expect(rows[1]!.attributes('data-picked')).toBeUndefined()
+      expect(rows[0]!.attributes('data-state')).toBe('selected')
+      expect(router.currentRoute.value.fullPath).toBe(path)
+    })
+
+    it('does not let an invoice payment be picked and says why', async () => {
+      const { wrapper } = await render()
+
+      expect(boxes(wrapper)[1]!.attributes('disabled')).toBeDefined()
+      expect(
+        wrapper
+          .findAll('[data-slot="pendencies"] tbody [data-slot="pick-box"]')
+          .map((box) => box.attributes('title')),
+      ).toEqual([undefined, 'Pagamento de fatura se paga pela fatura', undefined])
+    })
+
+    it('picks every eligible row from the header and clears them from it', async () => {
+      const { wrapper } = await render()
+      const header = wrapper.find('[data-slot="pendencies"] thead [data-slot="checkbox"]')
+
+      await header.trigger('click')
+      expect(bar(wrapper).text()).toContain('1 despesa · 1 receita')
+      expect(
+        bar(wrapper).find('[data-slot="pay-wrapper"] button').attributes('disabled'),
+      ).toBeDefined()
+
+      await header.trigger('click')
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('disables the header when nothing can be picked', async () => {
+      const { wrapper } = await render('/financial/closing', blocked, {
+        pendencies: [movements[1]!],
+      })
+
+      expect(
+        wrapper
+          .find('[data-slot="pendencies"] thead [data-slot="checkbox"]')
+          .attributes('disabled'),
+      ).toBeDefined()
+    })
+
+    it('offers to receive when only incomes are picked', async () => {
+      const { wrapper } = await render()
+
+      await boxes(wrapper)[2]!.trigger('click')
+
+      expect(bar(wrapper).text()).toContain('Receber')
+    })
+
+    it('picks from the cards on the phone, with a select-all row above them', async () => {
+      const { wrapper } = await render()
+
+      expect(wrapper.find('[data-slot="select-all"]').text()).toContain('Selecionar todas')
+      await wrapper
+        .findAll('[data-slot="pendency-card"]')[0]!
+        .find('[data-slot="checkbox"]')
+        .trigger('click')
+
+      expect(bar(wrapper).text()).toContain('1 selecionado')
+      expect(wrapper.findAll('[data-slot="pendency-card"]')[0]!.attributes('data-picked')).toBe(
+        'true',
+      )
+
+      await wrapper.find('[data-slot="select-all"] [data-slot="checkbox"]').trigger('click')
+      expect(bar(wrapper).text()).toContain('1 despesa · 1 receita')
+    })
+
+    it('clears the selection from the bar', async () => {
+      const { wrapper } = await render()
+      await boxes(wrapper)[0]!.trigger('click')
+
+      await barButton(wrapper, 'Limpar seleção').trigger('click')
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('clears the selection when another period is chosen', async () => {
+      const { wrapper, router } = await render()
+      await boxes(wrapper)[0]!.trigger('click')
+
+      await router.replace({ query: { period: 'p-11' } })
+      await settle()
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('opens the batch dialog with the picked items and the active wallets and cards', async () => {
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: expenses })
+      await boxes(wrapper)[0]!.trigger('click')
+      await boxes(wrapper)[1]!.trigger('click')
+
+      const dialog = await openBatch(wrapper)
+
+      expect(dialog.props('open')).toBe(true)
+      expect(dialog.props('movements').map(({ id }) => id)).toEqual(['m-1', 'm-4'])
+      expect(dialog.props('wallets')).toEqual([{ id: 'w-1', name: 'Conta' }])
+    })
+
+    it('pays the batch, clears the selection and reloads the closing', async () => {
+      vi.mocked(movementsApi.payAll).mockResolvedValue([])
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: expenses })
+      await boxes(wrapper)[0]!.trigger('click')
+      await boxes(wrapper)[1]!.trigger('click')
+      const dialog = await openBatch(wrapper)
+      const form = {
+        wallet: 'w-1',
+        paidOn: '2026-11-21',
+        movements: [
+          { id: 'm-1', discount: 0 },
+          { id: 'm-4', discount: 0 },
+        ],
+      }
+
+      dialog.vm.$emit('pay', form, { receiving: false, total: 150, walletName: 'Conta' })
+      await settle()
+
+      expect(movementsApi.payAll).toHaveBeenCalledWith(form)
+      expect(toast.success).toHaveBeenCalledWith('2 pagamentos registrados', expect.anything())
+      expect(dialog.props('open')).toBe(false)
+      expect(bar(wrapper).exists()).toBe(false)
+      expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps everything and marks the lines when the server refuses the batch', async () => {
+      vi.mocked(movementsApi.payAll).mockRejectedValue(
+        problem(422, {
+          error: 'batch-payment-refused',
+          parameters: { lines: [{ id: 'm-1', error: 'movement-already-paid' }] },
+        }),
+      )
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: expenses })
+      await boxes(wrapper)[0]!.trigger('click')
+      await boxes(wrapper)[1]!.trigger('click')
+      const dialog = await openBatch(wrapper)
+
+      dialog.vm.$emit('pay', { wallet: 'w-1', movements: [] }, { receiving: false, total: 1 })
+      await settle()
+
+      expect(dialog.props('open')).toBe(true)
+      expect(dialog.props('refusals')).toEqual({ 'm-1': 'movement-already-paid' })
+      expect(bar(wrapper).exists()).toBe(true)
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('takes a line out of the batch and closes the dialog without clearing the rest', async () => {
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: expenses })
+      await boxes(wrapper)[0]!.trigger('click')
+      await boxes(wrapper)[1]!.trigger('click')
+      const dialog = await openBatch(wrapper)
+
+      dialog.vm.$emit('remove', 'm-1')
+      await flushPromises()
+      expect(bar(wrapper).text()).toContain('1 selecionado')
+
+      dialog.vm.$emit('close')
+      await flushPromises()
+      expect(dialog.props('open')).toBe(false)
+      expect(bar(wrapper).exists()).toBe(true)
+    })
   })
 })

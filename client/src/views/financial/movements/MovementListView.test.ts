@@ -10,6 +10,7 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { walletBalancesApi } from '@/api/walletBalances'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -293,6 +294,7 @@ describe('MovementListView', () => {
       const { wrapper } = await render()
 
       expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual([
+        '',
         'Nome',
         'Vencimento',
         'Centro de custo',
@@ -349,10 +351,10 @@ describe('MovementListView', () => {
       )
 
       const rows = wrapper.findAll('tbody tr')
-      expect(rows[0]!.find('td').text()).toBe('Pagamento de fatura, Visa fatura')
-      expect(rows[0]!.findAll('td')[2]!.text()).toBe('')
+      expect(rows[0]!.findAll('td')[1]!.text()).toBe('Pagamento de fatura, Visa fatura')
       expect(rows[0]!.findAll('td')[3]!.text()).toBe('')
-      expect(rows[1]!.find('td').find('[data-slot="badge"]').exists()).toBe(false)
+      expect(rows[0]!.findAll('td')[4]!.text()).toBe('')
+      expect(rows[1]!.findAll('td')[1]!.find('[data-slot="badge"]').exists()).toBe(false)
     })
 
     it('uses the compact layout on the phone', async () => {
@@ -1256,6 +1258,300 @@ describe('MovementListView', () => {
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    })
+  })
+
+  describe('selection and batch payment', () => {
+    const power: MovementListView = {
+      ...movements[0]!,
+      id: 'm-3',
+      name: 'Conta de luz',
+      value: 50,
+      overdue: false,
+    }
+    const bonus: MovementListView = {
+      ...movements[1]!,
+      id: 'm-4',
+      name: 'Bônus',
+      value: 1000,
+      status: 'OPEN',
+    }
+    const invoicePayment: MovementListView = {
+      ...movements[0]!,
+      id: 'm-5',
+      name: 'Pagamento de fatura, Visa',
+      invoicePayment: true,
+    }
+    const content = [movements[0]!, power, movements[1]!]
+
+    function boxes(wrapper: Wrapper) {
+      return wrapper.findAll('tbody [data-slot="checkbox"]')
+    }
+
+    function bar(wrapper: Wrapper) {
+      return wrapper.find('[data-slot="selection-bar"]')
+    }
+
+    async function pick(wrapper: Wrapper, ...rows: number[]) {
+      for (const row of rows) {
+        await boxes(wrapper)[row]!.trigger('click')
+      }
+    }
+
+    async function openBatch(wrapper: Wrapper) {
+      await buttonWithText(wrapper, 'Pagar').trigger('click')
+      await flushPromises()
+      return wrapper.getComponent(BatchPaymentDialog)
+    }
+
+    it('has no bar until something is picked', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('picks rows, tints them and counts them with the total in the bar', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      await pick(wrapper, 0, 1)
+
+      expect(bar(wrapper).text()).toContain('2 selecionados')
+      expect(bar(wrapper).text()).toContain('146,12')
+      const rows = wrapper.findAll('tbody tr')
+      expect(rows[0]!.attributes('data-picked')).toBe('true')
+      expect(rows[1]!.attributes('data-picked')).toBe('true')
+      expect(rows[2]!.attributes('data-picked')).toBeUndefined()
+      expect(rows[0]!.attributes('data-state')).toBe('selected')
+    })
+
+    it('unpicks a row and hides the bar when nothing is left', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      await pick(wrapper, 0)
+      await pick(wrapper, 0)
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('does not let a paid row or an invoice payment be picked, and says why', async () => {
+      const { wrapper } = await render(
+        undefined,
+        [november, october],
+        [movements[1]!, invoicePayment],
+      )
+
+      expect(boxes(wrapper)[0]!.attributes('disabled')).toBeDefined()
+      expect(boxes(wrapper)[1]!.attributes('disabled')).toBeDefined()
+      expect(
+        wrapper.findAll('tbody [data-slot="pick-box"]').map((box) => box.attributes('title')),
+      ).toEqual(['Já pago', 'Pagamento de fatura se paga pela fatura'])
+      expect(wrapper.find('thead [data-slot="checkbox"]').attributes('disabled')).toBeDefined()
+    })
+
+    it('picks every eligible row from the header and clears them from it', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+      const header = wrapper.find('thead [data-slot="checkbox"]')
+
+      await header.trigger('click')
+      expect(bar(wrapper).text()).toContain('2 selecionados')
+      expect(header.attributes('data-state')).toBe('checked')
+
+      await header.trigger('click')
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('shows the header as partly checked when only some rows are picked', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      await pick(wrapper, 0)
+
+      expect(wrapper.find('thead [data-slot="checkbox"]').attributes('data-state')).toBe(
+        'indeterminate',
+      )
+    })
+
+    it('keeps the link on the name and out of the select column', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+      const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
+
+      expect(cells[0]!.find('a').exists()).toBe(false)
+      expect(cells[1]!.find('a').exists()).toBe(true)
+    })
+
+    it('keeps the box of a card outside the link and away from the detail on the phone', async () => {
+      useCompactViewport(true)
+      const { wrapper, router } = await render(undefined, [november, october], content)
+      const path = router.currentRoute.value.path
+      const box = wrapper.find('[data-slot="pick-box"] [role="checkbox"]')
+
+      expect(box.element.closest('a')).toBeNull()
+      await box.trigger('click')
+
+      expect(router.currentRoute.value.path).toBe(path)
+    })
+
+    it('does not open the detail when the box is clicked', async () => {
+      const { wrapper, router } = await render(undefined, [november, october], content)
+      const path = router.currentRoute.value.path
+
+      await pick(wrapper, 0)
+
+      expect(router.currentRoute.value.path).toBe(path)
+    })
+
+    it('clears the selection from the bar', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0)
+
+      await buttonWithText(wrapper, 'Limpar seleção').trigger('click')
+
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('blocks the button of a selection with expenses and incomes', async () => {
+      const { wrapper } = await render(undefined, [november, october], [movements[0]!, bonus])
+
+      await pick(wrapper, 0, 1)
+
+      expect(bar(wrapper).text()).toContain('1 despesa · 1 receita')
+      expect(
+        bar(wrapper).find('[data-slot="pay-wrapper"] button').attributes('disabled'),
+      ).toBeDefined()
+    })
+
+    it('offers to receive when the selection is only incomes', async () => {
+      const { wrapper } = await render(undefined, [november, october], [bonus])
+
+      await pick(wrapper, 0)
+
+      expect(bar(wrapper).text()).toContain('Receber')
+    })
+
+    it('keeps the selection when the page changes and clears it when a filter changes', async () => {
+      const { wrapper, router } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0)
+
+      await router.replace({ query: { ...router.currentRoute.value.query, page: '2' } })
+      await flushPromises()
+      expect(bar(wrapper).exists()).toBe(true)
+
+      await router.replace({ query: { ...router.currentRoute.value.query, type: 'EXPENSE' } })
+      await flushPromises()
+      expect(bar(wrapper).exists()).toBe(false)
+    })
+
+    it('opens the batch dialog with the selected movements and the active wallets and cards', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0, 1)
+
+      const dialog = await openBatch(wrapper)
+
+      expect(dialog.props('open')).toBe(true)
+      expect(dialog.props('movements').map(({ id }) => id)).toEqual(['m-1', 'm-3'])
+      expect(dialog.props('wallets')).toEqual([{ id: 'w-1', name: 'Conta' }])
+      expect(dialog.props('cards')).toEqual([{ id: 'c-1', name: 'Visa' }])
+    })
+
+    it('pays the batch, clears the selection, announces it and reloads the list and the totals', async () => {
+      vi.mocked(movementsApi.payAll).mockResolvedValue([])
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0, 1)
+      const dialog = await openBatch(wrapper)
+      const before = listing().length
+      const form = {
+        wallet: 'w-1',
+        paidOn: '2026-11-21',
+        movements: [
+          { id: 'm-1', discount: 0 },
+          { id: 'm-3', discount: 0 },
+        ],
+      }
+
+      dialog.vm.$emit('pay', form, { receiving: false, total: 146.12, walletName: 'Conta' })
+      await flushPromises()
+
+      expect(movementsApi.payAll).toHaveBeenCalledWith(form)
+      expect(toast.success).toHaveBeenCalledWith('2 pagamentos registrados', expect.anything())
+      expect(dialog.props('open')).toBe(false)
+      expect(bar(wrapper).exists()).toBe(false)
+      expect(listing().length).toBe(before + 1)
+      expect(financialPeriodsApi.findResult).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps everything and marks the lines when the server refuses the batch', async () => {
+      vi.mocked(movementsApi.payAll).mockRejectedValue(
+        problem(422, {
+          error: 'batch-payment-refused',
+          parameters: { lines: [{ id: 'm-1', error: 'movement-already-paid' }] },
+        }),
+      )
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0, 1)
+      const dialog = await openBatch(wrapper)
+
+      dialog.vm.$emit('pay', { wallet: 'w-1', movements: [] }, { receiving: false, total: 1 })
+      await flushPromises()
+
+      expect(dialog.props('open')).toBe(true)
+      expect(dialog.props('refusals')).toEqual({ 'm-1': 'movement-already-paid' })
+      expect(dialog.props('messages')).toEqual([])
+      expect(bar(wrapper).exists()).toBe(true)
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('takes a line out of the batch and out of the selection', async () => {
+      vi.mocked(movementsApi.payAll).mockRejectedValue(
+        problem(422, {
+          error: 'batch-payment-refused',
+          parameters: { lines: [{ id: 'm-1', error: 'movement-already-paid' }] },
+        }),
+      )
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0, 1)
+      const dialog = await openBatch(wrapper)
+      dialog.vm.$emit('pay', { wallet: 'w-1', movements: [] }, { receiving: false, total: 1 })
+      await flushPromises()
+
+      dialog.vm.$emit('remove', 'm-1')
+      await flushPromises()
+
+      expect(bar(wrapper).text()).toContain('1 selecionado')
+      expect(dialog.props('refusals')).toEqual({})
+    })
+
+    it('closes the batch dialog and keeps the selection', async () => {
+      const { wrapper } = await render(undefined, [november, october], content)
+      await pick(wrapper, 0)
+      const dialog = await openBatch(wrapper)
+
+      dialog.vm.$emit('close')
+      await flushPromises()
+
+      expect(dialog.props('open')).toBe(false)
+      expect(bar(wrapper).exists()).toBe(true)
+    })
+
+    it('picks a single movement from the box of its card on the phone', async () => {
+      useCompactViewport(true)
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      await wrapper.find('[data-slot="pick-box"] [data-slot="checkbox"]').trigger('click')
+
+      expect(bar(wrapper).text()).toContain('1 selecionado')
+    })
+
+    it('puts the box before the name and a select-all row above the cards on the phone', async () => {
+      useCompactViewport(true)
+      const { wrapper } = await render(undefined, [november, october], content)
+
+      expect(wrapper.find('[data-slot="select-all"]').text()).toContain('Selecionar todas')
+      await wrapper.find('[data-slot="select-all"] [data-slot="checkbox"]').trigger('click')
+
+      expect(bar(wrapper).text()).toContain('2 selecionados')
+      const cards = wrapper.findAll(
+        '[data-slot="items-cards"] > [data-slot="card"], [data-layout="compact"] > div',
+      )
+      expect(cards.some((card) => card.find('[data-slot="pick-box"]').exists())).toBe(true)
     })
   })
 

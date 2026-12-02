@@ -30,7 +30,7 @@ const { value } = useField<string>(() => props.name)
         :key="option.value"
         type="button"
         :aria-pressed="value === option.value"
-        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs hover:text-foreground inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5"
+        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs hover:text-foreground inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-2 text-sm min-[360px]:px-3 font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5"
         @click="value = option.value"
       >
         <component :is="option.icon" v-if="option.icon" />

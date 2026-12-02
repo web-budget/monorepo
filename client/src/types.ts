@@ -571,6 +571,23 @@ export interface PaymentForm {
   discount?: number | null
 }
 
+export interface BatchPaymentLineForm {
+  id: string
+  discount: number
+}
+
+export interface BatchPaymentForm {
+  wallet?: string | null
+  card?: string | null
+  paidOn?: string | null
+  movements: BatchPaymentLineForm[]
+}
+
+export interface BatchPaymentRefusal {
+  id: string
+  error: string
+}
+
 export interface MovementCreateForm {
   name: string
   type: MovementType

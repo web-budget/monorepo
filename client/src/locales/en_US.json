@@ -105,6 +105,8 @@
       "compartment-with-balance": "The piggy bank still has balance and can not be deleted",
       "invalid-compartment-movement-value": "The value must be greater than zero.",
       "insufficient-compartment-balance": "The withdrawal exceeds the balance of the piggy bank, which is {balance}.",
+      "batch-payment-duplicated-movement": "The same movement is in the batch twice. Take the repeated one out and confirm again.",
+      "batch-payment-mixed-types": "Expenses and incomes cannot be paid in the same batch.",
       "mail-not-configured": "Save the mail server before sending the test.",
       "mail-encryption-key-missing": "The mail encryption key is missing. Set MAIL_ENCRYPTION_KEY on the server and restart it.",
       "mail-password-unreadable": "The saved password cannot be read with the current key. Enter the password again.",
@@ -2384,7 +2386,12 @@
       "created-paid-detail": "Recorded as paid, with the payment registered.",
       "received": "Receipt registered",
       "received-detail": "It entered {wallet}, new line on the statement.",
-      "paid-on-card-detail": "It entered the invoice of {card}."
+      "paid-on-card-detail": "It entered the invoice of {card}.",
+      "paid-all": "{count} payment recorded | {count} payments recorded",
+      "paid-all-detail": "{amount} left {wallet}, new lines in the statement.",
+      "received-all": "{count} receipt recorded | {count} receipts recorded",
+      "received-all-detail": "{amount} entered {wallet}, new lines in the statement.",
+      "paid-all-on-card-detail": "They entered the invoice of {card}."
     },
     "form": {
       "new": "Posting",
@@ -2500,6 +2507,46 @@
     },
     "badge": {
       "invoice": "invoice"
+    },
+    "selection": {
+      "selected": "{count} selected | {count} selected",
+      "expenses": "{count} expense | {count} expenses",
+      "incomes": "{count} income | {count} incomes",
+      "clear": "Clear selection",
+      "mixed-hint": "Select only expenses or only incomes",
+      "select-all": "Select all",
+      "select-row": "Select {name}",
+      "not-pickable": {
+        "paid": "Already paid",
+        "invoice-payment": "An invoice payment is paid through the invoice"
+      }
+    },
+    "batch": {
+      "title-pay": "Pay {count} movement | Pay {count} movements",
+      "title-receive": "Receive {count} movement | Receive {count} movements",
+      "and": "and",
+      "movement": "Movement",
+      "expected": "Expected",
+      "discount": "Discount",
+      "amount-paid": "Amount paid",
+      "amount-received": "Amount received",
+      "due": "Due {date}",
+      "remove-line": "Take {name} out of the batch",
+      "expected-total": "Expected value",
+      "discount-total": "Discounts",
+      "paid-total": "Total paid",
+      "received-total": "Total received",
+      "above-value": "Above the expected value.",
+      "refused-title": "No movement was paid",
+      "refused-description": "{count} line has a problem. Fix it or take the line out of the batch and confirm again. | {count} lines have a problem. Fix them or take the lines out of the batch and confirm again.",
+      "refusal": {
+        "movement-already-paid": "This movement is already paid.",
+        "invoice-payment-not-batchable": "An invoice payment is paid through the invoice.",
+        "no-open-invoice": "There is no open invoice for this movement.",
+        "invalid-discount": "The discount must be between zero and the value, never reaching it.",
+        "financial-period-not-open": "The period of this movement is not open.",
+        "unknown": "This movement could not be paid."
+      }
     }
   },
   "transfer": {

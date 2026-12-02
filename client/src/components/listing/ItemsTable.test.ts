@@ -56,6 +56,21 @@ describe('ItemsTable', () => {
     expect(wrapper.findAll('tbody tr')[1]!.text()).toContain('Inativo')
   })
 
+  it('tints the picked rows without losing the highlight of the marked ones', () => {
+    const wrapper = render({
+      markedRow: (item: { id: string }) => item.id === '1',
+      pickedRow: (item: { id: string }) => item.id === '1',
+    })
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.attributes('data-picked')).toBe('true')
+    expect(rows[0]!.attributes('data-state')).toBe('selected')
+    expect(rows[0]!.classes()).toContain('bg-accent')
+    expect(rows[0]!.classes()).toContain('cursor-pointer')
+    expect(rows[1]!.attributes('data-picked')).toBeUndefined()
+    expect(rows[1]!.classes()).not.toContain('bg-accent')
+  })
+
   it('hides the status column when asked to', () => {
     const wrapper = render({ showStatus: false })
 
@@ -484,6 +499,19 @@ describe('ItemsTable on a small screen', () => {
     expect(cards[1]!.classes().join(' ')).toContain('inset')
   })
 
+  it('tints the picked cards and lets the highlight stay', () => {
+    const wrapper = renderCompact({
+      markedRow: (item: { id: string }) => item.id === '2',
+      pickedRow: (item: { id: string }) => item.id === '2',
+    })
+
+    const cards = wrapper.findAll('[data-slot="items-cards"] > [data-slot="card"]')
+    expect(cards[0]!.attributes('data-picked')).toBeUndefined()
+    expect(cards[1]!.attributes('data-picked')).toBe('true')
+    expect(cards[1]!.classes()).toContain('bg-accent')
+    expect(cards[1]!.classes().join(' ')).toContain('inset')
+  })
+
   it('shows placeholders while loading and no cards for an empty list', () => {
     const loading = renderCompact({ data: [], totalElements: 0, loading: true })
     expect(loading.findAll('[aria-label="Carregando..."]')).toHaveLength(3)
@@ -621,6 +649,18 @@ describe('ItemsTable compact cards driven by the mobile columns', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
+  it('puts the before-title slot beside the title, outside the detail link', () => {
+    const wrapper = renderCards(
+      { detailRoute: 'items.detail' },
+      { 'before-title': '<button data-slot="leading">pick</button>' },
+    )
+
+    const leading = wrapper.find('[data-slot="leading"]')
+    expect(leading.exists()).toBe(true)
+    expect(leading.element.closest('a')).toBeNull()
+    expect(wrapper.find(cardSelector).find('a').text()).toContain('Água')
+  })
+
   it('shows the status badge before the actions only when asked to', () => {
     const records = [
       { id: '1', name: 'Água', active: true },
@@ -701,6 +741,15 @@ describe('ItemsTable compact cards driven by the mobile columns', () => {
     const cards = wrapper.findAll(cardSelector)
     expect(cards[0]!.classes().join(' ')).not.toContain('inset')
     expect(cards[1]!.classes().join(' ')).toContain('inset')
+  })
+
+  it('tints the picked rows', () => {
+    const wrapper = renderCards({ pickedRow: (item: { id: string }) => item.id === '1' })
+
+    const cards = wrapper.findAll(cardSelector)
+    expect(cards[0]!.attributes('data-picked')).toBe('true')
+    expect(cards[0]!.classes()).toContain('bg-accent')
+    expect(cards[1]!.attributes('data-picked')).toBeUndefined()
   })
 
   it('shows placeholders while loading', () => {
