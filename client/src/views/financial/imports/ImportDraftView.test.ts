@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
 import { importsApi } from '@/api/imports'
 import { walletBalancesApi } from '@/api/walletBalances'
+import { toast } from 'vue-sonner'
 import { filterFields } from '@/test/combobox'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -19,6 +20,7 @@ import type {
   CostCenterListView,
   ImportAction,
   ImportLineQuery,
+  ImportLineUpdateView,
   ImportLineView,
   ImportView,
   WalletBalanceView,
@@ -28,6 +30,14 @@ import ImportDraftScreen from '@/views/financial/imports/ImportDraftView.vue'
 vi.mock('@/api/imports')
 vi.mock('@/api/financialLookups')
 vi.mock('@/api/walletBalances')
+vi.mock('vue-sonner', () => ({
+  toast: {
+    success: vi.fn<() => void>(),
+    info: vi.fn<() => void>(),
+    warning: vi.fn<() => void>(),
+    error: vi.fn<() => void>(),
+  },
+}))
 
 const period = { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false }
 const visa = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -82,6 +92,13 @@ function line(overrides: Partial<ImportLineView> = {}): ImportLineView {
     classification: groceries,
     ...overrides,
   }
+}
+
+function updated(
+  overrides: Partial<ImportLineView> = {},
+  propagatedLines = 0,
+): ImportLineUpdateView {
+  return { ...line(overrides), propagatedLines }
 }
 
 const unlinked = {
@@ -811,7 +828,7 @@ describe('ImportDraftView', () => {
   describe('line dialog', () => {
     it('opens the line that was clicked and reloads the lines when it is saved', async () => {
       const { wrapper } = await render()
-      vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
       const loaded = vi.mocked(importsApi.findLines).mock.calls.length
 
       await wrapper.findAll('tbody tr')[1]!.trigger('click')
@@ -825,6 +842,50 @@ describe('ImportDraftView', () => {
 
       expect(dialog()).toBeNull()
       expect(vi.mocked(importsApi.findLines).mock.calls.length).toBe(loaded + 1)
+    })
+
+    it('reloads the lines and tells how many other lines the edit also filled in', async () => {
+      const { wrapper } = await render()
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 4))
+      const loaded = vi.mocked(importsApi.findLines).mock.calls.length
+
+      await wrapper.findAll('tbody tr')[1]!.trigger('click')
+      await flushPromises()
+      dialogButton('Salvar').click()
+      await flushPromises()
+
+      expect(vi.mocked(importsApi.findLines).mock.calls.length).toBe(loaded + 1)
+      expect(toast.success).toHaveBeenCalledWith(
+        'Também aplicado a 4 linhas de Posto Estrela',
+        expect.anything(),
+      )
+    })
+
+    it('uses the singular when the edit also filled in a single line', async () => {
+      const { wrapper } = await render()
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 1))
+
+      await wrapper.findAll('tbody tr')[1]!.trigger('click')
+      await flushPromises()
+      dialogButton('Salvar').click()
+      await flushPromises()
+
+      expect(toast.success).toHaveBeenCalledWith(
+        'Também aplicado a 1 linha de Posto Estrela',
+        expect.anything(),
+      )
+    })
+
+    it('shows no notice when the edit did not fill in any other line', async () => {
+      const { wrapper } = await render()
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
+
+      await wrapper.findAll('tbody tr')[1]!.trigger('click')
+      await flushPromises()
+      dialogButton('Salvar').click()
+      await flushPromises()
+
+      expect(toast.success).not.toHaveBeenCalled()
     })
 
     it('opens the line once from the edit button at the end of the row', async () => {
@@ -1022,7 +1083,10 @@ describe('ImportDraftView', () => {
 
       it('shows the badge in the dialog of the line and clears the error when the line is saved', async () => {
         const { wrapper } = await refused()
-        vi.mocked(importsApi.updateLine).mockResolvedValue(compartmentLines[1]!)
+        vi.mocked(importsApi.updateLine).mockResolvedValue({
+          ...compartmentLines[1]!,
+          propagatedLines: 0,
+        })
         vi.mocked(importsApi.candidates).mockResolvedValue([])
 
         await wrapper.findAll('tbody tr')[1]!.trigger('click')

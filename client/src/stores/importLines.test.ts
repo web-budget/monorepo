@@ -65,11 +65,12 @@ describe('useImportsStore lines', () => {
   })
 
   it('passes the line changes to the server and returns the updated line', async () => {
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line)
+    const updated = { ...line, propagatedLines: 3 }
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated)
     vi.mocked(importsApi.updateLines).mockResolvedValue()
     const store = useImportsStore()
 
-    expect(await store.updateLine('i-1', 'l-1', { action: 'IGNORE' })).toEqual(line)
+    expect(await store.updateLine('i-1', 'l-1', { action: 'IGNORE' })).toEqual(updated)
     await store.updateLines('i-1', { lines: ['l-1'], action: 'IGNORE' })
 
     expect(importsApi.updateLine).toHaveBeenCalledWith('i-1', 'l-1', { action: 'IGNORE' })

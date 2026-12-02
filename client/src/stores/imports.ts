@@ -9,6 +9,7 @@ import type {
   ImportLinesBatchForm,
   ImportLineStatusFilter,
   ImportLineUpdateForm,
+  ImportLineUpdateView,
   ImportLineView,
   ImportQuery,
   ImportResultFilter,
@@ -197,7 +198,7 @@ export const useImportsStore = defineStore('imports', () => {
     id: string,
     lineId: string,
     form: ImportLineUpdateForm,
-  ): Promise<ImportLineView> {
+  ): Promise<ImportLineUpdateView> {
     return track(() => importsApi.updateLine(id, lineId, form))
   }
 

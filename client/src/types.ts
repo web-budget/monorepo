@@ -1384,6 +1384,10 @@ export interface ImportLineView {
   pending: string[]
 }
 
+export interface ImportLineUpdateView extends ImportLineView {
+  propagatedLines: number
+}
+
 export interface ImportLineQuery {
   filter?: string
   pending?: boolean

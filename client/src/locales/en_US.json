@@ -1219,6 +1219,7 @@
         "title": "Recurrings that did not come in the file",
         "open": "Open"
       },
+      "propagated": "Also applied to {count} line of {name} | Also applied to {count} lines of {name}",
       "bulk": {
         "label": "Bulk actions",
         "selected": "{count} line selected | {count} lines selected",

@@ -11,6 +11,7 @@ import type {
   CostCenterListView,
   ImportAction,
   ImportCandidateView,
+  ImportLineUpdateView,
   ImportLineView,
   WalletListView,
 } from '@/types'
@@ -49,6 +50,13 @@ function line(overrides: Partial<ImportLineView> = {}): ImportLineView {
     classification: groceries,
     ...overrides,
   }
+}
+
+function updated(
+  overrides: Partial<ImportLineView> = {},
+  propagatedLines = 0,
+): ImportLineUpdateView {
+  return { ...line(overrides), propagatedLines }
 }
 
 const candidates = [
@@ -196,7 +204,7 @@ describe('ImportLineDialog', () => {
 
   it('completes a line to create with the name, the cost center and the classification', async () => {
     const wrapper = render(line({ pending: ['cost-center'], costCenter: undefined }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     await type('#import-line-name', '  Posto Estrela  ')
@@ -210,12 +218,23 @@ describe('ImportLineDialog', () => {
       costCenter: 'cc-1',
       classification: 'cl-1',
     })
-    expect(wrapper.emitted('close')).toEqual([[true]])
+    expect(wrapper.emitted('close')).toEqual([[true, updated()]])
+  })
+
+  it('hands the lines filled in by the save to whoever closed the dialog', async () => {
+    const wrapper = render(line({ pending: ['cost-center'], costCenter: undefined }))
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 4))
+    await flushPromises()
+
+    dialogButton('Salvar').click()
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toEqual([[true, updated({ name: 'Posto Estrela' }, 4)]])
   })
 
   it('keeps the name when it is cleared', async () => {
     render(line())
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     await type('#import-line-name', '   ')
@@ -236,7 +255,7 @@ describe('ImportLineDialog', () => {
 
   it('changes the action right away and puts the original one back when it is cancelled', async () => {
     const wrapper = render(line({ pending: ['cost-center'], costCenter: undefined }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line({ action: 'IGNORE' }))
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ action: 'IGNORE' }))
     await flushPromises()
 
     await choose(wrapper, 0, 'IGNORE')
@@ -260,7 +279,7 @@ describe('ImportLineDialog', () => {
     const wrapper = render(
       line({ action: 'LINK', link: own, wallet: { id: 'w-2', name: 'Poupança' } }),
     )
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line({ action: 'CREATE' }))
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ action: 'CREATE' }))
     await flushPromises()
 
     await choose(wrapper, 0, 'CREATE')
@@ -278,7 +297,7 @@ describe('ImportLineDialog', () => {
   it('stays open with the error when the original action cannot be put back', async () => {
     const wrapper = render(line())
     vi.mocked(importsApi.updateLine)
-      .mockResolvedValueOnce(line({ action: 'IGNORE' }))
+      .mockResolvedValueOnce(updated({ action: 'IGNORE' }))
       .mockRejectedValueOnce(problem(409, { error: 'import-not-editable' } as never))
     await flushPromises()
     await choose(wrapper, 0, 'IGNORE')
@@ -325,8 +344,8 @@ describe('ImportLineDialog', () => {
   it('links a line to one of the candidates and shows where it comes from', async () => {
     const wrapper = render(line({ pending: ['cost-center'], costCenter: undefined }))
     vi.mocked(importsApi.updateLine)
-      .mockResolvedValueOnce(line({ action: 'LINK', pending: ['link'], costCenter: undefined }))
-      .mockResolvedValueOnce(line({ action: 'LINK' }))
+      .mockResolvedValueOnce(updated({ action: 'LINK', pending: ['link'], costCenter: undefined }))
+      .mockResolvedValueOnce(updated({ action: 'LINK' }))
     await flushPromises()
 
     await choose(wrapper, 0, 'LINK')
@@ -392,7 +411,7 @@ describe('ImportLineDialog', () => {
 
   it('asks for the installments of a recurring to create', async () => {
     render(line({ action: 'CREATE_RECURRING', installment: 2, installments: 6 }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     expect(
@@ -414,7 +433,7 @@ describe('ImportLineDialog', () => {
 
   it('opens a recurring without installments as open-ended, without the installment fields', async () => {
     render(line({ action: 'CREATE_RECURRING' }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     expect(document.body.querySelector('#import-line-installment')).toBeNull()
@@ -442,7 +461,7 @@ describe('ImportLineDialog', () => {
 
   it('requires both installment fields when the recurring is installments', async () => {
     render(line({ action: 'CREATE_RECURRING' }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     durationButton('Parcelado').click()
@@ -470,7 +489,7 @@ describe('ImportLineDialog', () => {
 
   it('sends the open-ended choice when a line with installments is switched to open-ended', async () => {
     render(line({ action: 'CREATE_RECURRING', installment: 2, installments: 6 }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     durationButton('Sem fim').click()
@@ -494,7 +513,7 @@ describe('ImportLineDialog', () => {
         allowedActions: ['CREATE', 'LINK', 'INVOICE_PAYMENT', 'TRANSFER', 'IGNORE'],
       }),
     )
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     await choose(wrapper, 1, 'w-2')
@@ -509,7 +528,7 @@ describe('ImportLineDialog', () => {
 
   it('sends no wallet when the transfer has none chosen yet', async () => {
     render(line({ action: 'TRANSFER', pending: ['wallet'] }))
-    vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+    vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
     await flushPromises()
 
     dialogButton('Salvar').click()
@@ -571,7 +590,11 @@ describe('ImportLineDialog', () => {
     it('loads the compartments when the action is changed to it and saves the chosen one', async () => {
       const wrapper = render(line({ allowedActions: WALLET_ACTIONS }))
       vi.mocked(importsApi.updateLine).mockResolvedValue(
-        line({ action: 'COMPARTMENT', allowedActions: WALLET_ACTIONS, pending: ['compartment'] }),
+        updated({
+          action: 'COMPARTMENT',
+          allowedActions: WALLET_ACTIONS,
+          pending: ['compartment'],
+        }),
       )
       await flushPromises()
 
@@ -594,7 +617,7 @@ describe('ImportLineDialog', () => {
       const wrapper = render(
         line({ action: 'COMPARTMENT', allowedActions: WALLET_ACTIONS, compartment: chosen }),
       )
-      vi.mocked(importsApi.updateLine).mockResolvedValue(line())
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
       await flushPromises()
 
       expect(selects(wrapper)[1]!.props('modelValue')).toBe('k-1')
@@ -614,7 +637,9 @@ describe('ImportLineDialog', () => {
       const wrapper = render(
         line({ action: 'COMPARTMENT', allowedActions: WALLET_ACTIONS, compartment: chosen }),
       )
-      vi.mocked(importsApi.updateLine).mockResolvedValue(line({ allowedActions: WALLET_ACTIONS }))
+      vi.mocked(importsApi.updateLine).mockResolvedValue(
+        updated({ allowedActions: WALLET_ACTIONS }),
+      )
       await flushPromises()
 
       await choose(wrapper, 0, 'IGNORE')
