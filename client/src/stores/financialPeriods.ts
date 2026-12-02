@@ -25,7 +25,11 @@ function emptyReport(): RecurringLaunchReport {
 }
 
 function emptyPreview(): FinancialPeriodCreationPreview {
-  return { recurringMovements: [], invoices: [] }
+  return {
+    recurringMovements: [],
+    invoices: [],
+    suggestedGoals: { revenues: null, expenses: null, periods: 0 },
+  }
 }
 
 export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
@@ -41,7 +45,7 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
         const creation = await financialPeriodsApi.create(form)
         recurringLaunch.value = creation.recurringLaunch
         openedInvoices.value = invoices
-        void findCreationPreview()
+        await findCreationPreview()
         return creation.id
       },
     },

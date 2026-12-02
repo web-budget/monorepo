@@ -1063,9 +1063,16 @@ export interface CreationPreviewRecurringView {
   installments?: number | null
 }
 
+export interface SuggestedGoals {
+  revenues: number | null
+  expenses: number | null
+  periods: number
+}
+
 export interface FinancialPeriodCreationPreview {
   recurringMovements: CreationPreviewRecurringView[]
   invoices: { id: string; name: string; lastFourDigits: string }[]
+  suggestedGoals: SuggestedGoals
 }
 
 export interface RecurringMovementQuery {

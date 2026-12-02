@@ -3,6 +3,7 @@ package br.com.webbudget.server.infrastructure.repository.financial
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Overview
+import br.com.webbudget.server.domain.entities.financial.SuggestedGoals
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_FLOW
@@ -14,6 +15,7 @@ import org.jooq.Field
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 
 @Repository
@@ -86,6 +88,38 @@ class PeriodFlowRepository(
             }
     }
 
+    fun findSuggestedGoals(): SuggestedGoals {
+
+        val flows = dsl.select(periodFlow.REVENUES, periodFlow.EXPENSES)
+            .from(periodFlow)
+            .where(hasMovement)
+            .orderBy(periodFlow.ENDING_AT.desc(), periodFlow.ID_FINANCIAL_PERIOD.desc())
+            .limit(SUGGESTION_WINDOW)
+            .fetch()
+
+        return SuggestedGoals(
+            revenues = median(flows.map { it.value1()!! }),
+            expenses = median(flows.map { it.value2()!! }),
+            periods = flows.size
+        )
+    }
+
+    private fun median(values: List<BigDecimal>): BigDecimal? {
+
+        if (values.isEmpty()) {
+            return null
+        }
+
+        val sorted = values.sorted()
+        val middle = sorted.size / 2
+
+        return if (sorted.size % 2 == 1) {
+            sorted[middle]
+        } else {
+            (sorted[middle - 1] + sorted[middle]).divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+        }
+    }
+
     private fun sumCardToPay(year: Int?): BigDecimal = dsl.select(DSL.sum(CARD_PURCHASES.VALUE))
         .from(CARD_PURCHASES)
         .join(INVOICES).on(INVOICES.ID.eq(CARD_PURCHASES.ID_INVOICE))
@@ -97,4 +131,8 @@ class PeriodFlowRepository(
     private fun inYear(year: Int?, endingAt: Field<LocalDate?> = periodFlow.ENDING_AT): Condition = year
         ?.let { endingAt.between(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) }
         ?: DSL.noCondition()
+
+    companion object {
+        private const val SUGGESTION_WINDOW = 6
+    }
 }

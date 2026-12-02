@@ -46,6 +46,7 @@ const preview: FinancialPeriodCreationPreview = {
     { id: 'k-1', name: 'Visa Platinum', lastFourDigits: '4821' },
     { id: 'k-2', name: 'Mastercard Gold', lastFourDigits: '1177' },
   ],
+  suggestedGoals: { revenues: null, expenses: null, periods: 0 },
 }
 
 function field(wrapper: Wrapper, name: string) {
@@ -231,10 +232,169 @@ describe('FinancialPeriodFormView', () => {
     ).toEqual(['Visa Platinum ••4821', 'Mastercard Gold ••1177'])
   })
 
+  describe('suggested goals', () => {
+    const value = (wrapper: Wrapper, name: string) =>
+      (field(wrapper, name).element as HTMLInputElement).value
+
+    const note = (wrapper: Wrapper) => wrapper.find('[data-slot="suggested-goals-note"]')
+
+    beforeEach(() => {
+      vi.mocked(financialPeriodsApi.findAll).mockResolvedValue({
+        content: [],
+        page: { size: 1, number: 0, totalElements: 0, totalPages: 0 },
+      })
+    })
+
+    function suggest(suggestedGoals: FinancialPeriodCreationPreview['suggestedGoals']) {
+      vi.mocked(financialPeriodsApi.findCreationPreview).mockResolvedValue({
+        ...preview,
+        suggestedGoals,
+      })
+    }
+
+    it('fills both goals with the suggestion and says how many periods it comes from', async () => {
+      suggest({ revenues: 8450.5, expenses: 4210.25, periods: 6 })
+
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('8.450,50')
+      expect(value(wrapper, 'expensesGoal')).toBe('4.210,25')
+      expect(note(wrapper).text()).toBe('Sugerido pela mediana dos últimos 6 períodos.')
+    })
+
+    it('says the last period in the singular when only one period was used', async () => {
+      suggest({ revenues: 1000, expenses: 700, periods: 1 })
+
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      expect(note(wrapper).text()).toBe('Sugerido pela mediana do último período.')
+    })
+
+    it('leaves the goals empty and shows no note without a suggestion', async () => {
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('')
+      expect(value(wrapper, 'expensesGoal')).toBe('')
+      expect(note(wrapper).exists()).toBe(false)
+    })
+
+    it('fills only the goal the server suggested', async () => {
+      suggest({ revenues: null, expenses: 320, periods: 2 })
+
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('')
+      expect(value(wrapper, 'expensesGoal')).toBe('320,00')
+      expect(note(wrapper).text()).toBe('Sugerido pela mediana dos últimos 2 períodos.')
+    })
+
+    it('keeps the goals editable and sends what is on the form', async () => {
+      suggest({ revenues: 8000, expenses: 4000, periods: 6 })
+      vi.mocked(financialPeriodsApi.create).mockResolvedValue({
+        id: 'p-9',
+        recurringLaunch: { launched: [], skipped: [] },
+      })
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      await fillCreation(wrapper)
+      await field(wrapper, 'expensesGoal').setValue('350000')
+      await submit(wrapper)
+
+      expect(financialPeriodsApi.create).toHaveBeenCalledWith(
+        expect.objectContaining({ revenuesGoal: 8000, expensesGoal: 3500 }),
+      )
+    })
+
+    it('sends the suggested goals as they are when the user does not touch them', async () => {
+      suggest({ revenues: 8000, expenses: 4000, periods: 6 })
+      vi.mocked(financialPeriodsApi.create).mockResolvedValue({
+        id: 'p-9',
+        recurringLaunch: { launched: [], skipped: [] },
+      })
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      await fillCreation(wrapper)
+      await submit(wrapper)
+
+      expect(financialPeriodsApi.create).toHaveBeenCalledWith(
+        expect.objectContaining({ revenuesGoal: 8000, expensesGoal: 4000 }),
+      )
+      expect(value(wrapper, 'revenuesGoal')).toBe('8.000,00')
+      expect(value(wrapper, 'expensesGoal')).toBe('4.000,00')
+    })
+
+    it('keeps a goal the user typed while the suggestion was still loading', async () => {
+      let resolvePreview: (loaded: FinancialPeriodCreationPreview) => void = () => undefined
+      vi.mocked(financialPeriodsApi.findCreationPreview).mockReturnValue(
+        new Promise((resolve) => {
+          resolvePreview = resolve
+        }),
+      )
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+
+      await field(wrapper, 'revenuesGoal').setValue('123456')
+      resolvePreview({
+        ...preview,
+        suggestedGoals: { revenues: 8000, expenses: 4000, periods: 6 },
+      })
+      await settle()
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('1.234,56')
+      expect(value(wrapper, 'expensesGoal')).toBe('4.000,00')
+    })
+
+    it('goes back to the fresh suggestion after creating, without carrying the edited goals over', async () => {
+      vi.mocked(financialPeriodsApi.findCreationPreview)
+        .mockResolvedValueOnce({
+          ...preview,
+          suggestedGoals: { revenues: 8000, expenses: 4000, periods: 6 },
+        })
+        .mockResolvedValueOnce({
+          ...preview,
+          suggestedGoals: { revenues: 8100, expenses: 4100, periods: 6 },
+        })
+      vi.mocked(financialPeriodsApi.create).mockResolvedValue({
+        id: 'p-9',
+        recurringLaunch: { launched: [], skipped: [] },
+      })
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
+      await settle()
+
+      await fillCreation(wrapper)
+      await field(wrapper, 'revenuesGoal').setValue('999900')
+      await field(wrapper, 'expensesGoal').setValue('350000')
+      await submit(wrapper)
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('8.100,00')
+      expect(value(wrapper, 'expensesGoal')).toBe('4.100,00')
+    })
+
+    it('does not suggest anything when editing an existing period', async () => {
+      suggest({ revenues: 8000, expenses: 4000, periods: 6 })
+      vi.mocked(financialPeriodsApi.findById).mockResolvedValue(existing)
+
+      const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods', {
+        id: 'p-1',
+      })
+      await settle()
+
+      expect(value(wrapper, 'revenuesGoal')).toBe('5.000,00')
+      expect(value(wrapper, 'expensesGoal')).toBe('')
+      expect(note(wrapper).exists()).toBe(false)
+    })
+  })
+
   it('shows no aside when the server says nothing will be created', async () => {
     vi.mocked(financialPeriodsApi.findCreationPreview).mockResolvedValue({
       recurringMovements: [],
       invoices: [],
+      suggestedGoals: { revenues: null, expenses: null, periods: 0 },
     })
     const { wrapper } = await mountView(FinancialPeriodFormView, 'financial-periods')
 

@@ -52,6 +52,7 @@ class FinancialPeriodPreviewTest : BaseIntegrationTest() {
             .jsonPath("$.invoices[0].id").isEqualTo(CARD)
             .jsonPath("$.invoices[0].name").isEqualTo("Financial test card")
             .jsonPath("$.invoices[0].lastFourDigits").isEqualTo("9101")
+            .jsonPath("$.suggestedGoals.periods").isEqualTo(0)
     }
 
     @Test
