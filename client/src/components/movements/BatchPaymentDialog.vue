@@ -24,7 +24,7 @@ import { useOpenInvoices } from '@/composables/useOpenInvoices'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { PAYMENT_METHODS } from '@/schemas/movementSchema'
 import { batchPaymentSchema, toBatchCommonFields } from '@/schemas/batchPaymentSchema'
-import type { BatchPaymentForm, CardListView, WalletListView } from '@/types'
+import type { BatchPaymentForm, CardListView, WalletBalanceView } from '@/types'
 import {
   batchTotals,
   distinctPeriods,
@@ -41,6 +41,7 @@ import {
 import type { BatchLine, BatchLineIssue, BatchMovement } from '@/utils/batchPayment'
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate, parseLocalDate } from '@/utils/localDate'
+import { formatBalance } from '@/utils/money'
 import { walletLabel } from '@/utils/walletLabel'
 
 interface BatchSummary {
@@ -53,7 +54,7 @@ interface BatchSummary {
 const props = defineProps<{
   open: boolean
   movements: BatchMovement[]
-  wallets: WalletListView[]
+  wallets: WalletBalanceView[]
   cards: CardListView[]
   loading: boolean
   messages: string[]
@@ -67,7 +68,7 @@ const emit = defineEmits<{
   pay: [form: BatchPaymentForm, summary: BatchSummary]
 }>()
 
-const { t, d } = useI18n()
+const { t, d, n } = useI18n()
 const compact = useMediaQuery('(max-width: 767px)')
 const balanceErrors = useServerErrors()
 const openInvoices = useOpenInvoices()
@@ -98,7 +99,13 @@ const methodOptions = computed(() =>
   })),
 )
 const walletOptions = computed(() =>
-  props.wallets.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
+  props.wallets.map((wallet) => ({
+    value: wallet.id,
+    label: t('movement.form.wallet-option', {
+      name: walletLabel(wallet),
+      balance: formatBalance(n, wallet.currentBalance),
+    }),
+  })),
 )
 const cardOptions = computed(() =>
   props.cards.map((card) => ({ value: card.id, label: cardLabel(card) })),

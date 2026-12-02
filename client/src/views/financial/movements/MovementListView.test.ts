@@ -1299,7 +1299,7 @@ describe('MovementListView', () => {
     }
 
     async function openBatch(wrapper: Wrapper) {
-      await buttonWithText(wrapper, 'Pagar').trigger('click')
+      await buttonWithText(wrapper, 'Pagar selecionados').trigger('click')
       await flushPromises()
       return wrapper.getComponent(BatchPaymentDialog)
     }

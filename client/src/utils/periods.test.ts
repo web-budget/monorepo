@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { FinancialPeriodListView } from '@/types'
-import { monthOf, oldestExpired, oldestOpen, periodMonthName } from '@/utils/periods'
+import {
+  accumulatedUntil,
+  monthOf,
+  oldestExpired,
+  oldestOpen,
+  periodMonthName,
+} from '@/utils/periods'
 
 function period(
   id: string,
@@ -54,5 +60,34 @@ describe('monthOf', () => {
   it('keeps a name that has no year, and an empty one', () => {
     expect(monthOf('Outubro')).toBe('Outubro')
     expect(monthOf(undefined)).toBe('')
+  })
+})
+
+describe('accumulatedUntil', () => {
+  const accumulated = {
+    recorded: 0.1,
+    provisional: 0,
+    accumulated: 0,
+    provisionalPeriods: [
+      { financialPeriod: october, result: 0.2 },
+      { financialPeriod: november, result: 5300 },
+    ],
+  }
+
+  it('adds the recorded result to the open periods up to the one being closed', () => {
+    expect(accumulatedUntil(accumulated, '2026-10-01')).toBe(0.3)
+    expect(accumulatedUntil(accumulated, '2026-11-01')).toBe(5300.3)
+  })
+
+  it('leaves out the open periods that start after the one being closed', () => {
+    expect(accumulatedUntil(accumulated, '2026-09-01')).toBe(0.1)
+  })
+
+  it('keeps the total of the server when no period is chosen', () => {
+    expect(accumulatedUntil({ ...accumulated, accumulated: 7 }, undefined)).toBe(7)
+  })
+
+  it('is zero before the accumulated loads', () => {
+    expect(accumulatedUntil(null, '2026-10-01')).toBe(0)
   })
 })

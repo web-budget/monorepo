@@ -10,16 +10,15 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import InvoiceRowActions from '@/components/invoices/InvoiceRowActions.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
+import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
-import StatusTabs from '@/components/listing/StatusTabs.vue'
+import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useCloseInvoice } from '@/composables/useCloseInvoice'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -51,10 +50,10 @@ const initializing = ref(true)
 
 const statuses: InvoiceStatusFilter[] = ['ALL', 'OPEN', 'CLOSED', 'PAID']
 const statusOptions = [
-  { label: 'credit-card-invoice.options.all', value: 'ALL' },
   { label: 'credit-card-invoice.options.open', value: 'OPEN' },
   { label: 'credit-card-invoice.options.closed', value: 'CLOSED' },
   { label: 'credit-card-invoice.options.paid', value: 'PAID' },
+  { label: 'credit-card-invoice.options.all', value: 'ALL' },
 ]
 
 const { writeRoute } = useListFilters({
@@ -110,6 +109,12 @@ onMounted(async () => {
 })
 
 const busy = computed(() => loading.value || initializing.value)
+const dirty = computed(
+  () =>
+    Boolean(filters.value.card) ||
+    Boolean(filters.value.period && filters.value.period !== ALL_PERIODS) ||
+    pageRequest.value.status !== 'ALL',
+)
 const narrowed = computed(() => Boolean(filters.value.card) || pageRequest.value.status !== 'ALL')
 const listState = computed<ListStateKind | 'table'>(() => {
   if (loadFailed.value) {
@@ -191,9 +196,8 @@ function changePeriod(value: string) {
   return changeFilter('period', value === '' ? ALL_PERIODS : value)
 }
 
-function changeStatus(status: string) {
+function selectStatus(status: string) {
   pageRequest.value.status = status as InvoiceStatusFilter
-  return search()
 }
 
 function clearFilters() {
@@ -253,33 +257,37 @@ function createPeriod() {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <Card class="flex-row flex-wrap items-end justify-between gap-3 p-4" data-slot="filter-card">
-        <div
-          class="grid w-full grid-cols-2 gap-3 md:w-auto md:grid-cols-[220px_220px]"
-          data-slot="filters"
-        >
-          <FilterSelect
-            :label="$t('credit-card-invoice.filters.period')"
-            :none-label="$t('credit-card-invoice.filters.all-periods')"
-            :options="periodChoices"
-            :model-value="filters.period === ALL_PERIODS ? '' : (filters.period ?? '')"
-            @update:model-value="changePeriod"
-          />
-          <FilterSelect
-            :label="$t('credit-card-invoice.filters.card')"
-            :none-label="$t('credit-card-invoice.filters.all-cards')"
-            :options="cardChoices"
-            :model-value="filters.card ?? ''"
-            @update:model-value="(value: string) => changeFilter('card', value)"
-          />
-        </div>
-        <StatusTabs
-          :status="pageRequest.status"
-          :options="statusOptions"
-          :counts="counts"
-          @select="changeStatus"
+      <SearchControls
+        v-model:filter="pageRequest.filterText"
+        :searchable="false"
+        :status="pageRequest.status"
+        :status-options="statusOptions"
+        default-status="ALL"
+        :counts="counts"
+        :dirty="dirty"
+        @update:status="selectStatus"
+        @on-filter-change="search()"
+        @reset="clearFilters()"
+      >
+        <BarFilter
+          class="md:w-65"
+          :label="$t('credit-card-invoice.filters.period')"
+          :all-label="$t('credit-card-invoice.filters.all-periods')"
+          :search-placeholder="$t('credit-card-invoice.filters.search-period')"
+          :options="periodChoices"
+          :model-value="filters.period === ALL_PERIODS ? '' : (filters.period ?? '')"
+          @update:model-value="changePeriod"
         />
-      </Card>
+        <BarFilter
+          class="md:w-65"
+          :label="$t('credit-card-invoice.filters.card')"
+          :all-label="$t('search-control.feminine.all')"
+          :search-placeholder="$t('credit-card-invoice.filters.search-card')"
+          :options="cardChoices"
+          :model-value="filters.card ?? ''"
+          @update:model-value="(value) => changeFilter('card', value)"
+        />
+      </SearchControls>
       <ServerErrorAlert :messages="[...optionErrors.messages.value, ...closing.messages.value]" />
       <ListState
         v-if="listState !== 'table'"

@@ -39,8 +39,8 @@ const salary: BatchMovement = {
 }
 
 const wallets = [
-  { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa' },
-  { id: 'w-2', name: 'Poupança' },
+  { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa', currentBalance: 1234.5 },
+  { id: 'w-2', name: 'Poupança', currentBalance: 80 },
 ] as never[]
 const cards = [{ id: 'k-1', name: 'Cartão Azul', lastFourDigits: '4821' }] as never[]
 
@@ -151,7 +151,7 @@ describe('BatchPaymentDialog', () => {
     expect(document.body.querySelector<HTMLInputElement>('[name="paidOn"]')!.value).toBe(
       '21/11/2026',
     )
-    expect(document.body.textContent).toContain('Conta corrente, Banco Alfa')
+    expect(document.body.textContent).toMatch(/Conta corrente, Banco Alfa · saldo R\$\s?1\.234,50/)
     expect(document.body.querySelectorAll('[data-slot="batch-line"]')).toHaveLength(2)
     expect(document.body.textContent).toContain('Vence 20/11/2026')
     expect(field('Valor pago: Conta de água').value).toBe('100,00')
