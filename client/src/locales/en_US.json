@@ -406,16 +406,20 @@
     "configuration": "Settings",
     "registration": "Registrations",
     "dashboards": "Dashboards",
-    "financial-daily": "Day to day",
+    "financial-entries": "Entries",
+    "financial-wallets": "Wallets",
+    "financial-cards": "Cards",
     "financial-period": "Period",
+    "registration-money": "Money",
+    "registration-organization": "Organization",
     "home": "Home",
     "sections": "Sections"
   },
   "module-home": {
     "description": {
-      "financial": "Entries, cards, recurring items and the closing of each period.",
+      "financial": "Entries, wallets, cards and the closing of each period.",
       "registration": "Choose what to register or look up.",
-      "configuration": "User accounts, settings, e-mail and integrations."
+      "configuration": "User accounts, settings and e-mail."
     },
     "items": {
       "recurrent-movement": "Post movements and purchases every period.",
@@ -430,7 +434,6 @@
       "users": "Accounts, access areas and approvals.",
       "settings": "How many months of living costs the ideal reserve covers.",
       "mail": "SMTP server and delivery of the e-mails.",
-      "integrations": "Connections with banks and external services.",
       "movement": "Income and expenses of the period.",
       "transfer": "Money that moves between wallets.",
       "balance": "How much is in each wallet, free and saved.",
@@ -565,10 +568,6 @@
       "active": "Active",
       "inactive": "Inactive"
     }
-  },
-  "integrations": {
-    "title": "Integrations",
-    "menu": "Integrations"
   },
   "settings": {
     "title": "Settings",
@@ -1380,7 +1379,7 @@
   },
   "credit-card-invoice": {
     "title": "Card invoice",
-    "menu": "Card invoice",
+    "menu": "Invoices",
     "detail": {
       "title": "Detailing invoice",
       "breadcrumb": "Viewing",

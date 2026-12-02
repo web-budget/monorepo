@@ -406,16 +406,20 @@
     "configuration": "Configurações",
     "registration": "Cadastros",
     "dashboards": "Dashboards",
-    "financial-daily": "Dia a dia",
+    "financial-entries": "Lançamentos",
+    "financial-wallets": "Carteiras",
+    "financial-cards": "Cartões",
     "financial-period": "Período",
+    "registration-money": "Dinheiro",
+    "registration-organization": "Organização",
     "home": "Início",
     "sections": "Seções"
   },
   "module-home": {
     "description": {
-      "financial": "Lançamentos, cartões, recorrentes e fechamento de cada período.",
+      "financial": "Lançamentos, carteiras, cartões e o fechamento de cada período.",
       "registration": "Escolha o que cadastrar ou consultar.",
-      "configuration": "Contas de usuários, parâmetros, e-mail e integrações."
+      "configuration": "Contas de usuários, parâmetros e e-mail."
     },
     "items": {
       "recurrent-movement": "Lançam movimentos e compras a cada período.",
@@ -430,7 +434,6 @@
       "users": "Contas, áreas de acesso e aprovações.",
       "settings": "Quantos meses de custo de vida a reserva ideal cobre.",
       "mail": "Servidor SMTP e envio dos e-mails.",
-      "integrations": "Conexões com bancos e serviços externos.",
       "movement": "Receitas e despesas do período.",
       "transfer": "Dinheiro que muda de carteira.",
       "balance": "Quanto há em cada carteira, livre e guardado.",
@@ -565,10 +568,6 @@
       "active": "Ativa",
       "inactive": "Inativa"
     }
-  },
-  "integrations": {
-    "title": "Integrações",
-    "menu": "Integrações"
   },
   "settings": {
     "title": "Parâmetros",
@@ -1380,7 +1379,7 @@
   },
   "credit-card-invoice": {
     "title": "Fatura do cartão",
-    "menu": "Fatura do cartão",
+    "menu": "Faturas",
     "detail": {
       "title": "Detalhando fatura",
       "breadcrumb": "Detalhando",
