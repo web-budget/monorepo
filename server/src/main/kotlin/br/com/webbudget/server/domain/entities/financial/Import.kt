@@ -264,6 +264,11 @@ class ImportLinkReference(
     val externalId: UUID
 )
 
+class ImportLineUpdate(
+    val line: ImportLine,
+    val propagatedLines: Int
+)
+
 class ImportLineChange(
     val name: String? = null,
     val action: ImportAction? = null,

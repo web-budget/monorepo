@@ -176,6 +176,7 @@ class ImportLineRepository(
             .set(IMPORT_LINES.INSTALLMENT, line.installment)
             .set(IMPORT_LINES.INSTALLMENTS, line.installments)
             .set(IMPORT_LINES.ACTION, line.action.name)
+            .set(IMPORT_LINES.FROM_MEMORY, line.fromMemory)
             .set(IMPORT_LINES.DIFFERENT_VALUE, line.differentValue)
             .set(IMPORT_LINES.ID_COST_CENTER, line.costCenter?.id)
             .set(IMPORT_LINES.ID_CLASSIFICATION, line.classification?.id)
