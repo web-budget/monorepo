@@ -6,6 +6,7 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
+import com.fasterxml.jackson.annotation.JsonUnwrapped
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
@@ -159,6 +160,12 @@ data class ImportLineView(
     val created: List<ImportCandidateView>,
     val ignoreReason: ImportIgnoreReasonView?,
     val pending: List<String>
+)
+
+data class ImportLineUpdateView(
+    @get:JsonUnwrapped
+    val line: ImportLineView,
+    val propagatedLines: Int
 )
 
 data class ImportFilter(

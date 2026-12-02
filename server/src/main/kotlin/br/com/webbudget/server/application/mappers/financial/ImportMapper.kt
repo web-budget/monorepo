@@ -7,6 +7,7 @@ import br.com.webbudget.server.application.payloads.financial.ImportWalletView
 import br.com.webbudget.server.application.payloads.financial.ImportIgnoreReasonView
 import br.com.webbudget.server.application.payloads.financial.ImportLineTotalsView
 import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateForm
+import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateView
 import br.com.webbudget.server.application.payloads.financial.ImportLineView
 import br.com.webbudget.server.application.payloads.financial.ImportLinesBatchForm
 import br.com.webbudget.server.application.payloads.financial.ImportListView
@@ -28,6 +29,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportCompartment
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
+import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
 import br.com.webbudget.server.domain.entities.financial.ImportLinkReference
 import br.com.webbudget.server.domain.entities.financial.ImportSummary
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
@@ -125,6 +127,11 @@ class ImportMapper(
         ignoreReason = line.ignoreReason?.takeIf { line.action == ImportAction.IGNORE }
             ?.let { ImportIgnoreReasonView(it, line.ignoreReasonOn) },
         pending = line.pendingReasons()
+    )
+
+    fun mapToLineUpdateView(update: ImportLineUpdate): ImportLineUpdateView = ImportLineUpdateView(
+        line = mapToLineView(update.line),
+        propagatedLines = update.propagatedLines
     )
 
     fun mapToCandidateView(candidate: ImportCandidate): ImportCandidateView = ImportCandidateView(
