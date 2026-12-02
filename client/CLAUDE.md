@@ -153,10 +153,9 @@ Um componente reutilizável e só de apresentação vai num diretório compartil
 - **`StatusBadge`** usa o `Badge` neutro (inativo com `opacity-70`) e, com `feminine`, diz "Ativa" e "Inativa": o gênero segue o nome da entidade em português, nas abas, na tabela (`feminine-status`) e no `DetailCard`. `activeLabel` e `inactiveLabel` trocam o texto de um dos estados por uma chave do i18n (o recorrente diz "Ativo" e "Encerrado"): a situação de qualquer registro ativo ou inativo é o `StatusBadge`, nunca um selo à mão.
 - **`MovementStatusBadge`**: a situação do movimento (em aberto, pago, pago no cartão e o "Vencido há N dias" com o relógio) é o único selo que diz isso, em toda tela que mostra um movimento ou um vencimento; recebe `status`, `overdue` e `dueDate`.
 - **`InvoicePaymentBadge`** (`components/movements/`): o selo de contorno "fatura" de um movimento que paga uma fatura. O texto vive só em `movement.badge.invoice` e o espaço antes do selo vem do contêiner, não de uma classe nele.
-- **`MovementTypeBadge`** (`components/movements/`): a prop `type` (`MovementType`) vira receita (`approved`) ou despesa (`neutral`), com o texto de `movement.type.<TIPO>` (em maiúsculas), no detalhe e no formulário de movimentos e de recorrentes.
+- **`MovementTypeBadge`** (`components/movements/`): a prop `type` (`MovementType`) vira receita (`approved`) ou despesa (`neutral`), com o texto de `movement.type.<TIPO>` (em maiúsculas).
 - **`InstallmentBadge`** (`components/common/`): o selo de contorno "n/m" (`installment` e `installments`), com o slot para o ícone; o `PurchaseInstallmentBadge` o usa e só acrescenta o ícone e o caso recorrente.
 - **`InvoiceStatusBadge`**: a situação de uma fatura (aberta, fechada ou paga), igual em toda tela que a mostra.
-
 
 ### Layout e rotas
 
