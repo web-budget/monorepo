@@ -466,6 +466,18 @@ describe('RecurringLaunchView', () => {
     expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
   })
 
+  it('drops the period from the URL and loads nothing when none is chosen', async () => {
+    const { wrapper, router } = await render('/recurring-movements/launch?period=p-10')
+    const loads = vi.mocked(recurringMovementsApi.findAll).mock.calls.length
+
+    wrapper.getComponent(ContextSelect).vm.$emit('update:modelValue', '')
+    await settle()
+
+    expect(router.currentRoute.value.query.period).toBeUndefined()
+    expect(recurringMovementsApi.findAll).toHaveBeenCalledTimes(loads)
+    expect(wrapper.find('[data-slot="due-hint"]').exists()).toBe(false)
+  })
+
   it('asks to create a period when none is open', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf([]))
@@ -482,6 +494,7 @@ describe('RecurringLaunchView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Não há período aberto')
+    expect(wrapper.findComponent(ContextSelect).exists()).toBe(false)
     expect(recurringMovementsApi.findAll).not.toHaveBeenCalled()
     expect(stateOf(wrapper)).toBe('empty')
 

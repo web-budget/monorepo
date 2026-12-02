@@ -432,13 +432,21 @@ describe('OverviewView', () => {
     const { wrapper } = await render()
 
     const trigger = wrapper.find('button[data-slot="context-select"]')
-    expect(trigger.findAll('span')[1]!.text()).toBe('2026')
+    expect(trigger.text()).toContain('2026')
     await trigger.trigger('click')
     await flushPromises()
     const options = [...document.body.querySelectorAll('[data-slot="context-select-option"]')].map(
       (option) => option.textContent?.trim(),
     )
     expect(options).toEqual(['2026', '2025', 'Todos os períodos'])
+  })
+
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent(ContextSelect)
+
+    expect(select.props('label')).toBe('Ano')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
   })
 
   it('puts the year in the URL, except the current one, and all the periods as all', async () => {
@@ -478,9 +486,7 @@ describe('OverviewView', () => {
 
     expect(dashboardsApi.findOverview).toHaveBeenCalledWith('all')
     expect(wrapper.find('[data-slot="summary"] h2').text()).toBe('Resultado de todos os períodos')
-    expect(wrapper.find('button[data-slot="context-select"]').findAll('span')[1]!.text()).toBe(
-      'Todos os períodos',
-    )
+    expect(wrapper.find('button[data-slot="context-select"]').text()).toContain('Todos os períodos')
     const [flow, year] = wrapper.findAllComponents({ name: 'BarChartStub' })
     expect(flow!.props('data').labels).toEqual(['p-9', 'p-10'])
     expect(

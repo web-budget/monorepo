@@ -455,6 +455,7 @@ describe('ImportFormView', () => {
     expect(selectFields(wrapper)[0]!.get('[data-slot="form-message"]').text()).toBe(
       'Campo obrigatório',
     )
+    expect(importsApi.create).not.toHaveBeenCalled()
   })
 
   it('does not send without the file', async () => {

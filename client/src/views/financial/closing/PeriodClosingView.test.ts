@@ -919,6 +919,13 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
   })
 
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent({ name: 'ContextSelect' })
+
+    expect(select.props('label')).toBe('Período a fechar')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
   it('changes the period from the selector', async () => {
     const { wrapper, router } = await render()
 

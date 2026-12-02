@@ -92,6 +92,14 @@ describe('CompositionView', () => {
     expect(wrapper.find('[data-slot="seasonality"]').exists()).toBe(false)
   })
 
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent(ContextSelect)
+
+    expect(select.props('label')).toBe('Ano')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
+
   it('puts the year in the URL, except the current one, and all the periods as all', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 21))
