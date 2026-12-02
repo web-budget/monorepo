@@ -89,8 +89,11 @@ export const useStatementStore = defineStore('statement', () => {
   }
 
   async function countWith(extra: ExtraQuery): Promise<number | null> {
+    if (!extra.wallet) {
+      return null
+    }
     try {
-      const { page } = await walletEntriesApi.findStatement(extra.wallet ?? '', {
+      const { page } = await walletEntriesApi.findStatement(extra.wallet, {
         ...toStatementFilter(pageRequest.value, extra),
         page: 0,
         size: 1,

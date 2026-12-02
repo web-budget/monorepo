@@ -188,7 +188,7 @@ function classificationChoicesOf(type: string | undefined) {
 }
 
 const typeChoices = computed(() => [
-  { value: '', label: t('search-control.all') },
+  { value: '', label: t('movement.filters.all-types') },
   { value: 'INCOME', label: t('movement.filters.incomes') },
   { value: 'EXPENSE', label: t('movement.filters.expenses') },
 ])

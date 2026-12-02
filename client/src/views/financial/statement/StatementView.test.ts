@@ -267,9 +267,7 @@ async function chooseInSheetCombobox(label: string, option: string) {
 }
 
 function chipTexts(wrapper: Wrapper) {
-  return wrapper
-    .findAll('[data-slot="filter-chip"]')
-    .map((chip) => chip.text().replace(/\s/g, ' '))
+  return wrapper.findAll('[data-slot="filter-chip"]').map((chip) => chip.text().replace(/\s/g, ' '))
 }
 
 describe('StatementView', () => {
@@ -862,6 +860,9 @@ describe('StatementView', () => {
     it('counts only the filters of the drawer in the badge, not the wallet', async () => {
       const { wrapper } = await render('/statement?wallet=w-1')
 
+      expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
+      walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
+      await flushPromises()
       expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
     })
 

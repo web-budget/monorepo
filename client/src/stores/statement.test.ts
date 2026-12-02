@@ -161,14 +161,21 @@ describe('useStatementStore', () => {
     expect(store.loading).toBe(false)
   })
 
-  it('counts nothing, without an error toast, when no wallet was chosen or the count fails', async () => {
-    const failure = new Error('boom')
-    vi.mocked(walletEntriesApi.findStatement).mockRejectedValue(failure)
+  it('counts nothing, without asking the server, when no wallet was chosen', async () => {
     const store = useStatementStore()
 
     await expect(store.countWith({})).resolves.toBeNull()
 
-    expect(walletEntriesApi.findStatement).toHaveBeenCalledWith('', expect.anything())
+    expect(walletEntriesApi.findStatement).not.toHaveBeenCalled()
+  })
+
+  it('counts nothing, without an error toast, when the count fails', async () => {
+    const failure = new Error('boom')
+    vi.mocked(walletEntriesApi.findStatement).mockRejectedValue(failure)
+    const store = useStatementStore()
+
+    await expect(store.countWith({ wallet: 'w-1' })).resolves.toBeNull()
+
     expect(isHandled(failure)).toBe(true)
   })
 

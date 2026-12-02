@@ -61,7 +61,7 @@ describe('ContextSelect', () => {
     expect(trigger(render()).classes()).toEqual(expect.arrayContaining(['w-full', 'md:w-auto']))
   })
 
-  it('opens the list with a check on the chosen option, aligned to the right', async () => {
+  it('opens the list with a check before the chosen option', async () => {
     const wrapper = render()
 
     await open(wrapper)
@@ -80,7 +80,7 @@ describe('ContextSelect', () => {
     expect(
       options.map((option) => option.querySelector('svg')!.classList.contains('invisible')),
     ).toEqual([true, false, true])
-    expect(options[1]!.querySelector('svg')!.classList.contains('ml-auto')).toBe(true)
+    expect(options[1]!.firstElementChild!.tagName.toLowerCase()).toBe('svg')
   })
 
   it('emits the chosen value and closes the list', async () => {
