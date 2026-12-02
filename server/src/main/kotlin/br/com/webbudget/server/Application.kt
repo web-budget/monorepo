@@ -6,8 +6,8 @@ import org.springframework.boot.runApplication
 
 @ConfigurationPropertiesScan
 @SpringBootApplication
-class ServerApplication
+class Application
 
 fun main(args: Array<String>) {
-    runApplication<ServerApplication>(*args)
+    runApplication<Application>(*args)
 }
