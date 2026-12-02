@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="01-1000-1" author="${claude}">
+        <sql>
+            ALTER TABLE financial.import_name_memories ADD COLUMN display_name varchar(150);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE financial.import_name_memories DROP COLUMN display_name;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="01-1000-2" author="${claude}">
+        <comment>
+            Converts the stored keys to the stronger key that drops words with a digit, keeping the most recent memory
+            when two of the same target collapse into one key. The collapsed rows are deleted, so this cannot be reverted.
+        </comment>
+        <sql>
+            CREATE TEMPORARY TABLE converted_import_name_memories ON COMMIT DROP AS
+            SELECT
+                id,
+                target,
+                CASE WHEN converted_key = '' THEN normalized_name ELSE converted_key END AS new_key,
+                coalesce(last_update, created_on) AS updated_on
+            FROM (
+                SELECT
+                    id,
+                    target,
+                    normalized_name,
+                    last_update,
+                    created_on,
+                    trim(regexp_replace(regexp_replace(normalized_name, '(^| )[a-z0-9]*[0-9][a-z0-9]*', ' ', 'g'), ' +', ' ', 'g')) AS converted_key
+                FROM financial.import_name_memories
+            ) AS keys;
+
+            DELETE FROM financial.import_name_memories
+            WHERE id IN (
+                SELECT id
+                FROM (
+                    SELECT id, row_number() OVER (PARTITION BY target, new_key ORDER BY updated_on DESC, id DESC) AS position
+                    FROM converted_import_name_memories
+                ) AS ranked
+                WHERE position > 1
+            );
+
+            UPDATE financial.import_name_memories AS memories
+            SET normalized_name = converted.new_key
+            FROM converted_import_name_memories AS converted
+            WHERE converted.id = memories.id
+              AND memories.normalized_name &lt;&gt; converted.new_key;
+        </sql>
+        <rollback/>
+    </changeSet>
+</databaseChangeLog>
