@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import type { ImportLineView } from '@/types'
 import { missingKey } from '@/utils/imports'
 import { periodMonth } from '@/utils/invoices'
+import { parseLocalDate } from '@/utils/localDate'
 
 const props = defineProps<{ line: ImportLineView; periodId: string }>()
 
@@ -30,7 +31,7 @@ const ignored = computed(() => {
     return t('imports.draft.ignored.user')
   }
   return t(`imports.draft.ignored.${reason.code}`, {
-    date: reason.date ? d(`${reason.date}T00:00:00`, 'short') : '',
+    date: reason.date ? d(parseLocalDate(reason.date), 'short') : '',
   })
 })
 </script>

@@ -22,6 +22,10 @@ export function formatBalance(format: (value: number, key: string) => string, va
   return value < 0 ? `−${format(-value, 'currency')}` : format(value, 'currency')
 }
 
+export function formatBare(format: (value: number, key: string) => string, value: number) {
+  return format(value, 'currency').replace(/^R\$\s*/, '')
+}
+
 export function amountOf(text: string | undefined): number | undefined {
   const amount = Number(text)
   return text && Number.isFinite(amount) ? amount : undefined

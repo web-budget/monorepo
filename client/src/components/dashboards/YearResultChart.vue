@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n'
 import { yearMarksPlugin, type YearMark } from '@/components/dashboards/yearMarksPlugin'
 import { useAppearanceStore } from '@/stores/appearance'
 import type { OverviewYearResult } from '@/types'
+import { formatBalance } from '@/utils/money'
 import { formatRate, resultScale } from '@/utils/overview'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
@@ -58,7 +59,7 @@ watch(
 const integer = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }))
 
 function money(value: number) {
-  return `${value < 0 ? '−' : ''}${n(Math.abs(value), 'currency')}`
+  return formatBalance(n, value)
 }
 
 function solid(year: OverviewYearResult) {

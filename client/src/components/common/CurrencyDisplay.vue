@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatBare } from '@/utils/money'
 
 const props = withDefaults(
   defineProps<{
@@ -23,8 +24,7 @@ const negative = computed(() => props.signed && Number(amount.value) < 0)
 const color = computed(() => (negative.value ? 'expense' : (props.tone ?? null)))
 
 function plain(value: number) {
-  const formatted = n(value, 'currency')
-  return props.bare ? formatted.replace(/^R\$\s*/, '') : formatted
+  return props.bare ? formatBare(n, value) : n(value, 'currency')
 }
 
 function format(value: number) {

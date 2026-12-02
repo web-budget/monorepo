@@ -53,7 +53,7 @@ import type {
   ImportLineView,
 } from '@/types'
 import { actionsOf, isIncoming, rejectionsOf, timeOf } from '@/utils/imports'
-import { dayAndMonth } from '@/utils/invoices'
+import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 
 const props = defineProps<{ id: string }>()
 
@@ -373,7 +373,7 @@ async function discard() {
           <li v-for="line in rejected" :key="line.id">
             {{
               $t('imports.draft.balance-exceeded', {
-                date: dayAndMonth(line.postedOn),
+                date: formatDayMonth(parseLocalDate(line.postedOn), locale),
                 compartment: line.compartment,
                 balance: bareAmount(line.balance, n),
               })
@@ -475,7 +475,7 @@ async function discard() {
           </span>
         </template>
         <template #cell-postedOn="{ item: line }">
-          {{ dayAndMonth(line.postedOn) }}
+          {{ formatDayMonth(parseLocalDate(line.postedOn), locale) }}
         </template>
         <template #cell-name="{ item: line, compact }">
           <div class="flex items-start gap-2.5">
