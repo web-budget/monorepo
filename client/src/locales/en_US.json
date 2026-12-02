@@ -520,7 +520,8 @@
     "actions": {
       "new": "New",
       "search": "Search",
-      "clear": "Clear filter"
+      "clear": "Clear filter",
+      "reset": "Clear"
     },
     "all": "All",
     "active": "Active",
@@ -530,6 +531,21 @@
       "active": "Active",
       "inactive": "Inactive",
       "all": "All"
+    }
+  },
+  "advanced-filters": {
+    "title": "Advanced filters",
+    "applied": "Advanced filters ({count} applied) | Advanced filters ({count} applied)",
+    "close": "Close",
+    "remove": "Remove the {name} filter",
+    "range": {
+      "from": "From",
+      "until": "To",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "between": "to",
+      "starting-at": "from",
+      "up-to": "up to"
     }
   },
   "items-table": {
@@ -661,7 +677,7 @@
     "menu": "Users",
     "own-account": "Your account",
     "search": {
-      "placeholder": "Search by name or email"
+      "placeholder": "Name or e-mail"
     },
     "table-columns": {
       "name": "Name",
@@ -765,7 +781,8 @@
       "empty-title": "No users yet",
       "empty-description": "Register the people who will use the system.",
       "plural": "users",
-      "found": "{count} user found for “{query}” | {count} users found for “{query}”"
+      "found": "{count} user found for “{query}” | {count} users found for “{query}”",
+      "noun": "user | users"
     },
     "remove": {
       "title": "Delete the user “{name}”?",
@@ -839,10 +856,8 @@
     },
     "filters": {
       "type": "Type",
-      "all-types": "All types",
       "incomes": "Incomes",
-      "expenses": "Expenses",
-      "clear": "Clear"
+      "expenses": "Expenses"
     },
     "table-columns": {
       "name": "Name",
@@ -1017,7 +1032,6 @@
   "imports": {
     "title": "Imports",
     "menu": "Imports",
-    "search": "File, card or wallet name",
     "actions": {
       "create": "Create"
     },
@@ -1060,8 +1074,10 @@
       "destination": "Destination",
       "period": "Period",
       "all": "All",
-      "closed": "{name} · closed",
-      "clear": "Clear"
+      "status": "Status",
+      "search-period": "Search period",
+      "search-destination": "Search wallet or card",
+      "closed": "{name} · closed"
     },
     "columns": {
       "file": "File",
@@ -2000,7 +2016,6 @@
         "description": "It still accepts postings."
       },
       "noun": "period | periods",
-      "tabs-note": "The result only exists after closing.",
       "provisional": "provisional",
       "edit": "Edit name and goals"
     },
@@ -2091,7 +2106,8 @@
       "empty-title": "No classifications yet",
       "empty-description": "Create classifications to group your income and expenses.",
       "plural": "classifications",
-      "found": "{count} classification found for “{query}” | {count} classifications found for “{query}”"
+      "found": "{count} classification found for “{query}” | {count} classifications found for “{query}”",
+      "noun": "classification | classifications"
     },
     "remove": {
       "title": "Delete the classification “{name}”?",
@@ -2147,7 +2163,8 @@
       "empty-title": "No cost centers yet",
       "empty-description": "Create cost centers to know where money is spent and received.",
       "plural": "cost centers",
-      "found": "{count} cost center found for “{query}” | {count} cost centers found for “{query}”"
+      "found": "{count} cost center found for “{query}” | {count} cost centers found for “{query}”",
+      "noun": "cost center | cost centers"
     },
     "remove": {
       "title": "Delete the cost center “{name}”?",
@@ -2264,7 +2281,7 @@
   "movement": {
     "title": "Movements",
     "search": {
-      "placeholder": "Name, cost center or classification"
+      "placeholder": "Name"
     },
     "actions": {
       "details": "Details",
@@ -2305,22 +2322,18 @@
     },
     "filters": {
       "period": "Period",
-      "all-periods": "All periods",
+      "all-periods": "All",
       "type": "Type",
-      "all-types": "All types",
+      "all-types": "All",
       "incomes": "Income",
       "expenses": "Expenses",
       "cost-center": "Cost center",
       "all-cost-centers": "All",
       "classification": "Classification",
-      "classification-of-type": {
-        "INCOME": "Income classification",
-        "EXPENSE": "Expense classification"
-      },
       "all-classifications": "All",
+      "due": "Due date",
       "overdue": "Overdue only",
-      "clear": "Clear",
-      "clear-count": "Clear ({count})"
+      "view": "View {count} movement | View {count} movements"
     },
     "summary": {
       "received": "Received",
@@ -2558,14 +2571,15 @@
       "no-result-action": "Clear filters"
     },
     "search": {
-      "placeholder": "Origin wallet, destination wallet or note"
+      "placeholder": "Note"
     },
     "filters": {
-      "wallet": "Wallet (origin or destination)",
-      "all-wallets": "All",
-      "from": "From",
-      "to": "To",
-      "clear": "Clear"
+      "origin": "Origin",
+      "destination": "Destination",
+      "search-wallet": "Search wallet",
+      "value": "Value",
+      "date": "Date",
+      "view": "View {count} transfer | View {count} transfers"
     },
     "table-columns": {
       "created-on": "Date and time",
@@ -2592,15 +2606,17 @@
     },
     "filters": {
       "wallet": "Wallet",
-      "from": "From",
-      "to": "To",
-      "period": "Financial period",
+      "date": "Date",
+      "period": "Period",
       "all-periods": "All",
+      "search-period": "Search period",
+      "empty-period": "No period found.",
       "origin": "Operation",
       "all-origins": "All",
-      "min": "Minimum value",
-      "max": "Maximum value",
-      "clear": "Clear"
+      "search-origin": "Search operation",
+      "empty-origin": "No operation found.",
+      "value": "Value",
+      "view": "View {count} entry | View {count} entries"
     },
     "origin": {
       "INCOME": "Income",

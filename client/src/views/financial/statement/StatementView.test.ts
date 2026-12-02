@@ -8,10 +8,10 @@ import { transfersApi } from '@/api/transfers'
 import { reconciliationsApi } from '@/api/reconciliations'
 import { walletEntriesApi } from '@/api/walletEntries'
 import { walletBalancesApi } from '@/api/walletBalances'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
-import { buttonWithText, mountView, pageOf, problem, settle, useCompactViewport } from '@/test/crud'
+import { buttonWithText, mountView, pageOf, problem, useCompactViewport } from '@/test/crud'
 import type {
   StatementQuery,
   StatementSummary,
@@ -209,8 +209,65 @@ const extraRoutes = [
   { path: '/imports/create', name: 'imports.create', component: leaf },
 ]
 
-function selects(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
-  return wrapper.findAllComponents(FilterSelect)
+type Wrapper = Awaited<ReturnType<typeof render>>['wrapper']
+
+function walletSelect(wrapper: Wrapper) {
+  return wrapper.getComponent(ContextSelect)
+}
+
+function wait(milliseconds: number) {
+  return new Promise((done) => setTimeout(done, milliseconds))
+}
+
+function sheet() {
+  return document.body.querySelector('[data-slot="advanced-filters-sheet"]')
+}
+
+function sheetButton(prefix: string) {
+  return [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent?.trim().startsWith(prefix),
+  )!
+}
+
+function sheetField(label: string) {
+  return sheet()!.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+}
+
+async function typeInSheet(label: string, text: string) {
+  const input = sheetField(label)
+  input.value = text
+  input.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
+
+async function typeDateInSheet(label: string, text: string) {
+  await typeInSheet(label, text)
+  sheetField(label).dispatchEvent(new Event('blur'))
+  await flushPromises()
+}
+
+async function openSheet(wrapper: Wrapper) {
+  await buttonWithText(wrapper, 'Filtros avançados').trigger('click')
+  await flushPromises()
+}
+
+async function applyInSheet() {
+  sheetButton('Ver').click()
+  await flushPromises()
+}
+
+async function chooseInSheetCombobox(label: string, option: string) {
+  sheet()!.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+  await flushPromises()
+  const item = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (candidate) => candidate.textContent?.trim() === option,
+  )!
+  item.click()
+  await flushPromises()
+}
+
+function chipTexts(wrapper: Wrapper) {
+  return wrapper.findAll('[data-slot="filter-chip"]').map((chip) => chip.text().replace(/\s/g, ' '))
 }
 
 describe('StatementView', () => {
@@ -262,10 +319,26 @@ describe('StatementView', () => {
     expect(wrapper.find('a[href="/imports/create?wallet=w-1"]').exists()).toBe(true)
   })
 
-  it('shows the wallet, the balance with its last update and the totals of the filter', async () => {
+  it('puts the wallet in the header, without Todas, and no longer in a summary card', async () => {
     const { wrapper } = await render()
 
-    expect(wrapper.text()).toContain('Conta bancária, Banco')
+    const header = wrapper.get('[data-slot="page-context"]')
+    expect(header.text()).toContain('Carteira')
+    expect(header.text()).toContain('Conta corrente, Banco')
+    expect(walletSelect(wrapper).props('options')).toEqual([
+      { value: 'w-1', label: 'Conta corrente, Banco' },
+      { value: 'w-2', label: 'Poupança antiga, Banco Alfa (inativa)' },
+    ])
+    expect(walletSelect(wrapper).props('modelValue')).toBe('w-1')
+    expect(wrapper.text()).not.toContain('Conta bancária, Banco')
+    expect(
+      wrapper.findAll('[data-slot="balance"], [data-slot="credits"], [data-slot="debits"]'),
+    ).toHaveLength(3)
+  })
+
+  it('shows the balance with its last update and the totals of the filter', async () => {
+    const { wrapper } = await render()
+
     expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.781,65/)
     expect(wrapper.find('[data-slot="balance"]').text()).toContain('Atualizado em 20/11/2026 10:05')
     expect(wrapper.find('[data-slot="credits"]').text()).toContain('Créditos no filtro')
@@ -298,13 +371,31 @@ describe('StatementView', () => {
     expect(wrapper.find('[data-slot="credits"]').text()).toContain('0 linhas')
   })
 
-  it('puts the search, the tabs and the filters in one card', async () => {
+  it('has the tabs, the search, Filtros avançados and Limpar in one bar, in this order', async () => {
     const { wrapper } = await render()
 
-    const card = wrapper.find('[data-slot="filter-card"]')
-    expect(card.find('input[type="text"]').exists()).toBe(true)
-    expect(card.find('[data-slot="filters"]').exists()).toBe(true)
-    expect(card.find('#statement-min').element.previousElementSibling?.textContent).toBe('R$')
+    const card = wrapper.get('[data-slot="filter-card"]')
+    expect(card.findAll('[aria-pressed]').map((button) => button.text())).toEqual([
+      'Créditos',
+      'Débitos',
+      'Todos',
+    ])
+    expect(buttonWithText(wrapper, 'Todos').attributes('aria-pressed')).toBe('true')
+    expect(card.find('input[type="search"]').attributes('placeholder')).toBe('Nome do lançamento')
+    const order = [
+      buttonWithText(wrapper, 'Créditos').element,
+      wrapper.find('form[role="search"]').element,
+      buttonWithText(wrapper, 'Filtros avançados').element,
+      buttonWithText(wrapper, 'Limpar').element,
+    ]
+    order.slice(1).forEach((element, index) => {
+      expect(
+        Boolean(order[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true)
+    })
+    expect(card.find('[data-slot="filters"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="filter-chip"]').exists()).toBe(false)
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
   })
 
   describe('the lines', () => {
@@ -567,81 +658,276 @@ describe('StatementView', () => {
     expect(router.currentRoute.value.query).toEqual({ wallet: 'w-1', from: '2026-11-01' })
   })
 
-  it('reloads with each filter and clears them', async () => {
-    const { wrapper } = await render('/statement?wallet=w-1')
+  describe('advanced filters', () => {
+    it('opens the drawer with Data, Período, Operação and Valor, in this order', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
 
-    await wrapper.find('#statement-from').setValue('01112026')
-    await wrapper.find('#statement-from').trigger('blur')
-    await flushPromises()
-    expect(lastQuery().from).toBe('2026-11-01')
+      await openSheet(wrapper)
 
-    await wrapper.find('#statement-to').setValue('30112026')
-    await wrapper.find('#statement-to').trigger('blur')
-    await flushPromises()
-    expect(lastQuery().to).toBe('2026-11-30')
+      const text = sheet()!.textContent!
+      const positions = ['Data', 'Período', 'Operação', 'Valor'].map((label) => text.indexOf(label))
+      expect(positions.every((position) => position >= 0)).toBe(true)
+      expect([...positions].sort((first, second) => first - second)).toEqual(positions)
+      expect(
+        [...sheet()!.querySelectorAll('input')].map((input) => input.getAttribute('aria-label')),
+      ).toEqual(['De', 'Até', 'Mínimo', 'Máximo'])
+      expect(sheetButton('Ver').textContent?.trim()).toBe('Ver 7 lançamentos')
+    })
 
-    selects(wrapper)[1]!.vm.$emit('update:modelValue', 'p-1')
-    await flushPromises()
-    expect(lastQuery().financialPeriod).toBe('p-1')
+    it('says lançamento in the singular', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1', [entries[0]!])
 
-    selects(wrapper)[2]!.vm.$emit('update:modelValue', 'TRANSFER')
-    await flushPromises()
-    expect(lastQuery().origins).toEqual(['TRANSFER'])
+      await openSheet(wrapper)
 
-    await wrapper.find('#statement-min').setValue('500')
-    await wrapper.find('#statement-max').setValue('5000')
-    await flushPromises()
-    expect(lastQuery()).toMatchObject({ minValue: 5, maxValue: 50 })
+      expect(sheetButton('Ver').textContent?.trim()).toBe('Ver 1 lançamento')
+    })
 
-    await buttonWithText(wrapper, 'Créditos').trigger('click')
-    await flushPromises()
-    expect(lastQuery().direction).toBe('CREDIT')
+    it('offers Todos first in the periods and Todas first in the operations, each with a search', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await openSheet(wrapper)
 
-    await buttonWithText(wrapper, 'Limpar').trigger('click')
-    await flushPromises()
-    expect(lastQuery()).toMatchObject({
-      from: undefined,
-      to: undefined,
-      financialPeriod: undefined,
-      origins: undefined,
-      minValue: undefined,
-      maxValue: undefined,
+      sheet()!.querySelector<HTMLElement>('button[aria-label="Período"]')!.click()
+      await flushPromises()
+      expect(
+        [...document.body.querySelectorAll('[role="option"]')].map((item) =>
+          item.textContent?.trim(),
+        ),
+      ).toEqual(['Todos', 'Novembro'])
+      expect(
+        document.body.querySelector('input[role="combobox"]')!.getAttribute('placeholder'),
+      ).toBe('Buscar período')
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+
+      sheet()!.querySelector<HTMLElement>('button[aria-label="Operação"]')!.click()
+      await flushPromises()
+      expect(
+        [...document.body.querySelectorAll('[role="option"]')].map((item) =>
+          item.textContent?.trim(),
+        )[0],
+      ).toBe('Todas')
+      expect(
+        document.body.querySelector('input[role="combobox"]')!.getAttribute('placeholder'),
+      ).toBe('Buscar operação')
+    })
+
+    it('applies only with the main button: the table, the summary, the URL, the tags and the badge', async () => {
+      const { wrapper, router } = await render('/statement?wallet=w-1')
+      await openSheet(wrapper)
+      await typeDateInSheet('De', '01/11/2026')
+      await typeDateInSheet('Até', '30/11/2026')
+      await chooseInSheetCombobox('Período', 'Novembro')
+      await chooseInSheetCombobox('Operação', 'Transferência')
+      await typeInSheet('Mínimo', '50000')
+      await typeInSheet('Máximo', '500000')
+      await wait(300)
+      const loads = calls().length
+      expect(chipTexts(wrapper)).toEqual([])
+
+      await applyInSheet()
+
+      expect(calls()).toHaveLength(loads + 1)
+      expect(lastQuery()).toMatchObject({
+        from: '2026-11-01',
+        to: '2026-11-30',
+        financialPeriod: 'p-1',
+        origins: ['TRANSFER'],
+        minValue: 500,
+        maxValue: 5000,
+        page: 0,
+      })
+      expect(vi.mocked(walletEntriesApi.findSummary).mock.calls.slice(-1)[0]![1]).toMatchObject({
+        origins: ['TRANSFER'],
+        minValue: 500,
+      })
+      expect(router.currentRoute.value.query).toEqual({
+        wallet: 'w-1',
+        from: '2026-11-01',
+        to: '2026-11-30',
+        period: 'p-1',
+        origin: 'TRANSFER',
+        min: '500',
+        max: '5000',
+      })
+      expect(chipTexts(wrapper)).toEqual([
+        'Data: 01/11 a 30/11/2026',
+        'Período: Novembro',
+        'Operação: Transferência',
+        'Valor: R$ 500,00 a R$ 5.000,00',
+      ])
+      expect(sheet()).toBeNull()
+      expect(wrapper.get('[data-slot="advanced-filters-count"]').text()).toBe('4')
+    })
+
+    it('recounts with the search and the tab of the bar and the wallet, without changing the table', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1&status=DEBIT&filter=luz')
+      await openSheet(wrapper)
+      const loads = calls().length
+
+      await typeInSheet('Mínimo', '10000')
+      await wait(300)
+      await flushPromises()
+
+      expect(calls().slice(-1)[0]![0]).toBe('w-1')
+      expect(lastQuery()).toMatchObject({
+        filter: 'luz',
+        direction: 'DEBIT',
+        minValue: 100,
+        page: 0,
+        size: 1,
+      })
+      expect(calls().length).toBe(loads + 1)
+      expect(wrapper.findAll('[data-slot="filter-chip"]')).toHaveLength(0)
+    })
+
+    it('writes one end of each range alone, from the URL', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1&max=500&from=2026-11-01')
+
+      expect(chipTexts(wrapper)).toEqual(['Data: a partir de 01/11/2026', 'Valor: até R$ 500,00'])
+    })
+
+    it('keeps an invalid date out of the query', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await openSheet(wrapper)
+
+      await typeDateInSheet('De', '31/02/2026')
+      await applyInSheet()
+
+      expect(lastQuery().from).toBeUndefined()
+      expect(chipTexts(wrapper)).toEqual([])
+    })
+
+    it('shows the tag of a period or an operation without a value while they are not known', async () => {
+      serve()
+      vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement?wallet=w-1&period=p-9',
+        extraRoutes,
+      )
+
+      expect(chipTexts(wrapper)).toEqual(['Período:'])
+    })
+
+    it('discards the draft when the drawer is closed without the main button', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await openSheet(wrapper)
+      await typeInSheet('Mínimo', '10000')
+      const loads = calls().length
+
+      sheet()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+
+      expect(sheet()).toBeNull()
+      expect(calls()).toHaveLength(loads)
+      expect(chipTexts(wrapper)).toEqual([])
+    })
+
+    it('opens the drawer from the text of a tag, with what is applied', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1&min=100')
+
+      await wrapper.get('[data-slot="filter-chip"] button').trigger('click')
+      await flushPromises()
+
+      expect(sheetField('Mínimo').value.replace(/\s/g, ' ')).toBe('R$ 100,00')
+    })
+
+    it('removes only its own filter with the X of a tag, at once', async () => {
+      const { wrapper, router } = await render(
+        '/statement?wallet=w-1&from=2026-11-01&period=p-1&origin=TRANSFER&min=100',
+      )
+
+      for (const [name, query] of [
+        ['Data', { period: 'p-1', origin: 'TRANSFER', min: '100' }],
+        ['Período', { origin: 'TRANSFER', min: '100' }],
+        ['Operação', { min: '100' }],
+        ['Valor', {}],
+      ] as const) {
+        await wrapper.get(`button[aria-label="Remover o filtro ${name}"]`).trigger('click')
+        await flushPromises()
+        expect(router.currentRoute.value.query).toEqual({ wallet: 'w-1', ...query })
+      }
+      expect(lastQuery()).toMatchObject({
+        from: undefined,
+        financialPeriod: undefined,
+        origins: undefined,
+        minValue: undefined,
+      })
+      expect(wrapper.find('[data-slot="filter-chip"]').exists()).toBe(false)
+    })
+
+    it('counts only the filters of the drawer in the badge, not the wallet', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+
+      expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
+      walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
+      await flushPromises()
+      expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
+    })
+
+    it('puts the wallet under the title, the square button and the tags with Limpar last, on a phone', async () => {
+      useCompactViewport(true)
+      const { wrapper } = await render('/statement?wallet=w-1&min=100')
+
+      expect(wrapper.get('[data-slot="page-context"]').classes()).toContain('max-md:basis-full')
+      expect(
+        wrapper.get('button[aria-label="Filtros avançados (1 aplicado)"]').classes(),
+      ).toContain('size-10')
+      const row = wrapper.get('[data-slot="filter-chips-row"]')
+      expect(row.text()).toContain('Valor')
+      expect(row.text()).toContain('Limpar')
     })
   })
 
-  it('keeps an invalid date out of the query and clears the text with the filters', async () => {
-    const { wrapper } = await render('/statement?wallet=w-1')
+  describe('Limpar', () => {
+    it('is on with a tab, the search or a filter of the drawer', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
 
-    await wrapper.find('#statement-from').setValue('31022026')
-    await wrapper.find('#statement-from').trigger('blur')
-    await settle()
+      await buttonWithText(wrapper, 'Débitos').trigger('click')
+      await flushPromises()
+      expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
 
-    expect(lastQuery().from).toBeUndefined()
-    expect(wrapper.text()).toContain('Data inválida.')
-    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+      const { wrapper: drawer } = await render('/statement?wallet=w-1&origin=TRANSFER')
+      expect(buttonWithText(drawer, 'Limpar').attributes('disabled')).toBeUndefined()
+    })
 
-    await buttonWithText(wrapper, 'Limpar').trigger('click')
-    await settle()
+    it('puts the search, the tab and the drawer back to the default, and keeps the wallet', async () => {
+      const { wrapper, router } = await render(
+        '/statement?wallet=w-2&status=CREDIT&filter=luz&from=2026-11-01&min=10',
+      )
 
-    expect((wrapper.find('#statement-from').element as HTMLInputElement).value).toBe('')
-    expect(wrapper.text()).not.toContain('Data inválida.')
-    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+      await buttonWithText(wrapper, 'Limpar').trigger('click')
+      await flushPromises()
+
+      expect(calls().slice(-1)[0]![0]).toBe('w-2')
+      expect(lastQuery()).toMatchObject({
+        filter: undefined,
+        direction: undefined,
+        from: undefined,
+        minValue: undefined,
+        page: 0,
+      })
+      expect(router.currentRoute.value.query).toEqual({ wallet: 'w-2' })
+      expect(buttonWithText(wrapper, 'Todos').attributes('aria-pressed')).toBe('true')
+      expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+    })
   })
 
   it('changes the wallet and reads its balance', async () => {
     const { wrapper } = await render('/statement?wallet=w-1')
 
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
-      currentBalance: -50,
-    } as WalletBalanceView)
-    selects(wrapper)[0]!.vm.$emit('update:modelValue', 'w-2')
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletBalanceView)
+    walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
 
     expect(calls().slice(-1)[0]![0]).toBe('w-2')
     expect(walletEntriesApi.findSummary).toHaveBeenLastCalledWith('w-2', expect.anything())
     expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-2')
     expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/−R\$\s50,00/)
-    expect(wrapper.text()).toContain('Investimento')
   })
 
   it('sorts, searches and clears the search', async () => {

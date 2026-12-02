@@ -25,6 +25,50 @@ describe('PageHeader', () => {
     expect(wrapper.find('[data-slot="page-actions"]').text()).toBe('Nova carteira')
   })
 
+  it('puts the context before the actions, on the same line as the title', () => {
+    const wrapper = mount(PageHeader, {
+      props: { title: 'Movimentos' },
+      slots: {
+        context: () => h('button', 'Período Novembro'),
+        actions: () => h('button', 'Criar'),
+      },
+    })
+
+    const context = wrapper.get('[data-slot="page-context"]')
+    const actions = wrapper.get('[data-slot="page-actions"]')
+    expect(context.text()).toBe('Período Novembro')
+    expect(
+      Boolean(
+        context.element.compareDocumentPosition(actions.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true)
+    expect(context.element.parentElement).toBe(actions.element.parentElement)
+  })
+
+  it('sends the context under the title, with the whole width, on a phone', () => {
+    const wrapper = mount(PageHeader, {
+      props: { title: 'Movimentos' },
+      slots: { context: () => h('button', 'Período'), actions: () => h('button', 'Criar') },
+    })
+
+    expect(wrapper.get('[data-slot="page-context"]').classes()).toEqual(
+      expect.arrayContaining(['max-md:order-last', 'max-md:basis-full']),
+    )
+    expect(wrapper.get('[data-slot="page-context"]').element.parentElement!.classList).toContain(
+      'max-md:contents',
+    )
+  })
+
+  it('shows the context alone, with no actions', () => {
+    const wrapper = mount(PageHeader, {
+      props: { title: 'Extrato' },
+      slots: { context: () => h('button', 'Carteira') },
+    })
+
+    expect(wrapper.get('[data-slot="page-context"]').text()).toBe('Carteira')
+    expect(wrapper.find('[data-slot="page-actions"]').exists()).toBe(false)
+  })
+
   it('puts the description under the title when there is one', () => {
     const wrapper = mount(PageHeader, {
       props: { title: 'Carteiras', description: 'Onde o dinheiro mora.' },

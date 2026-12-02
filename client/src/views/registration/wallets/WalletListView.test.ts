@@ -7,6 +7,8 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
   chooseRowAction,
+  expectLimparToDefault,
+  expectStandardBar,
   mountView,
   pageOf,
   problem,
@@ -640,5 +642,27 @@ describe('WalletListView', () => {
       expect(stateOf(wrapper)).toBeUndefined()
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     })
+  })
+
+
+  it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
+    const { wrapper } = await render()
+
+    expectStandardBar(wrapper, ['Ativas', 'Inativas', 'Todas'])
+    expect(wrapper.text()).toMatch(/de \d+ carteiras/)
+    expect(wrapper.findAll('th').filter((header) => header.text() === 'Situação')).toHaveLength(1)
+    const sorted = wrapper.findAll('th[aria-sort="ascending"]')
+    expect(sorted.map((header) => header.text())).toEqual(['Nome'])
+    expect(wrapper.findAll('thead svg')).toHaveLength(1)
+  })
+
+  it('goes back to the default with Limpar, searching once and cleaning the URL', async () => {
+    const { wrapper, router } = await render()
+
+    const query = await expectLimparToDefault(wrapper, router, vi.mocked(walletsApi.findAll), {
+      other: 'Todas',
+      initial: 'Ativas',
+    })
+    expect(query.status).toBe('ACTIVE')
   })
 })

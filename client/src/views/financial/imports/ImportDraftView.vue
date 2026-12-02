@@ -402,6 +402,7 @@ async function discard() {
       <ImportDraftTotals :item="item" @show-recurring="showingRecurring = true" />
       <Card class="grid gap-4 p-4">
         <SearchControls
+          embedded
           v-model:status="lineRequest.status"
           v-model:filter="lineRequest.filterText"
           :placeholder="$t('imports.draft.search')"

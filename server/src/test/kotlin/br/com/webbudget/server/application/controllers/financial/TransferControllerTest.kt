@@ -312,28 +312,122 @@ class TransferControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should filter the transfers by wallet, dates and text`() {
+    fun `should filter the transfers by origin`() {
 
-        transfer(WALLET, OTHER_WALLET, "10.00", """, "description": "Rent split" """).expectStatus().isCreated
-        val rent = lastTransferId()
-        transfer(OTHER_WALLET, WALLET, "30.00", """, "description": "Groceries" """).expectStatus().isCreated
-        val groceries = lastTransferId()
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
+
+        assertIds("origin=$WALLET", rent)
+        assertIds("origin=$OTHER_WALLET", groceries)
+        assertIds("origin=${UUID.randomUUID()}")
+        assertIds("wallet=$WALLET", groceries, rent)
+    }
+
+    @Test
+    fun `should filter the transfers by destination`() {
+
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
+
+        assertIds("destination=$OTHER_WALLET", rent)
+        assertIds("destination=$WALLET", groceries)
+        assertIds("destination=${UUID.randomUUID()}")
+    }
+
+    @Test
+    fun `should filter the transfers by origin and destination together`() {
+
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
+
+        assertIds("origin=$WALLET&destination=$OTHER_WALLET", rent)
+        assertIds("origin=$OTHER_WALLET&destination=$WALLET", groceries)
+        assertIds("origin=$WALLET&destination=$WALLET")
+        assertIds("origin=$OTHER_WALLET&destination=$OTHER_WALLET")
+    }
+
+    @Test
+    fun `should filter the transfers by the minimum value`() {
+
+        val small = createTransfer(WALLET, OTHER_WALLET, "10.00", "Small")
+        val medium = createTransfer(WALLET, OTHER_WALLET, "30.00", "Medium")
+        val large = createTransfer(WALLET, OTHER_WALLET, "50.00", "Large")
+
+        assertIds("minValue=10", large, medium, small)
+        assertIds("minValue=30", large, medium)
+        assertIds("minValue=30.01", large)
+        assertIds("minValue=50.01")
+        assertIds("minValue=-5", large, medium, small)
+    }
+
+    @Test
+    fun `should filter the transfers by the maximum value`() {
+
+        val small = createTransfer(WALLET, OTHER_WALLET, "10.00", "Small")
+        val medium = createTransfer(WALLET, OTHER_WALLET, "30.00", "Medium")
+        val large = createTransfer(WALLET, OTHER_WALLET, "50.00", "Large")
+
+        assertIds("maxValue=50", large, medium, small)
+        assertIds("maxValue=30", medium, small)
+        assertIds("maxValue=29.99", small)
+        assertIds("maxValue=9.99")
+        assertIds("maxValue=-5")
+    }
+
+    @Test
+    fun `should filter the transfers by the whole value range`() {
+
+        createTransfer(WALLET, OTHER_WALLET, "10.00", "Small")
+        val medium = createTransfer(WALLET, OTHER_WALLET, "30.00", "Medium")
+        val large = createTransfer(WALLET, OTHER_WALLET, "50.00", "Large")
+
+        assertIds("minValue=30&maxValue=50", large, medium)
+        assertIds("minValue=30&maxValue=30", medium)
+        assertIds("minValue=31&maxValue=49")
+        assertIds("minValue=50&maxValue=30")
+    }
+
+    @Test
+    fun `should filter the transfers by dates`() {
+
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
 
         setCreatedOn(rent, LocalDateTime.of(2026, 11, 1, 9, 0))
         setCreatedOn(groceries, LocalDateTime.of(2026, 11, 10, 18, 30))
 
-        assertIds("wallet=$WALLET", groceries, rent)
-        assertIds("wallet=$OTHER_WALLET", groceries, rent)
-        assertIds("wallet=${UUID.randomUUID()}")
         assertIds("from=2026-11-10", groceries)
         assertIds("to=2026-11-01", rent)
         assertIds("from=2026-11-01&to=2026-11-10", groceries, rent)
         assertIds("from=2026-11-02&to=2026-11-09")
+    }
+
+    @Test
+    fun `should search the transfers only by the description`() {
+
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
+
         assertIds("filter=rent", rent)
-        assertIds("filter=OTHER", groceries, rent)
-        assertIds("filter=wallet", groceries, rent)
+        assertIds("filter=GROCERIES", groceries)
         assertIds("filter=nothing")
-        assertIds("wallet=$WALLET&filter=gro&from=2026-11-10&to=2026-11-10", groceries)
+        assertIds("filter=wallet")
+        assertIds("filter=Financial test other wallet")
+    }
+
+    @Test
+    fun `should combine all the transfer filters`() {
+
+        val rent = createTransfer(WALLET, OTHER_WALLET, "10.00", "Rent split")
+        val groceries = createTransfer(OTHER_WALLET, WALLET, "30.00", "Groceries")
+
+        setCreatedOn(rent, LocalDateTime.of(2026, 11, 1, 9, 0))
+        setCreatedOn(groceries, LocalDateTime.of(2026, 11, 10, 18, 30))
+
+        val query = "origin=$OTHER_WALLET&destination=$WALLET&filter=gro&from=2026-11-10&to=2026-11-10&maxValue=30"
+
+        assertIds("$query&minValue=30", groceries)
+        assertIds("$query&minValue=31")
     }
 
     @Test
@@ -455,6 +549,11 @@ class TransferControllerTest : BaseIntegrationTest() {
         .contentType(MediaType.APPLICATION_JSON)
         .body("""{"fromWallet": "$from", "toWallet": "$to", "value": $value$extra}""")
         .exchange()
+
+    private fun createTransfer(from: String, to: String, value: String, description: String): String {
+        transfer(from, to, value, """, "description": "$description" """).expectStatus().isCreated
+        return lastTransferId()
+    }
 
     private fun returnTransfer(id: String) = restTestClient.post()
         .uri("$ENDPOINT_URL/$id/return")

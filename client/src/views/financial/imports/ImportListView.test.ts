@@ -4,8 +4,16 @@ import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { importsApi } from '@/api/imports'
 import { walletBalancesApi } from '@/api/walletBalances'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
-import { buttonWithText, mountView, pageOf, problem } from '@/test/crud'
+import BarFilter from '@/components/listing/BarFilter.vue'
+import {
+  barFilterButton,
+  buttonWithText,
+  chooseBarOption,
+  mountView,
+  pageOf,
+  propsOf,
+  problem,
+} from '@/test/crud'
 import type {
   CardListView,
   FinancialPeriodListView,
@@ -99,7 +107,7 @@ describe('ImportListView', () => {
     document.body.replaceChildren()
   })
 
-  it('opens on the ready imports, with the counts of every tab', async () => {
+  it('opens on the ready imports, with only filters in one bar and no search or tabs', async () => {
     const { wrapper, router } = await render()
 
     expect(wrapper.find('h1').text()).toBe('Importações')
@@ -113,17 +121,38 @@ describe('ImportListView', () => {
       sort: 'createdOn,desc',
     })
     expect(router.currentRoute.value.query).toEqual({})
-    expect(wrapper.findAll('[data-slot="status-count"]').map((count) => count.text())).toEqual([
-      '2',
-      '1',
-      '1',
-      '1',
-      '0',
-      '5',
+    expect(
+      wrapper.findAll('button[data-slot="bar-filter"]').map((button) => button.text()),
+    ).toEqual(['PeríodoTodos', 'DestinoTodos', 'SituaçãoProntas'])
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('input[type="search"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Situação"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="filter-card"]').exists()).toBe(true)
+  })
+
+  it('gives the status filter the count of every status and the ready ones marked', async () => {
+    const { wrapper } = await render()
+
+    await barFilterButton(wrapper, 'Situação').trigger('click')
+    await flushPromises()
+
+    const options = [...document.body.querySelectorAll('[data-slot="bar-filter-option"]')]
+    expect(options.map((option) => option.textContent?.replace(/\s+/g, ''))).toEqual([
+      'Todas',
+      'Prontas2',
+      'Processando1',
+      'Comerro1',
+      'Salvas1',
+      'Desfeitas0',
     ])
-    expect(wrapper.find('input[type="search"]').attributes('placeholder')).toBe(
-      'Nome do arquivo, cartão ou carteira',
-    )
+    expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ])
   })
 
   it('shows the file, the destination, the period, the lines, the date and the status', async () => {
@@ -198,64 +227,100 @@ describe('ImportListView', () => {
     expect(router.currentRoute.value.fullPath).toBe(location)
   })
 
+  it('keeps an old link with a single status working', async () => {
+    const { wrapper, router } = await render('/imports?status=SAVED')
+
+    expect(lastQuery().statuses).toEqual(['SAVED'])
+    expect(barFilterButton(wrapper, 'Situação').text()).toBe('SituaçãoSalvas')
+    expect(router.currentRoute.value.fullPath).toBe('/imports?status=SAVED')
+  })
+
+  it('opens with several statuses of the URL and keeps them there', async () => {
+    const { wrapper, router } = await render('/imports?status=FAILED,READY')
+
+    expect(lastQuery().statuses).toEqual(['READY', 'FAILED'])
+    expect(barFilterButton(wrapper, 'Situação').text()).toBe('SituaçãoProntas, Com erro')
+    expect(router.currentRoute.value.query.status).toBe('READY,FAILED')
+  })
+
   it('offers the active cards and the wallets that have a statement as the destination', async () => {
     const { wrapper } = await render()
-    const [destination, period_] = wrapper.findAllComponents(FilterSelect)
+    const [period_, destination] = wrapper.findAllComponents(BarFilter)
 
-    expect(destination!.props('options')).toEqual([
+    expect(propsOf(destination!).options).toEqual([
       { value: 'card:c-1', label: 'Visa Platinum ••4821' },
       { value: 'wallet:w-1', label: 'Conta corrente, Banco Alfa' },
     ])
-    expect(period_!.props('options')).toEqual([
+    expect(propsOf(period_!).options).toEqual([
       { value: 'p-11', label: 'Novembro de 2026' },
       { value: 'p-9', label: 'Setembro de 2026 · encerrado' },
     ])
+    expect(propsOf(period_!).searchPlaceholder).toBe('Buscar período')
+    expect(propsOf(destination!).searchPlaceholder).toBe('Buscar carteira ou cartão')
+    expect(propsOf(period_!).allLabel).toBe('Todos')
   })
 
-  it('reloads with each filter, with the tabs and with the search', async () => {
+  it('reloads with the period and the destination and writes them in the URL', async () => {
     const { wrapper, router } = await render()
-    const [destination, period_] = wrapper.findAllComponents(FilterSelect)
 
-    destination!.vm.$emit('update:modelValue', 'card:c-1')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Destino', 'Visa Platinum')
     expect(lastQuery().card).toBe('c-1')
     expect(router.currentRoute.value.query.destination).toBe('card:c-1')
 
-    period_!.vm.$emit('update:modelValue', 'p-9')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Período', 'Setembro de 2026')
     expect(lastQuery().financialPeriod).toBe('p-9')
-
-    await buttonWithText(wrapper, 'Salvas').trigger('click')
-    await flushPromises()
-    expect(lastQuery().statuses).toEqual(['SAVED'])
-
-    await wrapper.find('input[type="search"]').setValue('visa')
-    await wrapper.find('form[role="search"]').trigger('submit')
-    await flushPromises()
-    expect(lastQuery().filter).toBe('visa')
+    expect(router.currentRoute.value.query.period).toBe('p-9')
+    expect(barFilterButton(wrapper, 'Destino').attributes('data-applied')).toBe('true')
   })
 
-  it('reloads when the search text is cleared with the X', async () => {
-    const { wrapper } = await render('/imports?filter=visa')
+  it('adds a status to the ready ones at once and writes both in the URL', async () => {
+    const { wrapper, router } = await render()
 
-    await wrapper.find('button[aria-label="Limpar filtro"]').trigger('click')
-    await flushPromises()
+    await chooseBarOption(wrapper, 'Situação', 'Com erro')
 
-    expect(lastQuery().filter).toBeUndefined()
+    expect(lastQuery().statuses).toEqual(['READY', 'FAILED'])
+    expect(router.currentRoute.value.query.status).toBe('READY,FAILED')
+    expect(barFilterButton(wrapper, 'Situação').text()).toBe('SituaçãoProntas, Com erro')
+    expect(barFilterButton(wrapper, 'Situação').attributes('aria-expanded')).toBe('true')
   })
 
-  it('clears only the destination and the period with the clear button', async () => {
-    const { wrapper } = await render('/imports?destination=card:c-1&period=p-9&status=SAVED')
+  it('shows all of them when none is checked, with status=ALL, and the ready ones again by unchecking the rest', async () => {
+    const { wrapper, router } = await render()
+
+    await chooseBarOption(wrapper, 'Situação', 'Prontas')
+    expect(lastQuery().statuses).toBeUndefined()
+    expect(router.currentRoute.value.query.status).toBe('ALL')
+    expect(barFilterButton(wrapper, 'Situação').text()).toBe('SituaçãoTodas')
+    expect(barFilterButton(wrapper, 'Situação').attributes('data-applied')).toBe('true')
+
+    await chooseBarOption(wrapper, 'Situação', 'Prontas')
+    expect(lastQuery().statuses).toEqual(['READY'])
+    expect(router.currentRoute.value.query.status).toBeUndefined()
+  })
+
+  it('clears the filters and the text left in the URL, going back to the ready ones', async () => {
+    const { wrapper, router } = await render(
+      '/imports?destination=card:c-1&period=p-9&status=SAVED&filter=visa',
+    )
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
 
     await buttonWithText(wrapper, 'Limpar').trigger('click')
     await flushPromises()
 
     expect(lastQuery()).toMatchObject({
+      filter: undefined,
       card: undefined,
       financialPeriod: undefined,
-      statuses: ['SAVED'],
+      statuses: ['READY'],
     })
+    expect(router.currentRoute.value.query).toEqual({})
     expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+  })
+
+  it('turns Limpar on with a status other than the ready ones', async () => {
+    const { wrapper } = await render('/imports?status=ALL')
+
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
   })
 
   it('sorts, goes to the next page and opens the detail from the row', async () => {
@@ -306,17 +371,18 @@ describe('ImportListView', () => {
     expect(router.currentRoute.value.query).toEqual({})
   })
 
-  it('gives every tab its own empty message and sees all from the button', async () => {
+  it('gives every single status its own empty message and sees all from the button', async () => {
     const { wrapper, router } = await render(undefined, [])
     const messages = {
-      Processando: 'Nenhuma importação em processamento',
-      'Com erro': 'Nenhuma importação com erro',
-      Salvas: 'Nenhuma importação salva',
-      Desfeitas: 'Nenhuma importação desfeita',
+      PROCESSING: 'Nenhuma importação em processamento',
+      FAILED: 'Nenhuma importação com erro',
+      SAVED: 'Nenhuma importação salva',
+      UNDONE: 'Nenhuma importação desfeita',
     }
+    const statusFilter = wrapper.findAllComponents(BarFilter)[2]!
 
-    for (const [tab, message] of Object.entries(messages)) {
-      await buttonWithText(wrapper, tab).trigger('click')
+    for (const [status, message] of Object.entries(messages)) {
+      statusFilter.vm.$emit('update:modelValue', [status])
       await flushPromises()
       expect(wrapper.find('[data-state="no-result"]').text()).toContain(message)
     }
@@ -331,6 +397,20 @@ describe('ImportListView', () => {
     )
   })
 
+  it('talks about filters, not about one status, when several are checked or none', async () => {
+    const { wrapper } = await render('/imports?status=READY,FAILED', [])
+
+    const noResult = wrapper.find('[data-state="no-result"]')
+    expect(noResult.text()).toContain('Nenhuma importação com esses filtros')
+    expect(noResult.text()).toContain('Limpar filtros')
+    expect(noResult.text()).not.toContain('Ver todas')
+
+    wrapper.findAllComponents(BarFilter)[2]!.vm.$emit('update:modelValue', [])
+    await flushPromises()
+
+    expect(wrapper.find('[data-state="no-result"]').text()).toContain('Limpar filtros')
+  })
+
   it('keeps the filter message when a filter narrows the empty tab', async () => {
     const { wrapper } = await render('/imports?period=p-11', [])
     const noResult = wrapper.find('[data-state="no-result"]')
@@ -340,15 +420,10 @@ describe('ImportListView', () => {
     expect(noResult.text()).not.toContain('Nenhuma importação pronta')
   })
 
-  it('names the last tab in the feminine', async () => {
-    const { wrapper } = await render()
+  it('names the empty choice of the status in the feminine', async () => {
+    const { wrapper } = await render('/imports?status=ALL')
 
-    const tabs = wrapper
-      .findAll('button')
-      .filter((button) => button.find('[data-slot="status-count"]').exists())
-      .map((button) => button.text().replace(/\d+$/, '').trim())
-
-    expect(tabs.slice(-1)[0]).toBe('Todas')
+    expect(barFilterButton(wrapper, 'Situação').text()).toBe('SituaçãoTodas')
   })
 
   it('says there is no result for a search or for the filters, and clears them', async () => {
@@ -363,7 +438,7 @@ describe('ImportListView', () => {
     expect(lastQuery()).toMatchObject({ filter: undefined, statuses: undefined })
 
     vi.mocked(importsApi.findAll).mockResolvedValue(pageOf([]))
-    await buttonWithText(wrapper, 'Salvas').trigger('click')
+    wrapper.findAllComponents(BarFilter)[2]!.vm.$emit('update:modelValue', ['SAVED'])
     await flushPromises()
 
     expect(wrapper.find('[data-state="no-result"]').text()).toContain('Nenhuma importação salva')
@@ -399,7 +474,10 @@ describe('ImportListView', () => {
 
     const { wrapper } = await mountView(ImportListScreen, 'imports')
     await flushPromises()
+    await barFilterButton(wrapper, 'Situação').trigger('click')
+    await flushPromises()
 
-    expect(wrapper.find('[data-slot="status-count"]').exists()).toBe(false)
+    expect(document.body.querySelector('[data-slot="bar-filter-option"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-slot="bar-filter-count"]')).toBeNull()
   })
 })

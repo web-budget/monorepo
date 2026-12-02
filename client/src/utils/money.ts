@@ -21,3 +21,8 @@ export function parseMoneyInput(text: string, displayed: string): number | null 
 export function formatBalance(format: (value: number, key: string) => string, value: number) {
   return value < 0 ? `−${format(-value, 'currency')}` : format(value, 'currency')
 }
+
+export function amountOf(text: string | undefined): number | undefined {
+  const amount = Number(text)
+  return text && Number.isFinite(amount) ? amount : undefined
+}

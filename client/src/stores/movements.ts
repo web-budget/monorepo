@@ -10,16 +10,20 @@ import type {
   MovementType,
   PageQuery,
 } from '@/types'
-import { createPageRequest } from '@/utils/pageRequest'
+import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 
-export const MOVEMENT_FILTER_KEYS = [
-  'period',
+export const MOVEMENT_ADVANCED_KEYS = [
   'type',
   'costCenter',
   'classification',
+  'dueFrom',
+  'dueTo',
   'overdue',
 ]
+
+export const MOVEMENT_FILTER_KEYS = ['period', ...MOVEMENT_ADVANCED_KEYS]
 
 export const ALL_PERIODS = 'all'
 
@@ -34,6 +38,8 @@ export function toMovementQuery(query: PageQuery, filters: ExtraQuery): Movement
     overdue: filters.overdue === 'true' ? true : undefined,
     financialPeriods:
       filters.period && filters.period !== ALL_PERIODS ? [filters.period] : undefined,
+    dueFrom: filters.dueFrom || undefined,
+    dueTo: filters.dueTo || undefined,
     page: query.page,
     size: query.size,
     sort: query.sort,
@@ -54,6 +60,20 @@ export const useMovementsStore = defineStore('movements', () => {
     () => createPageRequest<MovementStatusFilter>({ status: 'ALL' }),
   )
 
+  async function countWith(extra: ExtraQuery): Promise<number | null> {
+    try {
+      const query = toPageQuery({ ...resource.pageRequest.value, current: 0, size: 1 })
+      const { page } = await movementsApi.findAll({
+        ...toMovementQuery(query, extra),
+        sort: undefined,
+      })
+      return page.totalElements
+    } catch (error) {
+      markHandled(error)
+      return null
+    }
+  }
+
   function reset() {
     filters.value = {}
     resource.reset()
@@ -67,6 +87,7 @@ export const useMovementsStore = defineStore('movements', () => {
     loading: resource.loading,
     findAll: resource.findAll,
     count: (status: MovementStatusFilter) => resource.count(status, true),
+    countWith,
     findOne: resource.findOne,
     create: resource.create,
     update: resource.update,

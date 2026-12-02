@@ -9,10 +9,9 @@ import {
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { walletBalancesApi } from '@/api/walletBalances'
-import { filterFields } from '@/test/combobox'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
-import { Switch } from '@/components/ui/switch'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
@@ -185,12 +184,67 @@ async function render(location?: string, periods = [november, october], content 
   return mountView(MovementListViewUnderTest, 'movements', {}, {}, location)
 }
 
-function select(wrapper: Awaited<ReturnType<typeof render>>['wrapper'], index: number) {
-  return filterFields(wrapper)[index]!
+type Wrapper = Awaited<ReturnType<typeof render>>['wrapper']
+
+function periodSelect(wrapper: Wrapper) {
+  return wrapper.getComponent(ContextSelect)
 }
 
-function clearButton(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
-  return wrapper.findAll('button').find((button) => button.text().startsWith('Limpar'))!
+function clearButton(wrapper: Wrapper) {
+  return buttonWithText(wrapper, 'Limpar')
+}
+
+function wait(milliseconds: number) {
+  return new Promise((done) => setTimeout(done, milliseconds))
+}
+
+function sheet() {
+  return document.body.querySelector('[data-slot="advanced-filters-sheet"]')
+}
+
+function sheetButton(prefix: string) {
+  return [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.textContent?.trim().startsWith(prefix),
+  )!
+}
+
+function sheetField(label: string) {
+  return sheet()!.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+}
+
+async function openSheet(wrapper: Wrapper) {
+  await buttonWithText(wrapper, 'Filtros avançados').trigger('click')
+  await flushPromises()
+}
+
+async function chooseType(label: string) {
+  sheetButton(label).click()
+  await flushPromises()
+}
+
+async function chooseInSheetCombobox(label: string, option: string) {
+  sheet()!.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!.click()
+  await flushPromises()
+  const item = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (candidate) => candidate.textContent?.trim() === option,
+  )!
+  item.click()
+  await flushPromises()
+}
+
+function optionsOfSheetCombobox() {
+  return [...document.body.querySelectorAll('[role="option"]')].map((item) =>
+    item.textContent?.trim(),
+  )
+}
+
+async function applyInSheet() {
+  sheetButton('Ver').click()
+  await flushPromises()
+}
+
+function chipTexts(wrapper: Wrapper) {
+  return wrapper.findAll('[data-slot="filter-chip"]').map((chip) => chip.text())
 }
 
 async function menuItems(wrapper: Awaited<ReturnType<typeof render>>['wrapper'], row: number) {
@@ -461,12 +515,12 @@ describe('MovementListView', () => {
     it('loads the result again when the period changes and drops it for all periods', async () => {
       const { wrapper } = await render()
 
-      select(wrapper, 0).vm.$emit('update:modelValue', 'p-10')
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'p-10')
       await flushPromises()
       expect(financialPeriodsApi.findResult).toHaveBeenLastCalledWith('p-10')
       expect(wrapper.find('[data-slot="summary"]').exists()).toBe(true)
 
-      select(wrapper, 0).vm.$emit('update:modelValue', '')
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'all')
       await flushPromises()
       expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
     })
@@ -486,11 +540,10 @@ describe('MovementListView', () => {
     it('offers the counts of the tabs and filters by the situation', async () => {
       const { wrapper } = await render()
 
-      expect(wrapper.findAll('[aria-pressed]').map((button) => button.text())).toEqual([
-        'Todos 2',
-        'Em aberto 1',
-        'Pagos 1',
-      ])
+      expect(
+        wrapper.findAll('[data-slot="filter-card"] [aria-pressed]').map((button) => button.text()),
+      ).toEqual(['Em aberto 1', 'Pagos 1', 'Todos 2'])
+      expect(buttonWithText(wrapper, 'Todos').attributes('aria-pressed')).toBe('true')
 
       await buttonWithText(wrapper, 'Pagos').trigger('click')
       await flushPromises()
@@ -498,12 +551,31 @@ describe('MovementListView', () => {
       expect(lastListing()).toMatchObject({ statuses: ['PAID'], page: 0 })
     })
 
-    it('lists the fields the search looks at in the placeholder', async () => {
+    it('says in the placeholder that the search looks only at the name', async () => {
       const { wrapper } = await render()
 
-      expect(wrapper.find('input').attributes('placeholder')).toBe(
-        'Nome, centro de custo ou classificação',
-      )
+      expect(wrapper.find('input[type="search"]').attributes('placeholder')).toBe('Nome')
+    })
+
+    it('has the tabs, the search, Filtros avançados and Limpar in one bar, in this order', async () => {
+      const { wrapper } = await render()
+
+      const order = [
+        buttonWithText(wrapper, 'Em aberto').element,
+        wrapper.find('form[role="search"]').element,
+        buttonWithText(wrapper, 'Filtros avançados').element,
+        clearButton(wrapper).element,
+      ]
+      order.slice(1).forEach((element, index) => {
+        expect(
+          Boolean(
+            order[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        ).toBe(true)
+      })
+      expect(wrapper.find('[data-slot="filters"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="filter-chip"]').exists()).toBe(false)
+      expect(clearButton(wrapper).attributes('disabled')).toBeDefined()
     })
 
     it('makes the counts of the tabs follow the search and the filters', async () => {
@@ -520,8 +592,9 @@ describe('MovementListView', () => {
           .map(([query]) => query.filter),
       ).toEqual(['agua', 'agua', 'agua'])
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'EXPENSE')
-      await flushPromises()
+      await openSheet(wrapper)
+      await chooseType('Despesas')
+      await applyInSheet()
       expect(
         countingCalls()
           .slice(-3)
@@ -588,15 +661,25 @@ describe('MovementListView', () => {
     it('writes the filters to the URL as they change', async () => {
       const { wrapper, router } = await render()
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'EXPENSE')
-      await flushPromises()
-      select(wrapper, 2).vm.$emit('update:modelValue', 'cc-1')
-      await flushPromises()
+      await openSheet(wrapper)
+      await chooseType('Despesas')
+      await chooseInSheetCombobox('Centro de custo', 'Casa')
+      await applyInSheet()
 
       expect(router.currentRoute.value.query).toMatchObject({
         period: 'p-11',
         type: 'EXPENSE',
         costCenter: 'cc-1',
+      })
+    })
+
+    it('writes the due dates to the URL and sends them to the server', async () => {
+      const { router } = await render('/movements?period=p-11&dueFrom=2026-11-01&dueTo=2026-11-30')
+
+      expect(listing()[0]![0]).toMatchObject({ dueFrom: '2026-11-01', dueTo: '2026-11-30' })
+      expect(router.currentRoute.value.query).toMatchObject({
+        dueFrom: '2026-11-01',
+        dueTo: '2026-11-30',
       })
     })
   })
@@ -605,113 +688,354 @@ describe('MovementListView', () => {
     it('offers the periods, marking the expired and the closed ones', async () => {
       const { wrapper } = await render(undefined, [november, october, september])
 
-      const periodSelect = select(wrapper, 0)
-      expect(periodSelect.props('options')).toEqual([
+      const select = periodSelect(wrapper)
+      expect(select.props('label')).toBe('Período')
+      expect(select.props('options')).toEqual([
+        { value: 'all', label: 'Todos' },
         { value: 'p-11', label: 'Novembro' },
         { value: 'p-10', label: 'Outubro · expirado' },
         { value: 'p-09', label: 'Setembro · encerrado' },
       ])
-      expect(periodSelect.props('modelValue')).toBe('p-11')
+      expect(select.props('modelValue')).toBe('p-11')
     })
 
-    it('filters by the period, the type, the cost center, the classification and the overdue ones', async () => {
+    it('puts the period in the header, before the action, and not in the bar', async () => {
       const { wrapper } = await render()
 
-      select(wrapper, 0).vm.$emit('update:modelValue', 'p-10')
-      await flushPromises()
-      expect(lastListing()).toMatchObject({ financialPeriods: ['p-10'] })
-
-      select(wrapper, 1).vm.$emit('update:modelValue', 'EXPENSE')
-      await flushPromises()
-      expect(lastListing()).toMatchObject({ type: 'EXPENSE', page: 0 })
-
-      select(wrapper, 2).vm.$emit('update:modelValue', 'cc-1')
-      await flushPromises()
-      expect(lastListing()).toMatchObject({ costCenter: 'cc-1' })
-
-      select(wrapper, 3).vm.$emit('update:modelValue', 'cl-1')
-      await flushPromises()
-      expect(lastListing()).toMatchObject({ classification: 'cl-1' })
-      expect(wrapper.text()).toContain('Classificação de despesa')
-
-      wrapper.getComponent(Switch).vm.$emit('update:modelValue', true)
-      await flushPromises()
-      expect(lastListing()).toMatchObject({ overdue: true })
-      expect(wrapper.getComponent(Switch).props('modelValue')).toBe(true)
-
-      wrapper.getComponent(Switch).vm.$emit('update:modelValue', false)
-      await flushPromises()
-      expect(lastListing().overdue).toBeUndefined()
+      const header = wrapper.get('[data-slot="page-context"]')
+      expect(header.text()).toContain('Período')
+      expect(header.text()).toContain('Novembro')
+      expect(wrapper.get('[data-slot="filter-card"]').text()).not.toContain('Período')
     })
 
-    it('labels the classification by the type and offers only the classifications of it', async () => {
+    it('shows nothing as the period until the periods are loaded', async () => {
+      serve()
+      vi.mocked(financialPeriodsApi.findAll).mockReturnValue(new Promise(() => undefined))
+      const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
+
+      expect(periodSelect(wrapper).props('modelValue')).toBe('')
+    })
+
+    it('filters by the period', async () => {
       const { wrapper } = await render()
-      expect(wrapper.text()).toContain('Classificação')
-      expect(select(wrapper, 3).props('options')).toEqual([
-        { value: 'cl-1', label: 'Moradia' },
-        { value: 'cl-2', label: 'Salário' },
+
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'p-10')
+      await flushPromises()
+      expect(lastListing()).toMatchObject({ financialPeriods: ['p-10'], page: 0 })
+
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'all')
+      await flushPromises()
+      expect(lastListing().financialPeriods).toBeUndefined()
+    })
+  })
+
+  describe('advanced filters', () => {
+    it('opens the drawer with Tipo, Centro de custo, Classificação, Vencimento and Só vencidos, in this order', async () => {
+      const { wrapper } = await render()
+
+      await openSheet(wrapper)
+
+      const text = sheet()!.textContent!
+      const positions = [
+        'Tipo',
+        'Centro de custo',
+        'Classificação',
+        'Vencimento',
+        'Só vencidos',
+      ].map((label) => text.indexOf(label))
+      expect(positions.every((position) => position >= 0)).toBe(true)
+      expect([...positions].sort((first, second) => first - second)).toEqual(positions)
+      expect(
+        [...sheet()!.querySelectorAll('[data-slot="segmented-filter"] button')].map((button) =>
+          button.textContent?.trim(),
+        ),
+      ).toEqual(['Todos', 'Receitas', 'Despesas'])
+      expect(sheetButton('Ver').textContent?.trim()).toBe('Ver 2 movimentos')
+    })
+
+    it('says movimento in the singular', async () => {
+      const { wrapper } = await render(undefined, [november, october], [movements[0]!])
+
+      await openSheet(wrapper)
+
+      expect(sheetButton('Ver').textContent?.trim()).toBe('Ver 1 movimento')
+    })
+
+    it('offers the cost centers by their full name, with Todos first', async () => {
+      const { wrapper } = await render()
+      await openSheet(wrapper)
+
+      sheet()!.querySelector<HTMLElement>('button[aria-label="Centro de custo"]')!.click()
+      await flushPromises()
+
+      expect(optionsOfSheetCombobox()).toEqual(['Todos', 'Casa'])
+    })
+
+    it('offers only the classifications of the chosen type, with Todas first', async () => {
+      const { wrapper } = await render()
+      await openSheet(wrapper)
+      sheet()!.querySelector<HTMLElement>('button[aria-label="Classificação"]')!.click()
+      await flushPromises()
+      expect(optionsOfSheetCombobox()).toEqual(['Todas', 'Moradia', 'Salário'])
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+
+      await chooseType('Receitas')
+      sheet()!.querySelector<HTMLElement>('button[aria-label="Classificação"]')!.click()
+      await flushPromises()
+
+      expect(optionsOfSheetCombobox()).toEqual(['Todas', 'Salário'])
+    })
+
+    it('applies only with the main button: the table, the URL, the tags and the badge', async () => {
+      const { wrapper, router } = await render()
+      await openSheet(wrapper)
+      await chooseType('Despesas')
+      await chooseInSheetCombobox('Centro de custo', 'Casa')
+      await chooseInSheetCombobox('Classificação', 'Moradia')
+      sheet()!.querySelector<HTMLElement>('[role="switch"]')!.click()
+      await flushPromises()
+      const loads = listing().length
+      expect(wrapper.findAll('[data-slot="filter-chip"]')).toHaveLength(0)
+
+      await applyInSheet()
+
+      expect(listing()).toHaveLength(loads + 1)
+      expect(lastListing()).toMatchObject({
+        type: 'EXPENSE',
+        costCenter: 'cc-1',
+        classification: 'cl-1',
+        overdue: true,
+        page: 0,
+      })
+      expect(router.currentRoute.value.query).toEqual({
+        period: 'p-11',
+        type: 'EXPENSE',
+        costCenter: 'cc-1',
+        classification: 'cl-1',
+        overdue: 'true',
+      })
+      expect(chipTexts(wrapper)).toEqual([
+        'Tipo: Despesas',
+        'Centro de custo: Casa',
+        'Classificação: Moradia',
+        'Só vencidos',
       ])
-
-      select(wrapper, 1).vm.$emit('update:modelValue', 'INCOME')
-      await flushPromises()
-      expect(wrapper.text()).toContain('Classificação de receita')
-      expect(select(wrapper, 3).props('options')).toEqual([{ value: 'cl-2', label: 'Salário' }])
-
-      select(wrapper, 1).vm.$emit('update:modelValue', 'EXPENSE')
-      await flushPromises()
-      expect(select(wrapper, 3).props('options')).toEqual([{ value: 'cl-1', label: 'Moradia' }])
+      expect(sheet()).toBeNull()
+      expect(wrapper.get('[data-slot="advanced-filters-count"]').text()).toBe('4')
     })
 
-    it('offers the cost centers by their full name', async () => {
+    it('applies a due date range as one tag, with the two ends or only one', async () => {
+      vi.useRealTimers()
       const { wrapper } = await render()
+      await openSheet(wrapper)
+      for (const [label, text] of [
+        ['De', '01/11/2026'],
+        ['Até', '30/11/2026'],
+      ] as const) {
+        sheetField(label).value = text
+        sheetField(label).dispatchEvent(new Event('input'))
+        await flushPromises()
+        sheetField(label).dispatchEvent(new Event('blur'))
+        await flushPromises()
+      }
+      await wait(300)
+      await applyInSheet()
 
-      expect(select(wrapper, 2).props('options')).toEqual([{ value: 'cc-1', label: 'Casa' }])
+      expect(lastListing()).toMatchObject({ dueFrom: '2026-11-01', dueTo: '2026-11-30' })
+      expect(chipTexts(wrapper)).toEqual(['Vencimento: 01/11 a 30/11/2026'])
+      expect(wrapper.get('[data-slot="advanced-filters-count"]').text()).toBe('1')
+    })
+
+    it('turns Só vencidos on and off in the drawer', async () => {
+      const { wrapper } = await render('/movements?period=p-11&overdue=true')
+      await openSheet(wrapper)
+      const toggle = sheet()!.querySelector<HTMLElement>('[role="switch"]')!
+      expect(toggle.getAttribute('aria-checked')).toBe('true')
+
+      toggle.click()
+      await flushPromises()
+      expect(toggle.getAttribute('aria-checked')).toBe('false')
+      await applyInSheet()
+
+      expect(lastListing().overdue).toBeUndefined()
+      expect(chipTexts(wrapper)).toEqual([])
+    })
+
+    it('writes one end of the due range alone, from the URL', async () => {
+      const { wrapper } = await render('/movements?period=p-11&dueTo=2026-11-30')
+
+      expect(chipTexts(wrapper)).toEqual(['Vencimento: até 30/11/2026'])
+    })
+
+    it('recounts with the tab, the search and the period plus the draft, without changing the table', async () => {
+      const { wrapper } = await render('/movements?period=p-10&status=OPEN&filter=agua')
+      await openSheet(wrapper)
+      const loads = listing().length
+
+      await chooseType('Despesas')
+      await wait(300)
+      await flushPromises()
+
+      expect(countingCalls().slice(-1)[0]![0]).toMatchObject({
+        filter: 'agua',
+        statuses: ['OPEN'],
+        financialPeriods: ['p-10'],
+        type: 'EXPENSE',
+        page: 0,
+        size: 1,
+      })
+      expect(listing()).toHaveLength(loads)
     })
 
     it('drops a classification that does not belong to the chosen type', async () => {
       const { wrapper } = await render('/movements?period=p-11&type=EXPENSE&classification=cl-1')
+      await openSheet(wrapper)
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'INCOME')
-      await flushPromises()
+      await chooseType('Receitas')
+      await applyInSheet()
       expect(lastListing()).toMatchObject({ type: 'INCOME', classification: undefined })
 
-      select(wrapper, 1).vm.$emit('update:modelValue', '')
-      await flushPromises()
+      await openSheet(wrapper)
+      await chooseType('Todos')
+      await applyInSheet()
       expect(lastListing().type).toBeUndefined()
     })
 
     it('keeps a classification of the chosen type', async () => {
       const { wrapper } = await render('/movements?period=p-11&type=INCOME&classification=cl-2')
+      await openSheet(wrapper)
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'INCOME')
-      await flushPromises()
+      await chooseType('Receitas')
+      await applyInSheet()
 
-      expect(lastListing()).toMatchObject({ classification: 'cl-2' })
+      expect(lastListing()).toMatchObject({ type: 'INCOME', classification: 'cl-2' })
     })
 
-    it('counts the narrowed filters in the clear button and clears them to the default period', async () => {
+    it('discards the draft when the drawer is closed without the main button', async () => {
+      const { wrapper } = await render()
+      await openSheet(wrapper)
+      await chooseType('Despesas')
+      const loads = listing().length
+
+      sheet()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+
+      expect(sheet()).toBeNull()
+      expect(listing()).toHaveLength(loads)
+      expect(chipTexts(wrapper)).toEqual([])
+    })
+
+    it('shows the tag without a value while the options are not known yet', async () => {
+      serve()
+      vi.mocked(financialCostCentersApi.findAll).mockReturnValue(new Promise(() => undefined))
+      const { wrapper } = await mountView(
+        MovementListViewUnderTest,
+        'movements',
+        {},
+        {},
+        '/movements?period=p-11&costCenter=cc-1',
+      )
+
+      expect(chipTexts(wrapper)).toEqual(['Centro de custo:'])
+    })
+
+    it('opens the drawer from the text of a tag, with what is applied', async () => {
+      const { wrapper } = await render('/movements?period=p-11&type=EXPENSE')
+
+      await wrapper.get('[data-slot="filter-chip"] button').trigger('click')
+      await flushPromises()
+
+      expect(sheetButton('Despesas').getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('removes only its own filter with the X of a tag, at once', async () => {
+      const { wrapper, router } = await render(
+        '/movements?period=p-11&type=EXPENSE&costCenter=cc-1&classification=cl-1&dueFrom=2026-11-01&overdue=true',
+      )
+
+      for (const [name, query] of [
+        [
+          'Tipo',
+          { costCenter: 'cc-1', classification: 'cl-1', dueFrom: '2026-11-01', overdue: 'true' },
+        ],
+        ['Centro de custo', { classification: 'cl-1', dueFrom: '2026-11-01', overdue: 'true' }],
+        ['Classificação', { dueFrom: '2026-11-01', overdue: 'true' }],
+        ['Vencimento', { overdue: 'true' }],
+        ['Só vencidos', {}],
+      ] as const) {
+        await wrapper.get(`button[aria-label="Remover o filtro ${name}"]`).trigger('click')
+        await flushPromises()
+        expect(router.currentRoute.value.query).toEqual({ period: 'p-11', ...query })
+      }
+      expect(lastListing()).toMatchObject({
+        type: undefined,
+        costCenter: undefined,
+        classification: undefined,
+        dueFrom: undefined,
+        overdue: undefined,
+      })
+      expect(wrapper.find('[data-slot="filter-chip"]').exists()).toBe(false)
+    })
+
+    it('counts only the filters of the drawer in the badge, not the period', async () => {
       const { wrapper } = await render()
 
-      expect(clearButton(wrapper).text()).toBe('Limpar')
+      expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'p-10')
+      await flushPromises()
+      expect(wrapper.find('[data-slot="advanced-filters-count"]').exists()).toBe(false)
+    })
+
+    it('puts the period under the title, the square button and the tags with Limpar last, on a phone', async () => {
+      useCompactViewport(true)
+      const { wrapper } = await render('/movements?period=p-11&type=EXPENSE')
+
+      expect(wrapper.get('[data-slot="page-context"]').classes()).toContain('max-md:basis-full')
+      expect(
+        wrapper.get('button[aria-label="Filtros avançados (1 aplicado)"]').classes(),
+      ).toContain('size-10')
+      const row = wrapper.get('[data-slot="filter-chips-row"]')
+      expect(row.text()).toContain('Tipo')
+      expect(row.text()).toContain('Limpar')
+    })
+  })
+
+  describe('Limpar', () => {
+    it('is off by default and on with a tab, the search or a filter of the drawer', async () => {
+      const { wrapper } = await render()
       expect(clearButton(wrapper).attributes('disabled')).toBeDefined()
 
-      select(wrapper, 0).vm.$emit('update:modelValue', '')
+      await buttonWithText(wrapper, 'Pagos').trigger('click')
       await flushPromises()
-      expect(lastListing().financialPeriods).toBeUndefined()
-      expect(clearButton(wrapper).text()).toBe('Limpar (1)')
       expect(clearButton(wrapper).attributes('disabled')).toBeUndefined()
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'INCOME')
-      await flushPromises()
-      expect(clearButton(wrapper).text()).toBe('Limpar (2)')
+      const { wrapper: drawer } = await render('/movements?period=p-11&overdue=true')
+      expect(clearButton(drawer).attributes('disabled')).toBeUndefined()
+    })
+
+    it('puts the search, the tab and the drawer back to the default, and keeps the period', async () => {
+      const { wrapper, router } = await render(
+        '/movements?period=p-10&type=EXPENSE&dueFrom=2026-11-01&status=OPEN&filter=agua',
+      )
 
       await clearButton(wrapper).trigger('click')
       await flushPromises()
-      expect(lastListing()).toMatchObject({ financialPeriods: ['p-11'], type: undefined })
+
+      expect(lastListing()).toMatchObject({
+        filter: undefined,
+        statuses: undefined,
+        type: undefined,
+        dueFrom: undefined,
+        financialPeriods: ['p-10'],
+        page: 0,
+      })
+      expect(router.currentRoute.value.query).toEqual({ period: 'p-10' })
+      expect(buttonWithText(wrapper, 'Todos').attributes('aria-pressed')).toBe('true')
       expect(clearButton(wrapper).attributes('disabled')).toBeDefined()
     })
 
-    it('clears the filters to all periods when there is no default one', async () => {
+    it('keeps all periods when that is the chosen one', async () => {
       const { wrapper } = await render('/movements?period=all&type=INCOME', [])
 
       await clearButton(wrapper).trigger('click')
@@ -1032,8 +1356,8 @@ describe('MovementListView', () => {
         Promise.resolve(pageOf([], query.size === 1 ? 2 : 0)),
       )
 
-      await wrapper.find('input').setValue('zzz')
-      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await wrapper.find('input[type="search"]').setValue('zzz')
+      await wrapper.find('input[type="search"]').trigger('keydown', { key: 'Enter' })
       await flushPromises()
       const noResult = wrapper.find('[data-state="no-result"]')
       expect(noResult.text()).toContain('Nenhum movimento encontrado para “zzz”')
@@ -1045,7 +1369,7 @@ describe('MovementListView', () => {
         filter: undefined,
         statuses: undefined,
         type: undefined,
-        financialPeriods: ['p-11'],
+        financialPeriods: ['p-10'],
       })
     })
 
@@ -1055,8 +1379,9 @@ describe('MovementListView', () => {
         Promise.resolve(pageOf([], query.size === 1 ? 2 : 0)),
       )
 
-      select(wrapper, 1).vm.$emit('update:modelValue', 'INCOME')
-      await flushPromises()
+      await openSheet(wrapper)
+      await chooseType('Receitas')
+      await applyInSheet()
 
       const noResult = wrapper.find('[data-state="no-result"]')
       expect(noResult.text()).toContain('Nenhum movimento com esses filtros')

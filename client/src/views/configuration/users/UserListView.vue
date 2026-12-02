@@ -56,6 +56,7 @@ const {
   initialStatus: INITIAL_USER_STATUS,
   statuses: USER_STATUS_OPTIONS.map((option) => option.value),
   sortFields: ['name'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
   pageRequest,
   pageResponse,
   loading,
@@ -117,7 +118,7 @@ onMounted(() => store.findRoles().catch(() => undefined))
         <Button type="button" @click="changeToAdd()"><Plus />{{ $t('form.create') }}</Button>
       </template>
     </PageHeader>
-    <div class="grid grid-cols-1 gap-3">
+    <div class="grid grid-cols-1 gap-4">
       <SearchControls
         v-model:status="pageRequest.status"
         v-model:filter="pageRequest.filterText"
@@ -126,6 +127,7 @@ onMounted(() => store.findRoles().catch(() => undefined))
         :status-options="USER_STATUS_OPTIONS"
         @on-filter-change="search()"
         @on-filter-reset="search()"
+        @reset="search()"
       />
       <Alert v-if="showPendingNotice" variant="attention" data-slot="pending-notice">
         <UserCheck />
@@ -170,6 +172,9 @@ onMounted(() => store.findRoles().catch(() => undefined))
         :data="pageResponse.content"
         :total-elements="pageResponse.totalElements"
         :summary="searchSummary"
+        :noun="$t('users.list.noun', pageResponse.totalElements)"
+        active-sort-icon-only
+        default-sort-field="name"
         :columns="columns"
         :loading="busy"
         :current-page="pageRequest.current"

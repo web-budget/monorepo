@@ -15,7 +15,6 @@ import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -207,21 +206,16 @@ const listCopy = computed(() => ({
           </span>
         </AlertDescription>
       </Alert>
-      <Card class="p-4" data-slot="tabs-card">
-        <SearchControls
-          v-model:status="pageRequest.status"
-          v-model:filter="pageRequest.filterText"
-          :placeholder="$t('financial-period.search.placeholder')"
-          :status-options="statusOptions"
-          :counts="counts"
-          @on-filter-change="search()"
-          @on-filter-reset="search()"
-        >
-          <span class="text-muted-foreground text-xs">
-            {{ $t('financial-period.list.tabs-note') }}
-          </span>
-        </SearchControls>
-      </Card>
+      <SearchControls
+        v-model:status="pageRequest.status"
+        v-model:filter="pageRequest.filterText"
+        :placeholder="$t('financial-period.search.placeholder')"
+        :status-options="statusOptions"
+        :counts="counts"
+        @on-filter-change="search()"
+        @on-filter-reset="search()"
+        @reset="search()"
+      />
       <ServerErrorAlert :messages="[...messages, ...expiredErrors.messages.value]" />
       <ListState
         v-if="listState !== 'table'"
