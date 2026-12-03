@@ -24,6 +24,7 @@ jobs:
           filters: |
             server:
               - 'server/**'
+              - 'sample-data/**'
               - '.github/workflows/ci.yml'
             client:
               - 'client/**'
