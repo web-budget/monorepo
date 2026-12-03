@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue'
+import { computed, useSlots, type HTMLAttributes } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,9 @@ const props = defineProps<{
   note?: string
   class?: HTMLAttributes['class']
 }>()
+
+const slots = useSlots()
+const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
 </script>
 
 <template>
@@ -21,13 +24,18 @@ const props = defineProps<{
     :class="
       cn(
         'grid content-start gap-1 p-4',
-        'max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0 max-md:px-3.5 max-md:py-3',
+        'max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0 max-md:min-h-14.5 max-md:px-3.5 max-md:py-3',
         props.class,
       )
     "
   >
     <span
-      class="text-muted-foreground truncate text-xs leading-4 max-md:col-start-1 max-md:row-start-1"
+      :class="
+        cn(
+          'text-muted-foreground truncate text-xs leading-4 max-md:col-start-1 max-md:row-start-1',
+          !hasNote && 'max-md:row-span-2',
+        )
+      "
       data-slot="summary-label"
     >
       {{ label }}

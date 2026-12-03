@@ -77,6 +77,18 @@ describe('SummaryCard', () => {
     expect(value).not.toContain('md:text-2xl')
   })
 
+  it('centers the label on the phone only when there is no note', () => {
+    const without = render({ value: 1 })
+    const withText = render({ value: 1, note: 'Receitas pagas' })
+    const withSlot = render({ value: 1 }, { note: 'Nada vencido' })
+    const label = (wrapper: ReturnType<typeof render>) =>
+      wrapper.get('[data-slot="summary-label"]').classes()
+
+    expect(label(without)).toContain('max-md:row-span-2')
+    expect(label(withText)).not.toContain('max-md:row-span-2')
+    expect(label(withSlot)).not.toContain('max-md:row-span-2')
+  })
+
   it('passes attributes and classes to the card', () => {
     const wrapper = render({ value: 1, class: 'extra' }, {}, { 'data-slot': 'balance' })
 

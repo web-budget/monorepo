@@ -455,7 +455,7 @@ onMounted(async () => {
           data-slot="to-pay"
         >
           <template #note>
-            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight">
+            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight" class="max-md:h-4">
               {{
                 $t(
                   'movement.summary.overdue-count',
