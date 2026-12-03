@@ -11,6 +11,7 @@
 #   --user (padrão sa_webbudget): usuário do Postgres.
 #   Todos os parâmetros são opcionais e em qualquer ordem; sobrescreva só o que precisar.
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")"
 
@@ -27,12 +28,15 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-SQL_FILE="sample-data.sql"
+SQL_FILES=("sample-data.sql" "registrations.sql")
+REMOTE_DIR="/tmp/webbudget-sample-data"
 
-if [ ! -f "${SQL_FILE}" ]; then
-    echo "ERRO: ${SQL_FILE} não encontrado." >&2
-    exit 1
-fi
+for sql_file in "${SQL_FILES[@]}"; do
+    if [ ! -f "${sql_file}" ]; then
+        echo "ERRO: ${sql_file} não encontrado." >&2
+        exit 1
+    fi
+done
 
 # Guarda: o admin precisa existir (o server o cria na primeira subida, depois das migrações).
 echo "==> Verificando se o server já migrou (admin presente)..."
@@ -47,7 +51,12 @@ if [ "${has_user}" != "1" ]; then
 fi
 
 echo "==> Carregando o cadastro inicial (NÃO é idempotente)..."
-docker exec -i "${CONTAINER}" psql -U "${DB_USER}" -d "${DB_NAME}" -v ON_ERROR_STOP=1 < "${SQL_FILE}"
+docker exec "${CONTAINER}" mkdir -p "${REMOTE_DIR}"
+for sql_file in "${SQL_FILES[@]}"; do
+    docker cp "${sql_file}" "${CONTAINER}:${REMOTE_DIR}/${sql_file}"
+done
+docker exec "${CONTAINER}" psql -U "${DB_USER}" -d "${DB_NAME}" -v ON_ERROR_STOP=1 -f "${REMOTE_DIR}/sample-data.sql"
+docker exec "${CONTAINER}" rm -rf "${REMOTE_DIR}"
 
 echo
 echo "Cadastro inicial carregado."
