@@ -9,9 +9,11 @@ import {
   SidebarHeader,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { APP_VERSION_LABEL } from '@/utils/appVersion'
+import { useDemoMode } from '@/composables/useDemoMode'
+import { versionLabelOf } from '@/utils/appVersion'
 
 const { isMobile } = useSidebar()
+const { demoMode } = useDemoMode()
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const { isMobile } = useSidebar()
       <SidebarFooter
         class="border-sidebar-border text-muted-foreground border-t px-4 py-3 font-mono text-[11px] group-data-[collapsible=icon]:hidden"
       >
-        webBudget {{ APP_VERSION_LABEL }}
+        webBudget {{ versionLabelOf(demoMode) }}
       </SidebarFooter>
     </template>
   </Sidebar>

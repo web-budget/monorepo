@@ -5,6 +5,7 @@ import FormCard from '@/components/forms/FormCard.vue'
 import FormSection from '@/components/forms/FormSection.vue'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { useDemoMode } from '@/composables/useDemoMode'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -19,6 +20,7 @@ import { useSettingsStore } from '@/stores/settings'
 
 const store = useSettingsStore()
 const { showSuccess } = useNotification()
+const { demoMode } = useDemoMode()
 const { messages, run } = useServerErrors()
 
 const form = useForm({ validationSchema: settingsFormSchema })
@@ -73,6 +75,7 @@ onMounted(async () => {
     :loading="loadingRecord"
     :submitting="submitting"
     :dirty="dirty"
+    :readonly="demoMode"
     :messages="messages"
     :submit-label="$t('form.save')"
     @submit="onSubmit"

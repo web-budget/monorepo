@@ -4,6 +4,7 @@ import CredentialsStep from '@/components/auth/CredentialsStep.vue'
 import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { createTestPlugins } from '@/test/mounting'
 import { settle } from '@/test/settle'
+import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 
 const GOOGLE_LINK = 'a[href="/private/oauth2/authorization/google"]'
 
@@ -59,6 +60,44 @@ describe('CredentialsStep', () => {
 
     expect(wrapper.text()).toMatch(/\bou\b/)
     expect(wrapper.find(GOOGLE_LINK).text()).toBe('Entrar com Google')
+  })
+
+  it('fills in the demonstration credentials when the demonstration mode is on', async () => {
+    const wrapper = await render({ demoMode: true })
+    await settle()
+
+    expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe(
+      DEMO_CREDENTIALS.email,
+    )
+    expect(
+      wrapper.find<HTMLInputElement>('input[autocomplete="current-password"]').element.value,
+    ).toBe(DEMO_CREDENTIALS.password)
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(wrapper.emitted('submit')).toEqual([[DEMO_CREDENTIALS]])
+  })
+
+  it('starts with empty fields outside the demonstration mode', async () => {
+    const wrapper = await render()
+    await settle()
+
+    expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe('')
+    expect(
+      wrapper.find<HTMLInputElement>('input[autocomplete="current-password"]').element.value,
+    ).toBe('')
+  })
+
+  it('fills in the credentials when the demonstration mode turns on after the first render', async () => {
+    const wrapper = await render()
+
+    await wrapper.setProps({ demoMode: true })
+    await settle()
+
+    expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe(
+      DEMO_CREDENTIALS.email,
+    )
   })
 
   it('hides the sign-up link until registration is enabled', async () => {

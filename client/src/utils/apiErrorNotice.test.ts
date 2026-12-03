@@ -28,6 +28,14 @@ describe('describeApiError', () => {
     })
   })
 
+  it('warns that the action is unavailable in the demonstration', () => {
+    expect(describeApiError(apiError(403, { error: 'demo_mode' }))).toEqual({
+      severity: 'warn',
+      title: { key: 'error.demo-mode.title' },
+      details: [{ key: 'error.demo-mode.details' }],
+    })
+  })
+
   it.each([500, 503])('reports a server failure on %i', (status) => {
     expect(describeApiError(apiError(status))).toEqual({
       severity: 'error',

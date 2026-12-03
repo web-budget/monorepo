@@ -17,6 +17,7 @@ class GoogleAuthDisabledTest : BaseIntegrationTest() {
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.googleAuthEnabled").isEqualTo(false)
+            .jsonPath("$.demoModeEnabled").isEqualTo(false)
     }
 
     @Test

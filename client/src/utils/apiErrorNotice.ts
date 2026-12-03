@@ -104,6 +104,13 @@ export function describeApiError(error: unknown): ApiErrorNotice | null {
       details: [{ key: 'error.invalid-csrf-token.details' }],
     }
   }
+  if (status === 403 && error.error === 'demo_mode') {
+    return {
+      severity: 'warn',
+      title: { key: 'error.demo-mode.title' },
+      details: [{ key: 'error.demo-mode.details' }],
+    }
+  }
   if (STATUSES_HANDLED_BY_NAVIGATION.has(status)) {
     return null
   }

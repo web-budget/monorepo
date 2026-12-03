@@ -60,6 +60,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     start()
@@ -82,6 +83,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     start()
@@ -104,6 +106,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     start()
@@ -128,6 +131,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     await nextTick()
@@ -141,6 +145,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: ['FINANCIAL'],
     }
     await nextTick()
@@ -168,6 +173,7 @@ describe('useInactivityLogout', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     start()
