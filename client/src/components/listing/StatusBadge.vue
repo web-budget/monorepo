@@ -25,5 +25,5 @@ const label = computed(() => {
 </script>
 
 <template>
-  <Badge variant="neutral" :class="{ 'opacity-70': !props.active }">{{ $t(label) }}</Badge>
+  <Badge :variant="props.active ? 'approved' : 'neutral'">{{ $t(label) }}</Badge>
 </template>

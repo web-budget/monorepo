@@ -11,13 +11,13 @@ describe('parseHistoryQuery', () => {
       parseHistoryQuery({
         reconciliation: 'r-1',
         reconciliationsPage: '3',
-        reconciliationsSize: '30',
+        reconciliationsSize: '50',
       }),
-    ).toEqual({ reconciliation: 'r-1', page: 2, size: 30 })
+    ).toEqual({ reconciliation: 'r-1', page: 2, size: 50 })
   })
 
   it('has no reconciliation, no page and the default size when the URL says nothing', () => {
-    expect(parseHistoryQuery({})).toEqual({ reconciliation: '', page: null, size: 15 })
+    expect(parseHistoryQuery({})).toEqual({ reconciliation: '', page: null, size: 25 })
   })
 
   it.each(['0', '-1', 'abc', '1.5', '', '1234567890'])(
@@ -27,9 +27,12 @@ describe('parseHistoryQuery', () => {
     },
   )
 
-  it.each(['7', 'abc', '', '0'])('falls back to the default size for the value "%s"', (value) => {
-    expect(parseHistoryQuery({ reconciliationsSize: value }).size).toBe(15)
-  })
+  it.each(['7', '15', '30', '60', 'abc', '', '0'])(
+    'falls back to the default size for the value "%s"',
+    (value) => {
+      expect(parseHistoryQuery({ reconciliationsSize: value }).size).toBe(25)
+    },
+  )
 
   it('takes the first of a repeated parameter', () => {
     expect(parseHistoryQuery({ reconciliationsPage: ['2', '5'] }).page).toBe(1)
@@ -38,18 +41,18 @@ describe('parseHistoryQuery', () => {
 
 describe('buildHistoryQuery', () => {
   it('leaves out what is the default', () => {
-    expect(buildHistoryQuery({}, { reconciliation: '', current: 0, size: 15 })).toEqual({})
+    expect(buildHistoryQuery({}, { reconciliation: '', current: 0, size: 25 })).toEqual({})
   })
 
   it('writes the page from one and the size when they are not the default', () => {
-    expect(buildHistoryQuery({}, { reconciliation: '', current: 2, size: 30 })).toEqual({
+    expect(buildHistoryQuery({}, { reconciliation: '', current: 2, size: 50 })).toEqual({
       reconciliationsPage: '3',
-      reconciliationsSize: '30',
+      reconciliationsSize: '50',
     })
   })
 
   it('always writes the page when there is a reconciliation, even the first', () => {
-    expect(buildHistoryQuery({}, { reconciliation: 'r-1', current: 0, size: 15 })).toEqual({
+    expect(buildHistoryQuery({}, { reconciliation: 'r-1', current: 0, size: 25 })).toEqual({
       reconciliation: 'r-1',
       reconciliationsPage: '1',
     })
@@ -62,9 +65,9 @@ describe('buildHistoryQuery', () => {
           from: 'mail',
           reconciliation: 'old',
           reconciliationsPage: '9',
-          reconciliationsSize: '60',
+          reconciliationsSize: '100',
         },
-        { reconciliation: '', current: 0, size: 15 },
+        { reconciliation: '', current: 0, size: 25 },
       ),
     ).toEqual({ from: 'mail' })
   })
@@ -81,6 +84,6 @@ describe('historySignature', () => {
     const base = historySignature({})
     expect(historySignature({ reconciliation: 'r-1' })).not.toBe(base)
     expect(historySignature({ reconciliationsPage: '2' })).not.toBe(base)
-    expect(historySignature({ reconciliationsSize: '30' })).not.toBe(base)
+    expect(historySignature({ reconciliationsSize: '50' })).not.toBe(base)
   })
 })

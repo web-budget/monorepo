@@ -443,9 +443,9 @@ describe('ImportDraftView', () => {
   })
 
   it('opens on the tab, the search and the page of the URL', async () => {
-    await render('/imports?status=ALL&filter=posto&page=2&size=30')
+    await render('/imports?status=ALL&filter=posto&page=2&size=50')
 
-    expect(lastQuery()).toMatchObject({ filter: 'posto', page: 1, size: 30 })
+    expect(lastQuery()).toMatchObject({ filter: 'posto', page: 1, size: 50 })
   })
 
   it('searches the name and the bank description', async () => {
@@ -472,7 +472,7 @@ describe('ImportDraftView', () => {
 
     await wrapper.find('[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
   })
 
   it('offers to see all the lines when none is left to resolve', async () => {

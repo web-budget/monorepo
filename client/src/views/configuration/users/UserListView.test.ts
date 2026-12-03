@@ -121,7 +121,7 @@ describe('UserListView', () => {
       filter: '',
       status: 'APPROVED',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     const bruno = rowOf(wrapper, 'Bruno')
@@ -219,7 +219,7 @@ describe('UserListView', () => {
     })
 
     it('opens with the search, page, size and sort of the URL, which stay there', async () => {
-      const location = '/users?filter=bru&status=BLOCKED&page=2&size=30&sort=name,desc'
+      const location = '/users?filter=bru&status=BLOCKED&page=2&size=50&sort=name,desc'
 
       const { wrapper, router } = await render(users, location)
 
@@ -227,7 +227,7 @@ describe('UserListView', () => {
         filter: 'bru',
         status: 'BLOCKED',
         page: 1,
-        size: 30,
+        size: 50,
         sort: 'name,desc',
       })
       expect((wrapper.find('input').element as HTMLInputElement).value).toBe('bru')

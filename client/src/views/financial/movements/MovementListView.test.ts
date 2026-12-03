@@ -295,12 +295,12 @@ describe('MovementListView', () => {
 
       expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual([
         '',
+        'Situação',
         'Nome',
+        'Valor (R$)',
         'Vencimento',
         'Centro de custo',
         'Classificação',
-        'Valor (R$)',
-        'Situação',
         'Ações',
       ])
       const rows = wrapper.findAll('tbody tr')
@@ -351,10 +351,10 @@ describe('MovementListView', () => {
       )
 
       const rows = wrapper.findAll('tbody tr')
-      expect(rows[0]!.findAll('td')[1]!.text()).toBe('Pagamento de fatura, Visa fatura')
-      expect(rows[0]!.findAll('td')[3]!.text()).toBe('')
-      expect(rows[0]!.findAll('td')[4]!.text()).toBe('')
-      expect(rows[1]!.findAll('td')[1]!.find('[data-slot="badge"]').exists()).toBe(false)
+      expect(rows[0]!.findAll('td')[2]!.text()).toBe('Pagamento de fatura, Visa fatura')
+      expect(rows[0]!.findAll('td')[5]!.text()).toBe('')
+      expect(rows[0]!.findAll('td')[6]!.text()).toBe('')
+      expect(rows[1]!.findAll('td')[2]!.find('[data-slot="badge"]').exists()).toBe(false)
     })
 
     it('uses the compact layout on the phone', async () => {
@@ -365,6 +365,15 @@ describe('MovementListView', () => {
       expect(wrapper.text()).toContain('Conta de água')
       expect(wrapper.text()).toContain('Moradia')
       expect(wrapper.text()).toContain('Vencimento: 20/11/2026')
+    })
+
+    it('shows the status right under the name in the card on the phone', async () => {
+      useCompactViewport(true)
+      const { wrapper } = await render()
+      const text = wrapper.text()
+
+      expect(text.indexOf('Conta de água')).toBeLessThan(text.indexOf('Vencido há 1 dia'))
+      expect(text.indexOf('Vencido há 1 dia')).toBeLessThan(text.indexOf('Vencimento: 20/11/2026'))
     })
 
     it('names the movements in the pagination, in the singular and in the plural', async () => {
@@ -641,7 +650,7 @@ describe('MovementListView', () => {
         overdue: true,
         financialPeriods: undefined,
         page: 0,
-        size: 15,
+        size: 25,
         sort: 'value,asc',
       })
       expect(router.currentRoute.value.fullPath).toBe(location)
@@ -1375,7 +1384,8 @@ describe('MovementListView', () => {
       const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
 
       expect(cells[0]!.find('a').exists()).toBe(false)
-      expect(cells[1]!.find('a').exists()).toBe(true)
+      expect(cells[1]!.find('a').exists()).toBe(false)
+      expect(cells[2]!.find('a').exists()).toBe(true)
     })
 
     it('keeps the box of a card outside the link and away from the detail on the phone', async () => {

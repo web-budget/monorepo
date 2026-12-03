@@ -446,7 +446,7 @@ describe('ImportSavedView', () => {
     await wrapper.find('[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
 
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
   })
 
   describe('undoing', () => {

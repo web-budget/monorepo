@@ -21,7 +21,7 @@ const row: FinancialPeriodListView = {
 }
 const view: FinancialPeriodView = { ...row, revenuesGoal: 1000, expensesGoal: 800 }
 const report = { launched: [{ recurringMovement: 'r-1' }], skipped: [] } as never
-const page = { content: [row], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('useFinancialPeriodsStore', () => {
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('useFinancialPeriodsStore', () => {
       filter: '',
       status: 'OPEN',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
     expect(store.pageResponse.content).toEqual([row])

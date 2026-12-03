@@ -21,7 +21,7 @@ vi.mock('@/api/walletEntries')
 vi.mock('@/api/reconciliations')
 
 const entry = { id: 'e-1', name: 'Luz' } as WalletEntryView
-const page = { content: [entry], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [entry], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toStatementFilter', () => {
   it('has the filters and none of the paging, for the summary', () => {
@@ -72,7 +72,7 @@ describe('toStatementQuery', () => {
       minValue: undefined,
       maxValue: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })
@@ -254,13 +254,13 @@ describe('useStatementStore', () => {
   it('loads a page of the reconciliations of a wallet and stops loading even when it fails', async () => {
     const reconciliations = {
       content: [{ id: 'r-1' }],
-      page: { size: 15, number: 1, totalElements: 20, totalPages: 2 },
+      page: { size: 25, number: 1, totalElements: 40, totalPages: 2 },
     }
     vi.mocked(reconciliationsApi.findAll).mockResolvedValueOnce(reconciliations as never)
     const store = useStatementStore()
 
-    await expect(store.findReconciliations('w-1', 1, 15)).resolves.toBe(reconciliations)
-    expect(reconciliationsApi.findAll).toHaveBeenCalledWith('w-1', { page: 1, size: 15 })
+    await expect(store.findReconciliations('w-1', 1, 25)).resolves.toBe(reconciliations)
+    expect(reconciliationsApi.findAll).toHaveBeenCalledWith('w-1', { page: 1, size: 25 })
     expect(store.loading).toBe(false)
 
     vi.mocked(reconciliationsApi.findAll).mockRejectedValueOnce(new Error('boom'))

@@ -117,7 +117,7 @@ describe('ImportListView', () => {
     expect(lastQuery()).toMatchObject({
       statuses: ['READY'],
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
     expect(router.currentRoute.value.query).toEqual({})
@@ -221,7 +221,7 @@ describe('ImportListView', () => {
       wallet: 'w-1',
       financialPeriod: 'p-9',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
@@ -336,7 +336,7 @@ describe('ImportListView', () => {
 
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
 
     await wrapper.findAll('tbody tr')[0]!.trigger('click')
     await flushPromises()

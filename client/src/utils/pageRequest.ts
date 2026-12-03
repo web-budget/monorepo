@@ -19,7 +19,7 @@ export interface PageResponse<T> {
   totalPages: number
 }
 
-export const DEFAULT_PAGE_SIZE = 15
+export const DEFAULT_PAGE_SIZE = 25
 
 export const DEFAULT_SORT_FIELD = 'createdOn'
 

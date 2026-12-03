@@ -8,6 +8,9 @@ defineProps<{ title: string; description?: string; controls?: boolean }>()
 <template>
   <Card class="gap-0 overflow-hidden py-0">
     <SectionCardHeader :title="title" :description="description" :controls="controls">
+      <template v-if="$slots.title" #title>
+        <slot name="title" />
+      </template>
       <template v-if="$slots.actions" #actions>
         <slot name="actions" />
       </template>

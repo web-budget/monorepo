@@ -8,7 +8,7 @@ import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 vi.mock('@/api/imports')
 
 const line = { id: 'l-1', name: 'Posto' } as ImportLineView
-const page = { content: [line], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [line], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toImportResultQuery', () => {
   const query = toPageQuery(
@@ -26,7 +26,7 @@ describe('toImportResultQuery', () => {
   ])('turns the %s tab into the actions it lists', (status, actions) => {
     expect(toImportResultQuery({ ...query, status })).toEqual({
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'postedOn,asc',
       actions,
     })
@@ -53,7 +53,7 @@ describe('useImportsStore results', () => {
 
     expect(importsApi.findLines).toHaveBeenCalledWith('i-1', {
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'postedOn,asc',
       actions: ['CREATE'],
     })

@@ -151,7 +151,7 @@ describe('RecurringMovementDetailView', () => {
   it('lists the readjustments by month, flagging the current one', async () => {
     const { wrapper } = await render()
 
-    expect(recurringMovementsApi.findValues).toHaveBeenCalledWith('r-1', { page: 0, size: 15 })
+    expect(recurringMovementsApi.findValues).toHaveBeenCalledWith('r-1', { page: 0, size: 25 })
     expect(recurringMovementsApi.findLaunches).not.toHaveBeenCalled()
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
@@ -221,7 +221,7 @@ describe('RecurringMovementDetailView', () => {
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
     await settle()
 
-    expect(recurringMovementsApi.findValues).toHaveBeenLastCalledWith('r-1', { page: 1, size: 15 })
+    expect(recurringMovementsApi.findValues).toHaveBeenLastCalledWith('r-1', { page: 1, size: 25 })
   })
 
   it('shows the suggested value and what each period launched for a variable one', async () => {

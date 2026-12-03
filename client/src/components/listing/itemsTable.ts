@@ -32,6 +32,6 @@ export interface ItemsTableRowEvent<T extends ItemsTableItem = ItemsTableItem> {
   index: number
 }
 
-export const MINIMUM_PAGE_SIZE = 15
+export const MINIMUM_PAGE_SIZE = 25
 
-export const PAGE_SIZE_OPTIONS = [MINIMUM_PAGE_SIZE, 30, 60]
+export const PAGE_SIZE_OPTIONS = [MINIMUM_PAGE_SIZE, 50, 100]

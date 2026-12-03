@@ -355,9 +355,7 @@ describe('StatementView', () => {
 
   it('shows red when the balance is negative and no update date without lines', async () => {
     serve()
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
-      currentBalance: -50,
-    } as WalletBalanceView)
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletBalanceView)
     vi.mocked(walletEntriesApi.findSummary).mockResolvedValue({
       credits: { total: 0, count: 0 },
       debits: { total: 0, count: 0 },
@@ -627,7 +625,7 @@ describe('StatementView', () => {
       minValue: 10,
       maxValue: 500,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'value,asc',
     })
     expect(vi.mocked(walletEntriesApi.findSummary).mock.calls[0]![1]).toEqual({
@@ -920,7 +918,9 @@ describe('StatementView', () => {
   it('changes the wallet and reads its balance', async () => {
     const { wrapper } = await render('/statement?wallet=w-1')
 
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletBalanceView)
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+      currentBalance: -50,
+    } as WalletBalanceView)
     walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
 
@@ -962,7 +962,7 @@ describe('StatementView', () => {
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
 
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
     expect(wrapper.text()).toContain('linhas')
   })
 
