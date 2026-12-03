@@ -154,6 +154,7 @@ kover {
 tasks.withType<Test> {
     useJUnitPlatform()
     maxParallelForks = 4
+    inputs.dir("../sample-data")
 }
 
 tasks.named<BootRun>("bootRun") {
