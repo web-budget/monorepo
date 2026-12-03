@@ -258,7 +258,10 @@ async function save() {
     <template v-if="working">
       <div class="bg-muted/40 grid gap-2 rounded-md border px-3 py-2.5" data-slot="line-file">
         <div class="flex items-start justify-between gap-3">
-          <span class="text-muted-foreground min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
+          <span
+            class="text-muted-foreground min-w-0 font-mono text-xs [overflow-wrap:anywhere]"
+            aria-hidden="true"
+          >
             {{ working.description }}
           </span>
           <ImportLineValue class="shrink-0" :value="working.value" bare />

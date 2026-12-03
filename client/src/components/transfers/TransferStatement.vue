@@ -43,7 +43,11 @@ const sides = computed(() => [
 </script>
 
 <template>
-  <StatementSummary :aria-label="title" data-slot="transfer-statement">
+  <StatementSummary
+    :aria-label="title"
+    :role="title ? 'complementary' : undefined"
+    data-slot="transfer-statement"
+  >
     <p
       v-if="title"
       class="text-muted-foreground flex items-center justify-between text-[11px] font-medium tracking-wider uppercase"

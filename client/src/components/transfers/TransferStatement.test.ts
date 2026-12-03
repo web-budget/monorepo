@@ -24,6 +24,9 @@ describe('TransferStatement', () => {
     expect(wrapper.find('[data-slot="transfer-statement"]').attributes('aria-label')).toBe(
       'Extrato da transferência',
     )
+    expect(wrapper.find('[data-slot="transfer-statement"]').attributes('role')).toBe(
+      'complementary',
+    )
     expect(wrapper.find('[data-side="from"] p').text()).toBe('Conta corrente')
     expect(wrapper.find('[data-side="to"] p').text()).toBe('Poupança')
   })
