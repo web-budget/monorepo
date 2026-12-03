@@ -1539,7 +1539,8 @@
       "resolved": "Settled",
       "actions": "What to do",
       "none-title": "No pending items",
-      "due-on": "Due on"
+      "due-on": "Due on",
+      "noun": "pending item | pending items"
     },
     "invoices": {
       "title": "Invoices",
@@ -1704,6 +1705,7 @@
     "history": {
       "title": "Reconciliations",
       "empty": "No reconciliations yet",
+      "error": "Could not load the reconciliations",
       "noun": "reconciliation | reconciliations",
       "adjustment": "Adjustment",
       "open-adjustment": "Open the adjustment in the statement",
@@ -2886,6 +2888,8 @@
       "empty": "No period with paid movement"
     },
     "table": {
+      "title": "Result by period",
+      "noun": "period | periods",
       "period": "Period",
       "revenues": "Revenues (R$)",
       "expenses": "Paid expenses (R$)",
@@ -2966,7 +2970,7 @@
       "period": "Period",
       "value": "Value (R$)",
       "situation": "Status",
-      "due-on": "Due on"
+      "noun": "movement | movements"
     },
     "cards": {
       "title": "Cards",

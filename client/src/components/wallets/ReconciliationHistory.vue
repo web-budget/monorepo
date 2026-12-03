@@ -1,26 +1,21 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
-import { ArrowUpRight, CheckCheck, ListChecks } from 'lucide-vue-next'
+import { ArrowUpRight, CheckCheck } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
-import type { ItemsTablePageEvent } from '@/components/listing/itemsTable'
-import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
+import type {
+  ItemsTableColumn,
+  ItemsTablePageEvent,
+  ItemsTableRowEvent,
+} from '@/components/listing/itemsTable'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { cn } from '@/lib/utils'
 import type { ReconciliationView } from '@/types'
 import { RECONCILIATION_ROW_PREFIX } from '@/utils/reconciliationHistory'
 
-defineProps<{
+const props = defineProps<{
   walletId: string
   reconciliations: ReconciliationView[]
   total: number
@@ -28,186 +23,143 @@ defineProps<{
   pageSize: number
   selectedId: string
   loading: boolean
+  failed: boolean
   canReconcile: boolean
 }>()
 
-const emit = defineEmits<{ pageChanged: [event: ItemsTablePageEvent]; reconcile: [] }>()
+const emit = defineEmits<{
+  pageChanged: [event: ItemsTablePageEvent]
+  reconcile: []
+  retry: []
+}>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const { t } = useI18n()
+const router = useRouter()
 
-function adjustmentTarget(walletId: string, reconciliation: ReconciliationView) {
+const columns = computed<ItemsTableColumn[]>(() => [
+  { field: 'createdOn', header: t('statement.table-columns.created-on'), mobile: 'title' },
+  {
+    field: 'informedBalance',
+    header: t('wallet.reconcile.informed-balance'),
+    align: 'end',
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  {
+    field: 'walletBalance',
+    header: t('wallet.reconcile.wallet-balance'),
+    align: 'end',
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  { field: 'difference', header: t('wallet.reconcile.difference'), align: 'end', mobile: 'value' },
+  {
+    field: 'reason',
+    header: t('wallet.reconcile.reason'),
+    class: 'max-w-[22rem] truncate',
+    mobile: 'hide',
+  },
+  {
+    field: 'adjustment',
+    header: t('wallet.history.adjustment'),
+    mobile: 'line',
+    mobileLabel: false,
+  },
+])
+
+const errorMessage = computed(() =>
+  props.failed && props.reconciliations.length === 0 ? t('wallet.history.error') : undefined,
+)
+
+function adjustmentTarget(reconciliation: ReconciliationView) {
   return {
     name: 'statement.detail',
-    params: { wallet: walletId, id: reconciliation.entryId },
+    params: { wallet: props.walletId, id: reconciliation.entryId },
   }
 }
 
 function rowId(reconciliation: ReconciliationView) {
   return `${RECONCILIATION_ROW_PREFIX}${reconciliation.id}`
 }
+
+function openAdjustment(event: ItemsTableRowEvent<ReconciliationView>) {
+  return router.push(adjustmentTarget(event.data))
+}
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="reconciliation-history">
-    <div class="border-b px-5 py-3.5">
-      <h2 class="text-base font-semibold">{{ $t('wallet.history.title') }}</h2>
-    </div>
-    <div
-      v-if="loading && reconciliations.length === 0"
-      :aria-label="$t('items-table.state.loading')"
-    >
-      <div v-for="row in 3" :key="row" class="flex items-center gap-4 border-b px-4 py-3.5">
-        <Skeleton class="h-4 w-1/4" />
-        <Skeleton class="h-4 w-1/6" />
-        <Skeleton class="h-4 flex-1" />
-      </div>
-    </div>
-    <div
-      v-else-if="total === 0"
-      class="grid justify-items-center gap-2 px-6 py-12 text-center"
-      data-slot="reconciliation-history-empty"
-    >
-      <ListChecks class="text-muted-foreground size-6" />
-      <p class="font-medium">{{ $t('wallet.history.empty') }}</p>
-      <Button
-        v-if="canReconcile"
-        type="button"
-        variant="outline"
-        size="sm"
-        @click="emit('reconcile')"
+  <ItemsTable
+    data-slot="reconciliation-history"
+    :title="$t('wallet.history.title')"
+    :show-status="false"
+    :data="reconciliations"
+    :total-elements="total"
+    :noun="$t('wallet.history.noun', total)"
+    :columns="columns"
+    :loading="loading"
+    :current-page="currentPage"
+    :page-size="pageSize"
+    :picked-row="(reconciliation) => reconciliation.id === selectedId"
+    :row-id="rowId"
+    :empty-message="$t('wallet.history.empty')"
+    :error-message="errorMessage"
+    @page-changed="emit('pageChanged', $event)"
+    @row-selected="openAdjustment"
+    @retry="emit('retry')"
+  >
+    <template #cell-createdOn="{ item, compact }">
+      <DateTimeDisplay with-time class="font-mono tabular-nums" :value="item.createdOn" />
+      <span v-if="compact" class="block text-sm font-normal">{{ item.reason }}</span>
+    </template>
+    <template #cell-informedBalance="{ item, compact }">
+      <template v-if="compact">{{ $t('wallet.history.informed') }}: </template>
+      <CurrencyDisplay
+        :value="item.informedBalance"
+        :signed="item.informedBalance < 0"
+        bare
+        glued
+      />
+    </template>
+    <template #cell-walletBalance="{ item, compact }">
+      <template v-if="compact">{{ $t('wallet.history.wallet') }}: </template>
+      <CurrencyDisplay :value="item.walletBalance" :signed="item.walletBalance < 0" bare glued />
+    </template>
+    <template #cell-difference="{ item }">
+      <CurrencyDisplay
+        :value="item.difference"
+        :tone="item.difference > 0 ? 'income' : undefined"
+        :signed="item.difference < 0"
+        bare
+        glued
+      />
+    </template>
+    <template #cell-reason="{ item }">
+      <span :title="item.reason">{{ item.reason }}</span>
+    </template>
+    <template #cell-adjustment="{ item, compact }">
+      <RouterLink
+        v-if="compact"
+        :to="adjustmentTarget(item)"
+        class="text-primary inline-flex items-center gap-0.5"
+        @click.stop
       >
+        {{ $t('wallet.history.view-adjustment') }}<ArrowUpRight class="size-3.5" />
+      </RouterLink>
+      <RouterLink
+        v-else
+        :to="adjustmentTarget(item)"
+        :aria-label="$t('wallet.history.open-adjustment')"
+        :title="$t('wallet.history.open-adjustment')"
+        class="text-muted-foreground hover:text-foreground inline-flex"
+        @click.stop
+      >
+        <ArrowUpRight class="size-4" />
+      </RouterLink>
+    </template>
+    <template v-if="canReconcile" #empty-action>
+      <Button type="button" variant="outline" size="sm" @click="emit('reconcile')">
         <CheckCheck />{{ $t('wallet.actions.reconcile') }}
       </Button>
-    </div>
-    <template v-else>
-      <Table v-if="!compact">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{{ $t('statement.table-columns.created-on') }}</TableHead>
-            <TableHead class="text-right">{{ $t('wallet.reconcile.informed-balance') }}</TableHead>
-            <TableHead class="text-right">{{ $t('wallet.reconcile.wallet-balance') }}</TableHead>
-            <TableHead class="text-right">{{ $t('wallet.reconcile.difference') }}</TableHead>
-            <TableHead>{{ $t('wallet.reconcile.reason') }}</TableHead>
-            <TableHead class="text-center">{{ $t('wallet.history.adjustment') }}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody :class="{ 'opacity-60': loading }">
-          <TableRow
-            v-for="reconciliation in reconciliations"
-            :id="rowId(reconciliation)"
-            :key="reconciliation.id"
-            :class="cn(reconciliation.id === selectedId && 'bg-accent/70')"
-            :data-selected="reconciliation.id === selectedId ? 'true' : undefined"
-          >
-            <TableCell class="font-mono tabular-nums">
-              <DateTimeDisplay with-time :value="reconciliation.createdOn" />
-            </TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay
-                :value="reconciliation.informedBalance"
-                :signed="reconciliation.informedBalance < 0"
-                bare
-                glued
-              />
-            </TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay
-                :value="reconciliation.walletBalance"
-                :signed="reconciliation.walletBalance < 0"
-                bare
-                glued
-              />
-            </TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay
-                :value="reconciliation.difference"
-                :tone="reconciliation.difference > 0 ? 'income' : undefined"
-                :signed="reconciliation.difference < 0"
-                bare
-                glued
-              />
-            </TableCell>
-            <TableCell class="max-w-[22rem] truncate" :title="reconciliation.reason">
-              {{ reconciliation.reason }}
-            </TableCell>
-            <TableCell class="text-center">
-              <RouterLink
-                :to="adjustmentTarget(walletId, reconciliation)"
-                :aria-label="$t('wallet.history.open-adjustment')"
-                :title="$t('wallet.history.open-adjustment')"
-                class="text-muted-foreground hover:text-foreground inline-flex"
-              >
-                <ArrowUpRight class="size-4" />
-              </RouterLink>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-      <div v-else data-layout="compact">
-        <div
-          v-for="reconciliation in reconciliations"
-          :id="rowId(reconciliation)"
-          :key="reconciliation.id"
-          :class="
-            cn(
-              'grid gap-1.5 border-b px-3.5 py-3',
-              reconciliation.id === selectedId && 'bg-accent/70',
-            )
-          "
-          :data-selected="reconciliation.id === selectedId ? 'true' : undefined"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <DateTimeDisplay
-              with-time
-              class="font-mono font-medium tabular-nums"
-              :value="reconciliation.createdOn"
-            />
-            <CurrencyDisplay
-              :value="reconciliation.difference"
-              :tone="reconciliation.difference > 0 ? 'income' : undefined"
-              :signed="reconciliation.difference < 0"
-              bare
-              glued
-            />
-          </div>
-          <div class="text-sm">{{ reconciliation.reason }}</div>
-          <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span>
-              {{ $t('wallet.history.informed') }}:
-              <CurrencyDisplay
-                :value="reconciliation.informedBalance"
-                :signed="reconciliation.informedBalance < 0"
-                bare
-                glued
-              />
-            </span>
-            <span>
-              {{ $t('wallet.history.wallet') }}:
-              <CurrencyDisplay
-                :value="reconciliation.walletBalance"
-                :signed="reconciliation.walletBalance < 0"
-                bare
-                glued
-              />
-            </span>
-            <RouterLink
-              :to="adjustmentTarget(walletId, reconciliation)"
-              class="text-primary inline-flex items-center gap-0.5"
-            >
-              {{ $t('wallet.history.view-adjustment') }}<ArrowUpRight class="size-3.5" />
-            </RouterLink>
-          </div>
-        </div>
-      </div>
-      <div class="px-4 py-3">
-        <ItemsTableFooter
-          :total-elements="total"
-          :page-size="pageSize"
-          :current-page="currentPage"
-          :noun="$t('wallet.history.noun', total)"
-          @page-changed="emit('pageChanged', $event)"
-        />
-      </div>
     </template>
-  </Card>
+  </ItemsTable>
 </template>

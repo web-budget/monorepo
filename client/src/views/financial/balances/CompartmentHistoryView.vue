@@ -5,7 +5,6 @@ import {
   ArrowUpFromLine,
   ArrowUpRight,
   FileUp,
-  History,
   Pencil,
   Trash2,
 } from 'lucide-vue-next'
@@ -27,7 +26,6 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import type { ItemsTablePageEvent, ItemsTableSortEvent } from '@/components/listing/itemsTable'
-import ListState from '@/components/listing/ListState.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useCompartmentActions } from '@/composables/useCompartmentActions'
@@ -271,18 +269,10 @@ const columns = computed(() => [
         </Button>
       </div>
     </Card>
-    <h2 class="text-base font-semibold">{{ $t('compartment.history.movements') }}</h2>
-    <ListState
-      v-if="pageResponse.totalElements === 0 && !loading"
-      kind="empty"
-      entity="compartment"
-      :icon="History"
-      :copy="{ emptyTitle: $t('compartment.history.empty-title'), emptyDescription: '' }"
-      :creatable="false"
-    />
     <ItemsTable
-      v-else
       active-sort-icon-only
+      :title="$t('compartment.history.movements')"
+      :empty-message="$t('compartment.history.empty-title')"
       :show-status="false"
       :data="pageResponse.content"
       :total-elements="pageResponse.totalElements"

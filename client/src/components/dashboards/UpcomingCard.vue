@@ -1,30 +1,48 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
-import SectionCard from '@/components/common/SectionCard.vue'
-import ListStateCompact from '@/components/listing/ListStateCompact.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
+import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { useClientPagination } from '@/composables/useClientPagination'
 import type { PeriodUpcoming, PeriodUpcomingItem } from '@/types'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 
-defineProps<{ upcoming: PeriodUpcoming }>()
+const props = defineProps<{ upcoming: PeriodUpcoming }>()
 
 const emit = defineEmits<{ open: [item: PeriodUpcomingItem] }>()
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const pagination = useClientPagination(() => props.upcoming.items)
+
+watch(() => props.upcoming.items, pagination.reset)
+
+const columns = computed<ItemsTableColumn[]>(() => [
+  { field: 'dueDate', header: t('period-dashboard.upcoming.due-date'), mobile: 'line' },
+  { field: 'name', header: t('period-dashboard.upcoming.movement'), mobile: 'title' },
+  {
+    field: 'period',
+    header: t('period-dashboard.upcoming.period'),
+    class: 'text-muted-foreground',
+    mobile: 'hide',
+  },
+  {
+    field: 'value',
+    header: t('period-dashboard.upcoming.value'),
+    align: 'end',
+    mobile: 'value',
+  },
+  {
+    field: 'situation',
+    header: t('period-dashboard.upcoming.situation'),
+    mobile: 'line',
+    mobileLabel: false,
+  },
+])
 
 function tone(item: PeriodUpcomingItem) {
   return item.type === 'INCOME' ? 'income' : 'expense'
@@ -32,8 +50,23 @@ function tone(item: PeriodUpcomingItem) {
 </script>
 
 <template>
-  <SectionCard :title="$t('period-dashboard.upcoming.title')" data-slot="upcoming">
-    <template #actions>
+  <ItemsTable
+    data-slot="upcoming"
+    focusable-rows
+    :title="$t('period-dashboard.upcoming.title')"
+    :show-status="false"
+    :data="pagination.pageItems.value"
+    :total-elements="upcoming.items.length"
+    :noun="$t('period-dashboard.upcoming.noun', upcoming.items.length)"
+    :columns="columns"
+    :current-page="pagination.currentPage.value"
+    :page-size="pagination.pageSize.value"
+    :marked-row="(item) => item.overdue"
+    :empty-message="$t('period-dashboard.upcoming.empty')"
+    @page-changed="pagination.change"
+    @row-selected="emit('open', $event.data)"
+  >
+    <template #header-actions>
       <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <div class="flex items-baseline gap-2">
           <dt class="text-muted-foreground">{{ $t('period-dashboard.upcoming.to-receive') }}</dt>
@@ -49,93 +82,29 @@ function tone(item: PeriodUpcomingItem) {
         </div>
       </dl>
     </template>
-    <ListStateCompact
-      v-if="upcoming.items.length === 0"
-      data-slot="upcoming-empty"
-      :message="$t('period-dashboard.upcoming.empty')"
-    />
-    <Table v-else-if="!compact" data-slot="upcoming-table">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{{ $t('period-dashboard.upcoming.due-date') }}</TableHead>
-          <TableHead>{{ $t('period-dashboard.upcoming.movement') }}</TableHead>
-          <TableHead>{{ $t('period-dashboard.upcoming.period') }}</TableHead>
-          <TableHead class="text-right">{{ $t('period-dashboard.upcoming.value') }}</TableHead>
-          <TableHead>{{ $t('period-dashboard.upcoming.situation') }}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableRow
-          v-for="item in upcoming.items"
-          :key="item.id"
-          :class="['cursor-pointer', item.overdue && 'shadow-[inset_3px_0_0_var(--highlight)]']"
-          tabindex="0"
-          data-slot="upcoming-row"
-          :data-overdue="item.overdue"
-          @click="emit('open', item)"
-          @keydown.enter="emit('open', item)"
-        >
-          <TableCell class="font-mono tabular-nums">{{
-            formatDayMonth(parseLocalDate(item.dueDate), locale)
-          }}</TableCell>
-          <TableCell>
-            <span class="inline-flex items-center gap-2">
-              {{ item.name }}
-              <InvoicePaymentBadge v-if="item.invoicePayment" />
-            </span>
-          </TableCell>
-          <TableCell class="text-muted-foreground">{{ item.financialPeriod.name }}</TableCell>
-          <TableCell class="text-right">
-            <span class="inline-flex items-center justify-end gap-1">
-              <component
-                :is="item.type === 'INCOME' ? ArrowDownLeft : ArrowUpRight"
-                :class="['size-3.5', item.type === 'INCOME' ? 'text-income' : 'text-expense']"
-              />
-              <CurrencyDisplay :value="item.value" :tone="tone(item)" bare />
-            </span>
-          </TableCell>
-          <TableCell>
-            <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-    <div v-else data-slot="upcoming-cards">
-      <div
-        v-for="item in upcoming.items"
-        :key="item.id"
-        :class="[
-          'border-border grid cursor-pointer gap-1.5 border-b px-3.5 py-3 last:border-b-0',
-          item.overdue && 'shadow-[inset_3px_0_0_var(--highlight)]',
-        ]"
-        tabindex="0"
-        data-slot="upcoming-card"
-        @click="emit('open', item)"
-        @keydown.enter="emit('open', item)"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <span class="inline-flex min-w-0 flex-wrap items-center gap-2 font-medium">
-            {{ item.name }}
-            <InvoicePaymentBadge v-if="item.invoicePayment" />
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <component
-              :is="item.type === 'INCOME' ? ArrowDownLeft : ArrowUpRight"
-              :class="['size-3.5', item.type === 'INCOME' ? 'text-income' : 'text-expense']"
-            />
-            <CurrencyDisplay :value="item.value" :tone="tone(item)" bare />
-          </span>
-        </div>
-        <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span
-            >{{ $t('period-dashboard.upcoming.due-on') }}
-            <span class="font-mono">{{
-              formatDayMonth(parseLocalDate(item.dueDate), locale)
-            }}</span></span
-          >
-          <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
-        </div>
-      </div>
-    </div>
-  </SectionCard>
+    <template #cell-dueDate="{ item }">
+      <span class="font-mono tabular-nums">{{
+        formatDayMonth(parseLocalDate(item.dueDate), locale)
+      }}</span>
+    </template>
+    <template #cell-name="{ item }">
+      <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
+        {{ item.name }}
+        <InvoicePaymentBadge v-if="item.invoicePayment" />
+      </span>
+    </template>
+    <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>
+    <template #cell-value="{ item }">
+      <span class="inline-flex items-center justify-end gap-1">
+        <component
+          :is="item.type === 'INCOME' ? ArrowDownLeft : ArrowUpRight"
+          :class="['size-3.5', item.type === 'INCOME' ? 'text-income' : 'text-expense']"
+        />
+        <CurrencyDisplay :value="item.value" :tone="tone(item)" bare />
+      </span>
+    </template>
+    <template #cell-situation="{ item }">
+      <MovementStatusBadge status="OPEN" :overdue="item.overdue" :due-date="item.dueDate" />
+    </template>
+  </ItemsTable>
 </template>

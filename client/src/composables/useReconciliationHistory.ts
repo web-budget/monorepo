@@ -95,6 +95,10 @@ export function useReconciliationHistory(walletId: () => string) {
     writeRoute()
   }
 
+  function retry() {
+    return change({ currentPage: current.value, pageSize: size.value })
+  }
+
   async function restart() {
     selectedId.value = ''
     current.value = 0
@@ -125,6 +129,7 @@ export function useReconciliationHistory(walletId: () => string) {
     failed,
     messages: errors.messages,
     change,
+    retry,
     restart,
   }
 }

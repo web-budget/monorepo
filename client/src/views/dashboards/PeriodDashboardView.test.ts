@@ -247,13 +247,13 @@ describe('PeriodDashboardView', () => {
 
     await router.push('/dashboards/period')
     await settle()
-    await wrapper.find('[data-slot="upcoming-row"]').trigger('click')
+    await wrapper.find('[data-slot="upcoming"] tbody tr').trigger('click')
     await settle()
     expect(router.currentRoute.value.fullPath).toBe('/movements/m-1/detail')
 
     await router.push('/dashboards/period')
     await settle()
-    await wrapper.find('[data-slot="card-row"]').trigger('click')
+    await wrapper.find('[data-slot="cards"] tbody tr').trigger('click')
     await settle()
     expect(router.currentRoute.value.path).toBe('/financial/invoices')
     expect(router.currentRoute.value.query).toEqual({ period: 'p-nov', card: 'card-1' })

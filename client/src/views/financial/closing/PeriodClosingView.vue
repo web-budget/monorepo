@@ -22,6 +22,8 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
+import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import ListState from '@/components/listing/ListState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
@@ -38,24 +40,16 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useBatchPayment } from '@/composables/useBatchPayment'
+import { useClientPagination } from '@/composables/useClientPagination'
 import { useCloseClosingInvoice } from '@/composables/useCloseClosingInvoice'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { cn } from '@/lib/utils'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
 import { formatBalance } from '@/utils/money'
@@ -108,6 +102,7 @@ function reload() {
 const actions = useMovementActions(reload)
 const closeInvoice = useCloseClosingInvoice(reload)
 const selection = useMovementSelection(() => pendencies.value)
+const pagination = useClientPagination(() => pendencies.value)
 const batch = useBatchPayment(async () => {
   selection.clear()
   await reload()
@@ -120,6 +115,7 @@ function removeFromBatch(id: string) {
 
 async function choose(id: string) {
   selection.clear()
+  pagination.reset()
   selectedId.value = id
   if (id === '') {
     store.reset()
@@ -165,6 +161,38 @@ const nextPeriodNote = computed(() => {
     : t('period-closing.checklist.next-period-missing')
 })
 const ready = computed(() => summary.value?.canClose === true && !loading.value)
+
+const pendencyColumns = computed<ItemsTableColumn[]>(() => [
+  { field: 'select', header: t('movement.selection.select-all'), mobile: 'hide' },
+  {
+    field: 'name',
+    header: t('period-closing.pendencies.movement'),
+    class: 'whitespace-normal',
+    mobile: 'title',
+  },
+  {
+    field: 'dueDate',
+    header: t('period-closing.pendencies.due-date'),
+    class: 'whitespace-normal',
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  {
+    field: 'value',
+    header: t('period-closing.pendencies.value'),
+    align: 'end',
+    mobile: 'value',
+  },
+  {
+    field: 'tasks',
+    header: t('period-closing.pendencies.actions'),
+    align: 'end',
+    class: 'w-px',
+    mobile: 'line',
+    mobileLabel: false,
+    mobileClass: 'w-full',
+  },
+])
 
 function toneOf(movement: MovementListView) {
   return movement.type === 'INCOME' ? 'income' : 'expense'
@@ -318,8 +346,24 @@ function createPeriod() {
             />
           </div>
         </section>
-        <SectionCard :title="$t('period-closing.pendencies.title')" data-slot="pendencies">
-          <template #actions>
+        <ItemsTable
+          data-slot="pendencies"
+          :title="$t('period-closing.pendencies.title')"
+          :show-status="false"
+          :data="pagination.pageItems.value"
+          :total-elements="pendencies.length"
+          :noun="$t('period-closing.pendencies.noun', pendencies.length)"
+          :columns="pendencyColumns"
+          :loading="loading"
+          :current-page="pagination.currentPage.value"
+          :page-size="pagination.pageSize.value"
+          :marked-row="() => true"
+          :picked-row="(movement) => selection.isPicked(movement.id)"
+          :empty-message="$t('period-closing.pendencies.none-title')"
+          @page-changed="pagination.change"
+          @row-selected="openMovement($event.data)"
+        >
+          <template #header-actions>
             <Badge v-if="!pendenciesDone" variant="highlight" data-slot="remaining">
               {{ $t('period-closing.pendencies.remaining', pendencies.length) }}
             </Badge>
@@ -327,13 +371,8 @@ function createPeriod() {
               {{ $t('period-closing.pendencies.resolved') }}
             </Badge>
           </template>
-          <ListStateCompact
-            v-if="pendenciesDone"
-            data-slot="no-pendencies"
-            :message="$t('period-closing.pendencies.none-title')"
-          />
-          <template v-else>
-            <div v-if="noNextPeriod" class="p-5 pb-0">
+          <template #before-body>
+            <div v-if="noNextPeriod && !pendenciesDone" class="p-5 pb-0">
               <Alert variant="destructive" data-slot="no-next-period">
                 <CircleAlert />
                 <AlertTitle>
@@ -349,176 +388,95 @@ function createPeriod() {
                 </AlertDescription>
               </Alert>
             </div>
-            <Table class="hidden md:table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead class="w-10">
-                    <Checkbox
-                      :model-value="selection.headerState.value"
-                      :disabled="selection.eligible.value.length === 0"
-                      :aria-label="$t('movement.selection.select-all')"
-                      @update:model-value="selection.toggleAll()"
-                    />
-                  </TableHead>
-                  <TableHead>{{ $t('period-closing.pendencies.movement') }}</TableHead>
-                  <TableHead>{{ $t('period-closing.pendencies.due-date') }}</TableHead>
-                  <TableHead class="text-right">{{
-                    $t('period-closing.pendencies.value')
-                  }}</TableHead>
-                  <TableHead class="text-right">{{
-                    $t('period-closing.pendencies.actions')
-                  }}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="movement in pendencies"
-                  :key="movement.id"
-                  :class="
-                    cn(
-                      'cursor-pointer',
-                      selection.isPicked(movement.id) && 'bg-accent hover:bg-accent',
-                    )
-                  "
-                  :data-picked="selection.isPicked(movement.id) ? 'true' : undefined"
-                  data-state="selected"
-                  @click="openMovement(movement)"
-                >
-                  <TableCell>
-                    <MovementPickBox
-                      :movement="movement"
-                      :picked="selection.isPicked(movement.id)"
-                      @toggle="selection.toggle(movement)"
-                    />
-                  </TableCell>
-                  <TableCell class="whitespace-normal">
-                    <span class="inline-flex items-center gap-2">
-                      <RouterLink
-                        :to="{ name: 'movements.detail', params: { id: movement.id } }"
-                        class="font-medium hover:underline"
-                        @click.stop
-                      >
-                        {{ movement.name }}
-                      </RouterLink>
-                      <InvoicePaymentBadge v-if="movement.invoicePayment" />
-                    </span>
-                  </TableCell>
-                  <TableCell class="whitespace-normal">
-                    <span class="inline-flex flex-wrap items-center gap-x-2">
-                      <DateTimeDisplay
-                        fix-time
-                        :value="movement.dueDate"
-                        class="font-mono tabular-nums"
-                      />
-                      <MovementStatusBadge
-                        v-if="movement.overdue"
-                        status="OPEN"
-                        overdue
-                        :due-date="movement.dueDate"
-                      />
-                    </span>
-                  </TableCell>
-                  <TableCell class="text-right">
-                    <CurrencyDisplay :value="movement.value" :tone="toneOf(movement)" bare />
-                  </TableCell>
-                  <TableCell class="w-px">
-                    <span class="flex justify-end gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        @click.stop="openPay(movement)"
-                      >
-                        <Banknote />{{ payLabel(movement) }}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        :disabled="noNextPeriod"
-                        :title="
-                          noNextPeriod ? $t('period-closing.pendencies.move-disabled') : undefined
-                        "
-                        @click.stop="openMove(movement)"
-                      >
-                        <ArrowRight />{{ $t('period-closing.pendencies.move') }}
-                      </Button>
-                    </span>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            <div class="grid md:hidden">
-              <div
-                class="text-muted-foreground border-border flex items-center gap-2.5 border-b px-3.5 py-2 text-xs"
-                data-slot="select-all"
-              >
-                <Checkbox
-                  :model-value="selection.headerState.value"
-                  :disabled="selection.eligible.value.length === 0"
-                  :aria-label="$t('movement.selection.select-all')"
-                  @update:model-value="selection.toggleAll()"
-                />
-                {{ $t('movement.selection.select-all') }}
-              </div>
-              <div
-                v-for="movement in pendencies"
-                :key="movement.id"
-                :class="
-                  cn(
-                    'grid cursor-pointer gap-1.5 border-b px-3.5 py-3 shadow-[inset_3px_0_0_var(--highlight)] last:border-b-0',
-                    selection.isPicked(movement.id) && 'bg-accent',
-                  )
-                "
-                :data-picked="selection.isPicked(movement.id) ? 'true' : undefined"
-                data-slot="pendency-card"
-                @click="openMovement(movement)"
-              >
-                <div class="flex items-start justify-between gap-3">
-                  <span class="inline-flex items-start gap-2.5 font-medium">
-                    <MovementPickBox
-                      :movement="movement"
-                      :picked="selection.isPicked(movement.id)"
-                      class="mt-0.5"
-                      @toggle="selection.toggle(movement)"
-                    />
-                    <span class="inline-flex flex-wrap items-center gap-2">
-                      {{ movement.name }}
-                      <InvoicePaymentBadge v-if="movement.invoicePayment" />
-                    </span>
-                  </span>
-                  <CurrencyDisplay :value="movement.value" :tone="toneOf(movement)" bare />
-                </div>
-                <div
-                  class="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs"
-                >
-                  {{ $t('period-closing.pendencies.due-on') }}
-                  <DateTimeDisplay fix-time :value="movement.dueDate" />
-                  <MovementStatusBadge
-                    v-if="movement.overdue"
-                    status="OPEN"
-                    overdue
-                    :due-date="movement.dueDate"
-                  />
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" @click.stop="openPay(movement)">
-                    <Banknote />{{ payLabel(movement) }}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    :disabled="noNextPeriod"
-                    @click.stop="openMove(movement)"
-                  >
-                    <ArrowRight />{{ $t('period-closing.pendencies.move') }}
-                  </Button>
-                </div>
-              </div>
+          </template>
+          <template #before-cards>
+            <div
+              class="text-muted-foreground border-border flex items-center gap-2.5 border-b px-3.5 py-2 text-xs"
+              data-slot="select-all"
+            >
+              <Checkbox
+                :model-value="selection.headerState.value"
+                :disabled="selection.eligible.value.length === 0"
+                :aria-label="$t('movement.selection.select-all')"
+                @update:model-value="selection.toggleAll()"
+              />
+              {{ $t('movement.selection.select-all') }}
             </div>
           </template>
-        </SectionCard>
+          <template #before-title="{ item }">
+            <MovementPickBox
+              :movement="item"
+              :picked="selection.isPicked(item.id)"
+              class="mt-0.5"
+              @toggle="selection.toggle(item)"
+            />
+          </template>
+          <template #header-select>
+            <Checkbox
+              :model-value="selection.headerState.value"
+              :disabled="selection.eligible.value.length === 0"
+              :aria-label="$t('movement.selection.select-all')"
+              @update:model-value="selection.toggleAll()"
+            />
+          </template>
+          <template #cell-select="{ item }">
+            <MovementPickBox
+              :movement="item"
+              :picked="selection.isPicked(item.id)"
+              @toggle="selection.toggle(item)"
+            />
+          </template>
+          <template #cell-name="{ item, compact }">
+            <span class="inline-flex flex-wrap items-center gap-2">
+              <template v-if="compact">{{ item.name }}</template>
+              <RouterLink
+                v-else
+                :to="{ name: 'movements.detail', params: { id: item.id } }"
+                class="font-medium hover:underline"
+                @click.stop
+              >
+                {{ item.name }}
+              </RouterLink>
+              <InvoicePaymentBadge v-if="item.invoicePayment" />
+            </span>
+          </template>
+          <template #cell-dueDate="{ item, compact }">
+            <span class="inline-flex flex-wrap items-center gap-x-2">
+              <template v-if="compact">{{ $t('period-closing.pendencies.due-on') }}</template>
+              <DateTimeDisplay
+                fix-time
+                :value="item.dueDate"
+                :class="compact ? undefined : 'font-mono tabular-nums'"
+              />
+              <MovementStatusBadge
+                v-if="item.overdue"
+                status="OPEN"
+                overdue
+                :due-date="item.dueDate"
+              />
+            </span>
+          </template>
+          <template #cell-value="{ item }">
+            <CurrencyDisplay :value="item.value" :tone="toneOf(item)" bare />
+          </template>
+          <template #cell-tasks="{ item }">
+            <span class="flex flex-wrap justify-end gap-2">
+              <Button type="button" size="sm" variant="outline" @click.stop="openPay(item)">
+                <Banknote />{{ payLabel(item) }}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                :disabled="noNextPeriod"
+                :title="noNextPeriod ? $t('period-closing.pendencies.move-disabled') : undefined"
+                @click.stop="openMove(item)"
+              >
+                <ArrowRight />{{ $t('period-closing.pendencies.move') }}
+              </Button>
+            </span>
+          </template>
+        </ItemsTable>
         <SelectionBar
           v-if="selection.selectedMovements.value.length > 0"
           :expenses="selection.expenses.value"

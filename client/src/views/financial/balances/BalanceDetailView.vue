@@ -278,7 +278,6 @@ function accountLine(current: WalletBalanceView) {
         @remove="actions.openRemove"
       />
       <ReconciliationHistory
-        v-if="!(history.failed.value && history.total.value === 0)"
         :wallet-id="wallet.id"
         :reconciliations="history.reconciliations.value"
         :total="history.total.value"
@@ -286,8 +285,10 @@ function accountLine(current: WalletBalanceView) {
         :page-size="history.size.value"
         :selected-id="history.selectedId.value"
         :loading="history.loading.value"
+        :failed="history.failed.value"
         :can-reconcile="wallet.active"
         @page-changed="history.change"
+        @retry="history.retry()"
         @reconcile="reconciliation.open(wallet)"
       />
     </template>

@@ -1539,7 +1539,8 @@
       "resolved": "Resolvidas",
       "actions": "O que fazer",
       "none-title": "Nenhuma pendência",
-      "due-on": "Vence em"
+      "due-on": "Vence em",
+      "noun": "pendência | pendências"
     },
     "invoices": {
       "title": "Faturas",
@@ -1681,6 +1682,7 @@
     "history": {
       "title": "Conciliações",
       "empty": "Nenhuma conciliação ainda",
+      "error": "Não foi possível carregar as conciliações",
       "noun": "conciliação | conciliações",
       "adjustment": "Ajuste",
       "open-adjustment": "Abrir o ajuste no extrato",
@@ -2886,6 +2888,8 @@
       "empty": "Nenhum período com movimento pago"
     },
     "table": {
+      "title": "Resultado por período",
+      "noun": "período | períodos",
       "period": "Período",
       "revenues": "Receitas (R$)",
       "expenses": "Despesas pagas (R$)",
@@ -2966,7 +2970,7 @@
       "period": "Período",
       "value": "Valor (R$)",
       "situation": "Situação",
-      "due-on": "Vence em"
+      "noun": "movimento | movimentos"
     },
     "cards": {
       "title": "Cartões",

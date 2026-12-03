@@ -230,6 +230,7 @@ describe('OverviewView', () => {
       'Reserva e custo de vida',
       'Receitas e despesas por período',
       'Resultado por ano',
+      'Resultado por período',
       'Confiabilidade',
     ])
   })
@@ -408,10 +409,10 @@ describe('OverviewView', () => {
     const { wrapper, router } = await render()
 
     expect(wrapper.find('table').exists()).toBe(false)
-    const cards = wrapper.findAll('[data-slot="period-card"]')
+    const cards = wrapper.findAll('[data-layout="compact"] > div.cursor-pointer')
     expect(cards).toHaveLength(2)
     expect(cards[0]!.text()).toMatch(
-      /^p-10\s*01\/10 – 31\/10\s*provisório500,00\s*Receitas\s*800,00\s*Despesas pagas\s*300,00$/,
+      /^p-1001\/10 – 31\/10provisório500,00Receitas: 800,00Despesas pagas: 300,00$/,
     )
     const cardLines = cards[0]!.findAll('span.block')
     expect(cardLines.map((line) => line.text())).toEqual(['p-10', '01/10 – 31/10'])
