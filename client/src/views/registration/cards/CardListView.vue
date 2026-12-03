@@ -58,6 +58,11 @@ const {
 
 const columns = computed(() => [
   {
+    field: 'status',
+    header: t('card.table-columns.status'),
+    mobile: 'value' as const,
+  },
+  {
     field: 'name',
     header: t('card.table-columns.name'),
     sortable: true,
@@ -87,11 +92,6 @@ const columns = computed(() => [
     header: t('card.table-columns.wallet'),
     mobile: 'line' as const,
     mobileLabel: false,
-  },
-  {
-    field: 'status',
-    header: t('card.table-columns.status'),
-    mobile: 'value' as const,
   },
 ])
 
@@ -155,6 +155,7 @@ function viewInvoices(card: CardListView) {
         :sorted-field="pageRequest.sortField"
         :sorted-order="pageRequest.direction"
         detail-route="cards.detail"
+        link-field="name"
         @page-changed="onPageChange"
         @table-sorted="onTableSorted"
         @row-selected="changeToDetail"

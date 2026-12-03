@@ -87,7 +87,7 @@ describe('CostCenterListView', () => {
     expect(rows[1]!.text()).toContain('Home > Kitchen')
     expect(rows[1]!.text()).toContain('250,00')
     expect(rows[1]!.find('a').attributes('href')).toBe('/cost-centers/cc-2/detail')
-    expect(rows[0]!.findAll('td')[1]!.classes()).toContain('text-right')
+    expect(rows[0]!.findAll('td')[2]!.classes()).toContain('text-right')
   })
 
   it.each([

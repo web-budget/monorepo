@@ -217,11 +217,11 @@ describe('WalletListView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual([
+      'Situação',
       'Nome',
       'Tipo',
       'Banco',
       'Agência / conta',
-      'Situação',
       'Ações',
     ])
     expect(wrapper.text()).not.toMatch(/Total|Livre|Saldo/)
