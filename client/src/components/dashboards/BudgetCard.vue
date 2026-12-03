@@ -3,9 +3,9 @@ import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import MeterBar from '@/components/dashboards/MeterBar.vue'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -48,13 +48,10 @@ function overspent(row: BudgetRow): boolean {
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="budget">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('period-dashboard.budget.title') }}</h2>
+  <SectionCard :title="$t('period-dashboard.budget.title')" controls data-slot="budget">
+    <template #actions>
       <div
-        class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1"
+        class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:basis-full"
         role="group"
         :aria-label="$t('period-dashboard.budget.tabs')"
       >
@@ -63,13 +60,13 @@ function overspent(row: BudgetRow): boolean {
           :key="option"
           type="button"
           :aria-pressed="tab === option"
-          class="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs inline-flex h-7 items-center justify-center rounded-sm px-3 text-sm font-medium transition-colors"
+          class="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs inline-flex h-7 items-center justify-center rounded-sm px-3 text-sm font-medium transition-colors max-md:flex-1"
           @click="emit('update:tab', option)"
         >
           {{ $t(`period-dashboard.budget.${option}`) }}
         </button>
       </div>
-    </div>
+    </template>
     <p
       v-if="rows.length === 0"
       class="text-muted-foreground px-5 py-4 text-sm"
@@ -204,5 +201,5 @@ function overspent(row: BudgetRow): boolean {
         </div>
       </div>
     </div>
-  </Card>
+  </SectionCard>
 </template>

@@ -3,10 +3,10 @@ import { Pencil } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import GoalRow from '@/components/dashboards/GoalRow.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import type { PeriodDashboardGoals, PeriodFixedVsVariable } from '@/types'
 import { formatRate } from '@/utils/overview'
 
@@ -42,15 +42,12 @@ const summary = computed(() =>
 </script>
 
 <template>
-  <Card class="gap-0 py-0" data-slot="goals">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('period-dashboard.goals.title') }}</h2>
-      <Button v-if="missingGoal" variant="outline" size="sm" @click="emit('edit-goals')">
+  <SectionCard :title="$t('period-dashboard.goals.title')" data-slot="goals">
+    <template v-if="missingGoal" #actions>
+      <Button variant="outline" size="sm" @click="emit('edit-goals')">
         <Pencil />{{ $t('period-dashboard.goals.edit') }}
       </Button>
-    </div>
+    </template>
     <div class="grid gap-6 p-5 md:grid-cols-2">
       <GoalRow
         kind="income"
@@ -115,5 +112,5 @@ const summary = computed(() =>
         </div>
       </dl>
     </div>
-  </Card>
+  </SectionCard>
 </template>

@@ -3,10 +3,10 @@ import { ShieldCheck } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import FigureStrip, { type Figure } from '@/components/dashboards/FigureStrip.vue'
 import MeterBar from '@/components/dashboards/MeterBar.vue'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import type { OverviewCostOfLiving, OverviewReserve } from '@/types'
 import { formatShare, reserveMeterWidth, reserveShare } from '@/utils/overview'
 
@@ -61,15 +61,12 @@ const shareLabel = computed(() => formatShare(share.value!, locale.value))
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="reserve">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('overview.reserve.title') }}</h2>
-      <Badge v-if="untilToday" variant="outline" data-slot="until-today">
+  <SectionCard :title="$t('overview.reserve.title')" data-slot="reserve">
+    <template v-if="untilToday" #actions>
+      <Badge variant="outline" data-slot="until-today">
         {{ $t('overview.until-today') }}
       </Badge>
-    </div>
+    </template>
     <FigureStrip :figures="figures">
       <template #value-accumulated>
         <CurrencyDisplay :value="accumulated" :signed="accumulated < 0" glued />
@@ -110,5 +107,5 @@ const shareLabel = computed(() => formatShare(share.value!, locale.value))
         :label="$t('overview.reserve.meter', { share: shareLabel })"
       />
     </div>
-  </Card>
+  </SectionCard>
 </template>
