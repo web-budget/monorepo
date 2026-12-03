@@ -8,8 +8,8 @@ vi.mock('@/api/auth', () => ({ authApi: { fetchConfig: vi.fn<() => Promise<unkno
 
 const Host = defineComponent({
   setup() {
-    const { googleAuthEnabled } = useAuthConfig()
-    return () => h('span', String(googleAuthEnabled.value))
+    const { googleAuthEnabled, demoModeEnabled } = useAuthConfig()
+    return () => h('span', `${googleAuthEnabled.value}/${demoModeEnabled.value}`)
   },
 })
 
@@ -25,20 +25,35 @@ describe('useAuthConfig', () => {
   })
 
   it('starts with Google off and turns it on when the server says so', async () => {
-    vi.mocked(authApi.fetchConfig).mockResolvedValue({ googleAuthEnabled: true })
+    vi.mocked(authApi.fetchConfig).mockResolvedValue({
+      googleAuthEnabled: true,
+      demoModeEnabled: false,
+    })
 
-    expect(await enabledAfterLoading()).toBe('true')
+    expect(await enabledAfterLoading()).toBe('true/false')
   })
 
   it('keeps Google off when the server says so', async () => {
-    vi.mocked(authApi.fetchConfig).mockResolvedValue({ googleAuthEnabled: false })
+    vi.mocked(authApi.fetchConfig).mockResolvedValue({
+      googleAuthEnabled: false,
+      demoModeEnabled: false,
+    })
 
-    expect(await enabledAfterLoading()).toBe('false')
+    expect(await enabledAfterLoading()).toBe('false/false')
   })
 
   it('keeps Google off when the config cannot be fetched', async () => {
     vi.mocked(authApi.fetchConfig).mockRejectedValue(new Error('offline'))
 
-    expect(await enabledAfterLoading()).toBe('false')
+    expect(await enabledAfterLoading()).toBe('false/false')
+  })
+
+  it('turns the demonstration mode on when the server says so', async () => {
+    vi.mocked(authApi.fetchConfig).mockResolvedValue({
+      googleAuthEnabled: false,
+      demoModeEnabled: true,
+    })
+
+    expect(await enabledAfterLoading()).toBe('false/true')
   })
 })

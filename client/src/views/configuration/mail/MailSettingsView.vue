@@ -28,6 +28,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useDemoMode } from '@/composables/useDemoMode'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -48,6 +49,7 @@ const PASSWORD_MASK = '••••••••'
 const { t } = useI18n()
 const store = useMailSettingsStore()
 const auth = useAuthStore()
+const { demoMode } = useDemoMode()
 const { showSuccess } = useNotification()
 const { messages, fields, run } = useServerErrors()
 const testFailure = ref<string[]>([])
@@ -101,7 +103,9 @@ const passwordHint = computed(() => {
     : { key: 'mail-settings.password.saved', error: false }
 })
 
-const canTest = computed(() => configured.value && !locked.value && !dirty.value && !testing.value)
+const canTest = computed(
+  () => configured.value && !locked.value && !demoMode.value && !dirty.value && !testing.value,
+)
 
 useDiscardGuard(
   () => dirty.value,
@@ -201,7 +205,7 @@ onMounted(load)
     :loading="loadingRecord"
     :submitting="submitting"
     :dirty="dirty"
-    :readonly="locked"
+    :readonly="locked || demoMode"
     :messages="messages"
     :fields="fields"
     :submit-label="$t('form.save')"
@@ -223,7 +227,7 @@ onMounted(load)
             <Switch
               id="mail-enabled"
               :model-value="settings.enabled"
-              :disabled="locked || !configured || switching"
+              :disabled="locked || demoMode || !configured || switching"
               @update:model-value="toggleEnabled"
             />
             {{ $t('mail-settings.sending.label') }}
@@ -365,7 +369,7 @@ onMounted(load)
             type="email"
             autocomplete="email"
             :model-value="recipient"
-            :disabled="!configured || locked"
+            :disabled="!configured || locked || demoMode"
             :aria-invalid="recipientError !== ''"
             @update:model-value="changeRecipient"
             @keydown.enter.prevent="sendTest"

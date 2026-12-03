@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { createTestPlugins } from '@/test/mounting'
 import { settle } from '@/test/settle'
 import type { SessionResponse } from '@/types'
+import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 import LoginView from '@/views/auth/LoginView.vue'
 
 vi.mock('@/api/auth', () => ({
@@ -34,6 +35,7 @@ const session: SessionResponse = {
   googleLinked: false,
   totpEnabled: false,
   totpRequired: false,
+  demoModeEnabled: false,
   roles: [],
 }
 
@@ -46,10 +48,12 @@ async function render(
     reason?: string
     ending?: boolean
     googleAuthEnabled?: boolean
+    demoModeEnabled?: boolean
   } = {},
 ) {
   vi.mocked(authApi.fetchConfig).mockResolvedValue({
     googleAuthEnabled: options.googleAuthEnabled ?? false,
+    demoModeEnabled: options.demoModeEnabled ?? false,
   })
   const { router, plugins } = createTestPlugins({
     initialState: {
@@ -129,6 +133,25 @@ describe('LoginView', () => {
     expect(withGoogle.wrapper.find('a[href="/private/oauth2/authorization/google"]').text()).toBe(
       'Entrar com Google',
     )
+  })
+
+  it('fills in the demonstration credentials once the server reports the demonstration mode', async () => {
+    const { wrapper } = await render({ demoModeEnabled: true })
+    await settle()
+
+    expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe(
+      DEMO_CREDENTIALS.email,
+    )
+    expect(
+      wrapper.find<HTMLInputElement>('input[autocomplete="current-password"]').element.value,
+    ).toBe(DEMO_CREDENTIALS.password)
+  })
+
+  it('leaves the fields empty outside the demonstration mode', async () => {
+    const { wrapper } = await render()
+    await settle()
+
+    expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe('')
   })
 
   it('validates the fields before logging in', async () => {

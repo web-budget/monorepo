@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, Loader2, Timer } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
+import { watch } from 'vue'
 import AuthStepHeader from '@/components/auth/AuthStepHeader.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
 import GoogleMark from '@/components/icons/GoogleMark.vue'
@@ -9,25 +10,37 @@ import { Button } from '@/components/ui/button'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { loginFormSchema, type LoginFormValues } from '@/schemas/loginSchema'
+import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 
 export type CredentialsFailure = 'credentials' | 'rate-limit' | 'oauth-failed' | 'email-in-use'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     loading: boolean
     failure: CredentialsFailure | null
     googleEnabled?: boolean
     registrationEnabled?: boolean
+    demoMode?: boolean
   }>(),
-  { googleEnabled: false, registrationEnabled: false },
+  { googleEnabled: false, registrationEnabled: false, demoMode: false },
 )
 
 const emit = defineEmits<{ submit: [values: LoginFormValues]; register: [] }>()
 
-const { handleSubmit } = useForm({
+const { handleSubmit, setValues } = useForm({
   validationSchema: loginFormSchema,
   initialValues: { email: '', password: '' },
 })
+
+watch(
+  () => props.demoMode,
+  (enabled) => {
+    if (enabled) {
+      setValues(DEMO_CREDENTIALS)
+    }
+  },
+  { immediate: true },
+)
 
 const submit = handleSubmit((values) => emit('submit', values))
 </script>

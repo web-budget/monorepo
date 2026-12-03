@@ -23,6 +23,7 @@ import { sortRoles } from '@/components/users/roles'
 import UserStatusBadge from '@/components/users/UserStatusBadge.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useCrudForm } from '@/composables/useCrudForm'
+import { useDemoMode } from '@/composables/useDemoMode'
 import { useNotification } from '@/composables/useNotification'
 import { useUserActions } from '@/composables/useUserActions'
 import {
@@ -50,7 +51,13 @@ const { showSuccess } = useNotification()
 
 const updating = computed(() => props.id !== undefined)
 const loadedUser = computed(() => (user.value?.id === props.id ? user.value : null))
-const ownAccount = computed(() => loadedUser.value?.email === auth.session?.email)
+const { isProtectedAccount } = useDemoMode()
+const protectedTarget = computed(
+  () => loadedUser.value !== null && isProtectedAccount(loadedUser.value.email),
+)
+const ownAccount = computed(
+  () => protectedTarget.value || loadedUser.value?.email === auth.session?.email,
+)
 const passwordTarget = ref<UserView | null>(null)
 
 const form = useForm({
@@ -127,6 +134,7 @@ onMounted(() => run(store.findRoles))
     :loading="loadingRecord"
     :submitting="submitting"
     :dirty="dirty"
+    :readonly="protectedTarget"
     :messages="[...messages, ...actionMessages]"
     :fields="fields"
     :submit-label="updating ? $t('form.save') : $t('form.create')"

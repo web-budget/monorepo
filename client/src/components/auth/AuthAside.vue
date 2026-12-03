@@ -2,7 +2,10 @@
 import { CalendarRange, ChartColumn, TrendingUp } from 'lucide-vue-next'
 import BrandMark from '@/components/brand/BrandMark.vue'
 import BrandWordmark from '@/components/brand/BrandWordmark.vue'
-import { APP_VERSION_LABEL } from '@/utils/appVersion'
+import { useAuthConfig } from '@/composables/useAuthConfig'
+import { versionLabelOf } from '@/utils/appVersion'
+
+const { demoModeEnabled } = useAuthConfig()
 
 const features = [
   { icon: CalendarRange, label: 'auth-aside.features.periods' },
@@ -32,7 +35,9 @@ const features = [
         </li>
       </ul>
     </div>
-    <p class="text-muted-foreground font-mono text-[11px]">webBudget {{ APP_VERSION_LABEL }}</p>
+    <p class="text-muted-foreground font-mono text-[11px]">
+      webBudget {{ versionLabelOf(demoModeEnabled) }}
+    </p>
   </aside>
 </template>
 
