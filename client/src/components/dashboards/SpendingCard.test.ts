@@ -155,6 +155,7 @@ describe('SpendingCard', () => {
 
     expect(wrapper.find('[data-slot="level-header"]').exists()).toBe(true)
     expect(wrapper.find('[data-slot="spending-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="spending"] > div.p-5').classes()).toContain('pb-0')
   })
 
   it('shows no share when the expenses are zero', () => {

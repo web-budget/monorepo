@@ -42,13 +42,6 @@ const props = withDefaults(
   },
 )
 
-const hasAction = computed(() => {
-  if (props.kind === 'empty') {
-    return props.creatable
-  }
-  return props.kind === 'error' || props.clearable
-})
-
 const emit = defineEmits<{ create: []; clear: []; retry: [] }>()
 
 const { t } = useI18n()
@@ -79,6 +72,13 @@ const texts = computed(() => {
   }
 })
 
+const hasAction = computed(() => {
+  if (props.kind === 'empty') {
+    return props.creatable
+  }
+  return props.kind === 'error' || props.clearable
+})
+
 function act() {
   if (props.kind === 'empty') {
     emit('create')
@@ -101,10 +101,11 @@ function act() {
         'grid size-11 place-content-center rounded-md',
         kind === 'empty' && 'bg-accent text-accent-foreground',
         kind === 'error' && 'bg-expense-muted text-expense',
+        kind === 'no-result' && 'bg-muted text-muted-foreground',
       ]"
     >
       <CloudOff v-if="kind === 'error'" class="size-5" />
-      <SearchX v-else-if="kind === 'no-result'" class="text-muted-foreground size-6" />
+      <SearchX v-else-if="kind === 'no-result'" class="size-6" />
       <component :is="icon" v-else class="size-5" />
     </span>
     <p :class="kind === 'empty' ? 'text-base font-semibold' : 'font-medium'">{{ texts.title }}</p>

@@ -94,7 +94,10 @@ function open(key: string) {
         </div>
       </span>
     </div>
-    <div v-if="showLevelHeader || rows.length > 0" class="grid gap-4 p-5">
+    <div
+      v-if="showLevelHeader || rows.length > 0"
+      :class="['grid gap-4 p-5', rows.length === 0 && 'pb-0']"
+    >
       <div
         v-if="showLevelHeader"
         class="flex flex-wrap items-baseline justify-between gap-2"

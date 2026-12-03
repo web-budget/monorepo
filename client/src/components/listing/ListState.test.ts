@@ -72,6 +72,13 @@ describe('ListState', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
+  it('puts the icon of a no-result list in a muted square', () => {
+    const square = render({ kind: 'no-result' }).find('span')
+
+    expect(square.classes()).toContain('bg-muted')
+    expect(square.find('svg').exists()).toBe(true)
+  })
+
   it('keeps the clear action of a no-result list by default', () => {
     expect(render({ kind: 'no-result' }).find('button').exists()).toBe(true)
   })
