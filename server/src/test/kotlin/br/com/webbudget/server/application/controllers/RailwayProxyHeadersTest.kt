@@ -10,11 +10,9 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 @ActiveProfiles("prod", "railway")
-@TestPropertySource(properties = ["web-budget.security.ip-lockout.max-attempts=5"])
 class RailwayProxyHeadersTest : BaseIntegrationTest() {
 
     @Autowired
@@ -87,6 +85,7 @@ class RailwayProxyHeadersTest : BaseIntegrationTest() {
     private fun postLogin(forwardedFor: String, forwardedProtocol: String = "http"): ResponseSpec = restTestClient.post()
         .uri("/private/v1/auth/login")
         .header("X-Forwarded-For", forwardedFor)
+        .header("X-Real-IP", forwardedFor.substringAfterLast(",").trim())
         .header("X-Forwarded-Proto", forwardedProtocol)
         .contentType(MediaType.APPLICATION_JSON)
         .body("""{"email": "${User.ADMIN_USERNAME}", "password": "$ADMIN_PASSWORD"}""")

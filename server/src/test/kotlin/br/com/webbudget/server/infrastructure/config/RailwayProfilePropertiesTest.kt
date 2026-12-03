@@ -56,10 +56,12 @@ class RailwayProfilePropertiesTest {
 
         val environment = StandardEnvironment()
 
-        overrides.propertySources.forEach { environment.propertySources.addFirst(it) }
+        listOf("prod", "railway").forEach { profile ->
+            YamlPropertySourceLoader().load(profile, ClassPathResource("application-$profile.yaml"))
+                .forEach { environment.propertySources.addFirst(it) }
+        }
 
-        YamlPropertySourceLoader().load("railway", ClassPathResource("application-railway.yaml"))
-            .forEach { environment.propertySources.addLast(it) }
+        overrides.propertySources.forEach { environment.propertySources.addFirst(it) }
 
         return environment
     }
