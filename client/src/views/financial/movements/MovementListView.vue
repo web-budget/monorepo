@@ -283,10 +283,24 @@ const columns = computed(() => [
     mobile: 'hide' as const,
   },
   {
+    field: 'status',
+    header: t('movement.table-columns.status'),
+    sortable: true,
+    mobile: 'line' as const,
+    mobileLabel: false,
+  },
+  {
     field: 'name',
     header: t('movement.table-columns.name'),
     sortable: true,
     mobile: 'title' as const,
+  },
+  {
+    field: 'value',
+    header: t('movement.table-columns.value'),
+    sortable: true,
+    align: 'end' as const,
+    mobile: 'value' as const,
   },
   {
     field: 'dueDate',
@@ -304,20 +318,6 @@ const columns = computed(() => [
   {
     field: 'classification',
     header: t('movement.table-columns.classification'),
-    mobile: 'line' as const,
-    mobileLabel: false,
-  },
-  {
-    field: 'value',
-    header: t('movement.table-columns.value'),
-    sortable: true,
-    align: 'end' as const,
-    mobile: 'value' as const,
-  },
-  {
-    field: 'status',
-    header: t('movement.table-columns.status'),
-    sortable: true,
     mobile: 'line' as const,
     mobileLabel: false,
   },
