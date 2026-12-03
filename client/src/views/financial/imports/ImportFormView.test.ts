@@ -6,7 +6,8 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { importsApi } from '@/api/imports'
 import { invoicesApi } from '@/api/invoices'
 import { walletBalancesApi } from '@/api/walletBalances'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
+import SelectField from '@/components/forms/SelectField.vue'
+import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, namedTestRoutes, pageOf, problem, settle } from '@/test/crud'
 import type {
   CardListView,
@@ -101,6 +102,18 @@ async function chooseFile(wrapper: Awaited<ReturnType<typeof render>>['wrapper']
 
 const ofx = new File([new Uint8Array(18432)], 'fatura-visa-novembro.ofx')
 
+function selectValue(select: ReturnType<typeof selectFields>[number]) {
+  return select.get('button[role="combobox"]').text()
+}
+
+function selectFields(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+  return wrapper.findAllComponents(SelectField)
+}
+
+function chooseOption(select: ReturnType<typeof selectFields>[number], value: string) {
+  select.getComponent(Select).vm.$emit('update:modelValue', value)
+}
+
 function sendButton(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
   return buttonWithText(wrapper, 'Importar')
 }
@@ -115,15 +128,15 @@ describe('ImportFormView', () => {
 
   it('opens on a card import, with the first card and the period that contains today', async () => {
     const { wrapper } = await render()
-    const [destination, period] = wrapper.findAllComponents(FilterSelect)
+    const [destination, period] = selectFields(wrapper)
 
     expect(wrapper.find('h1').text()).toBe('Nova importação')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe(
       'Campos com * são obrigatórios.',
     )
-    expect(destination!.props('modelValue')).toBe('c-1')
+    expect(selectValue(destination!)).toBe('Visa Platinum ••4821')
     expect(destination!.props('label')).toBe('Cartão')
-    expect(period!.props('modelValue')).toBe('p-11')
+    expect(selectValue(period!)).toBe('Novembro de 2026')
     expect(period!.props('options')).toEqual([
       { value: 'p-12', label: 'Dezembro de 2026' },
       { value: 'p-11', label: 'Novembro de 2026' },
@@ -138,7 +151,7 @@ describe('ImportFormView', () => {
 
   it('marks the card or wallet and the period as required', async () => {
     const card = await render()
-    const [cardSelect, cardPeriod] = card.wrapper.findAllComponents(FilterSelect)
+    const [cardSelect, cardPeriod] = selectFields(card.wrapper)
 
     expect(cardSelect!.props('required')).toBe(true)
     expect(cardSelect!.text()).toContain('*')
@@ -146,7 +159,7 @@ describe('ImportFormView', () => {
     expect(cardPeriod!.text()).toContain('*')
 
     const wallet = await render('/imports/create?wallet=w-1')
-    const [walletSelect] = wallet.wrapper.findAllComponents(FilterSelect)
+    const [walletSelect] = selectFields(wallet.wrapper)
 
     expect(walletSelect!.props('required')).toBe(true)
     expect(walletSelect!.text()).toContain('*')
@@ -154,30 +167,30 @@ describe('ImportFormView', () => {
 
   it('opens with the destination and the period of the URL', async () => {
     const { wrapper } = await render('/imports/create?card=c-2&period=p-10')
-    const [destination, period] = wrapper.findAllComponents(FilterSelect)
+    const [destination, period] = selectFields(wrapper)
 
-    expect(destination!.props('modelValue')).toBe('c-2')
-    expect(period!.props('modelValue')).toBe('p-10')
+    expect(selectValue(destination!)).toBe('Cartão Loja ••0932')
+    expect(selectValue(period!)).toBe('Outubro de 2026 · expirado')
   })
 
   it('opens on the statement of a wallet, leaving out the personal wallets', async () => {
     const { wrapper } = await render('/imports/create?wallet=w-3&period=p-12')
-    const [destination, period] = wrapper.findAllComponents(FilterSelect)
+    const [destination, period] = selectFields(wrapper)
 
     expect(destination!.props('label')).toBe('Carteira')
-    expect(destination!.props('modelValue')).toBe('w-3')
+    expect(selectValue(destination!)).toBe('Poupança')
     expect(destination!.props('options')).toEqual([
       { value: 'w-1', label: 'Conta corrente, Banco Alfa' },
       { value: 'w-3', label: 'Poupança' },
     ])
-    expect(period!.props('modelValue')).toBe('p-12')
+    expect(selectValue(period!)).toBe('Dezembro de 2026')
   })
 
   it('falls back to the first destination when the one asked for does not exist', async () => {
     const { wrapper } = await render('/imports/create?wallet=nope')
-    const [destination] = wrapper.findAllComponents(FilterSelect)
+    const [destination] = selectFields(wrapper)
 
-    expect(destination!.props('modelValue')).toBe('w-1')
+    expect(selectValue(destination!)).toBe('Conta corrente, Banco Alfa')
   })
 
   it('has no destination or period when there is none to choose', async () => {
@@ -187,15 +200,15 @@ describe('ImportFormView', () => {
     vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
 
     const { wrapper } = await mountView(ImportFormScreen, 'imports')
-    const [destination, period] = wrapper.findAllComponents(FilterSelect)
+    const [destination, period] = selectFields(wrapper)
 
-    expect(destination!.props('modelValue')).toBe('')
-    expect(period!.props('modelValue')).toBe('')
+    expect(selectValue(destination!)).toBe('')
+    expect(selectValue(period!)).toBe('')
 
     await buttonWithText(wrapper, 'Extrato de carteira').trigger('click')
     await flushPromises()
 
-    expect(wrapper.findAllComponents(FilterSelect)[0]!.props('modelValue')).toBe('')
+    expect(selectValue(selectFields(wrapper)[0]!)).toBe('')
   })
 
   it('switches between the invoice of a card and the statement of a wallet', async () => {
@@ -204,20 +217,20 @@ describe('ImportFormView', () => {
     await buttonWithText(wrapper, 'Extrato de carteira').trigger('click')
     await flushPromises()
 
-    expect(wrapper.findAllComponents(FilterSelect)[0]!.props('label')).toBe('Carteira')
+    expect(selectFields(wrapper)[0]!.props('label')).toBe('Carteira')
     expect(invoicesApi.findAll).toHaveBeenCalledTimes(1)
 
     await buttonWithText(wrapper, 'Fatura de cartão').trigger('click')
     await flushPromises()
 
-    expect(wrapper.findAllComponents(FilterSelect)[0]!.props('label')).toBe('Cartão')
+    expect(selectFields(wrapper)[0]!.props('label')).toBe('Cartão')
   })
 
   it('changes the card, the wallet and the period', async () => {
     const { wrapper } = await render()
 
-    wrapper.findAllComponents(FilterSelect)[0]!.vm.$emit('update:modelValue', 'c-2')
-    wrapper.findAllComponents(FilterSelect)[1]!.vm.$emit('update:modelValue', 'p-12')
+    chooseOption(selectFields(wrapper)[0]!, 'c-2')
+    chooseOption(selectFields(wrapper)[1]!, 'p-12')
     await flushPromises()
 
     expect(invoicesApi.findAll).toHaveBeenLastCalledWith(
@@ -226,7 +239,7 @@ describe('ImportFormView', () => {
 
     await buttonWithText(wrapper, 'Extrato de carteira').trigger('click')
     await flushPromises()
-    wrapper.findAllComponents(FilterSelect)[0]!.vm.$emit('update:modelValue', 'w-3')
+    chooseOption(selectFields(wrapper)[0]!, 'w-3')
     await flushPromises()
 
     expect(importsApi.findAll).toHaveBeenLastCalledWith(
@@ -364,6 +377,23 @@ describe('ImportFormView', () => {
     expect(router.currentRoute.value.params.id).toBe('new-1')
   })
 
+  it('sends the statement of a wallet', async () => {
+    const { wrapper } = await render('/imports/create?wallet=w-1')
+    await chooseFile(wrapper, ofx)
+
+    await buttonWithText(wrapper, 'Fatura de cartão').trigger('click')
+    await flushPromises()
+    await buttonWithText(wrapper, 'Extrato de carteira').trigger('click')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    const form = vi.mocked(importsApi.create).mock.calls[0]![0]
+    expect(form.get('wallet')).toBe('w-1')
+    expect(form.get('card')).toBeNull()
+    expect(form.get('financialPeriod')).toBe('p-11')
+  })
+
   it('shows the server error and stays on the form', async () => {
     const { wrapper, router } = await render()
     vi.mocked(importsApi.create).mockRejectedValue(problem(400, { error: 'bad-request' }))
@@ -375,6 +405,57 @@ describe('ImportFormView', () => {
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
     expect(router.currentRoute.value.name).not.toBe('imports.detail')
     expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('shows the message under the card left empty', async () => {
+    serve()
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
+    const { wrapper } = await mountView(ImportFormScreen, 'imports')
+    await chooseFile(wrapper, ofx)
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(selectFields(wrapper)[0]!.get('[data-slot="form-message"]').text()).toBe(
+      'Campo obrigatório',
+    )
+    expect(importsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('shows the message under the period left empty', async () => {
+    serve()
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
+    const { wrapper } = await mountView(ImportFormScreen, 'imports')
+    await chooseFile(wrapper, ofx)
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(selectFields(wrapper)[1]!.get('[data-slot="form-message"]').text()).toBe(
+      'Campo obrigatório',
+    )
+    expect(importsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('shows the message under the wallet left empty', async () => {
+    serve()
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf([]))
+    const { wrapper } = await mountView(
+      ImportFormScreen,
+      'imports',
+      {},
+      {},
+      '/imports/create?wallet=x',
+    )
+    await chooseFile(wrapper, ofx)
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(selectFields(wrapper)[0]!.get('[data-slot="form-message"]').text()).toBe(
+      'Campo obrigatório',
+    )
+    expect(importsApi.create).not.toHaveBeenCalled()
   })
 
   it('does not send without the file', async () => {
