@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -9,11 +10,12 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import CompartmentGoalInfo from '@/components/compartments/CompartmentGoalInfo.vue'
 import CompartmentTypeBadge from '@/components/compartments/CompartmentTypeBadge.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
+import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,13 +35,14 @@ const emit = defineEmits<{
   edit: [compartmentId: string]
   remove: [compartmentId: string]
 }>()
+
+const compact = useMediaQuery('(max-width: 767px)')
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="compartments-card">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
-      <h2 class="text-base font-semibold">{{ $t('compartment.title') }}</h2>
-      <div class="flex flex-wrap gap-2">
+  <SectionCard :title="$t('compartment.title')" data-slot="compartments-card">
+    <template #actions>
+      <template v-if="!compact">
         <Button
           type="button"
           variant="outline"
@@ -60,17 +63,31 @@ const emit = defineEmits<{
         >
           <ArrowUpFromLine />{{ $t('compartment.actions.withdraw') }}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          :disabled="!walletActive"
-          :title="walletActive ? undefined : $t('compartment.actions.inactive-wallet')"
-          @click="emit('create')"
+      </template>
+      <Button
+        type="button"
+        size="sm"
+        :disabled="!walletActive"
+        :title="walletActive ? undefined : $t('compartment.actions.inactive-wallet')"
+        @click="emit('create')"
+      >
+        <Plus />{{ $t('compartment.actions.create') }}
+      </Button>
+      <RowActionsMenu v-if="compact" :label="$t('compartment.actions.more-header')">
+        <DropdownMenuItem
+          :disabled="!walletActive || compartments.length === 0"
+          @select="emit('deposit')"
         >
-          <Plus />{{ $t('compartment.actions.create') }}
-        </Button>
-      </div>
-    </div>
+          <ArrowDownToLine />{{ $t('compartment.actions.deposit') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :disabled="!walletActive || compartments.length === 0"
+          @select="emit('withdraw')"
+        >
+          <ArrowUpFromLine />{{ $t('compartment.actions.withdraw') }}
+        </DropdownMenuItem>
+      </RowActionsMenu>
+    </template>
     <ListStateCompact
       v-if="compartments.length === 0"
       data-slot="compartments-empty"
@@ -137,5 +154,5 @@ const emit = defineEmits<{
         </div>
       </div>
     </div>
-  </Card>
+  </SectionCard>
 </template>

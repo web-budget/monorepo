@@ -3,22 +3,15 @@ import { Check, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import StatementRow from '@/components/common/StatementRow.vue'
+import StatementSummary from '@/components/common/StatementSummary.vue'
 import InputField from '@/components/forms/InputField.vue'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -141,107 +134,96 @@ const submit = form.handleSubmit((values) => {
 </script>
 
 <template>
-  <Dialog :open="movement !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <DialogHeader>
-          <DialogTitle>
-            {{
-              t(receiving ? 'movement.pay.title-receive' : 'movement.pay.title-pay', {
-                name: movement?.name,
-              })
-            }}
-          </DialogTitle>
-          <DialogDescription class="sr-only">{{ movement?.name }}</DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="[...messages, ...balanceErrors.messages.value]" />
-        <InputField name="paidOn" type="date" :label="t('movement.pay.paid-on')" required />
-        <SegmentedField
-          v-if="cardAllowed"
-          name="via"
-          :label="t('movement.pay.method.label')"
-          :options="methodOptions"
-          required
-        />
-        <SelectField
-          v-if="onCard"
-          name="card"
-          :label="t('movement.pay.card')"
-          :options="cardOptions"
-          required
-        />
-        <Alert
-          v-if="onCard && openInvoice.missing.value"
-          variant="destructive"
-          data-slot="no-open-invoice"
-        >
-          <CircleAlert />
-          <AlertTitle>
-            {{
-              t('movement.form.no-open-invoice', {
-                card: selectedCard?.name,
-                period: movement?.financialPeriod?.name,
-              })
-            }}
-          </AlertTitle>
-          <AlertDescription>{{ t('movement.form.no-open-invoice-hint') }}</AlertDescription>
-        </Alert>
-        <SelectField
-          v-if="!onCard"
-          name="wallet"
-          :label="t('movement.pay.wallet')"
-          :options="walletOptions"
-          required
-        />
-        <MoneyField
-          name="amountToPay"
-          :label="t(receiving ? 'movement.pay.amount-to-receive' : 'movement.pay.amount-to-pay')"
-          required
-        />
-        <MoneyField name="discount" :label="t('movement.pay.discount')" />
-        <dl
-          class="bg-muted/50 grid gap-1.5 rounded-md border p-3 text-sm"
-          data-slot="payment-summary"
-        >
-          <div v-if="onCard" class="flex justify-between gap-3" data-slot="invoice-line">
-            <dt class="text-muted-foreground">{{ t('movement.pay.invoice') }}</dt>
-            <dd>{{ invoiceLabel }}</dd>
-          </div>
-          <div v-else-if="balance !== null" class="flex justify-between gap-3">
-            <dt class="text-muted-foreground">{{ t('movement.pay.wallet-balance') }}</dt>
-            <dd><CurrencyDisplay :value="balance" :signed="balance < 0" glued /></dd>
-          </div>
-          <div class="flex justify-between gap-3">
-            <dt class="text-muted-foreground">{{ t('movement.pay.movement-value') }}</dt>
-            <dd><CurrencyDisplay :value="movement?.value ?? 0" /></dd>
-          </div>
-          <div class="flex justify-between gap-3">
-            <dt class="text-muted-foreground">{{ t('movement.pay.discount-value') }}</dt>
-            <dd><CurrencyDisplay :value="discount" /></dd>
-          </div>
-          <div class="flex justify-between gap-3 border-t pt-1.5 font-semibold">
-            <dt>
-              {{ t(receiving ? 'movement.pay.amount-received' : 'movement.pay.amount-paid') }}
-            </dt>
-            <dd><CurrencyDisplay :value="amount" /></dd>
-          </div>
-          <div
-            v-if="!onCard && balanceAfter !== null"
-            class="flex justify-between gap-3 font-semibold"
-          >
-            <dt>{{ t('movement.pay.balance-after') }}</dt>
-            <dd><CurrencyDisplay :value="balanceAfter" :signed="balanceAfter < 0" glued /></dd>
-          </div>
-        </dl>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading || (onCard && openInvoice.missing.value)">
-            <Check />{{ t('movement.pay.confirm') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="movement !== null"
+    :title="
+      t(receiving ? 'movement.pay.title-receive' : 'movement.pay.title-pay', {
+        name: movement?.name,
+      })
+    "
+    :description="movement?.name"
+    description-hidden
+    width="lg"
+    :messages="[...messages, ...balanceErrors.messages.value]"
+    :confirm-label="t('movement.pay.confirm')"
+    :confirm-icon="Check"
+    :confirm-disabled="onCard && openInvoice.missing.value"
+    :loading="loading"
+    form
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <InputField name="paidOn" type="date" :label="t('movement.pay.paid-on')" required />
+    <SegmentedField
+      v-if="cardAllowed"
+      name="via"
+      :label="t('movement.pay.method.label')"
+      class="[&>div]:w-full [&>div>button]:flex-1"
+      :options="methodOptions"
+      required
+    />
+    <SelectField
+      v-if="onCard"
+      name="card"
+      :label="t('movement.pay.card')"
+      :options="cardOptions"
+      required
+    />
+    <Alert
+      v-if="onCard && openInvoice.missing.value"
+      variant="destructive"
+      data-slot="no-open-invoice"
+    >
+      <CircleAlert />
+      <AlertTitle>
+        {{
+          t('movement.form.no-open-invoice', {
+            card: selectedCard?.name,
+            period: movement?.financialPeriod?.name,
+          })
+        }}
+      </AlertTitle>
+      <AlertDescription>{{ t('movement.form.no-open-invoice-hint') }}</AlertDescription>
+    </Alert>
+    <SelectField
+      v-if="!onCard"
+      name="wallet"
+      :label="t('movement.pay.wallet')"
+      :options="walletOptions"
+      required
+    />
+    <MoneyField
+      name="amountToPay"
+      :label="t(receiving ? 'movement.pay.amount-to-receive' : 'movement.pay.amount-to-pay')"
+      required
+    />
+    <MoneyField name="discount" :label="t('movement.pay.discount')" />
+    <StatementSummary data-slot="payment-summary">
+      <StatementRow v-if="onCard" :label="t('movement.pay.invoice')" data-slot="invoice-line">
+        {{ invoiceLabel }}
+      </StatementRow>
+      <StatementRow v-else-if="balance !== null" :label="t('movement.pay.wallet-balance')">
+        <CurrencyDisplay :value="balance" :signed="balance < 0" glued />
+      </StatementRow>
+      <StatementRow :label="t('movement.pay.movement-value')">
+        <CurrencyDisplay :value="movement?.value ?? 0" />
+      </StatementRow>
+      <StatementRow :label="t('movement.pay.discount-value')">
+        <CurrencyDisplay :value="discount" />
+      </StatementRow>
+      <StatementRow
+        :label="t(receiving ? 'movement.pay.amount-received' : 'movement.pay.amount-paid')"
+        variant="total"
+      >
+        <CurrencyDisplay :value="amount" />
+      </StatementRow>
+      <StatementRow
+        v-if="!onCard && balanceAfter !== null"
+        :label="t('movement.pay.balance-after')"
+        variant="emphasis"
+      >
+        <CurrencyDisplay :value="balanceAfter" :signed="balanceAfter < 0" glued />
+      </StatementRow>
+    </StatementSummary>
+  </ActionDialog>
 </template>

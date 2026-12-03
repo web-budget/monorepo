@@ -138,6 +138,15 @@ describe('PayMovementDialog', () => {
     expect(document.body.textContent).toContain('Receber “Salário”')
   })
 
+  it('gives the payment method the whole width of the dialog, in equal halves', async () => {
+    await render(expense)
+
+    const group = buttonWithText('Carteira')!.parentElement!
+    expect(group.parentElement!.className).toContain('[&>div]:w-full')
+    expect(group.parentElement!.className).toContain('[&>div>button]:flex-1')
+    expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-lg')
+  })
+
   it('opens on today with the first wallet chosen and a confirm button with a check icon', async () => {
     await render(expense)
 

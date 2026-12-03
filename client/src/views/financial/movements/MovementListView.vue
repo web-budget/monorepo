@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
@@ -29,7 +30,6 @@ import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -435,29 +435,27 @@ onMounted(async () => {
           </span>
         </AlertDescription>
       </Alert>
-      <div v-if="periodResult" class="grid grid-cols-2 gap-3 md:grid-cols-4" data-slot="summary">
-        <Card class="gap-1 p-4">
-          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.received') }}</span>
-          <CurrencyDisplay
-            :value="periodResult.revenues"
-            tone="income"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground text-xs">
-            {{ $t('movement.summary.received-note') }}
-          </span>
-        </Card>
-        <Card class="gap-1 p-4" data-slot="to-pay">
-          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.to-pay') }}</span>
-          <CurrencyDisplay
-            :value="periodResult.toPay"
-            tone="expense"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground flex h-5 items-center text-xs">
-            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight">
+      <div
+        v-if="periodResult"
+        class="grid grid-cols-1 gap-3 md:grid-cols-4 *:min-w-0"
+        data-slot="summary"
+      >
+        <SummaryCard
+          :label="$t('movement.summary.received')"
+          :value="periodResult.revenues"
+          tone="income"
+          glued
+          :note="$t('movement.summary.received-note')"
+        />
+        <SummaryCard
+          :label="$t('movement.summary.to-pay')"
+          :value="periodResult.toPay"
+          tone="expense"
+          glued
+          data-slot="to-pay"
+        >
+          <template #note>
+            <Badge v-if="periodResult.overdueExpenses > 0" variant="highlight" class="max-md:h-4">
               {{
                 $t(
                   'movement.summary.overdue-count',
@@ -467,41 +465,36 @@ onMounted(async () => {
               }}
             </Badge>
             <template v-else>{{ $t('movement.summary.nothing-overdue') }}</template>
-          </span>
-        </Card>
-        <Card class="gap-1 p-4">
-          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.paid') }}</span>
-          <CurrencyDisplay
-            :value="periodResult.expenses"
-            tone="expense"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground text-xs" data-slot="paid-note">
-            <i18n-t
-              v-if="periodResult.paidOnCard > 0"
-              keypath="movement.summary.paid-note-on-card"
-              scope="global"
-            >
-              <template #amount>
-                <CurrencyDisplay :value="periodResult.paidOnCard" />
-              </template>
-            </i18n-t>
-            <template v-else>{{ $t('movement.summary.paid-note') }}</template>
-          </span>
-        </Card>
-        <Card class="gap-1 p-4">
-          <span class="text-muted-foreground text-xs">{{ $t('movement.summary.result') }}</span>
-          <CurrencyDisplay
-            :value="periodResult.result"
-            :signed="periodResult.result < 0"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground text-xs">{{
-            $t('movement.summary.result-note')
-          }}</span>
-        </Card>
+          </template>
+        </SummaryCard>
+        <SummaryCard
+          :label="$t('movement.summary.paid')"
+          :value="periodResult.expenses"
+          tone="expense"
+          glued
+        >
+          <template #note>
+            <span data-slot="paid-note">
+              <i18n-t
+                v-if="periodResult.paidOnCard > 0"
+                keypath="movement.summary.paid-note-on-card"
+                scope="global"
+              >
+                <template #amount>
+                  <CurrencyDisplay :value="periodResult.paidOnCard" />
+                </template>
+              </i18n-t>
+              <template v-else>{{ $t('movement.summary.paid-note') }}</template>
+            </span>
+          </template>
+        </SummaryCard>
+        <SummaryCard
+          :label="$t('movement.summary.result')"
+          :value="periodResult.result"
+          :signed="periodResult.result < 0"
+          glued
+          :note="$t('movement.summary.result-note')"
+        />
       </div>
       <SearchControls
         v-model:status="pageRequest.status"

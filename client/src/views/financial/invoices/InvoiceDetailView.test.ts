@@ -852,7 +852,7 @@ describe('InvoiceDetailView', () => {
     expect(wrapper.find('[data-slot="summary"]').text()).toContain('—')
   })
 
-  it('gives the invoice total a whole row on the phone, and the header buttons the whole width', async () => {
+  it('gives the header buttons the whole width on the phone, and no summary card two columns', async () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('[data-slot="page-actions"]').classes()).toContain('max-md:w-full')
@@ -861,8 +861,10 @@ describe('InvoiceDetailView', () => {
     }
 
     const cards = wrapper.find('[data-slot="summary"]').findAll('[data-slot="card"]')
-    expect(cards[0]!.classes()).toEqual(expect.arrayContaining(['col-span-2', 'md:col-span-1']))
-    expect(cards[1]!.classes()).not.toContain('col-span-2')
+    expect(cards).toHaveLength(3)
+    for (const card of cards) {
+      expect(card.classes()).not.toContain('col-span-2')
+    }
   })
 
   describe('closed invoice', () => {

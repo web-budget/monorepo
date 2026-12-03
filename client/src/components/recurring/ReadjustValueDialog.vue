@@ -3,18 +3,9 @@ import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   readjustFormSchema,
   toRecurringValueForm,
@@ -62,38 +53,31 @@ const submit = form.handleSubmit((values) => {
 </script>
 
 <template>
-  <Dialog :open="recurringMovement !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <DialogHeader>
-          <DialogTitle>
-            {{ $t('recurrent-movement.readjust.title', { name: recurringMovement?.name }) }}
-          </DialogTitle>
-          <DialogDescription>{{ $t('recurrent-movement.readjust.description') }}</DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <MoneyField
-          name="value"
-          :label="$t('recurrent-movement.readjust.value')"
-          :placeholder="placeholder"
-          :hint="$t('recurrent-movement.readjust.current', { value: $n(currentValue, 'currency') })"
-          required
-        />
-        <InputField
-          name="reason"
-          :label="$t('recurrent-movement.readjust.reason')"
-          :placeholder="$t('recurrent-movement.readjust.reason-example')"
-          :maxlength="150"
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading">
-            <Check />{{ $t('recurrent-movement.readjust.confirm') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="recurringMovement !== null"
+    :title="$t('recurrent-movement.readjust.title', { name: recurringMovement?.name })"
+    :description="$t('recurrent-movement.readjust.description')"
+    width="lg"
+    :messages="messages"
+    :confirm-label="$t('recurrent-movement.readjust.confirm')"
+    :confirm-icon="Check"
+    :loading="loading"
+    form
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <MoneyField
+      name="value"
+      :label="$t('recurrent-movement.readjust.value')"
+      :placeholder="placeholder"
+      :hint="$t('recurrent-movement.readjust.current', { value: $n(currentValue, 'currency') })"
+      required
+    />
+    <InputField
+      name="reason"
+      :label="$t('recurrent-movement.readjust.reason')"
+      :placeholder="$t('recurrent-movement.readjust.reason-example')"
+      :maxlength="150"
+    />
+  </ActionDialog>
 </template>

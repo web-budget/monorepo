@@ -153,4 +153,10 @@ describe('UndoPaymentDialog', () => {
 
     expect(document.body.querySelector('[data-slot="reversal"]')).toBeNull()
   })
+
+  it('is md wide, by the width rule of the action dialogs', async () => {
+    await render(paidExpense)
+
+    expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-md')
+  })
 })

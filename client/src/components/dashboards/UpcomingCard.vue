@@ -3,9 +3,9 @@ import { useMediaQuery } from '@vueuse/core'
 import { ArrowDownLeft, ArrowUpRight, Clock } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -32,11 +32,8 @@ function tone(item: PeriodUpcomingItem) {
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="upcoming">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('period-dashboard.upcoming.title') }}</h2>
+  <SectionCard :title="$t('period-dashboard.upcoming.title')" data-slot="upcoming">
+    <template #actions>
       <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <div class="flex items-baseline gap-2">
           <dt class="text-muted-foreground">{{ $t('period-dashboard.upcoming.to-receive') }}</dt>
@@ -51,7 +48,7 @@ function tone(item: PeriodUpcomingItem) {
           </dd>
         </div>
       </dl>
-    </div>
+    </template>
     <ListStateCompact
       v-if="upcoming.items.length === 0"
       data-slot="upcoming-empty"
@@ -150,5 +147,5 @@ function tone(item: PeriodUpcomingItem) {
         </div>
       </div>
     </div>
-  </Card>
+  </SectionCard>
 </template>

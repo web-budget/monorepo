@@ -1491,8 +1491,7 @@
       "payment": "Invoice payment",
       "due-date": "Due date",
       "wallet": "Wallet suggested when paying",
-      "confirm": "Close invoice",
-      "help": "The wallet is chosen when paying."
+      "confirm": "Close invoice"
     },
     "delete-payment": {
       "title": "Delete the invoice payment?",
@@ -1520,9 +1519,7 @@
     },
     "summary": {
       "revenues": "Paid revenues",
-      "revenues-note": "Only what was received",
       "expenses": "Paid expenses",
-      "expenses-note": "Includes paid invoice payments",
       "result": "Result",
       "result-note": "Revenues − expenses",
       "accumulated": "Accumulated",
@@ -1530,7 +1527,6 @@
     },
     "pendencies": {
       "title": "Pending items",
-      "hint": "Pay or move to another open period.",
       "movement": "Movement",
       "due-date": "Due date",
       "value": "Value (R$)",
@@ -1549,7 +1545,6 @@
     },
     "invoices": {
       "title": "Invoices",
-      "hint": "An open invoice with purchases blocks the closing.",
       "none": "No active card in this period.",
       "close": "Close invoice",
       "note": {
@@ -1582,6 +1577,7 @@
     "close": {
       "title": "Close {name}?",
       "description": "Records the result and freezes the period.",
+      "result-legend": "Revenues − expenses",
       "confirm": "Close period"
     },
     "reopen": {
@@ -1794,6 +1790,7 @@
       "edit": "Edit",
       "remove": "Delete",
       "more": "More actions for {name}",
+      "more-header": "More piggy bank actions",
       "inactive-wallet": "Inactive wallet"
     },
     "empty": "No piggy bank in this wallet",
@@ -2602,8 +2599,7 @@
     },
     "give-back": {
       "title": "Return transfer?",
-      "confirm": "Return",
-      "statement": "Return statement"
+      "confirm": "Return"
     },
     "list": {
       "description": "Money that changes wallet.",
