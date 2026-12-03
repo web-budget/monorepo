@@ -40,7 +40,7 @@ plugins {
 }
 
 group = "br.com.webbudget"
-version = "0.0.1-SNAPSHOT"
+version = "4.0.0"
 
 java {
     toolchain {
