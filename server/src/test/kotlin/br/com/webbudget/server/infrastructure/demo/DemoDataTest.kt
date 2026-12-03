@@ -7,11 +7,12 @@ import br.com.webbudget.server.domain.services.financial.PeriodDashboardService
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
+import org.testcontainers.containers.Container.ExecResult
+import org.testcontainers.images.builder.Transferable
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.MountableFile
 import java.math.BigDecimal
@@ -39,18 +40,23 @@ class DemoDataTest : BaseIntegrationTest() {
     @Autowired
     private lateinit var compositionService: CompositionService
 
-    @BeforeEach
-    fun clearBefore() = clearTables()
-
     @AfterEach
     fun clearAfter() = clearTables()
 
     @Test
     fun `should load eight periods with the six before the current one closed`() {
 
-        loadDemoData()
+        resetDemoData()
 
-        val periods = dsl.fetch("SELECT status, starting_at <= (now() AT TIME ZONE 'America/Sao_Paulo')::date AND ending_at >= (now() AT TIME ZONE 'America/Sao_Paulo')::date AS is_current FROM registration.financial_periods ORDER BY starting_at")
+        val periods = dsl.fetch(
+            """
+            SELECT status,
+                   starting_at <= (now() AT TIME ZONE 'America/Sao_Paulo')::date
+                       AND ending_at >= (now() AT TIME ZONE 'America/Sao_Paulo')::date AS is_current
+              FROM registration.financial_periods
+             ORDER BY starting_at
+            """
+        )
 
         assertThat(periods).hasSize(8)
         assertThat(periods.map { it.get("status", String::class.java) }).containsExactly(
@@ -62,7 +68,7 @@ class DemoDataTest : BaseIntegrationTest() {
     @Test
     fun `should store in the period results the sum paid from wallets by type`() {
 
-        loadDemoData()
+        resetDemoData()
 
         val mismatches = dsl.fetch(
             """
@@ -86,13 +92,21 @@ class DemoDataTest : BaseIntegrationTest() {
 
         assertThat(mismatches).isEmpty()
         assertThat(count("SELECT COUNT(*) FROM financial.period_results")).isEqualTo(6L)
-        assertThat(count("SELECT COUNT(*) FROM financial.period_results AS results JOIN registration.financial_periods AS periods ON periods.id = results.id_financial_period WHERE periods.status <> 'CLOSED'")).isEqualTo(0L)
+        assertThat(
+            count(
+                """
+                SELECT COUNT(*) FROM financial.period_results AS results
+                  JOIN registration.financial_periods AS periods ON periods.id = results.id_financial_period
+                 WHERE periods.status <> 'CLOSED'
+                """
+            )
+        ).isEqualTo(0L)
     }
 
     @Test
     fun `should leave nothing open in the closed periods`() {
 
-        loadDemoData()
+        resetDemoData()
 
         assertThat(
             count(
@@ -119,7 +133,7 @@ class DemoDataTest : BaseIntegrationTest() {
     @Test
     fun `should keep every wallet balance equal to what its entries add up to`() {
 
-        loadDemoData()
+        resetDemoData()
 
         val broken = dsl.fetch(
             """
@@ -147,7 +161,7 @@ class DemoDataTest : BaseIntegrationTest() {
     @Test
     fun `should feed the overview, the period dashboard and the composition`() {
 
-        loadDemoData()
+        resetDemoData()
 
         val overview = overviewService.overview(null)
         val dashboard = periodDashboardService.dashboard(null)
@@ -168,15 +182,56 @@ class DemoDataTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should load the same data twice`() {
+    fun `should reset to the same data every time`() {
 
-        loadDemoData()
+        resetDemoData()
         val first = fingerprint()
 
-        clearTables()
-        loadDemoData()
+        resetDemoData()
 
         assertThat(fingerprint()).isEqualTo(first)
+    }
+
+    @Test
+    fun `should bring the instance back to the demo state`() {
+
+        resetDemoData()
+        val demo = fingerprint()
+
+        createLoginUser("visitor-demo@webbudget.com.br", TEST_PASSWORD, "FINANCIAL")
+        dsl.execute(
+            """
+            INSERT INTO administration.trusted_devices (external_id, version, created_on, id_user, token_hash, label, last_used_on, expires_on)
+            SELECT gen_random_uuid(), 0, now(), users.id, repeat('a', 64), 'Visitor browser', now(), now() + interval '30 days'
+              FROM administration.users AS users WHERE users.email = 'admin@webbudget.com.br'
+            """
+        )
+        dsl.execute("UPDATE administration.users SET name = 'Visitor' WHERE email = 'admin@webbudget.com.br'")
+        dsl.execute("UPDATE registration.wallets SET name = 'Visitor wallet'")
+
+        resetDemoData()
+
+        assertThat(count("SELECT COUNT(*) FROM administration.users WHERE email <> 'admin@webbudget.com.br'")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM administration.trusted_devices")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM administration.mail_settings WHERE enabled = FALSE AND host IS NULL")).isEqualTo(1L)
+        assertThat(dsl.fetchValue("SELECT name FROM administration.users WHERE email = 'admin@webbudget.com.br'")).isEqualTo("Administrador")
+        assertThat(fingerprint()).isEqualTo(demo)
+    }
+
+    @Test
+    fun `should keep the instance as it was when the reset fails halfway`() {
+
+        resetDemoData()
+        createLoginUser("visitor-demo@webbudget.com.br", TEST_PASSWORD, "FINANCIAL")
+        val before = fingerprint()
+
+        val result = runReset(BROKEN_DIRECTORY) { directory ->
+            postgres.copyFileToContainer(Transferable.of("SELECT 1 / 0;"), "$directory/$DEMO_DATA")
+        }
+
+        assertThat(result.exitCode).isNotEqualTo(0)
+        assertThat(fingerprint()).isEqualTo(before)
+        assertThat(count("SELECT COUNT(*) FROM administration.users WHERE email = 'visitor-demo@webbudget.com.br'")).isEqualTo(1L)
     }
 
     private fun count(sql: String): Long = dsl.fetchValue(sql) as Long
@@ -206,30 +261,36 @@ class DemoDataTest : BaseIntegrationTest() {
         ResourceDatabasePopulator(ClassPathResource("/sql/demo/clear-tables.sql")).execute(dataSource)
     }
 
-    private fun loadDemoData() {
+    private fun resetDemoData() {
 
-        val directory = Path.of("..", "sample-data").toAbsolutePath().normalize()
-
-        val files = listOf(REGISTRATIONS, DEMO_DATA)
-
-        files.forEach { file ->
-
-            check(Files.exists(directory.resolve(file))) { "The file [$file] was not found in [$directory]" }
-
-            postgres.copyFileToContainer(MountableFile.forHostPath(directory.resolve(file)), "$REMOTE_DIRECTORY/$file")
+        val result = runReset(REMOTE_DIRECTORY) { directory ->
+            postgres.copyFileToContainer(MountableFile.forHostPath(sampleData().resolve(DEMO_DATA)), "$directory/$DEMO_DATA")
         }
 
-        val result = postgres.execInContainer(
-            "psql", "-U", postgres.username, "-d", postgres.databaseName, "-v", "ON_ERROR_STOP=1", "-1",
-            *files.flatMap { listOf("-f", "$REMOTE_DIRECTORY/$it") }.toTypedArray()
-        )
-
-        check(result.exitCode == 0) { "psql failed to load the demo data: ${result.stderr}" }
+        check(result.exitCode == 0) { "psql failed to reset the demo data: ${result.stderr}" }
     }
 
+    private fun runReset(directory: String, copyDemoData: (String) -> Unit): ExecResult {
+
+        listOf(RESET, REGISTRATIONS).forEach { file ->
+            postgres.copyFileToContainer(MountableFile.forHostPath(sampleData().resolve(file)), "$directory/$file")
+        }
+
+        copyDemoData(directory)
+
+        return postgres.execInContainer(
+            "psql", "-U", postgres.username, "-d", postgres.databaseName, "-v", "ON_ERROR_STOP=1", "-f", "$directory/$RESET"
+        )
+    }
+
+    private fun sampleData(): Path = Path.of("..", "sample-data").toAbsolutePath().normalize()
+        .also { check(Files.exists(it.resolve(RESET))) { "The file [$RESET] was not found in [$it]" } }
+
     private companion object {
+        const val RESET = "reset-demo-data.sql"
         const val REGISTRATIONS = "registrations.sql"
         const val DEMO_DATA = "demo-data.sql"
-        const val REMOTE_DIRECTORY = "/tmp"
+        const val REMOTE_DIRECTORY = "/tmp/demo"
+        const val BROKEN_DIRECTORY = "/tmp/demo-broken"
     }
 }
