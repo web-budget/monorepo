@@ -43,6 +43,8 @@ DELETE FROM administration.users WHERE email <> 'admin@webbudget.com.br';
 
 UPDATE administration.users
 SET name = 'Administrador',
+    active = TRUE,
+    status = 'APPROVED',
     default_language = 'PT_BR',
     due_date_notices = TRUE,
     totp_secret = NULL,
@@ -50,6 +52,15 @@ SET name = 'Administrador',
     google_sub = NULL,
     last_update = now()
 WHERE email = 'admin@webbudget.com.br';
+
+INSERT INTO administration.grants (external_id, version, created_on, id_user, id_role)
+SELECT gen_random_uuid(), 0, now(), users.id, roles.id
+FROM administration.users AS users
+CROSS JOIN administration.roles AS roles
+WHERE users.email = 'admin@webbudget.com.br'
+  AND NOT EXISTS (
+      SELECT 1 FROM administration.grants AS grants WHERE grants.id_user = users.id AND grants.id_role = roles.id
+  );
 
 \ir registrations.sql
 \ir demo-data.sql
