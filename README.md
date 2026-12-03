@@ -3,7 +3,7 @@
 O webBudget é um sistema livre e de código aberto para controle de finanças pessoais: carteiras, cartões, centros de custo, classificações, períodos financeiros e os movimentos do dia a dia, com usuários e permissões por área. A interface está em português do Brasil e em inglês.
 
 - **Site:** https://webbudget.com.br/
-- **Demonstração:** https://demo.webbudget.com.br, com o login já preenchido e dados de exemplo que voltam ao estado inicial a cada 48h
+- **Demonstração:** https://demo.webbudget.com.br, com o login já preenchido e dados de exemplo
 - **Versão 3:** continua no repositório [arthurgregorio/web-budget](https://github.com/arthurgregorio/web-budget)
 
 ## Instalação (imagens Docker)
