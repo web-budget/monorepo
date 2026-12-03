@@ -182,7 +182,7 @@ describe.each([
   ],
 ])('%s', (_name, resource, path) => {
   it('lists a page with the query as parameters', async () => {
-    const query = { filter: 'x', status: 'ACTIVE', page: 1, size: 15, sort: 'name,asc' }
+    const query = { filter: 'x', status: 'ACTIVE', page: 1, size: 25, sort: 'name,asc' }
 
     await expect(resource.findAll(query)).resolves.toEqual({ served: true })
     expect(lastRequest()).toMatchObject({ method: 'get', url: path, params: query })
@@ -217,7 +217,7 @@ describe('financialPeriodsApi', () => {
   const path = '/financial/financial-periods'
 
   it('lists, finds, updates and removes like the other resources', async () => {
-    const query = { filter: 'x', status: 'OPEN', page: 1, size: 15, sort: 'name,asc' }
+    const query = { filter: 'x', status: 'OPEN', page: 1, size: 25, sort: 'name,asc' }
     const resource = financialPeriodsApi as unknown as CrudResource
 
     await expect(resource.findAll(query)).resolves.toEqual({ served: true })

@@ -18,7 +18,7 @@ const user: UserView = {
   status: 'APPROVED',
   totpEnabled: false,
 }
-const page = { content: [user], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [user], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('useUsersAdminStore', () => {
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe('useUsersAdminStore', () => {
       filter: '',
       status: 'APPROVED',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([user])

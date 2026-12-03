@@ -14,7 +14,7 @@ interface View extends Row {
 }
 
 function pageOf(content: Row[]) {
-  return { content, page: { size: 15, number: 0, totalElements: content.length, totalPages: 1 } }
+  return { content, page: { size: 25, number: 0, totalElements: content.length, totalPages: 1 } }
 }
 
 function setup() {
@@ -58,7 +58,7 @@ describe('useCrudResource', () => {
       filter: 'x',
       status: 'ACTIVE',
       page: 3,
-      size: 15,
+      size: 25,
       sort: 'name,desc',
     })
     expect(resource.pageResponse.value).toEqual({

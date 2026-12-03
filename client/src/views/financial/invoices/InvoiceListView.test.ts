@@ -127,7 +127,7 @@ describe('InvoiceListView', () => {
       financialPeriod: 'p-11',
       statuses: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
@@ -198,7 +198,7 @@ describe('InvoiceListView', () => {
       financialPeriod: 'p-10',
       statuses: ['OPEN'],
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'value,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
@@ -283,7 +283,7 @@ describe('InvoiceListView', () => {
 
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
   })
 
   it('sorts by the period and keeps the order in the url', async () => {

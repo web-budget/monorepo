@@ -23,7 +23,7 @@ const view: CostCenterView = {
   expenseBudget: 300,
   parentCostCenter: null,
 }
-const page = { content: [row], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('useCostCentersStore', () => {
   beforeEach(() => {

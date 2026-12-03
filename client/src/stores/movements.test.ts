@@ -9,10 +9,10 @@ vi.mock('@/api/movements')
 
 const row = { id: 'm-1', name: 'Rent' } as MovementListView
 const view = { id: 'm-1', name: 'Rent' } as MovementView
-const page = { content: [row], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toMovementQuery', () => {
-  const base = { filter: '', status: 'ALL', page: 0, size: 15, sort: 'createdOn,desc' }
+  const base = { filter: '', status: 'ALL', page: 0, size: 25, sort: 'createdOn,desc' }
 
   it('leaves out everything that is not filled', () => {
     expect(toMovementQuery(base, {})).toEqual({
@@ -26,7 +26,7 @@ describe('toMovementQuery', () => {
       dueFrom: undefined,
       dueTo: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })

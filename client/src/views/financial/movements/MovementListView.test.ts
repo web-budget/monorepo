@@ -641,7 +641,7 @@ describe('MovementListView', () => {
         overdue: true,
         financialPeriods: undefined,
         page: 0,
-        size: 15,
+        size: 25,
         sort: 'value,asc',
       })
       expect(router.currentRoute.value.fullPath).toBe(location)

@@ -57,11 +57,11 @@ describe('compartments store', () => {
   it('loads the history with the page and the order of the request', async () => {
     vi.mocked(compartmentsApi.findMovements).mockResolvedValue({
       content: [{ id: 'm-1' } as never],
-      page: { size: 30, number: 1, totalElements: 31, totalPages: 2 },
+      page: { size: 50, number: 1, totalElements: 51, totalPages: 2 },
     })
     const store = useCompartmentsStore()
     store.pageRequest.current = 1
-    store.pageRequest.size = 30
+    store.pageRequest.size = 50
     store.pageRequest.sortField = 'value'
     store.pageRequest.direction = 'asc'
 
@@ -69,10 +69,10 @@ describe('compartments store', () => {
 
     expect(compartmentsApi.findMovements).toHaveBeenCalledWith('w-1', 'k-1', {
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'value,asc',
     })
-    expect(store.pageResponse.totalElements).toBe(31)
+    expect(store.pageResponse.totalElements).toBe(51)
     expect(store.pageResponse.content).toHaveLength(1)
   })
 
