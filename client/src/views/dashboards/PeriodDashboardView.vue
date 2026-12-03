@@ -33,7 +33,6 @@ const store = usePeriodDashboardStore()
 const { dashboard, periods } = storeToRefs(store)
 const { messages, run } = useServerErrors()
 
-const today = new Date()
 const loadFailed = ref(false)
 const ready = ref(false)
 
@@ -179,12 +178,7 @@ function createPeriod() {
         @edit-goals="editGoals()"
       />
       <BudgetCard :lines="dashboard.budget" :tab="tab" @update:tab="changeTab" />
-      <UpcomingCard
-        v-if="dashboard.upcoming"
-        :upcoming="dashboard.upcoming"
-        :today="today"
-        @open="openMovement"
-      />
+      <UpcomingCard v-if="dashboard.upcoming" :upcoming="dashboard.upcoming" @open="openMovement" />
       <CardsUsageCard
         v-if="dashboard.cards.length > 0"
         :cards="dashboard.cards"

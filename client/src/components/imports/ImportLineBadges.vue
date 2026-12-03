@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, CopyCheck, History, Link2, TriangleAlert } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import InstallmentBadge from '@/components/common/InstallmentBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import type { ImportLineView } from '@/types'
 import { fileDifference } from '@/utils/imports'
@@ -48,9 +49,11 @@ function difference(line: ImportLineView): string {
         $t('imports.draft.badges.balance-exceeded', { compartment: balanceError })
       }}
     </Badge>
-    <Badge v-if="line.installment && line.installments && !hideInstallment" variant="outline">
-      {{ line.installment }}/{{ line.installments }}
-    </Badge>
+    <InstallmentBadge
+      v-if="line.installment && line.installments && !hideInstallment"
+      :installment="line.installment"
+      :installments="line.installments"
+    />
     <Badge v-if="line.differentValue" variant="pending">
       <TriangleAlert />{{ $t('imports.draft.badges.difference', { value: difference(line) }) }}
     </Badge>

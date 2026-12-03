@@ -12,8 +12,9 @@ import { MINIMUM_PAGE_SIZE } from '@/components/listing/itemsTable'
 import LaunchInPeriodDialog from '@/components/recurring/LaunchInPeriodDialog.vue'
 import ReadjustValueDialog from '@/components/recurring/ReadjustValueDialog.vue'
 import RecurringInstallments from '@/components/recurring/RecurringInstallments.vue'
-import RecurringStatusBadge from '@/components/recurring/RecurringStatusBadge.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
+import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
+import StatusBadge from '@/components/listing/StatusBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useCrudDetail } from '@/composables/useCrudDetail'
@@ -142,7 +143,11 @@ watch(
     @delete="remove"
   >
     <template v-if="recurringMovement" #badge>
-      <RecurringStatusBadge :ended="recurringMovement.ended" />
+      <StatusBadge
+        :active="!recurringMovement.ended"
+        active-label="recurrent-movement.status.active"
+        inactive-label="recurrent-movement.status.ended"
+      />
     </template>
     <template
       v-if="recurringMovement && (recurringMovement.valueKind === 'FIXED' || launchable)"
@@ -175,9 +180,7 @@ watch(
           :value="recurringMovement.name"
         />
         <DetailField :label="$t('recurrent-movement.detail.type')">
-          <Badge :variant="recurringMovement.type === 'INCOME' ? 'approved' : 'neutral'">
-            {{ $t(`movement.type.${recurringMovement.type}`) }}
-          </Badge>
+          <MovementTypeBadge :type="recurringMovement.type" />
         </DetailField>
         <DetailField
           :label="$t('recurrent-movement.detail.cost-center')"

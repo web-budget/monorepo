@@ -526,7 +526,7 @@ describe('MovementFormView', () => {
     expect(wrapper.find('h1').text()).toBe('Editar movimento')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Conta de água')
     expect((field(wrapper, 'value').element as HTMLInputElement).value).toMatch(/96,12/)
-    expect(wrapper.text()).toContain('Despesa')
+    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Despesa')
     expect(wrapper.text()).toContain('O tipo não muda depois de lançado.')
     expect(wrapper.findAllComponents(SegmentedField)).toHaveLength(0)
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Pagamento')
@@ -545,7 +545,7 @@ describe('MovementFormView', () => {
 
     const { wrapper } = await render('m-1')
 
-    expect(wrapper.text()).toContain('Receita')
+    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Receita')
   })
 
   it('saves the changes and goes to the detail', async () => {
