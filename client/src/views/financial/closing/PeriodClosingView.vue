@@ -15,8 +15,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
@@ -284,78 +286,42 @@ function createPeriod() {
     <div v-else-if="selected" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div class="grid gap-5">
         <section v-if="result && accumulated" data-slot="summary">
-          <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Card class="gap-1 p-4">
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.revenues')
-              }}</span>
-              <CurrencyDisplay
-                :value="result.revenues"
-                tone="income"
-                class="text-xl font-semibold tracking-tight"
-              />
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.revenues-note')
-              }}</span>
-            </Card>
-            <Card class="gap-1 p-4">
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.expenses')
-              }}</span>
-              <CurrencyDisplay
-                :value="result.expenses"
-                tone="expense"
-                class="text-xl font-semibold tracking-tight"
-              />
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.expenses-note')
-              }}</span>
-            </Card>
-            <Card class="gap-1 p-4">
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.result')
-              }}</span>
-              <CurrencyDisplay
-                :value="result.result"
-                :signed="result.result < 0"
-                glued
-                class="text-xl font-semibold tracking-tight"
-              />
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.result-note')
-              }}</span>
-            </Card>
-            <Card class="gap-1 p-4">
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.accumulated')
-              }}</span>
-              <CurrencyDisplay
-                :value="accumulatedValue"
-                :signed="accumulatedValue < 0"
-                glued
-                class="text-xl font-semibold tracking-tight"
-              />
-              <span class="text-muted-foreground text-xs">{{
-                $t('period-closing.summary.accumulated-note')
-              }}</span>
-            </Card>
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 *:min-w-0">
+            <SummaryCard
+              :label="$t('period-closing.summary.revenues')"
+              :value="result.revenues"
+              tone="income"
+            />
+            <SummaryCard
+              :label="$t('period-closing.summary.expenses')"
+              :value="result.expenses"
+              tone="expense"
+            />
+            <SummaryCard
+              :label="$t('period-closing.summary.result')"
+              :value="result.result"
+              :signed="result.result < 0"
+              glued
+              :note="$t('period-closing.summary.result-note')"
+            />
+            <SummaryCard
+              :label="$t('period-closing.summary.accumulated')"
+              :value="accumulatedValue"
+              :signed="accumulatedValue < 0"
+              glued
+              :note="$t('period-closing.summary.accumulated-note')"
+            />
           </div>
         </section>
-        <Card class="gap-0 py-0" data-slot="pendencies">
-          <div class="flex flex-wrap items-start justify-between gap-3 border-b p-5">
-            <div class="grid gap-0.5">
-              <h2 class="text-base font-semibold">{{ $t('period-closing.pendencies.title') }}</h2>
-              <p class="text-muted-foreground text-sm">
-                {{ $t('period-closing.pendencies.hint') }}
-              </p>
-            </div>
+        <SectionCard :title="$t('period-closing.pendencies.title')" data-slot="pendencies">
+          <template #actions>
             <Badge v-if="!pendenciesDone" variant="highlight" data-slot="remaining">
               {{ $t('period-closing.pendencies.remaining', pendencies.length) }}
             </Badge>
             <Badge v-else variant="approved" data-slot="resolved">
               {{ $t('period-closing.pendencies.resolved') }}
             </Badge>
-          </div>
+          </template>
           <div
             v-if="pendenciesDone"
             class="grid justify-items-center gap-1 px-6 py-10 text-center"
@@ -547,7 +513,7 @@ function createPeriod() {
               </div>
             </div>
           </template>
-        </Card>
+        </SectionCard>
         <SelectionBar
           v-if="selection.selectedMovements.value.length > 0"
           :expenses="selection.expenses.value"
@@ -557,11 +523,7 @@ function createPeriod() {
           @clear="selection.clear()"
           @pay="batch.openDialog()"
         />
-        <Card class="gap-0 py-0" data-slot="invoices">
-          <div class="grid gap-0.5 border-b p-5">
-            <h2 class="text-base font-semibold">{{ $t('period-closing.invoices.title') }}</h2>
-            <p class="text-muted-foreground text-sm">{{ $t('period-closing.invoices.hint') }}</p>
-          </div>
+        <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
           <p
             v-if="invoices.length === 0"
             class="text-muted-foreground px-5 py-6 text-center text-sm"
@@ -618,7 +580,7 @@ function createPeriod() {
               </div>
             </li>
           </ul>
-        </Card>
+        </SectionCard>
       </div>
       <Card class="content-start gap-4 p-4 lg:sticky lg:top-0" data-slot="checklist">
         <p class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">

@@ -2,9 +2,9 @@
 import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import MiniBars from '@/components/dashboards/MiniBars.vue'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -42,16 +42,13 @@ function badgeOf(status: InvoiceStatus) {
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="cards">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('period-dashboard.cards.title') }}</h2>
+  <SectionCard :title="$t('period-dashboard.cards.title')" data-slot="cards">
+    <template #actions>
       <span class="flex items-baseline gap-2 text-sm">
         <span class="text-muted-foreground">{{ $t('period-dashboard.cards.purchases') }}</span>
         <span data-slot="cards-total"><CurrencyDisplay :value="total" tone="expense" /></span>
       </span>
-    </div>
+    </template>
     <Table v-if="!compact" data-slot="cards-table">
       <TableHeader>
         <TableRow>
@@ -115,5 +112,5 @@ function badgeOf(status: InvoiceStatus) {
         </div>
       </div>
     </div>
-  </Card>
+  </SectionCard>
 </template>

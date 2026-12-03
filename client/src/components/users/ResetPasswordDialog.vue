@@ -1,17 +1,8 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate'
 import { watch } from 'vue'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -52,41 +43,35 @@ const onSubmit = form.handleSubmit(async (values) => {
 </script>
 
 <template>
-  <Dialog :open="user !== null" @update:open="emit('close')">
-    <DialogContent>
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
-        <DialogHeader>
-          <DialogTitle>{{ $t('users.password.title', { name: user?.name }) }}</DialogTitle>
-          <DialogDescription>
-            {{ $t('users.password.description') }}
-          </DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <FormField v-slot="{ componentField }" name="password">
-          <FormItem>
-            <FormLabel>{{ $t('users.password.password') }}</FormLabel>
-            <FormControl>
-              <PasswordInput autocomplete="new-password" v-bind="componentField" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        </FormField>
-        <FormField v-slot="{ componentField }" name="confirmation">
-          <FormItem>
-            <FormLabel>{{ $t('users.password.confirmation') }}</FormLabel>
-            <FormControl>
-              <PasswordInput autocomplete="new-password" v-bind="componentField" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        </FormField>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="store.loading">{{ $t('users.password.submit') }}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="user !== null"
+    :title="$t('users.password.title', { name: user?.name })"
+    :description="$t('users.password.description')"
+    width="lg"
+    :messages="messages"
+    :confirm-label="$t('users.password.submit')"
+    :loading="store.loading"
+    form
+    @close="emit('close')"
+    @confirm="onSubmit"
+  >
+    <FormField v-slot="{ componentField }" name="password">
+      <FormItem>
+        <FormLabel>{{ $t('users.password.password') }}</FormLabel>
+        <FormControl>
+          <PasswordInput autocomplete="new-password" v-bind="componentField" />
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    </FormField>
+    <FormField v-slot="{ componentField }" name="confirmation">
+      <FormItem>
+        <FormLabel>{{ $t('users.password.confirmation') }}</FormLabel>
+        <FormControl>
+          <PasswordInput autocomplete="new-password" v-bind="componentField" />
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    </FormField>
+  </ActionDialog>
 </template>

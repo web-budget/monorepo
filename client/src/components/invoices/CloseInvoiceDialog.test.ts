@@ -59,8 +59,11 @@ describe('CloseInvoiceDialog', () => {
     expect(text).toContain('Fechar a fatura de Novembro, Visa?')
     expect(text).toContain('Gera o pagamento de fatura')
     expect(text).toContain('500,00')
-    expect(text).not.toContain('R$')
-    expect(text).toContain('A carteira é escolhida ao pagar.')
+    expect(text).toContain('R$')
+    expect(document.body.querySelector('[data-slot="dialog-description"]')!.className).toContain(
+      'sr-only',
+    )
+    expect(text).not.toContain('A carteira é escolhida ao pagar.')
     expect(text).toContain('10/12/2026')
     expect(text).toContain('Conta corrente')
   })

@@ -301,6 +301,8 @@ describe('PeriodClosingView', () => {
     expect(summary).toMatch(/AcumuladoR\$\s2\.000,00/)
     expect(summary).not.toMatch(/[+−]R\$/)
     expect(summary).toContain('Anteriores + atual')
+    expect(summary).not.toContain('Só o que foi recebido')
+    expect(summary).not.toContain('Inclui pagamentos de fatura pagos')
   })
 
   it('leaves out of the accumulated the open periods that start after the one being closed', async () => {
@@ -344,6 +346,16 @@ describe('PeriodClosingView', () => {
       undefined,
       undefined,
     ])
+  })
+
+  it('gives the pendencies and invoices cards a title and no description', async () => {
+    const { wrapper } = await render()
+
+    for (const slot of ['pendencies', 'invoices']) {
+      const header = wrapper.get(`[data-slot="${slot}"] [data-slot="section-card-header"]`)
+      expect(header.find('h2').exists()).toBe(true)
+      expect(header.find('p').exists()).toBe(false)
+    }
   })
 
   it('lists the pending items, marking the overdue and the invoice payment', async () => {

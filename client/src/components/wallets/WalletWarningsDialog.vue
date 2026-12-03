@@ -2,16 +2,9 @@
 import { ArrowLeftRight, ArrowUpFromLine, Coins, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import type { WalletBalanceView } from '@/types'
 import { bareAmount, signedAmount } from '@/utils/reconciliation'
 import { formatDayMonth, formatFullDate, uncoveredInvoices } from '@/utils/walletBalances'
@@ -38,52 +31,50 @@ const canWithdraw = computed(() => target.value.active && target.value.compartme
 </script>
 
 <template>
-  <Dialog :open="wallet !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg" data-slot="wallet-warnings">
-      <DialogHeader>
-        <DialogTitle>{{ $t('balance.warnings.title', { name: target.name }) }}</DialogTitle>
-        <DialogDescription>
+  <ActionDialog
+    v-if="target"
+    :open="wallet !== null"
+    :title="$t('balance.warnings.title', { name: target.name })"
+    :description="
+      $t('balance.warnings.free-balance', { amount: signedAmount(target.currentBalance, n) })
+    "
+    width="lg"
+    data-slot="wallet-warnings"
+    @close="emit('close')"
+  >
+    <ul class="divide-y rounded-md border">
+      <li
+        v-for="{ invoice, shortfall } in invoices"
+        :key="invoice.id"
+        class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 px-3 py-2.5 text-sm"
+        data-slot="wallet-warning"
+      >
+        <TriangleAlert class="text-warn-icon row-span-2 size-[18px]" />
+        <span class="font-medium">
+          {{ $t('balance.warnings.uncovered', { date: formatDayMonth(invoice.dueDate) }) }}
+        </span>
+        <CurrencyDisplay :value="invoice.value" bare />
+        <span class="text-muted-foreground col-span-2 text-xs">
           {{
-            $t('balance.warnings.free-balance', {
-              amount: signedAmount(target.currentBalance, n),
+            $t('balance.warnings.detail', {
+              card: invoice.card.name,
+              due: formatFullDate(invoice.dueDate),
+              missing: bareAmount(shortfall, n),
             })
           }}
-        </DialogDescription>
-      </DialogHeader>
-      <ul class="divide-y rounded-md border">
-        <li
-          v-for="{ invoice, shortfall } in invoices"
-          :key="invoice.id"
-          class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 px-3 py-2.5 text-sm"
-          data-slot="wallet-warning"
-        >
-          <TriangleAlert class="text-warn-icon row-span-2 size-[18px]" />
-          <span class="font-medium">
-            {{ $t('balance.warnings.uncovered', { date: formatDayMonth(invoice.dueDate) }) }}
-          </span>
-          <CurrencyDisplay :value="invoice.value" bare />
-          <span class="text-muted-foreground col-span-2 text-xs">
-            {{
-              $t('balance.warnings.detail', {
-                card: invoice.card.name,
-                due: formatFullDate(invoice.dueDate),
-                missing: bareAmount(shortfall, n),
-              })
-            }}
-          </span>
-        </li>
-      </ul>
-      <DialogFooter>
-        <Button type="button" variant="outline" :disabled="!canWithdraw" @click="emit('withdraw')">
-          <ArrowUpFromLine />{{ $t('balance.actions.withdraw') }}
-        </Button>
-        <Button type="button" variant="outline" @click="emit('transfer')">
-          <ArrowLeftRight />{{ $t('balance.actions.transfer') }}
-        </Button>
-        <Button type="button" @click="emit('view')">
-          <Coins />{{ $t('balance.warnings.view-wallet') }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+        </span>
+      </li>
+    </ul>
+    <template #footer>
+      <Button type="button" variant="outline" :disabled="!canWithdraw" @click="emit('withdraw')">
+        <ArrowUpFromLine />{{ $t('balance.actions.withdraw') }}
+      </Button>
+      <Button type="button" variant="outline" @click="emit('transfer')">
+        <ArrowLeftRight />{{ $t('balance.actions.transfer') }}
+      </Button>
+      <Button type="button" @click="emit('view')">
+        <Coins />{{ $t('balance.warnings.view-wallet') }}
+      </Button>
+    </template>
+  </ActionDialog>
 </template>

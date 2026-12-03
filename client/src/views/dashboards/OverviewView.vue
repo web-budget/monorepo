@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import FigureStrip, { type Figure } from '@/components/dashboards/FigureStrip.vue'
 import FinancialFlowChart from '@/components/dashboards/FinancialFlowChart.vue'
 import ReliabilityCard from '@/components/dashboards/ReliabilityCard.vue'
@@ -157,14 +158,7 @@ function createPeriod() {
       </Button>
     </Card>
     <div v-else class="grid gap-5 *:min-w-0">
-      <Card class="gap-0 overflow-hidden py-0" data-slot="summary">
-        <div
-          class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-        >
-          <h2 class="text-base font-semibold">
-            {{ $t('overview.summary.title', { cut: cutLabel }) }}
-          </h2>
-        </div>
+      <SectionCard :title="$t('overview.summary.title', { cut: cutLabel })" data-slot="summary">
         <FigureStrip :figures="figures">
           <template #value-revenues>
             <CurrencyDisplay :value="overview.totals.revenues" tone="income" />
@@ -208,7 +202,7 @@ function createPeriod() {
             </template>
           </template>
         </FigureStrip>
-      </Card>
+      </SectionCard>
       <ReserveCard
         :accumulated="overview.accumulated"
         :cost-of-living="overview.costOfLiving"

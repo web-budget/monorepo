@@ -21,9 +21,31 @@ describe('TransferStatement', () => {
 
     expect(wrapper.text()).toContain('Extrato da transferência')
     expect(wrapper.text()).toMatch(/\d{2}\/\d{2}\/\d{4}/)
-    expect(wrapper.find('aside').attributes('aria-label')).toBe('Extrato da transferência')
+    expect(wrapper.find('[data-slot="transfer-statement"]').attributes('aria-label')).toBe(
+      'Extrato da transferência',
+    )
+    expect(wrapper.find('[data-slot="transfer-statement"]').attributes('role')).toBe(
+      'complementary',
+    )
     expect(wrapper.find('[data-side="from"] p').text()).toBe('Conta corrente')
     expect(wrapper.find('[data-side="to"] p').text()).toBe('Poupança')
+  })
+
+  it('has no header and no label without a title', () => {
+    const wrapper = mount(TransferStatement, {
+      props: {
+        from: { name: 'Conta corrente', balance: 1000 },
+        to: { name: 'Poupança', balance: 50 },
+        value: 500,
+      },
+      global: { plugins: createTestPlugins().plugins },
+    })
+
+    const statement = wrapper.find('[data-slot="transfer-statement"]')
+    expect(statement.attributes('aria-label')).toBeUndefined()
+    expect(statement.find(':scope > p').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(/\d{2}\/\d{2}\/\d{4}/)
+    expect(wrapper.findAll('[data-slot="statement-group"]')).toHaveLength(2)
   })
 
   it('shows the debit and the credit with the balances before and after', () => {

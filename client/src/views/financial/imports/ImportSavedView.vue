@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ImportDestination from '@/components/imports/ImportDestination.vue'
 import ImportLineResult from '@/components/imports/ImportLineResult.vue'
@@ -236,23 +237,18 @@ function openable(line: ImportLineView) {
     </AlertDescription>
   </Alert>
   <div
-    class="grid grid-cols-2 gap-3"
+    class="grid grid-cols-1 gap-3 md:grid-cols-2 *:min-w-0"
     :class="withCompartments ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
     data-slot="saved-totals"
   >
-    <Card
+    <SummaryCard
       v-for="summary in cards"
       :key="summary.key"
-      class="grid content-start gap-1 p-4"
+      :label="$t(`imports.saved.cards.${summary.key}`)"
       :data-slot="`total-${summary.key}`"
     >
-      <span class="text-muted-foreground text-xs">{{
-        $t(`imports.saved.cards.${summary.key}`)
-      }}</span>
-      <span class="font-mono text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
-        {{ summary.value }}
-      </span>
-    </Card>
+      <template #value>{{ summary.value }}</template>
+    </SummaryCard>
   </div>
   <SearchControls
     filter=""
