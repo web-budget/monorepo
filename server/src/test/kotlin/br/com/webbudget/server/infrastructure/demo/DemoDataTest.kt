@@ -50,7 +50,7 @@ class DemoDataTest : BaseIntegrationTest() {
 
         loadDemoData()
 
-        val periods = dsl.fetch("SELECT status, starting_at <= current_date AND ending_at >= current_date AS is_current FROM registration.financial_periods ORDER BY starting_at")
+        val periods = dsl.fetch("SELECT status, starting_at <= (now() AT TIME ZONE 'America/Sao_Paulo')::date AND ending_at >= (now() AT TIME ZONE 'America/Sao_Paulo')::date AS is_current FROM registration.financial_periods ORDER BY starting_at")
 
         assertThat(periods).hasSize(8)
         assertThat(periods.map { it.get("status", String::class.java) }).containsExactly(
@@ -66,19 +66,27 @@ class DemoDataTest : BaseIntegrationTest() {
 
         val mismatches = dsl.fetch(
             """
-            SELECT p.name
-              FROM registration.financial_periods p
-              JOIN financial.period_results r ON r.id_financial_period = p.id
-             WHERE p.status = 'CLOSED'
-               AND (r.revenues <> (SELECT COALESCE(SUM(py.value_paid), 0) FROM financial.payments py JOIN financial.movements m ON m.id = py.id_movement WHERE m.id_financial_period = p.id AND m.type = 'INCOME' AND py.method = 'WALLET')
-                 OR r.expenses <> (SELECT COALESCE(SUM(py.value_paid), 0) FROM financial.payments py JOIN financial.movements m ON m.id = py.id_movement WHERE m.id_financial_period = p.id AND m.type = 'EXPENSE' AND py.method = 'WALLET')
-                 OR r.result <> r.revenues - r.expenses)
+            SELECT periods.name
+              FROM registration.financial_periods AS periods
+              JOIN financial.period_results AS results ON results.id_financial_period = periods.id
+             WHERE periods.status = 'CLOSED'
+               AND (results.revenues <> (
+                        SELECT COALESCE(SUM(payments.value_paid), 0)
+                          FROM financial.payments AS payments
+                          JOIN financial.movements AS movements ON movements.id = payments.id_movement
+                         WHERE movements.id_financial_period = periods.id AND movements.type = 'INCOME' AND payments.method = 'WALLET')
+                 OR results.expenses <> (
+                        SELECT COALESCE(SUM(payments.value_paid), 0)
+                          FROM financial.payments AS payments
+                          JOIN financial.movements AS movements ON movements.id = payments.id_movement
+                         WHERE movements.id_financial_period = periods.id AND movements.type = 'EXPENSE' AND payments.method = 'WALLET')
+                 OR results.result <> results.revenues - results.expenses)
             """
         )
 
         assertThat(mismatches).isEmpty()
         assertThat(count("SELECT COUNT(*) FROM financial.period_results")).isEqualTo(6L)
-        assertThat(count("SELECT COUNT(*) FROM financial.period_results r JOIN registration.financial_periods p ON p.id = r.id_financial_period WHERE p.status <> 'CLOSED'")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM financial.period_results AS results JOIN registration.financial_periods AS periods ON periods.id = results.id_financial_period WHERE periods.status <> 'CLOSED'")).isEqualTo(0L)
     }
 
     @Test
@@ -89,8 +97,9 @@ class DemoDataTest : BaseIntegrationTest() {
         assertThat(
             count(
                 """
-                SELECT COUNT(*) FROM financial.movements m JOIN registration.financial_periods p ON p.id = m.id_financial_period
-                 WHERE p.status = 'CLOSED' AND m.status = 'OPEN'
+                SELECT COUNT(*) FROM financial.movements AS movements
+                  JOIN registration.financial_periods AS periods ON periods.id = movements.id_financial_period
+                 WHERE periods.status = 'CLOSED' AND movements.status = 'OPEN'
                 """
             )
         ).isEqualTo(0L)
@@ -98,9 +107,10 @@ class DemoDataTest : BaseIntegrationTest() {
         assertThat(
             count(
                 """
-                SELECT COUNT(*) FROM financial.invoices i JOIN registration.financial_periods p ON p.id = i.id_financial_period
-                 WHERE p.status = 'CLOSED' AND i.status = 'OPEN'
-                   AND EXISTS (SELECT 1 FROM financial.card_purchases cp WHERE cp.id_invoice = i.id)
+                SELECT COUNT(*) FROM financial.invoices AS invoices
+                  JOIN registration.financial_periods AS periods ON periods.id = invoices.id_financial_period
+                 WHERE periods.status = 'CLOSED' AND invoices.status = 'OPEN'
+                   AND EXISTS (SELECT 1 FROM financial.card_purchases AS purchases WHERE purchases.id_invoice = invoices.id)
                 """
             )
         ).isEqualTo(0L)
@@ -122,8 +132,10 @@ class DemoDataTest : BaseIntegrationTest() {
              WHERE (before IS NOT NULL AND before <> previous_balance)
                 OR resulting_balance <> previous_balance + CASE direction WHEN 'CREDIT' THEN value ELSE -value END
             UNION ALL
-            SELECT w.id FROM registration.wallets w
-             WHERE w.current_balance <> COALESCE((SELECT e.resulting_balance FROM financial.wallet_entries e WHERE e.id_wallet = w.id ORDER BY e.id DESC LIMIT 1), w.current_balance)
+            SELECT wallets.id FROM registration.wallets AS wallets
+             WHERE wallets.current_balance <> COALESCE(
+                    (SELECT entries.resulting_balance FROM financial.wallet_entries AS entries WHERE entries.id_wallet = wallets.id ORDER BY entries.id DESC LIMIT 1),
+                    wallets.current_balance)
             """
         )
 
@@ -173,7 +185,16 @@ class DemoDataTest : BaseIntegrationTest() {
         """
         SELECT 'period', name || starting_at || status || COALESCE(revenues_goal, 0) || COALESCE(expenses_goal, 0) FROM registration.financial_periods
         UNION ALL SELECT 'wallet', name || current_balance FROM registration.wallets
-        UNION ALL SELECT 'movement', m.name || m.value || m.due_date || m.status FROM financial.movements m
+        UNION ALL SELECT 'movement', name || value::text || due_date::text || status FROM financial.movements
+        UNION ALL SELECT 'invoice', cards.name || periods.name || invoices.status || invoices.closed_automatically::text
+          FROM financial.invoices AS invoices
+          JOIN registration.cards AS cards ON cards.id = invoices.id_card
+          JOIN registration.financial_periods AS periods ON periods.id = invoices.id_financial_period
+        UNION ALL SELECT 'compartment', name || balance::text FROM registration.compartments
+        UNION ALL SELECT 'reconciliation', informed_balance::text || difference::text FROM financial.wallet_reconciliations
+        UNION ALL SELECT 'import', file_name || status FROM financial.imports
+        UNION ALL SELECT 'import-line', name || value::text || from_memory::text FROM financial.import_lines
+        UNION ALL SELECT 'recurring', name || type || COALESCE(installments, 0)::text FROM financial.recurring_movements
         UNION ALL SELECT 'entry', name || direction || origin || value || resulting_balance FROM financial.wallet_entries
         UNION ALL SELECT 'purchase', name || value || purchased_on FROM financial.card_purchases
         UNION ALL SELECT 'result', revenues || '/' || expenses || '/' || result FROM financial.period_results
@@ -189,19 +210,21 @@ class DemoDataTest : BaseIntegrationTest() {
 
         val directory = Path.of("..", "sample-data").toAbsolutePath().normalize()
 
-        listOf(REGISTRATIONS, DEMO_DATA).forEach { file ->
+        val files = listOf(REGISTRATIONS, DEMO_DATA)
+
+        files.forEach { file ->
 
             check(Files.exists(directory.resolve(file))) { "The file [$file] was not found in [$directory]" }
 
             postgres.copyFileToContainer(MountableFile.forHostPath(directory.resolve(file)), "$REMOTE_DIRECTORY/$file")
-
-            val result = postgres.execInContainer(
-                "psql", "-U", postgres.username, "-d", postgres.databaseName,
-                "-v", "ON_ERROR_STOP=1", "-1", "-f", "$REMOTE_DIRECTORY/$file"
-            )
-
-            check(result.exitCode == 0) { "psql failed to load [$file]: ${result.stderr}" }
         }
+
+        val result = postgres.execInContainer(
+            "psql", "-U", postgres.username, "-d", postgres.databaseName, "-v", "ON_ERROR_STOP=1", "-1",
+            *files.flatMap { listOf("-f", "$REMOTE_DIRECTORY/$it") }.toTypedArray()
+        )
+
+        check(result.exitCode == 0) { "psql failed to load the demo data: ${result.stderr}" }
     }
 
     private companion object {
