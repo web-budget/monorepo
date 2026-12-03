@@ -5,7 +5,6 @@ import {
   ArrowUpFromLine,
   ArrowUpRight,
   FileUp,
-  History,
   Pencil,
   Trash2,
 } from 'lucide-vue-next'
@@ -27,7 +26,6 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import type { ItemsTablePageEvent, ItemsTableSortEvent } from '@/components/listing/itemsTable'
-import ListState from '@/components/listing/ListState.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useCompartmentActions } from '@/composables/useCompartmentActions'
@@ -53,6 +51,23 @@ async function loadWallet() {
 }
 
 const loadErrors = useServerErrors()
+const movementsFailed = ref(false)
+
+async function fetchMovements() {
+  movementsFailed.value = false
+  try {
+    await compartmentsStore.findMovements(props.id, props.compartmentId)
+  } catch (error) {
+    movementsFailed.value = true
+    throw error
+  }
+}
+
+const movementsError = computed(() =>
+  movementsFailed.value && !loading.value && pageResponse.value.content.length === 0
+    ? t('compartment.history.error')
+    : undefined,
+)
 const highlighted = ref<Record<string, string>>({})
 
 const filters = useListFilters({
@@ -67,7 +82,7 @@ const filters = useListFilters({
 const walletActive = computed(() => wallet.value?.active ?? false)
 
 function reloadMovements() {
-  return loadErrors.run(() => compartmentsStore.findMovements(props.id, props.compartmentId))
+  return loadErrors.run(() => fetchMovements())
 }
 
 async function reload() {
@@ -76,7 +91,7 @@ async function reload() {
       compartmentsStore.findOne(props.id, props.compartmentId),
       compartmentsStore.findAll(props.id),
       loadWallet(),
-      compartmentsStore.findMovements(props.id, props.compartmentId),
+      fetchMovements(),
     ]),
   )
 }
@@ -107,7 +122,7 @@ async function load() {
       pageRequest.value.current = Math.floor(position / pageRequest.value.size)
     }
     filters.writeRoute()
-    await compartmentsStore.findMovements(props.id, props.compartmentId)
+    await fetchMovements()
   })
 }
 
@@ -208,7 +223,7 @@ const columns = computed(() => [
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="loadErrors.messages.value" />
+    <ServerErrorAlert :messages="movementsError === undefined ? loadErrors.messages.value : []" />
     <Card v-if="compartment" class="gap-0 py-0">
       <DetailSection :title="$t('compartment.history.sections-balance')" columns="md:grid-cols-3">
         <DetailField :label="$t('compartment.history.balance')">
@@ -271,18 +286,11 @@ const columns = computed(() => [
         </Button>
       </div>
     </Card>
-    <h2 class="text-base font-semibold">{{ $t('compartment.history.movements') }}</h2>
-    <ListState
-      v-if="pageResponse.totalElements === 0 && !loading"
-      kind="empty"
-      entity="compartment"
-      :icon="History"
-      :copy="{ emptyTitle: $t('compartment.history.empty-title'), emptyDescription: '' }"
-      :creatable="false"
-    />
     <ItemsTable
-      v-else
       active-sort-icon-only
+      :title="$t('compartment.history.movements')"
+      :empty-message="$t('compartment.history.empty-title')"
+      :error-message="movementsError"
       :show-status="false"
       :data="pageResponse.content"
       :total-elements="pageResponse.totalElements"
@@ -296,6 +304,7 @@ const columns = computed(() => [
       :marked-row="(item: CompartmentMovementView) => item.id === highlighted.movement"
       @page-changed="onPageChange"
       @table-sorted="onTableSorted"
+      @retry="reload()"
     >
       <template #cell-createdOn="{ item }">
         <DateTimeDisplay :value="item.createdOn" with-time class="font-mono" />

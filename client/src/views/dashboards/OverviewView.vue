@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { CalendarPlus, Gauge } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
@@ -16,18 +15,12 @@ import ReserveCard from '@/components/dashboards/ReserveCard.vue'
 import YearResultChart from '@/components/dashboards/YearResultChart.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
-import ListStateCompact from '@/components/listing/ListStateCompact.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
+import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { useClientPagination } from '@/composables/useClientPagination'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useOverviewStore } from '@/stores/overview'
 import type { OverviewPeriod } from '@/types'
@@ -40,7 +33,6 @@ const store = useOverviewStore()
 const { overview } = storeToRefs(store)
 const { messages, run } = useServerErrors()
 const { t, locale } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
 
 const currentYear = new Date().getFullYear()
 const loadFailed = ref(false)
@@ -80,9 +72,36 @@ const figures = computed<Figure[]>(() => [
   { key: 'red-periods', label: t('overview.figures.red-periods') },
 ])
 
-const rows = computed(() => overview.value!.periods.filter(hasMovement).reverse())
+const rows = computed(() =>
+  overview
+    .value!.periods.filter(hasMovement)
+    .reverse()
+    .map((period) => ({ ...period, id: period.financialPeriod.id })),
+)
+
+const pagination = useClientPagination(rows)
+
+const columns = computed<ItemsTableColumn[]>(() => [
+  { field: 'period', header: t('overview.table.period'), mobile: 'title' },
+  {
+    field: 'revenues',
+    header: t('overview.table.revenues'),
+    align: 'end',
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  {
+    field: 'expenses',
+    header: t('overview.table.expenses'),
+    align: 'end',
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  { field: 'result', header: t('overview.table.result'), align: 'end', mobile: 'value' },
+])
 
 async function load() {
+  pagination.reset()
   loadFailed.value = !(await run(() => store.find(requestedCut.value)))
   goingToLatest.value = !loadFailed.value && needsLatestYear.value
   if (goingToLatest.value) {
@@ -214,86 +233,42 @@ function createPeriod() {
           <YearResultChart :years="overview.resultByYear" :selected="selectedYear" />
         </Card>
       </div>
-      <Card class="gap-0 overflow-hidden py-0" data-slot="periods">
-        <ListStateCompact
-          v-if="rows.length === 0"
-          data-state="empty"
-          :message="$t('overview.table.empty', { cut: cutLabel })"
-        />
-        <Table v-else-if="!compact">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{{ $t('overview.table.period') }}</TableHead>
-              <TableHead class="text-right">{{ $t('overview.table.revenues') }}</TableHead>
-              <TableHead class="text-right">{{ $t('overview.table.expenses') }}</TableHead>
-              <TableHead class="text-right">{{ $t('overview.table.result') }}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow
-              v-for="period in rows"
-              :key="period.financialPeriod.id"
-              class="cursor-pointer"
-              tabindex="0"
-              @click="openMovements(period)"
-              @keydown.enter="openMovements(period)"
-            >
-              <TableCell>
-                <span class="block break-words">{{ period.financialPeriod.name }}</span>
-                <span class="text-muted-foreground block text-xs">{{ rangeOf(period) }}</span>
-              </TableCell>
-              <TableCell class="text-right">
-                <CurrencyDisplay :value="period.revenues" tone="income" bare />
-              </TableCell>
-              <TableCell class="text-right">
-                <CurrencyDisplay :value="period.expenses" tone="expense" bare />
-              </TableCell>
-              <TableCell class="text-right font-medium">
-                <span class="inline-flex items-center justify-end gap-2">
-                  <Badge v-if="!period.recorded" variant="highlight">
-                    {{ $t('overview.provisional') }}
-                  </Badge>
-                  <CurrencyDisplay :value="period.result" :signed="period.result < 0" bare glued />
-                </span>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-        <div v-else data-slot="period-cards">
-          <div
-            v-for="period in rows"
-            :key="period.financialPeriod.id"
-            class="border-border grid cursor-pointer gap-1.5 border-b px-3.5 py-3 last:border-b-0"
-            tabindex="0"
-            data-slot="period-card"
-            @click="openMovements(period)"
-            @keydown.enter="openMovements(period)"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <span class="min-w-0">
-                <span class="block font-medium break-words">{{ period.financialPeriod.name }}</span>
-                <span class="text-muted-foreground block text-xs">{{ rangeOf(period) }}</span>
-              </span>
-              <span class="inline-flex items-center justify-end gap-2 font-medium">
-                <Badge v-if="!period.recorded" variant="highlight">
-                  {{ $t('overview.provisional') }}
-                </Badge>
-                <CurrencyDisplay :value="period.result" :signed="period.result < 0" bare glued />
-              </span>
-            </div>
-            <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span>
-                {{ $t('overview.figures.revenues') }}
-                <CurrencyDisplay :value="period.revenues" tone="income" bare />
-              </span>
-              <span>
-                {{ $t('overview.figures.expenses') }}
-                <CurrencyDisplay :value="period.expenses" tone="expense" bare />
-              </span>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <ItemsTable
+        data-slot="periods"
+        focusable-rows
+        :title="$t('overview.table.title')"
+        :show-status="false"
+        :data="pagination.pageItems.value"
+        :total-elements="rows.length"
+        :noun="$t('overview.table.noun', rows.length)"
+        :columns="columns"
+        :current-page="pagination.currentPage.value"
+        :page-size="pagination.pageSize.value"
+        :empty-message="$t('overview.table.empty', { cut: cutLabel })"
+        @page-changed="pagination.change"
+        @row-selected="openMovements($event.data)"
+      >
+        <template #cell-period="{ item }">
+          <span class="block break-words">{{ item.financialPeriod.name }}</span>
+          <span class="text-muted-foreground block text-xs font-normal">{{ rangeOf(item) }}</span>
+        </template>
+        <template #cell-revenues="{ item, compact }">
+          <template v-if="compact">{{ $t('overview.figures.revenues') }}: </template>
+          <CurrencyDisplay :value="item.revenues" tone="income" bare />
+        </template>
+        <template #cell-expenses="{ item, compact }">
+          <template v-if="compact">{{ $t('overview.figures.expenses') }}: </template>
+          <CurrencyDisplay :value="item.expenses" tone="expense" bare />
+        </template>
+        <template #cell-result="{ item }">
+          <span class="inline-flex items-center justify-end gap-2 font-medium">
+            <Badge v-if="!item.recorded" variant="highlight">
+              {{ $t('overview.provisional') }}
+            </Badge>
+            <CurrencyDisplay :value="item.result" :signed="item.result < 0" bare glued />
+          </span>
+        </template>
+      </ItemsTable>
       <ReliabilityCard
         :reliability="overview.reliability"
         :cut-label="cutLabel"

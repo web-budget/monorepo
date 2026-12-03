@@ -79,6 +79,7 @@ async function render(
     content?: CompartmentMovementView[]
     total?: number
     location?: string
+    failMovements?: boolean
   } = {},
 ) {
   vi.mocked(walletBalancesApi.findById).mockResolvedValue(options.walletView ?? wallet)
@@ -86,6 +87,9 @@ async function render(
   vi.mocked(compartmentsApi.findAll).mockResolvedValue([options.compartment ?? trip])
   const content = options.content ?? movements
   vi.mocked(compartmentsApi.findMovements).mockResolvedValue(pageOf(content, options.total))
+  if (options.failMovements) {
+    vi.mocked(compartmentsApi.findMovements).mockRejectedValueOnce(problem(500))
+  }
   vi.mocked(compartmentsApi.findPosition).mockResolvedValue({ position: 27 })
   return mountView(
     CompartmentHistoryView,
@@ -183,6 +187,28 @@ describe('CompartmentHistoryView', () => {
 
     expect(wrapper.text()).toContain('Nenhuma movimentação ainda')
     expect(wrapper.find('table').exists()).toBe(false)
+  })
+
+  it('titles the card of the table with the history', async () => {
+    const { wrapper } = await render()
+
+    const card = wrapper.get('[data-slot="items-cards"], [data-slot="card"]:has(table)')
+    expect(card.get('[data-slot="section-card-header"] h2').text()).toBe('Movimentações')
+  })
+
+  it('shows the error of the movements in the card and loads again on retry', async () => {
+    const { wrapper } = await render({ failMovements: true })
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    const error = wrapper.get('[data-state="error"]')
+    expect(error.text()).toContain('Não foi possível carregar as movimentações')
+    expect(wrapper.find('table').exists()).toBe(false)
+
+    await error.get('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-state="error"]').exists()).toBe(false)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
   it('opens the page of the movement that came from the statement and marks it', async () => {

@@ -1,30 +1,14 @@
 <script setup lang="ts">
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Laptop,
-  MonitorSmartphone,
-  Smartphone,
-} from 'lucide-vue-next'
+import { Laptop, MonitorSmartphone, Smartphone } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import GoogleNotice from '@/components/account/GoogleNotice.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationFirst,
-  PaginationItem,
-  PaginationLast,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useClientPagination } from '@/composables/useClientPagination'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useAuthStore } from '@/stores/auth'
@@ -33,7 +17,7 @@ import type { TrustedDeviceView } from '@/types'
 
 type Pending = { kind: 'one'; device: TrustedDeviceView } | { kind: 'all' }
 
-const DEVICES_PER_PAGE = 3
+const DEVICES_PAGE_SIZE = 3
 const MOBILE_LABEL = /iphone|android|ipad|mobile/i
 
 const auth = useAuthStore()
@@ -44,7 +28,6 @@ const { showSuccess } = useNotification()
 
 const pending = ref<Pending | null>(null)
 const loaded = ref(false)
-const page = ref(1)
 
 const TOTP_BADGES = { active: 'approved', pending: 'pending', inactive: 'neutral' } as const
 
@@ -62,12 +45,7 @@ const totpHelp = computed(() => {
   }
   return totpStatus.value === 'pending' ? 'pending-help' : 'not-required'
 })
-const pageCount = computed(() => Math.max(1, Math.ceil(devices.value.length / DEVICES_PER_PAGE)))
-const currentPage = computed(() => Math.min(page.value, pageCount.value))
-const firstIndex = computed(() => (currentPage.value - 1) * DEVICES_PER_PAGE)
-const shownDevices = computed(() =>
-  devices.value.slice(firstIndex.value, firstIndex.value + DEVICES_PER_PAGE),
-)
+const pagination = useClientPagination(devices, DEVICES_PAGE_SIZE)
 
 const pendingTitle = computed(() =>
   pending.value?.kind === 'one'
@@ -168,7 +146,7 @@ async function confirmRevocation() {
         <div v-else-if="devices.length > 0" class="grid gap-2">
           <ul class="border-border divide-border divide-y rounded-lg border">
             <li
-              v-for="device in shownDevices"
+              v-for="device in pagination.pageItems.value"
               :key="device.id"
               class="flex items-center gap-3 px-4 py-3"
             >
@@ -195,60 +173,15 @@ async function confirmRevocation() {
               </Button>
             </li>
           </ul>
-          <div
-            v-if="devices.length > DEVICES_PER_PAGE"
-            class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs"
+          <ItemsTableFooter
+            v-if="devices.length > DEVICES_PAGE_SIZE"
+            hide-page-size
             data-slot="devices-pager"
-          >
-            <span class="font-mono tabular-nums">
-              {{
-                $t('items-table.footer.range', {
-                  first: firstIndex + 1,
-                  last: firstIndex + shownDevices.length,
-                  total: devices.length,
-                })
-              }}
-            </span>
-            <Pagination
-              :total="devices.length"
-              :items-per-page="DEVICES_PER_PAGE"
-              :page="currentPage"
-              :sibling-count="1"
-              show-edges
-              class="mx-0 w-auto"
-              @update:page="page = $event"
-            >
-              <PaginationContent v-slot="{ items }">
-                <PaginationFirst :aria-label="$t('items-table.pagination.first')">
-                  <ChevronsLeft />
-                </PaginationFirst>
-                <PaginationPrevious :aria-label="$t('items-table.pagination.previous')">
-                  <ChevronLeft />
-                </PaginationPrevious>
-                <template v-for="(item, index) in items" :key="index">
-                  <PaginationItem
-                    v-if="item.type === 'page'"
-                    :value="item.value"
-                    :aria-label="$t('items-table.pagination.page', { page: item.value })"
-                    :is-active="item.value === currentPage"
-                  >
-                    {{ item.value }}
-                  </PaginationItem>
-                  <PaginationEllipsis
-                    v-else
-                    :index="index"
-                    :label="$t('items-table.pagination.more-pages')"
-                  />
-                </template>
-                <PaginationNext :aria-label="$t('items-table.pagination.next')">
-                  <ChevronRight />
-                </PaginationNext>
-                <PaginationLast :aria-label="$t('items-table.pagination.last')">
-                  <ChevronsRight />
-                </PaginationLast>
-              </PaginationContent>
-            </Pagination>
-          </div>
+            :total-elements="devices.length"
+            :page-size="DEVICES_PAGE_SIZE"
+            :current-page="pagination.currentPage.value"
+            @page-changed="pagination.change"
+          />
         </div>
         <div
           v-else

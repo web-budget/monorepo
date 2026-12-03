@@ -4,8 +4,10 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import SectionCardHeader from '@/components/common/SectionCardHeader.vue'
 import StatusBadge from '@/components/listing/StatusBadge.vue'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
+import ItemsTableState from '@/components/listing/ItemsTableState.vue'
 import {
   MINIMUM_PAGE_SIZE,
   type ItemsTableColumn,
@@ -51,6 +53,11 @@ const props = withDefaults(
     hideFooter?: boolean
     statusSortable?: boolean
     compactStatus?: boolean
+    title?: string
+    rowId?: (item: T) => string
+    focusableRows?: boolean
+    emptyMessage?: string
+    errorMessage?: string
   }>(),
   {
     columns: () => [],
@@ -72,6 +79,11 @@ const props = withDefaults(
     hideFooter: false,
     statusSortable: true,
     compactStatus: false,
+    title: undefined,
+    rowId: undefined,
+    focusableRows: false,
+    emptyMessage: undefined,
+    errorMessage: undefined,
   },
 )
 
@@ -79,6 +91,7 @@ const emit = defineEmits<{
   pageChanged: [event: ItemsTablePageEvent]
   rowSelected: [event: ItemsTableRowEvent<T>]
   tableSorted: [event: ItemsTableSortEvent]
+  retry: []
 }>()
 
 defineSlots<{
@@ -87,6 +100,9 @@ defineSlots<{
   'before-title'?(props: { item: T }): unknown
   'after-cards'?(): unknown
   'table-footer'?(): unknown
+  'header-actions'?(): unknown
+  'before-body'?(): unknown
+  'empty-action'?(): unknown
   [slot: `header-${string}`]: (() => unknown) | undefined
   [slot: `cell-${string}`]:
     ((props: { item: T; value: unknown; compact?: boolean }) => unknown) | undefined
@@ -121,7 +137,19 @@ const columnCount = computed(
   () => props.columns.length + (props.showStatus ? 1 : 0) + (hasActions.value ? 1 : 0),
 )
 const linkedField = computed(() => props.linkField ?? props.columns[0]?.field ?? '')
-const compactCards = computed(() => props.columns.some((column) => column.mobile !== undefined))
+const compactCards = computed(
+  () => props.title !== undefined || props.columns.some((column) => column.mobile !== undefined),
+)
+const stateKind = computed(() => {
+  if (props.errorMessage !== undefined) {
+    return 'error'
+  }
+  const empty = !props.loading && props.data.length === 0
+  return empty && props.emptyMessage !== undefined ? 'empty' : null
+})
+const tableClass = computed(() =>
+  props.title === undefined ? undefined : '[&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5',
+)
 const titleColumn = computed(
   () => props.columns.find((column) => column.mobile === 'title')?.field ?? linkedField.value,
 )
@@ -200,7 +228,21 @@ function toggleSort(field: string) {
 <template>
   <div class="space-y-3">
     <Card v-if="!compact" class="gap-0 overflow-hidden py-0">
-      <Table>
+      <SectionCardHeader v-if="props.title !== undefined" :title="props.title">
+        <template v-if="$slots['header-actions']" #actions>
+          <slot name="header-actions" />
+        </template>
+      </SectionCardHeader>
+      <slot name="before-body" />
+      <ItemsTableState
+        v-if="stateKind !== null"
+        :kind="stateKind"
+        :message="(stateKind === 'error' ? props.errorMessage : props.emptyMessage) as string"
+        @retry="emit('retry')"
+      >
+        <slot name="empty-action" />
+      </ItemsTableState>
+      <Table v-else :class="tableClass">
         <TableHeader>
           <TableRow>
             <TableHead
@@ -249,11 +291,14 @@ function toggleSort(field: string) {
           <template v-else>
             <TableRow
               v-for="(item, index) in props.data"
+              :id="props.rowId?.(item)"
               :key="item.id"
               :class="cn('cursor-pointer', isPicked(item) && 'bg-accent hover:bg-accent')"
+              :tabindex="props.focusableRows ? 0 : undefined"
               :data-state="isMarked(item) ? 'selected' : undefined"
               :data-picked="isPicked(item) ? 'true' : undefined"
               @click="emit('rowSelected', { data: item, index })"
+              @keydown.enter.self="emit('rowSelected', { data: item, index })"
             >
               <TableCell v-if="props.showStatus">
                 <StatusBadge :active="item.active === true" :feminine="props.feminineStatus" />
@@ -302,8 +347,22 @@ function toggleSort(field: string) {
       data-slot="items-cards"
       data-layout="compact"
     >
-      <slot name="before-cards" />
-      <template v-if="props.loading && props.data.length === 0">
+      <SectionCardHeader v-if="props.title !== undefined" :title="props.title">
+        <template v-if="$slots['header-actions']" #actions>
+          <slot name="header-actions" />
+        </template>
+      </SectionCardHeader>
+      <slot name="before-body" />
+      <ItemsTableState
+        v-if="stateKind !== null"
+        :kind="stateKind"
+        :message="(stateKind === 'error' ? props.errorMessage : props.emptyMessage) as string"
+        @retry="emit('retry')"
+      >
+        <slot name="empty-action" />
+      </ItemsTableState>
+      <slot v-if="stateKind === null" name="before-cards" />
+      <template v-if="stateKind === null && props.loading && props.data.length === 0">
         <div
           v-for="row in 3"
           :key="row"
@@ -316,7 +375,8 @@ function toggleSort(field: string) {
       </template>
       <div
         v-for="(item, index) in props.data"
-        v-else
+        v-else-if="stateKind === null"
+        :id="props.rowId?.(item)"
         :key="item.id"
         :class="
           cn(
@@ -325,8 +385,10 @@ function toggleSort(field: string) {
             isPicked(item) && 'bg-accent',
           )
         "
+        :tabindex="props.focusableRows ? 0 : undefined"
         :data-picked="isPicked(item) ? 'true' : undefined"
         @click="emit('rowSelected', { data: item, index })"
+        @keydown.enter.self="emit('rowSelected', { data: item, index })"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="flex min-w-0 items-start gap-2.5 font-medium">
@@ -361,6 +423,7 @@ function toggleSort(field: string) {
             <slot
               v-if="valueColumn"
               :name="`cell-${valueColumn.field}`"
+              :compact="true"
               :item="item"
               :value="cellValue(item, valueColumn.field)"
             >
@@ -378,10 +441,11 @@ function toggleSort(field: string) {
           v-if="lineColumns.length > 0"
           class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
         >
-          <span v-for="column in lineColumns" :key="column.field">
+          <span v-for="column in lineColumns" :key="column.field" :class="column.mobileClass">
             <template v-if="column.mobileLabel !== false">{{ column.header }}: </template>
             <slot
               :name="`cell-${column.field}`"
+              :compact="true"
               :item="item"
               :value="cellValue(item, column.field)"
             >
@@ -477,7 +541,7 @@ function toggleSort(field: string) {
     </div>
 
     <ItemsTableFooter
-      v-if="!props.hideFooter"
+      v-if="!props.hideFooter && stateKind === null"
       :total-elements="props.totalElements"
       :page-size="props.pageSize"
       :current-page="props.currentPage"

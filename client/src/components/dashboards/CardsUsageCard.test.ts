@@ -67,7 +67,7 @@ describe('CardsUsageCard', () => {
   })
 
   it('shows the card, the status of the invoice and the bars of the window', () => {
-    const rows = render().findAll('[data-slot="card-row"]')
+    const rows = render().findAll('tbody tr')
 
     expect(rows).toHaveLength(4)
     expect(rows[0]!.text()).toContain('Visa Platinum')
@@ -81,7 +81,7 @@ describe('CardsUsageCard', () => {
 
   it('opens the invoices of the card by click and by Enter', async () => {
     const wrapper = render()
-    const rows = wrapper.findAll('[data-slot="card-row"]')
+    const rows = wrapper.findAll('tbody tr')
 
     await rows[0]!.trigger('click')
     await rows[1]!.trigger('keydown', { key: 'Enter' })
@@ -96,7 +96,7 @@ describe('CardsUsageCard', () => {
     useCompactViewport(true)
     const wrapper = render()
 
-    const items = wrapper.findAll('[data-slot="card-item"]')
+    const items = wrapper.findAll('[data-layout="compact"] > div.cursor-pointer')
     expect(items).toHaveLength(4)
     expect(items[0]!.text()).toContain('Aberta')
     expect(items[3]!.text()).not.toContain('Aberta')

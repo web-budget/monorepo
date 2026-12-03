@@ -644,7 +644,6 @@ describe('WalletListView', () => {
     })
   })
 
-
   it('shows the standard bar in a card, with the noun in the footer, the default sort and one Situação header', async () => {
     const { wrapper } = await render()
 

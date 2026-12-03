@@ -187,6 +187,7 @@ describe('SecurityTab', () => {
     const wrapper = await render({ devices: Array.from({ length: 30 }, (_, i) => device(i + 1)) })
 
     expect(wrapper.get('[data-slot="devices-pager"]').text()).toContain('1–3 de 30')
+    expect(wrapper.find('[aria-label="Linhas por página"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="pagination-ellipsis"]').exists()).toBe(true)
     expect(wrapper.get('[data-slot="pagination-ellipsis"]').text()).toBe('Mais páginas')
     expect(wrapper.get('[data-slot="pagination-item"]').attributes('aria-label')).toBe('Página 1')

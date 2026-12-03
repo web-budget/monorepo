@@ -12,7 +12,9 @@ const line = { id: 'l-1', name: 'Posto' } as ImportLineView
 const page = { content: [line], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toImportLineQuery', () => {
-  const query = toPageQuery(createPageRequest({ status: 'ALL', sortField: 'postedOn', direction: 'asc' }))
+  const query = toPageQuery(
+    createPageRequest({ status: 'ALL', sortField: 'postedOn', direction: 'asc' }),
+  )
 
   it('leaves out what is not filled', () => {
     expect(toImportLineQuery(query)).toEqual({
@@ -48,7 +50,11 @@ describe('useImportsStore lines', () => {
     vi.mocked(importsApi.findLines).mockResolvedValue(page)
     const store = useImportsStore()
 
-    expect(store.lineRequest).toMatchObject({ status: 'PENDING', sortField: 'postedOn', direction: 'asc' })
+    expect(store.lineRequest).toMatchObject({
+      status: 'PENDING',
+      sortField: 'postedOn',
+      direction: 'asc',
+    })
 
     await store.findLines('i-1')
 
