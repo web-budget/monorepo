@@ -206,13 +206,33 @@ class DemoDataTest : BaseIntegrationTest() {
               FROM administration.users AS users WHERE users.email = 'admin@webbudget.com.br'
             """
         )
-        dsl.execute("UPDATE administration.users SET name = 'Visitor' WHERE email = 'admin@webbudget.com.br'")
+        dsl.execute(
+            """
+            INSERT INTO administration.account_activation_attempt (external_id, version, created_on, token, valid_until, id_user)
+            SELECT gen_random_uuid(), 0, now(), gen_random_uuid(), now() + interval '5 days', users.id
+              FROM administration.users AS users WHERE users.email = 'visitor-demo@webbudget.com.br'
+            """
+        )
+        dsl.execute("UPDATE administration.mail_settings SET enabled = TRUE, host = 'smtp.visitor.test', port = 25 WHERE id = 1")
+        dsl.execute("INSERT INTO administration.instance_settings (id, reserve_months, last_update) VALUES (1, 12, now())")
+        dsl.execute(
+            """
+            DELETE FROM administration.grants
+             WHERE id_user = (SELECT id FROM administration.users WHERE email = 'admin@webbudget.com.br')
+               AND id_role = (SELECT MIN(id) FROM administration.roles)
+            """
+        )
+        dsl.execute("UPDATE administration.users SET name = 'Visitor', status = 'BLOCKED' WHERE email = 'admin@webbudget.com.br'")
         dsl.execute("UPDATE registration.wallets SET name = 'Visitor wallet'")
 
         resetDemoData()
 
         assertThat(count("SELECT COUNT(*) FROM administration.users WHERE email <> 'admin@webbudget.com.br'")).isEqualTo(0L)
         assertThat(count("SELECT COUNT(*) FROM administration.trusted_devices")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM administration.account_activation_attempt")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM administration.instance_settings")).isEqualTo(0L)
+        assertThat(count("SELECT COUNT(*) FROM administration.grants")).isEqualTo(count("SELECT COUNT(*) FROM administration.roles"))
+        assertThat(dsl.fetchValue("SELECT status FROM administration.users WHERE email = 'admin@webbudget.com.br'")).isEqualTo("APPROVED")
         assertThat(count("SELECT COUNT(*) FROM administration.mail_settings WHERE enabled = FALSE AND host IS NULL")).isEqualTo(1L)
         assertThat(dsl.fetchValue("SELECT name FROM administration.users WHERE email = 'admin@webbudget.com.br'")).isEqualTo("Administrador")
         assertThat(fingerprint()).isEqualTo(demo)
