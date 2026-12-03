@@ -40,7 +40,9 @@ describe('ClosePeriodDialog', () => {
     await render()
 
     expect(document.body.textContent).toContain('Fechar Outubro de 2026?')
-    expect(summary()).toBe('Receitas8.400,00Despesas5.279,45Resultado3.120,55')
+    expect(summary()).toBe(
+      'ReceitasR$ 8.400,00DespesasR$ 5.279,45ResultadoR$ 3.120,55Receitas − despesas',
+    )
     const colors = [
       ...document.body.querySelectorAll('[data-slot="close-summary"] [data-slot="currency"]'),
     ].map((element) => element.getAttribute('data-direction'))
@@ -50,7 +52,7 @@ describe('ClosePeriodDialog', () => {
   it('shows only a negative result with the minus sign and in red', async () => {
     await render({ ...result, revenues: 100, expenses: 400, result: -300 })
 
-    expect(summary()).toContain('Resultado−300,00')
+    expect(summary()).toContain('Resultado−R$ 300,00')
     const resultValue = document.body.querySelectorAll(
       '[data-slot="close-summary"] [data-slot="currency"]',
     )[2]!
@@ -83,5 +85,11 @@ describe('ClosePeriodDialog', () => {
 
     expect(wrapper.emitted('confirm')).toHaveLength(1)
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('is lg wide, by the width rule of the action dialogs', async () => {
+    await render()
+
+    expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-lg')
   })
 })

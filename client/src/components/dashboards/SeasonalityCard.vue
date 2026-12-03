@@ -3,7 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
-import { Card } from '@/components/ui/card'
+import SectionCard from '@/components/common/SectionCard.vue'
 import {
   Table,
   TableBody,
@@ -45,13 +45,11 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="seasonality">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">
-        {{ average ? $t('composition.season.title-average') : $t('composition.season.title') }}
-      </h2>
+  <SectionCard
+    :title="average ? $t('composition.season.title-average') : $t('composition.season.title')"
+    data-slot="seasonality"
+  >
+    <template #actions>
       <span class="text-muted-foreground flex items-center gap-1.5 text-xs" data-slot="scale">
         {{ $t('composition.season.less') }}
         <span
@@ -62,7 +60,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
         />
         {{ $t('composition.season.more') }}
       </span>
-    </div>
+    </template>
     <Table v-if="!compact" data-slot="season-table">
       <TableHeader>
         <TableRow>
@@ -143,5 +141,5 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
         </div>
       </div>
     </div>
-  </Card>
+  </SectionCard>
 </template>

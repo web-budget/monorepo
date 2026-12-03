@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import RankedBars from '@/components/dashboards/RankedBars.vue'
-import { Card } from '@/components/ui/card'
 import type { CompositionIncomeSource } from '@/types'
 import { sortedRows } from '@/utils/composition'
 import { formatRate } from '@/utils/overview'
@@ -32,13 +32,10 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <Card class="gap-0 py-0" data-slot="income-sources">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('composition.income.title') }}</h2>
+  <SectionCard :title="$t('composition.income.title')" data-slot="income-sources">
+    <template #actions>
       <span data-slot="income-total"><CurrencyDisplay :value="total" tone="income" /></span>
-    </div>
+    </template>
     <div class="grid gap-5 p-5">
       <template v-if="sources.length > 0">
         <dl class="grid grid-cols-2 gap-4">
@@ -63,5 +60,5 @@ const rows = computed(() =>
         {{ $t('composition.income.empty', { cut }) }}
       </p>
     </div>
-  </Card>
+  </SectionCard>
 </template>

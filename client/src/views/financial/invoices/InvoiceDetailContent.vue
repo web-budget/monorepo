@@ -4,8 +4,8 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
@@ -170,33 +170,19 @@ async function deletePayment() {
     </PageHeader>
     <ServerErrorAlert :messages="[...messages, ...closing.messages.value]" />
     <template v-if="invoice">
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-3" data-slot="summary">
-        <Card class="col-span-2 gap-1 p-4 md:col-span-1">
-          <span class="text-muted-foreground text-xs">{{
-            $t('credit-card-invoice.detail.total')
-          }}</span>
-          <CurrencyDisplay
-            :value="invoice.value"
-            class="text-xl font-semibold tracking-tight md:text-2xl"
-          />
-        </Card>
-        <Card class="gap-1 p-4">
-          <span class="text-muted-foreground text-xs">{{
-            $t('credit-card-invoice.detail.purchases')
-          }}</span>
-          <span class="font-mono text-xl font-semibold tracking-tight md:text-2xl">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-3 *:min-w-0" data-slot="summary">
+        <SummaryCard :label="$t('credit-card-invoice.detail.total')" :value="invoice.value" />
+        <SummaryCard :label="$t('credit-card-invoice.detail.purchases')">
+          <template #value>
             {{ awaitingPurchases ? invoice.purchaseCount : purchases.length }}
-          </span>
-        </Card>
-        <Card class="gap-1 p-4">
-          <span class="text-muted-foreground text-xs">{{
-            $t('credit-card-invoice.detail.due-date')
-          }}</span>
-          <span class="font-mono text-xl font-semibold tracking-tight md:text-2xl">
+          </template>
+        </SummaryCard>
+        <SummaryCard :label="$t('credit-card-invoice.detail.due-date')">
+          <template #value>
             <template v-if="open || !invoice.dueDate">—</template>
             <DateTimeDisplay v-else fix-time :value="invoice.dueDate" />
-          </span>
-        </Card>
+          </template>
+        </SummaryCard>
       </div>
       <InvoicePurchasesSkeleton v-if="awaitingPurchases" />
       <Card

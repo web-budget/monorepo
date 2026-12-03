@@ -1492,8 +1492,7 @@
       "payment": "Pagamento de fatura",
       "due-date": "Vencimento",
       "wallet": "Carteira sugerida ao pagar",
-      "confirm": "Fechar fatura",
-      "help": "A carteira é escolhida ao pagar."
+      "confirm": "Fechar fatura"
     },
     "delete-payment": {
       "title": "Excluir o pagamento de fatura?",
@@ -1522,9 +1521,7 @@
     },
     "summary": {
       "revenues": "Receitas pagas",
-      "revenues-note": "Só o que foi recebido",
       "expenses": "Despesas pagas",
-      "expenses-note": "Inclui pagamentos de fatura pagos",
       "result": "Resultado",
       "result-note": "Receitas − despesas",
       "accumulated": "Acumulado",
@@ -1532,7 +1529,6 @@
     },
     "pendencies": {
       "title": "Pendências",
-      "hint": "Pague ou mova para outro período aberto.",
       "none": "Tudo o que estava em aberto foi pago ou movido.",
       "movement": "Movimento",
       "due-date": "Vencimento",
@@ -1550,7 +1546,6 @@
     },
     "invoices": {
       "title": "Faturas",
-      "hint": "Fatura aberta com compras bloqueia o fechamento.",
       "none": "Nenhum cartão ativo neste período.",
       "close": "Fechar fatura",
       "note": {
@@ -1583,6 +1578,7 @@
     "close": {
       "title": "Fechar {name}?",
       "description": "Grava o resultado e congela o período.",
+      "result-legend": "Receitas − despesas",
       "confirm": "Fechar período"
     },
     "reopen": {
@@ -1795,6 +1791,7 @@
       "edit": "Editar",
       "remove": "Excluir",
       "more": "Mais ações de {name}",
+      "more-header": "Mais ações dos cofrinhos",
       "inactive-wallet": "Carteira inativa"
     },
     "empty": "Nenhum cofrinho nesta carteira",
@@ -2601,8 +2598,7 @@
     },
     "give-back": {
       "title": "Devolver transferência?",
-      "confirm": "Devolver",
-      "statement": "Extrato da devolução"
+      "confirm": "Devolver"
     },
     "list": {
       "description": "Dinheiro que muda de carteira.",

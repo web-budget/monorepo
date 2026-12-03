@@ -3,10 +3,10 @@ import { TriangleAlert } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import FigureStrip, { type Figure } from '@/components/dashboards/FigureStrip.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import type { OverviewReliability } from '@/types'
 import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
@@ -87,18 +87,15 @@ const figures = computed<Figure[]>(() => [
 </script>
 
 <template>
-  <Card class="gap-0 overflow-hidden py-0" data-slot="reliability">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('overview.reliability.title') }}</h2>
+  <SectionCard :title="$t('overview.reliability.title')" data-slot="reliability">
+    <template #actions>
       <Badge v-if="matches" variant="approved" data-slot="reliability-status">
         {{ $t('overview.reliability.matches') }}
       </Badge>
       <Badge v-else variant="blocked" class="before:hidden" data-slot="reliability-status">
         <TriangleAlert />{{ residueLabel }}
       </Badge>
-    </div>
+    </template>
     <FigureStrip :figures="figures">
       <template #value-accumulated>
         <CurrencyDisplay
@@ -177,5 +174,5 @@ const figures = computed<Figure[]>(() => [
         <AlertDescription class="text-muted-foreground">{{ residueLabel }}</AlertDescription>
       </Alert>
     </div>
-  </Card>
+  </SectionCard>
 </template>
