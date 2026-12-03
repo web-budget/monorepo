@@ -11,8 +11,10 @@ function render(demoModeEnabled: boolean) {
 
 describe('AppSidebar', () => {
   it('shows the version in the footer', () => {
-    expect(render(false).text()).toContain('webBudget dev')
-    expect(render(false).text()).not.toContain('demo')
+    const text = render(false).text()
+
+    expect(text).toContain('webBudget dev')
+    expect(text).not.toContain('demo')
   })
 
   it('marks the version as the demonstration when the session is in demonstration mode', () => {

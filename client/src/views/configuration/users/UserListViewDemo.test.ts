@@ -78,7 +78,7 @@ describe('UserListView in demonstration mode', () => {
     document.body.replaceChildren()
   })
 
-  it('offers no action on the protected account in the menu, only on the others', async () => {
+  it('offers no action on the protected account in the menu', async () => {
     const { wrapper } = await render(true)
 
     await rowOf(wrapper, 'Administrador')

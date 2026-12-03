@@ -55,6 +55,12 @@ describe('MailSettingsView in demonstration mode', () => {
     expect(wrapper.find('[data-slot="send-test"]').attributes('disabled')).toBeDefined()
   })
 
+  it('does not suggest the e-mail of the session as the recipient of the test', async () => {
+    const { wrapper } = await render(true)
+
+    expect(wrapper.find<HTMLInputElement>('#mail-test-recipient').element.value).toBe('')
+  })
+
   it('leaves everything editable outside the demonstration', async () => {
     const { wrapper } = await render(false)
 
@@ -62,5 +68,8 @@ describe('MailSettingsView in demonstration mode', () => {
     expect(wrapper.find('#mail-enabled').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('#mail-test-recipient').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-slot="send-test"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find<HTMLInputElement>('#mail-test-recipient').element.value).toBe(
+      'maria@example.com.br',
+    )
   })
 })

@@ -117,7 +117,7 @@ function choose(action: Action) {
           type="button"
           variant="ghost"
           class="h-10 justify-start"
-          :disabled="restricted"
+          :disabled="own"
           @click="choose('unblock')"
         >
           <LockOpen />{{ $t('users.unblock.menu') }}
@@ -165,7 +165,7 @@ function choose(action: Action) {
       <DropdownMenuItem v-if="approved" :disabled="restricted" @select="emit('block')">
         <Lock />{{ $t('users.block.menu') }}
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="blocked" :disabled="restricted" @select="emit('unblock')">
+      <DropdownMenuItem v-if="blocked" :disabled="own" @select="emit('unblock')">
         <LockOpen />{{ $t('users.unblock.menu') }}
       </DropdownMenuItem>
       <DropdownMenuItem :disabled="restricted" @select="emit('resetPassword')">

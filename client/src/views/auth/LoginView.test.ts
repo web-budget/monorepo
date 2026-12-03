@@ -147,6 +147,16 @@ describe('LoginView', () => {
     ).toBe(DEMO_CREDENTIALS.password)
   })
 
+  it('logs in with the demonstration credentials without typing anything', async () => {
+    const { wrapper, auth } = await render({ demoModeEnabled: true })
+    await settle()
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(auth.login).toHaveBeenCalledWith(DEMO_CREDENTIALS)
+  })
+
   it('leaves the fields empty outside the demonstration mode', async () => {
     const { wrapper } = await render()
     await settle()

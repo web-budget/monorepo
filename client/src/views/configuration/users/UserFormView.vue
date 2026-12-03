@@ -55,9 +55,8 @@ const { isProtectedAccount } = useDemoMode()
 const protectedTarget = computed(
   () => loadedUser.value !== null && isProtectedAccount(loadedUser.value.email),
 )
-const ownAccount = computed(
-  () => protectedTarget.value || loadedUser.value?.email === auth.session?.email,
-)
+const ownAccount = computed(() => loadedUser.value?.email === auth.session?.email)
+const restricted = computed(() => protectedTarget.value || ownAccount.value)
 const passwordTarget = ref<UserView | null>(null)
 
 const form = useForm({
@@ -246,7 +245,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="passwordTarget = loadedUser"
           >
             <KeyRound />{{ $t('users.password.action') }}
@@ -256,7 +255,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="resetTotp(loadedUser)"
           >
             <ShieldOff />{{ $t('users.totp-reset.menu') }}
@@ -266,7 +265,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="block(loadedUser)"
           >
             <Lock />{{ $t('users.block.menu') }}
@@ -285,7 +284,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="text-destructive hover:text-destructive justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="removeUser(loadedUser)"
           >
             <Trash2 />{{ $t('users.remove.action') }}
