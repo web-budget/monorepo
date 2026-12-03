@@ -1492,8 +1492,7 @@
       "payment": "Invoice payment",
       "due-date": "Due date",
       "wallet": "Wallet suggested when paying",
-      "confirm": "Close invoice",
-      "help": "The wallet is chosen when paying."
+      "confirm": "Close invoice"
     },
     "delete-payment": {
       "title": "Delete the invoice payment?",
@@ -1585,6 +1584,7 @@
     "close": {
       "title": "Close {name}?",
       "description": "Records the result and freezes the period.",
+      "result-legend": "Revenues − expenses",
       "confirm": "Close period"
     },
     "reopen": {
@@ -2605,8 +2605,7 @@
     },
     "give-back": {
       "title": "Return transfer?",
-      "confirm": "Return",
-      "statement": "Return statement"
+      "confirm": "Return"
     },
     "list": {
       "description": "Money that changes wallet.",
