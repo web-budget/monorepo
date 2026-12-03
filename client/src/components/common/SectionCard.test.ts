@@ -42,6 +42,16 @@ describe('SectionCard', () => {
     )
   })
 
+  it('replaces the text of the title with the title slot', () => {
+    const wrapper = mount(SectionCard, {
+      props: { title: 'Contas' },
+      slots: { title: () => h('span', { 'data-slot': 'count' }, 'Contas 3') },
+    })
+
+    expect(wrapper.get('h2').text()).toBe('Contas 3')
+    expect(wrapper.find('[data-slot="count"]').exists()).toBe(true)
+  })
+
   it('puts the actions slot in the header', () => {
     const wrapper = mount(SectionCard, {
       props: { title: 'Cofrinhos' },

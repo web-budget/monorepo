@@ -1722,20 +1722,14 @@
     "title": "Balances",
     "description": "What is in each wallet, free and in the piggy banks.",
     "detailing": "Viewing",
-    "inactive": "Inactive",
     "total-general": "Grand total",
     "cash": "Cash",
-    "table-columns": {
-      "wallet": "Wallet",
-      "free": "Free (R$)",
-      "compartments": "Piggy banks (R$)",
-      "total": "Total (R$)",
-      "last-reconciliation": "Last reconciliation"
+    "type": {
+      "bank-account": "Bank accounts",
+      "investment": "Investments",
+      "personal": "Personal"
     },
-    "line": {
-      "free": "Free {amount}",
-      "compartments": "Piggy banks {amount}"
-    },
+    "type-split": "Total by type: {parts}",
     "compartment-count": "{count} piggy bank | {count} piggy banks",
     "actions": {
       "deposit": "Save",
