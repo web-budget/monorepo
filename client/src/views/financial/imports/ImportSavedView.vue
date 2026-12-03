@@ -14,11 +14,10 @@ import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import ImportUndoDialog from '@/components/imports/ImportUndoDialog.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState from '@/components/listing/ListState.vue'
-import StatusTabs from '@/components/listing/StatusTabs.vue'
+import SearchControls from '@/components/listing/SearchControls.vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useListFilters } from '@/composables/useListFilters'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -250,14 +249,14 @@ function openable(line: ImportLineView) {
       <template #value>{{ summary.value }}</template>
     </SummaryCard>
   </div>
-  <Card class="p-4">
-    <StatusTabs
-      :status="resultRequest.status"
-      :options="tabOptions"
-      :counts="tabCounts"
-      @select="selectTab"
-    />
-  </Card>
+  <SearchControls
+    filter=""
+    :searchable="false"
+    :status="resultRequest.status"
+    :status-options="tabOptions"
+    :counts="tabCounts"
+    @update:status="selectTab"
+  />
   <ListState
     v-if="listState === 'error'"
     kind="error"

@@ -26,6 +26,7 @@ import MovementPickBox from '@/components/movements/MovementPickBox.vue'
 import MovementRowActions from '@/components/movements/MovementRowActions.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
+import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -601,10 +602,10 @@ onMounted(async () => {
           />
         </template>
         <template #cell-name="{ item }">
-          {{ item.name }}
-          <Badge v-if="item.invoicePayment" variant="outline" class="ml-1">
-            {{ $t('movement.badge.invoice') }}
-          </Badge>
+          <span class="inline-flex flex-wrap items-center gap-2">
+            {{ item.name }}
+            <InvoicePaymentBadge v-if="item.invoicePayment" />
+          </span>
         </template>
         <template #cell-dueDate="{ item }">
           <DateTimeDisplay fix-time :value="item.dueDate" class="font-mono tabular-nums" />

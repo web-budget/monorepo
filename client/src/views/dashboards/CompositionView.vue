@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, CalendarPlus, ChartBarBig } from 'lucide-vue-next'
+import { CalendarPlus, ChartBarBig } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -9,14 +9,8 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import IncomeSourcesCard from '@/components/dashboards/IncomeSourcesCard.vue'
 import SeasonalityCard from '@/components/dashboards/SeasonalityCard.vue'
 import SpendingCard from '@/components/dashboards/SpendingCard.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useCompositionStore } from '@/stores/composition'
@@ -105,18 +99,13 @@ function createPeriod() {
 <template>
   <PageContainer>
     <PageHeader :title="$t('composition.title')">
-      <template v-if="composition && composition.years.length > 0" #actions>
-        <Select :model-value="String(requestedCut)" @update:model-value="changeYear">
-          <SelectTrigger :aria-label="$t('composition.year')" class="w-auto">
-            <CalendarDays />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="choice in yearChoices" :key="choice.value" :value="choice.value">
-              {{ choice.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+      <template v-if="composition && composition.years.length > 0" #context>
+        <ContextSelect
+          :label="$t('composition.year')"
+          :options="yearChoices"
+          :model-value="String(requestedCut)"
+          @update:model-value="changeYear"
+        />
       </template>
     </PageHeader>
     <ListState

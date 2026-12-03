@@ -1530,8 +1530,6 @@
       "movement": "Movement",
       "due-date": "Due date",
       "value": "Value (R$)",
-      "invoice": "invoice",
-      "overdue": "overdue",
       "move": "Move",
       "move-disabled": "There is no open period after this one",
       "no-next": "There is no open period after {name}",
@@ -2312,8 +2310,6 @@
       "paid": "Paid"
     },
     "type": {
-      "income": "Income",
-      "expense": "Expense",
       "INCOME": "Income",
       "EXPENSE": "Expense"
     },
@@ -2970,9 +2966,6 @@
       "period": "Period",
       "value": "Value (R$)",
       "situation": "Status",
-      "invoice": "invoice",
-      "overdue": "Overdue for {count} day | Overdue for {count} days",
-      "open": "Open",
       "due-on": "Due on"
     },
     "cards": {
@@ -2981,12 +2974,7 @@
       "card": "Card",
       "invoice": "Invoice",
       "value": "Purchases (R$)",
-      "history": "Last period | Last {count} periods",
-      "status": {
-        "OPEN": "Open",
-        "CLOSED": "Closed",
-        "PAID": "Paid"
-      }
+      "history": "Last period | Last {count} periods"
     }
   },
   "composition": {

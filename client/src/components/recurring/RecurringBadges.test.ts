@@ -2,7 +2,6 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import RecurringInstallments from '@/components/recurring/RecurringInstallments.vue'
 import RecurringRowActions from '@/components/recurring/RecurringRowActions.vue'
-import RecurringStatusBadge from '@/components/recurring/RecurringStatusBadge.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { chooseRowAction } from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
@@ -39,26 +38,6 @@ describe('RecurringInstallments', () => {
     })
 
     expect(wrapper.text()).toBe('Indeterminado')
-  })
-})
-
-describe('RecurringStatusBadge', () => {
-  it.each([
-    [false, 'Ativo'],
-    [true, 'Encerrado'],
-  ])('labels ended %s as %s', (ended, label) => {
-    const wrapper = mount(RecurringStatusBadge, { props: { ended }, ...plugins() })
-
-    expect(wrapper.text()).toBe(label)
-  })
-
-  it('dims the ended one', () => {
-    expect(
-      mount(RecurringStatusBadge, { props: { ended: true }, ...plugins() }).classes(),
-    ).toContain('opacity-70')
-    expect(
-      mount(RecurringStatusBadge, { props: { ended: false }, ...plugins() }).classes(),
-    ).not.toContain('opacity-70')
   })
 })
 

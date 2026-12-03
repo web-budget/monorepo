@@ -3,7 +3,7 @@ import { h } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dashboardsApi } from '@/api/dashboards'
 import { financialPeriodsApi } from '@/api/financialPeriods'
-import { Select } from '@/components/ui/select'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -172,9 +172,17 @@ describe('PeriodDashboardView', () => {
     expect(wrapper.find('[data-slot="cards"]').exists()).toBe(false)
   })
 
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent(ContextSelect)
+
+    expect(select.props('label')).toBe('Período')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
+
   it('puts the period in the URL unless it is the current one', async () => {
     const { wrapper, router } = await render()
-    const select = wrapper.findComponent(Select)
+    const select = wrapper.findComponent(ContextSelect)
 
     select.vm.$emit('update:modelValue', 'p-oct')
     await settle()

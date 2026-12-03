@@ -125,7 +125,7 @@ describe('MovementDetailView', () => {
       'Identificação',
       'Pagamento',
     ])
-    expect(wrapper.text()).toContain('Despesa')
+    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Despesa')
     expect(wrapper.text()).toMatch(/R\$\s96,12/)
     expect(wrapper.text()).not.toMatch(/[−+]\s?R\$/)
     expect(wrapper.text()).toContain('Moradia')
@@ -146,7 +146,7 @@ describe('MovementDetailView', () => {
   it('shows the payment of a paid movement and offers to see the statement and to undo it', async () => {
     const { wrapper } = await render(paid)
 
-    expect(wrapper.text()).toContain('Receita')
+    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Receita')
     expect(wrapper.text()).toMatch(/R\$\s8\.400,00/)
     expect(wrapper.text()).not.toMatch(/[−+]\s?R\$/)
     expect(wrapper.text()).toContain('05/11/2026')

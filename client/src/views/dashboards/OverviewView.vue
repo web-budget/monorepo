@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { CalendarDays, CalendarPlus, Gauge } from 'lucide-vue-next'
+import { CalendarPlus, Gauge } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,17 +14,11 @@ import FinancialFlowChart from '@/components/dashboards/FinancialFlowChart.vue'
 import ReliabilityCard from '@/components/dashboards/ReliabilityCard.vue'
 import ReserveCard from '@/components/dashboards/ReserveCard.vue'
 import YearResultChart from '@/components/dashboards/YearResultChart.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -123,18 +117,13 @@ function createPeriod() {
 <template>
   <PageContainer>
     <PageHeader :title="$t('overview.title')">
-      <template v-if="overview && overview.years.length > 0" #actions>
-        <Select :model-value="String(requestedCut)" @update:model-value="changeYear">
-          <SelectTrigger :aria-label="$t('overview.year')" class="w-auto">
-            <CalendarDays />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="choice in yearChoices" :key="choice.value" :value="choice.value">
-              {{ choice.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+      <template v-if="overview && overview.years.length > 0" #context>
+        <ContextSelect
+          :label="$t('overview.year')"
+          :options="yearChoices"
+          :model-value="String(requestedCut)"
+          @update:model-value="changeYear"
+        />
       </template>
     </PageHeader>
     <ListState

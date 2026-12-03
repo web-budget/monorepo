@@ -368,7 +368,8 @@ describe('PeriodClosingView', () => {
       'selected',
       'selected',
     ])
-    expect(rows[0]!.text()).toContain('vencido')
+    expect(rows[0]!.text()).toContain('Vencido há 32 dias')
+    expect(rows[0]!.find('[data-slot="overdue"] svg').exists()).toBe(true)
     expect(rows[0]!.text()).toContain('20/10/2026')
     expect(rows[0]!.text()).toContain('100,00')
     expect(rows[0]!.text()).not.toMatch(/[+−]/)
@@ -422,12 +423,13 @@ describe('PeriodClosingView', () => {
 
     const cards = wrapper.findAll('[data-slot="pendency-card"]')
     expect(cards).toHaveLength(3)
-    expect(cards[0]!.text()).toContain('Vence em 20/10/2026 · vencido')
+    expect(cards[0]!.text()).toContain('Vence em 20/10/2026 Vencido há 32 dias')
+    expect(cards[0]!.find('[data-slot="overdue"] svg').exists()).toBe(true)
     expect(cards[0]!.text()).toContain('100,00')
     expect(cards[0]!.text()).not.toMatch(/[+−]/)
     expect(cards[0]!.find('[data-slot="currency"]').classes()).toContain('text-expense')
     expect(cards[1]!.text()).toContain('fatura')
-    expect(cards[1]!.text()).not.toContain('vencido')
+    expect(cards[1]!.text()).not.toContain('Vencido')
     expect(cards[2]!.text()).toContain('Receber')
 
     const buttons = cards[0]!.findAll('button:not([role="checkbox"])')
@@ -867,7 +869,7 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="pendencies"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="invoices"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'FilterSelect' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'ContextSelect' }).exists()).toBe(true)
   })
 
   it('signs a negative result in the toast', async () => {
@@ -930,16 +932,23 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
   })
 
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent({ name: 'ContextSelect' })
+
+    expect(select.props('label')).toBe('Período a fechar')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
   it('changes the period from the selector', async () => {
     const { wrapper, router } = await render()
 
-    wrapper.findComponent({ name: 'FilterSelect' }).vm.$emit('update:modelValue', 'p-11')
+    wrapper.findComponent({ name: 'ContextSelect' }).vm.$emit('update:modelValue', 'p-11')
     await settle()
 
     expect(router.currentRoute.value.query.period).toBe('p-11')
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
 
-    wrapper.findComponent({ name: 'FilterSelect' }).vm.$emit('update:modelValue', '')
+    wrapper.findComponent({ name: 'ContextSelect' }).vm.$emit('update:modelValue', '')
     await settle()
     expect(wrapper.find('h1').text()).toBe('Fechamento')
   })

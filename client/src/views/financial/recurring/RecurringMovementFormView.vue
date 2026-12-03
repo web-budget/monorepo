@@ -13,7 +13,7 @@ import SegmentedField from '@/components/forms/SegmentedField.vue'
 import ComboboxField from '@/components/forms/ComboboxField.vue'
 import StatusSection from '@/components/forms/StatusSection.vue'
 import StatusToggle from '@/components/forms/StatusToggle.vue'
-import { Badge } from '@/components/ui/badge'
+import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import {
@@ -56,8 +56,8 @@ const income = computed(() => form.values.type === 'INCOME')
 const variable = computed(() => form.values.valueKind === 'VARIABLE')
 
 const typeChoices = computed(() => [
-  { value: 'EXPENSE', label: t('movement.type.expense'), icon: ArrowUpRight },
-  { value: 'INCOME', label: t('movement.type.income'), icon: ArrowDownLeft },
+  { value: 'EXPENSE', label: t('movement.type.EXPENSE'), icon: ArrowUpRight },
+  { value: 'INCOME', label: t('movement.type.INCOME'), icon: ArrowDownLeft },
 ])
 const valueKindChoices = computed(() =>
   RECURRING_VALUE_KINDS.map((kind) => ({
@@ -112,9 +112,7 @@ onMounted(() => run(options.load))
       :title="$t('recurrent-movement.sections.type')"
       :description="updating ? $t('recurrent-movement.form.type-hint') : undefined"
     >
-      <Badge v-if="updating" :variant="income ? 'approved' : 'neutral'">
-        {{ $t(`movement.type.${income ? 'income' : 'expense'}`) }}
-      </Badge>
+      <MovementTypeBadge v-if="updating" :type="income ? 'INCOME' : 'EXPENSE'" />
       <SegmentedField v-else name="type" :options="typeChoices" />
     </FormSection>
     <FormSection :title="$t('recurrent-movement.sections.identification')">

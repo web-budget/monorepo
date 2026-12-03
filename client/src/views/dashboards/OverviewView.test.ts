@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dashboardsApi } from '@/api/dashboards'
-import { Select } from '@/components/ui/select'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -431,19 +431,27 @@ describe('OverviewView', () => {
   it('offers the years that have periods, newest first, and all the periods', async () => {
     const { wrapper } = await render()
 
-    const trigger = wrapper.find('button[aria-label="Ano"]')
-    expect(trigger.text()).toBe('2026')
-    await trigger.trigger('keydown', { key: 'Enter' })
+    const trigger = wrapper.find('button[data-slot="context-select"]')
+    expect(trigger.text()).toContain('2026')
+    await trigger.trigger('click')
     await flushPromises()
-    const options = [...document.body.querySelectorAll('[role="option"]')].map((option) =>
-      option.textContent?.trim(),
+    const options = [...document.body.querySelectorAll('[data-slot="context-select-option"]')].map(
+      (option) => option.textContent?.trim(),
     )
     expect(options).toEqual(['2026', '2025', 'Todos os períodos'])
   })
 
+  it('puts the selector in the header context, with its label', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent(ContextSelect)
+
+    expect(select.props('label')).toBe('Ano')
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
+
   it('puts the year in the URL, except the current one, and all the periods as all', async () => {
     const { wrapper, router } = await render()
-    const select = wrapper.findComponent(Select)
+    const select = wrapper.findComponent(ContextSelect)
 
     select.vm.$emit('update:modelValue', '2025')
     await settle()
@@ -478,7 +486,7 @@ describe('OverviewView', () => {
 
     expect(dashboardsApi.findOverview).toHaveBeenCalledWith('all')
     expect(wrapper.find('[data-slot="summary"] h2').text()).toBe('Resultado de todos os períodos')
-    expect(wrapper.find('button[aria-label="Ano"]').text()).toBe('Todos os períodos')
+    expect(wrapper.find('button[data-slot="context-select"]').text()).toContain('Todos os períodos')
     const [flow, year] = wrapper.findAllComponents({ name: 'BarChartStub' })
     expect(flow!.props('data').labels).toEqual(['p-9', 'p-10'])
     expect(
@@ -544,7 +552,7 @@ describe('OverviewView', () => {
     expect(empty.find('p').text()).toBe('Nenhum período ainda')
     expect(empty.findAll('p')).toHaveLength(1)
     expect(empty.find('span svg').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="Ano"]').exists()).toBe(false)
+    expect(wrapper.find('button[data-slot="context-select"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
 
     await buttonWithText(wrapper, 'Criar período').trigger('click')
@@ -557,7 +565,7 @@ describe('OverviewView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('[data-slot="loading"]').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="Ano"]').exists()).toBe(false)
+    expect(wrapper.find('button[data-slot="context-select"]').exists()).toBe(false)
   })
 
   it('shows the error with a retry', async () => {

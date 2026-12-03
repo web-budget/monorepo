@@ -19,15 +19,17 @@ import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import SelectionBar from '@/components/listing/SelectionBar.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
+import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementPickBox from '@/components/movements/MovementPickBox.vue'
+import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import ClosePeriodDialog from '@/components/periods/ClosePeriodDialog.vue'
 import MoveMovementDialog from '@/components/periods/MoveMovementDialog.vue'
@@ -252,6 +254,14 @@ function createPeriod() {
       "
       :description="$t('period-closing.description')"
     >
+      <template #context>
+        <ContextSelect
+          :label="$t('period-closing.period')"
+          :options="periodChoices"
+          :model-value="selectedId"
+          @update:model-value="choose"
+        />
+      </template>
       <template v-if="selected" #badge>
         <PeriodStatusBadge :status="selected.status" :expired="selected.expired" />
       </template>
@@ -264,13 +274,6 @@ function createPeriod() {
         ...actions.messages.value,
         ...closeInvoice.messages.value,
       ]"
-    />
-    <FilterSelect
-      class="w-80 max-w-full"
-      :label="$t('period-closing.period')"
-      :options="periodChoices"
-      :model-value="selectedId"
-      @update:model-value="choose"
     />
     <ListState
       v-if="periodsLoaded && openPeriods.length === 0"
@@ -397,9 +400,7 @@ function createPeriod() {
                       >
                         {{ movement.name }}
                       </RouterLink>
-                      <Badge v-if="movement.invoicePayment" variant="outline">
-                        {{ $t('period-closing.pendencies.invoice') }}
-                      </Badge>
+                      <InvoicePaymentBadge v-if="movement.invoicePayment" />
                     </span>
                   </TableCell>
                   <TableCell class="whitespace-normal">
@@ -409,9 +410,12 @@ function createPeriod() {
                         :value="movement.dueDate"
                         class="font-mono tabular-nums"
                       />
-                      <Badge v-if="movement.overdue" variant="highlight">
-                        {{ $t('period-closing.pendencies.overdue') }}
-                      </Badge>
+                      <MovementStatusBadge
+                        v-if="movement.overdue"
+                        status="OPEN"
+                        overdue
+                        :due-date="movement.dueDate"
+                      />
                     </span>
                   </TableCell>
                   <TableCell class="text-right">
@@ -480,19 +484,22 @@ function createPeriod() {
                     />
                     <span class="inline-flex flex-wrap items-center gap-2">
                       {{ movement.name }}
-                      <Badge v-if="movement.invoicePayment" variant="outline">
-                        {{ $t('period-closing.pendencies.invoice') }}
-                      </Badge>
+                      <InvoicePaymentBadge v-if="movement.invoicePayment" />
                     </span>
                   </span>
                   <CurrencyDisplay :value="movement.value" :tone="toneOf(movement)" bare />
                 </div>
-                <div class="text-muted-foreground text-xs">
+                <div
+                  class="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs"
+                >
                   {{ $t('period-closing.pendencies.due-on') }}
                   <DateTimeDisplay fix-time :value="movement.dueDate" />
-                  <template v-if="movement.overdue">
-                    · {{ $t('period-closing.pendencies.overdue') }}
-                  </template>
+                  <MovementStatusBadge
+                    v-if="movement.overdue"
+                    status="OPEN"
+                    overdue
+                    :due-date="movement.dueDate"
+                  />
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="outline" @click.stop="openPay(movement)">

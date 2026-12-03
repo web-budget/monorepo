@@ -1,11 +1,9 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UpcomingCard from '@/components/dashboards/UpcomingCard.vue'
 import { useCompactViewport } from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
 import type { PeriodUpcoming, PeriodUpcomingItem } from '@/types'
-
-const today = new Date(2026, 10, 27)
 
 function item(overrides: Partial<PeriodUpcomingItem>): PeriodUpcomingItem {
   return {
@@ -33,13 +31,21 @@ const upcoming: PeriodUpcoming = {
 
 function render(data: PeriodUpcoming = upcoming) {
   return mount(UpcomingCard, {
-    props: { upcoming: data, today },
+    props: { upcoming: data },
     global: { plugins: createTestPlugins().plugins },
   })
 }
 
 describe('UpcomingCard', () => {
-  beforeEach(() => useCompactViewport(false))
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 27))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('totals what comes in and goes out', () => {
     const wrapper = render()

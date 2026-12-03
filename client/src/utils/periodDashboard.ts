@@ -1,5 +1,4 @@
 import type { PeriodBudgetFigures, PeriodBudgetLine } from '@/types'
-import { parseLocalDate } from '@/utils/localDate'
 
 export type BudgetTab = 'expense' | 'income'
 
@@ -12,7 +11,6 @@ export interface BudgetRow {
   figures: PeriodBudgetFigures
 }
 
-const MILLISECONDS_IN_DAY = 86_400_000
 const CENT_TOLERANCE = 0.005
 
 export function budgetTabOf(value: string): BudgetTab {
@@ -80,15 +78,6 @@ export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow
 
 export function hasSuggestions(lines: PeriodBudgetLine[]): boolean {
   return lines.some((line) => line.expense.suggested !== null || line.income.suggested !== null)
-}
-
-/** Whole days between the due date and today, never negative. */
-export function daysOverdue(dueDate: string, today: Date): number {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-  return Math.max(
-    0,
-    Math.round((start.getTime() - parseLocalDate(dueDate).getTime()) / MILLISECONDS_IN_DAY),
-  )
 }
 
 export function formatDate(isoDate: string): string {
