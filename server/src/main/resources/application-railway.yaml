@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    hikari:
+      max-lifetime: 300000
+      keepalive-time: 120000
+      connection-timeout: 10000
+      validation-timeout: 5000
+
+server:
+  address: '::'
+  tomcat:
+    remoteip:
+      remote-ip-header: X-Unused-Remote-Ip
+
+web-budget:
+  demo-mode:
+    enabled: true
+  security:
+    totp:
+      required: false
+    client-ip:
+      trusted-proxy-count: ${CLIENT_IP_TRUSTED_PROXY_COUNT:2}
