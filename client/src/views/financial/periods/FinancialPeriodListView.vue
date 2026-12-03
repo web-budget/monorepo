@@ -112,6 +112,13 @@ const reopening = useReopenPeriod(reloadAfterReopen)
 
 const columns = computed(() => [
   {
+    field: 'status',
+    header: t('financial-period.table-columns.status'),
+    sortable: true,
+    mobile: 'line' as const,
+    mobileLabel: false,
+  },
+  {
     field: 'name',
     header: t('financial-period.table-columns.name'),
     sortable: true,
@@ -150,13 +157,6 @@ const columns = computed(() => [
     header: t('financial-period.table-columns.result'),
     align: 'end' as const,
     mobile: 'value' as const,
-  },
-  {
-    field: 'status',
-    header: t('financial-period.table-columns.status'),
-    sortable: true,
-    mobile: 'line' as const,
-    mobileLabel: false,
   },
 ])
 
@@ -246,6 +246,7 @@ const listCopy = computed(() => ({
         :sorted-field="pageRequest.sortField"
         :sorted-order="pageRequest.direction"
         detail-route="financial-periods.detail"
+        link-field="name"
         @page-changed="onPageChange"
         @table-sorted="onTableSorted"
         @row-selected="changeToDetail"

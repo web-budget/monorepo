@@ -116,13 +116,13 @@ describe('FinancialPeriodListView', () => {
       expect.objectContaining({ status: 'OPEN', sort: 'startingAt,desc' }),
     )
     expect(wrapper.findAll('th').map((header) => header.text())).toEqual([
+      'Situação',
       'Período',
       'Início',
       'Fim',
       'Meta de receita',
       'Meta de despesa',
       'Resultado (R$)',
-      'Situação',
       'Ações',
     ])
     const rows = wrapper.findAll('tbody tr')
@@ -147,6 +147,7 @@ describe('FinancialPeriodListView', () => {
     expect(rows[0]!.find('button[aria-label="Mais ações"]').exists()).toBe(true)
     expect(rows[2]!.find('button[aria-label="Mais ações"]').exists()).toBe(true)
     expect(rows[0]!.find('a').attributes('href')).toBe('/financial-periods/p-1/detail')
+    expect(rows[0]!.find('a').text()).toBe('January')
   })
 
   it('warns above the tabs about the expired periods', async () => {
