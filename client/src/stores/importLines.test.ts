@@ -9,7 +9,7 @@ import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 vi.mock('@/api/imports')
 
 const line = { id: 'l-1', name: 'Posto' } as ImportLineView
-const page = { content: [line], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [line], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toImportLineQuery', () => {
   const query = toPageQuery(createPageRequest({ status: 'ALL', sortField: 'postedOn', direction: 'asc' }))
@@ -20,7 +20,7 @@ describe('toImportLineQuery', () => {
       pending: undefined,
       actions: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'postedOn,asc',
     })
   })
@@ -57,7 +57,7 @@ describe('useImportsStore lines', () => {
       pending: true,
       actions: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'postedOn,asc',
     })
     expect(store.lineResponse.content).toEqual([line])

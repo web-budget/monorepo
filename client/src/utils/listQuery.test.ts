@@ -18,7 +18,7 @@ const defaults: ListQueryState<string> = {
   filterText: '',
   status: 'ACTIVE',
   current: 0,
-  size: 15,
+  size: 25,
   sortField: 'createdOn',
   direction: 'desc',
 }
@@ -29,13 +29,13 @@ describe('parseListQuery', () => {
   })
 
   it('reads every parameter', () => {
-    const query = { filter: 'Mai', status: 'ALL', page: '3', size: '30', sort: 'name,asc' }
+    const query = { filter: 'Mai', status: 'ALL', page: '3', size: '50', sort: 'name,asc' }
 
     expect(parseListQuery(query, settings)).toEqual({
       filterText: 'Mai',
       status: 'ALL',
       current: 2,
-      size: 30,
+      size: 50,
       sortField: 'name',
       direction: 'asc',
     })
@@ -60,13 +60,17 @@ describe('parseListQuery', () => {
     },
   )
 
-  it.each([['7'], ['10'], ['abc'], ['']])('ignores the page size "%s"', (size) => {
-    expect(parseListQuery({ size }, settings).size).toBe(15)
-  })
+  it.each([['7'], ['10'], ['15'], ['30'], ['60'], ['abc'], ['']])(
+    'ignores the page size "%s"',
+    (size) => {
+      expect(parseListQuery({ size }, settings).size).toBe(25)
+    },
+  )
 
   it.each([
-    ['60', 60],
-    ['15', 15],
+    ['100', 100],
+    ['50', 50],
+    ['25', 25],
   ])('accepts the page size %s', (size, expected) => {
     expect(parseListQuery({ size }, settings).size).toBe(expected)
   })
@@ -97,7 +101,7 @@ describe('buildListQuery', () => {
       filterText: 'Mai',
       status: 'ALL',
       current: 2,
-      size: 30,
+      size: 50,
       sortField: 'name',
       direction: 'asc',
     }
@@ -106,7 +110,7 @@ describe('buildListQuery', () => {
       filter: 'Mai',
       status: 'ALL',
       page: '3',
-      size: '30',
+      size: '50',
       sort: 'name,asc',
     })
   })
@@ -143,7 +147,7 @@ describe('sameListState', () => {
     { filterText: 'a' },
     { status: 'ALL' },
     { current: 1 },
-    { size: 30 },
+    { size: 50 },
     { sortField: 'name' },
     { direction: 'asc' },
   ]

@@ -6,12 +6,13 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import StatusBadge from '@/components/listing/StatusBadge.vue'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
-import type {
-  ItemsTableColumn,
-  ItemsTableItem,
-  ItemsTablePageEvent,
-  ItemsTableRowEvent,
-  ItemsTableSortEvent,
+import {
+  MINIMUM_PAGE_SIZE,
+  type ItemsTableColumn,
+  type ItemsTableItem,
+  type ItemsTablePageEvent,
+  type ItemsTableRowEvent,
+  type ItemsTableSortEvent,
 } from '@/components/listing/itemsTable'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -54,7 +55,7 @@ const props = withDefaults(
   {
     columns: () => [],
     showStatus: true,
-    pageSize: 15,
+    pageSize: MINIMUM_PAGE_SIZE,
     currentPage: 0,
     loading: false,
     detailRoute: undefined,

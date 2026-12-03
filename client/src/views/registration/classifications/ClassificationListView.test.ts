@@ -215,7 +215,7 @@ describe('ClassificationListView', () => {
   })
 
   it('opens with the state of the URL, which stays there', async () => {
-    const location = '/classifications?filter=Ab&status=ALL&page=2&size=30&sort=type,asc'
+    const location = '/classifications?filter=Ab&status=ALL&page=2&size=50&sort=type,asc'
     serveListing(vi.mocked(classificationsApi.findAll), classifications, 70)
 
     const { router } = await mountView(ClassificationListView, 'classifications', {}, {}, location)
@@ -224,7 +224,7 @@ describe('ClassificationListView', () => {
       filter: 'Ab',
       status: 'ALL',
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'type,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)

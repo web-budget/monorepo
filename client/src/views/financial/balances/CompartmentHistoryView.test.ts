@@ -86,7 +86,7 @@ async function render(
   vi.mocked(compartmentsApi.findAll).mockResolvedValue([options.compartment ?? trip])
   const content = options.content ?? movements
   vi.mocked(compartmentsApi.findMovements).mockResolvedValue(pageOf(content, options.total))
-  vi.mocked(compartmentsApi.findPosition).mockResolvedValue({ position: 17 })
+  vi.mocked(compartmentsApi.findPosition).mockResolvedValue({ position: 27 })
   return mountView(
     CompartmentHistoryView,
     'balances',
@@ -132,7 +132,7 @@ describe('CompartmentHistoryView', () => {
 
     expect(compartmentsApi.findMovements).toHaveBeenCalledWith('w-1', 'k-1', {
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
     const rows = wrapper.findAll('tbody tr')
@@ -188,13 +188,13 @@ describe('CompartmentHistoryView', () => {
   it('opens the page of the movement that came from the statement and marks it', async () => {
     const { wrapper, router } = await render({
       location: '/c/w-1/k-1?movement=m-2',
-      total: 30,
+      total: 40,
     })
 
     expect(compartmentsApi.findPosition).toHaveBeenCalledWith('w-1', 'k-1', 'm-2', 'createdOn,desc')
     expect(compartmentsApi.findMovements).toHaveBeenCalledWith('w-1', 'k-1', {
       page: 1,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
     expect(router.currentRoute.value.query).toEqual({ movement: 'm-2', page: '2' })
@@ -207,7 +207,7 @@ describe('CompartmentHistoryView', () => {
     expect(compartmentsApi.findPosition).not.toHaveBeenCalled()
     expect(compartmentsApi.findMovements).toHaveBeenCalledWith('w-1', 'k-1', {
       page: 2,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })
@@ -216,12 +216,12 @@ describe('CompartmentHistoryView', () => {
     const { wrapper, router } = await render({ total: 40 })
     const table = wrapper.getComponent(ItemsTable)
 
-    table.vm.$emit('pageChanged', { currentPage: 1, pageSize: 30 })
+    table.vm.$emit('pageChanged', { currentPage: 1, pageSize: 50 })
     await flushPromises()
 
     expect(compartmentsApi.findMovements).toHaveBeenLastCalledWith('w-1', 'k-1', {
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'createdOn,desc',
     })
 
@@ -230,21 +230,21 @@ describe('CompartmentHistoryView', () => {
 
     expect(compartmentsApi.findMovements).toHaveBeenLastCalledWith('w-1', 'k-1', {
       page: 0,
-      size: 30,
+      size: 50,
       sort: 'value,asc',
     })
-    expect(router.currentRoute.value.query).toEqual({ size: '30', sort: 'value,asc' })
+    expect(router.currentRoute.value.query).toEqual({ size: '50', sort: 'value,asc' })
   })
 
   it('follows the URL when it changes outside the screen', async () => {
     const { router } = await render()
 
-    await router.push('/c/w-1/k-1?page=2&size=30')
+    await router.push('/c/w-1/k-1?page=2&size=50')
     await flushPromises()
 
     expect(compartmentsApi.findMovements).toHaveBeenLastCalledWith('w-1', 'k-1', {
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'createdOn,desc',
     })
   })

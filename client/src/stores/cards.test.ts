@@ -16,7 +16,7 @@ const row: CardListView = {
   wallet: null,
 }
 const view: CardView = { ...row }
-const page = { content: [row], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('useCardsStore', () => {
   beforeEach(() => {

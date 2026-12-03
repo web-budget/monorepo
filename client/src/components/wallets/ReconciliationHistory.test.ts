@@ -44,7 +44,7 @@ function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$prop
       reconciliations,
       total: reconciliations.length,
       currentPage: 0,
-      pageSize: 15,
+      pageSize: 25,
       selectedId: '',
       loading: false,
       canReconcile: true,
@@ -125,9 +125,9 @@ describe('ReconciliationHistory', () => {
   it('counts the reconciliations in the footer and passes the page to its parent', () => {
     const wrapper = render({ total: 33, currentPage: 1 })
 
-    expect(wrapper.text()).toContain('16–30 de 33 conciliações')
-    wrapper.getComponent(ItemsTableFooter).vm.$emit('pageChanged', { currentPage: 0, pageSize: 30 })
-    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 0, pageSize: 30 }]])
+    expect(wrapper.text()).toContain('26–33 de 33 conciliações')
+    wrapper.getComponent(ItemsTableFooter).vm.$emit('pageChanged', { currentPage: 0, pageSize: 50 })
+    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 0, pageSize: 50 }]])
   })
 
   it('says it is one reconciliation in the singular', () => {

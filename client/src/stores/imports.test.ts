@@ -9,7 +9,7 @@ import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 vi.mock('@/api/imports')
 
 const item = { id: 'i-1', fileName: 'fatura.ofx' } as ImportListView
-const page = { content: [item], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [item], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 const counts: ImportCounts = { processing: 1, ready: 2, failed: 3, saved: 4, undone: 5, total: 15 }
 
 describe('toImportQuery', () => {
@@ -23,7 +23,7 @@ describe('toImportQuery', () => {
       wallet: undefined,
       financialPeriod: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })

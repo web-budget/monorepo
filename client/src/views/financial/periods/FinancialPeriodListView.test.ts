@@ -181,7 +181,7 @@ describe('FinancialPeriodListView', () => {
         ? Promise.reject(problem(500))
         : Promise.resolve({
             content: periods,
-            page: { size: 15, number: 0, totalElements: 3, totalPages: 1 },
+            page: { size: 25, number: 0, totalElements: 3, totalPages: 1 },
           }),
     )
     serveResults()
@@ -442,7 +442,7 @@ describe('FinancialPeriodListView', () => {
   })
 
   it('opens with the state of the URL, which stays there', async () => {
-    const location = '/financial-periods?filter=Ab&status=CLOSED&page=2&size=30&sort=status,asc'
+    const location = '/financial-periods?filter=Ab&status=CLOSED&page=2&size=50&sort=status,asc'
     serveListing(vi.mocked(financialPeriodsApi.findAll), periods, 70)
     serveResults()
 
@@ -458,7 +458,7 @@ describe('FinancialPeriodListView', () => {
       filter: 'Ab',
       status: 'CLOSED',
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'status,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)

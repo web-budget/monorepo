@@ -51,7 +51,7 @@ describe('useRecurringLaunchStore', () => {
   it('lists the ones that did not end, by name, of the chosen period', async () => {
     vi.mocked(recurringMovementsApi.findAll).mockResolvedValue({
       content: [rent],
-      page: { size: 15, number: 0, totalElements: 1, totalPages: 1 },
+      page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
     })
     const store = useRecurringLaunchStore()
     store.filters = { period: 'p-1' }
@@ -62,7 +62,7 @@ describe('useRecurringLaunchStore', () => {
       ended: false,
       financialPeriod: 'p-1',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([rent])

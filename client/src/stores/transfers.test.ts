@@ -48,7 +48,7 @@ describe('useTransfersStore', () => {
   it('loads the page of transfers with the filters of the store', async () => {
     vi.mocked(transfersApi.findAll).mockResolvedValue({
       content: [transfer],
-      page: { size: 15, number: 0, totalElements: 1, totalPages: 1 },
+      page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
     })
     const store = useTransfersStore()
     store.filters = { origin: 'w-1', destination: 'w-2', from: '2026-11-01', minValue: '100.5' }
@@ -78,7 +78,7 @@ describe('useTransfersStore', () => {
       minValue: undefined,
       maxValue: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })
