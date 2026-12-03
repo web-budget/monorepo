@@ -2,11 +2,7 @@
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { computed } from 'vue'
-import {
-  MINIMUM_PAGE_SIZE,
-  PAGE_SIZE_OPTIONS,
-  type ItemsTablePageEvent,
-} from '@/components/listing/itemsTable'
+import { PAGE_SIZE_OPTIONS, type ItemsTablePageEvent } from '@/components/listing/itemsTable'
 import {
   Pagination,
   PaginationContent,
@@ -44,7 +40,6 @@ const firstRecord = computed(() =>
 const lastRecord = computed(() =>
   Math.min((props.currentPage + 1) * props.pageSize, props.totalElements),
 )
-const showPageSize = computed(() => !props.hidePageSize && props.totalElements > MINIMUM_PAGE_SIZE)
 
 function changePage(page: number) {
   emit('pageChanged', { currentPage: page - 1, pageSize: props.pageSize })
@@ -70,7 +65,7 @@ function changePageSize(value: unknown) {
     </span>
     <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <Select
-        v-if="showPageSize"
+        v-if="!props.hidePageSize"
         :model-value="String(props.pageSize)"
         @update:model-value="changePageSize"
       >

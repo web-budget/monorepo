@@ -435,8 +435,8 @@ describe('ItemsTable', () => {
     expect(PAGE_SIZE_OPTIONS[0]).toBe(MINIMUM_PAGE_SIZE)
   })
 
-  it('offers the page size only when there is more than one page of the smallest size', () => {
-    expect(render({ totalElements: 25 }).findComponent(Select).exists()).toBe(false)
+  it('offers the page size even when every record fits in one page', () => {
+    expect(render({ totalElements: 2 }).findComponent(Select).exists()).toBe(true)
     expect(render({ totalElements: 26 }).findComponent(Select).exists()).toBe(true)
   })
 })
