@@ -67,7 +67,7 @@ abstract class BaseIntegrationTest {
         saveGreenMailSettings()
     }
 
-    protected fun saveGreenMailSettings() {
+    protected open fun saveGreenMailSettings() {
 
         val server = MailSettings(
             host = "127.0.0.1",

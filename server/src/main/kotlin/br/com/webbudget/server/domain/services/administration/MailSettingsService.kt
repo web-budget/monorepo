@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.MailPasswordCipher
 import br.com.webbudget.server.domain.mail.MailSender
 import br.com.webbudget.server.domain.security.CurrentUserProvider
+import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -17,7 +18,8 @@ class MailSettingsService(
     private val mailSettingsRepository: MailSettingsRepository,
     private val mailPasswordCipher: MailPasswordCipher,
     private val mailSender: MailSender,
-    private val currentUserProvider: CurrentUserProvider
+    private val currentUserProvider: CurrentUserProvider,
+    private val demoModeGuard: DemoModeGuard
 ) {
 
     fun find(): MailSettings = mailSettingsRepository.find()
@@ -26,6 +28,8 @@ class MailSettingsService(
 
     @Transactional
     fun update(settings: MailSettings, password: String?): MailSettings {
+
+        demoModeGuard.assertNotDemoMode()
 
         val username = settings.username.trimmedOrNull()
 
@@ -53,6 +57,8 @@ class MailSettingsService(
 
     @Transactional
     fun updateEnabled(enabled: Boolean): MailSettings {
+
+        demoModeGuard.assertNotDemoMode()
 
         if (enabled && !mailSettingsRepository.find().isConfigured()) {
             throw MailNotConfiguredException()
