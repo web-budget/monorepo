@@ -1,0 +1,6 @@
+FROM postgres:18-alpine
+
+WORKDIR /app
+COPY sample-data/reset-demo-data.sql sample-data/registrations.sql sample-data/demo-data.sql ./
+
+ENTRYPOINT ["sh", "-c", "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f reset-demo-data.sql"]

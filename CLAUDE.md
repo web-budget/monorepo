@@ -21,6 +21,8 @@ Tudo o que fica no nível de cima, `.github/` e os arquivos da raiz (`README.md`
 
 A versão do software é a do milestone. O `v4.0.0-alpha3` foi o último alpha: milestones `alpha` só organizavam o trabalho e não geravam tag, release nem imagem. A partir do `v4.0.0-rc1`, cada milestone fechado gera uma tag e uma release com o nome do milestone: os RCs são publicados como prerelease e não movem a `latest`, e o `v4.0.0` é a release normal. Publicar uma release dispara o `.github/workflows/release.yml`, que constrói e envia `ghcr.io/web-budget/server` e `ghcr.io/web-budget/client` com a tag da release (e a `latest` fora de prerelease); o client recebe a tag em `VITE_APP_VERSION`. O client lê essa variável para mostrar a versão, então ela não é escrita à mão em lugar nenhum do código. Uma release normal também redeploya a demo em https://demo.webbudget.com.br pelo `.github/workflows/release-railway.yml`, que roda depois do `Release` (e por `workflow_dispatch`, no primeiro deploy e num redeploy manual); as prereleases não tocam a demo.
 
+O `railway.json` da raiz e o `sample-data/Dockerfile.reset` são do serviço de reset da demonstração no Railway, que recarrega a base a cada 48h com o `sample-data/reset-demo-data.sql`: todo changelog que cria ou renomeia uma tabela confere o reset e o gerador (`sample-data/demo-data.sql`) na mesma tarefa.
+
 **Tudo o que vem depois do marcador `<!-- rtk-instructions v2 -->` é gerado pelo `rtk init`; nunca edite à mão.** Ao reescrever as convenções acima dele, preserve o bloco byte a byte e confira antes do push:
 
 ```bash

@@ -29,11 +29,14 @@ for ($i = 0; $i -lt $Arguments.Count; $i++) {
     }
 }
 
-$sqlFile = 'sample-data.sql'
+$sqlFiles = @('sample-data.sql', 'registrations.sql')
+$remoteDir = '/tmp/webbudget-sample-data'
 
-if (-not (Test-Path $sqlFile)) {
-    Write-Error "$sqlFile não encontrado."
-    exit 1
+foreach ($sqlFile in $sqlFiles) {
+    if (-not (Test-Path $sqlFile)) {
+        Write-Error "$sqlFile não encontrado."
+        exit 1
+    }
 }
 
 # Guarda: o admin precisa existir (o server o cria na primeira subida, depois das migrações).
@@ -48,9 +51,15 @@ if ($hasUser -ne '1') {
 }
 
 Write-Host "==> Carregando o cadastro inicial (NÃO é idempotente)..."
-$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-Get-Content $sqlFile -Raw -Encoding UTF8 | docker exec -i $container psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1
-if ($LASTEXITCODE -ne 0) { throw "Falha ao carregar com o psql" }
+docker exec $container mkdir -p $remoteDir
+foreach ($sqlFile in $sqlFiles) {
+    docker cp $sqlFile "${container}:$remoteDir/$sqlFile"
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao copiar $sqlFile para o container" }
+}
+docker exec $container psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f "$remoteDir/sample-data.sql"
+$loadExitCode = $LASTEXITCODE
+docker exec $container rm -rf $remoteDir
+if ($loadExitCode -ne 0) { throw "Falha ao carregar com o psql" }
 
 Write-Host ""
 Write-Host "Cadastro inicial carregado."
