@@ -31,6 +31,7 @@ const props = defineProps<{
   currentPage: number
   summary?: string
   noun?: string
+  hidePageSize?: boolean
 }>()
 
 const emit = defineEmits<{ pageChanged: [event: ItemsTablePageEvent] }>()
@@ -43,7 +44,7 @@ const firstRecord = computed(() =>
 const lastRecord = computed(() =>
   Math.min((props.currentPage + 1) * props.pageSize, props.totalElements),
 )
-const showPageSize = computed(() => props.totalElements > MINIMUM_PAGE_SIZE)
+const showPageSize = computed(() => !props.hidePageSize && props.totalElements > MINIMUM_PAGE_SIZE)
 
 function changePage(page: number) {
   emit('pageChanged', { currentPage: page - 1, pageSize: props.pageSize })

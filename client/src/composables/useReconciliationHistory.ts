@@ -102,6 +102,10 @@ export function useReconciliationHistory(walletId: () => string) {
     writeRoute()
   }
 
+  function retry() {
+    return load()
+  }
+
   onMounted(load)
 
   watch(walletId, load)
@@ -125,6 +129,7 @@ export function useReconciliationHistory(walletId: () => string) {
     failed,
     messages: errors.messages,
     change,
+    retry,
     restart,
   }
 }

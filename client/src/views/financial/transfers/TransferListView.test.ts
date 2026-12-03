@@ -66,7 +66,9 @@ const COUNT_OF_THE_COPY = 6
 
 function serve(content = transfers, total = content.length) {
   vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
-  vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: 100 } as WalletBalanceView)
+  vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+    currentBalance: 100,
+  } as WalletBalanceView)
   vi.mocked(transfersApi.findAll).mockImplementation((query) =>
     Promise.resolve(
       query.size === 1 ? pageOf<TransferView>([], COUNT_OF_THE_COPY) : pageOf(content, total),

@@ -11,9 +11,17 @@ import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
 import { walletBalancesApi } from '@/api/walletBalances'
+import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
-import { buttonWithText, crudTestRoutes, pageOf, problem, settle } from '@/test/crud'
+import {
+  buttonWithText,
+  crudTestRoutes,
+  pageOf,
+  problem,
+  settle,
+  useCompactViewport,
+} from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
 import type {
   ClosingSummaryView,
@@ -248,6 +256,7 @@ function rowOf(wrapper: Wrapper, text: string) {
 
 describe('PeriodClosingView', () => {
   beforeEach(() => {
+    useCompactViewport(false)
     vi.clearAllMocks()
     document.body.replaceChildren()
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -419,11 +428,16 @@ describe('PeriodClosingView', () => {
   })
 
   it('shows each pending item as a card for small screens', async () => {
+    useCompactViewport(true)
     const { wrapper, router } = await render()
 
-    const cards = wrapper.findAll('[data-slot="pendency-card"]')
+    const cards = wrapper.findAll(
+      '[data-slot="pendencies"] [data-layout="compact"] > div.cursor-pointer',
+    )
     expect(cards).toHaveLength(3)
-    expect(cards[0]!.text()).toContain('Vence em 20/10/2026 Vencido há 32 dias')
+    expect(cards[0]!.text()).toContain('Vence em')
+    expect(cards[0]!.text()).toContain('20/10/2026')
+    expect(cards[0]!.text()).toContain('Vencido há 32 dias')
     expect(cards[0]!.find('[data-slot="overdue"] svg').exists()).toBe(true)
     expect(cards[0]!.text()).toContain('100,00')
     expect(cards[0]!.text()).not.toMatch(/[+−]/)
@@ -783,8 +797,12 @@ describe('PeriodClosingView', () => {
       pendencies: [],
     })
 
-    expect(wrapper.find('[data-slot="no-pendencies"]').text()).toContain('Nenhuma pendência')
-    expect(wrapper.find('[data-slot="no-pendencies"]').text()).not.toContain('Tudo o que')
+    expect(wrapper.find('[data-slot="pendencies"] [data-state="empty"]').text()).toContain(
+      'Nenhuma pendência',
+    )
+    expect(wrapper.find('[data-slot="pendencies"] [data-state="empty"]').text()).not.toContain(
+      'Tudo o que',
+    )
     expect(wrapper.find('[data-slot="no-invoices"]').text()).toBe(
       'Nenhum cartão ativo neste período.',
     )
@@ -1033,6 +1051,27 @@ describe('PeriodClosingView', () => {
       return wrapper.getComponent(BatchPaymentDialog)
     }
 
+    it('pages the pending items and picks only the ones of the page shown', async () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        ...movements[0]!,
+        id: `m-${100 + index}`,
+        name: `Conta ${index}`,
+      }))
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: many })
+
+      expect(wrapper.findAll('[data-slot="pendencies"] tbody tr')).toHaveLength(25)
+      const footer = wrapper.getComponent(ItemsTableFooter)
+      expect(footer.text()).toContain('1–25 de 30 pendências')
+
+      await wrapper.get('[data-slot="pendencies"] thead [data-slot="checkbox"]').trigger('click')
+      expect(bar(wrapper).text()).toContain('25 selecionados')
+
+      footer.vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
+      await settle()
+      expect(wrapper.findAll('[data-slot="pendencies"] tbody tr')).toHaveLength(5)
+      expect(bar(wrapper).text()).toContain('25 selecionados')
+    })
+
     it('has no bar until a pending item is picked', async () => {
       const { wrapper } = await render()
 
@@ -1100,18 +1139,21 @@ describe('PeriodClosingView', () => {
     })
 
     it('picks from the cards on the phone, with a select-all row above them', async () => {
+      useCompactViewport(true)
       const { wrapper } = await render()
 
       expect(wrapper.find('[data-slot="select-all"]').text()).toContain('Selecionar todas')
       await wrapper
-        .findAll('[data-slot="pendency-card"]')[0]!
+        .findAll('[data-slot="pendencies"] [data-layout="compact"] > div.cursor-pointer')[0]!
         .find('[data-slot="checkbox"]')
         .trigger('click')
 
       expect(bar(wrapper).text()).toContain('1 selecionado')
-      expect(wrapper.findAll('[data-slot="pendency-card"]')[0]!.attributes('data-picked')).toBe(
-        'true',
-      )
+      expect(
+        wrapper
+          .findAll('[data-slot="pendencies"] [data-layout="compact"] > div.cursor-pointer')[0]!
+          .attributes('data-picked'),
+      ).toBe('true')
 
       await wrapper.find('[data-slot="select-all"] [data-slot="checkbox"]').trigger('click')
       expect(bar(wrapper).text()).toContain('1 despesa · 1 receita')

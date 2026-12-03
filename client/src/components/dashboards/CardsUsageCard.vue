@@ -1,31 +1,47 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
-import SectionCard from '@/components/common/SectionCard.vue'
 import MiniBars from '@/components/dashboards/MiniBars.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
+import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import type { PeriodCard } from '@/types'
 
 const props = defineProps<{ cards: PeriodCard[] }>()
 
 const emit = defineEmits<{ open: [card: PeriodCard] }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const { t } = useI18n()
 
 const total = computed(() => props.cards.reduce((sum, card) => sum + card.purchases, 0))
 
 const periodCount = computed(() =>
   props.cards.reduce((maximum, card) => Math.max(maximum, card.history.length), 0),
 )
+
+const columns = computed<ItemsTableColumn[]>(() => [
+  { field: 'name', header: t('period-dashboard.cards.card'), mobile: 'title' },
+  {
+    field: 'invoiceStatus',
+    header: t('period-dashboard.cards.invoice'),
+    mobile: 'line',
+    mobileLabel: false,
+  },
+  {
+    field: 'purchases',
+    header: t('period-dashboard.cards.value'),
+    align: 'end',
+    mobile: 'value',
+  },
+  {
+    field: 'history',
+    header: t('period-dashboard.cards.history', periodCount.value),
+    mobile: 'line',
+    mobileLabel: false,
+    mobileClass: 'ml-auto',
+  },
+])
 
 function bars(card: PeriodCard) {
   return card.history.map((entry) => ({
@@ -36,71 +52,35 @@ function bars(card: PeriodCard) {
 </script>
 
 <template>
-  <SectionCard :title="$t('period-dashboard.cards.title')" data-slot="cards">
-    <template #actions>
+  <ItemsTable
+    data-slot="cards"
+    focusable-rows
+    hide-footer
+    :title="$t('period-dashboard.cards.title')"
+    :show-status="false"
+    :data="cards"
+    :total-elements="cards.length"
+    :columns="columns"
+    @row-selected="emit('open', $event.data)"
+  >
+    <template #header-actions>
       <span class="flex items-baseline gap-2 text-sm">
         <span class="text-muted-foreground">{{ $t('period-dashboard.cards.purchases') }}</span>
         <span data-slot="cards-total"><CurrencyDisplay :value="total" tone="expense" /></span>
       </span>
     </template>
-    <Table v-if="!compact" data-slot="cards-table">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{{ $t('period-dashboard.cards.card') }}</TableHead>
-          <TableHead>{{ $t('period-dashboard.cards.invoice') }}</TableHead>
-          <TableHead class="text-right">{{ $t('period-dashboard.cards.value') }}</TableHead>
-          <TableHead>{{ $t('period-dashboard.cards.history', periodCount) }}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableRow
-          v-for="card in cards"
-          :key="card.id"
-          class="cursor-pointer"
-          tabindex="0"
-          data-slot="card-row"
-          @click="emit('open', card)"
-          @keydown.enter="emit('open', card)"
-        >
-          <TableCell>
-            {{ card.name }}
-            <span class="text-muted-foreground font-mono">••{{ card.lastFourDigits }}</span>
-          </TableCell>
-          <TableCell>
-            <InvoiceStatusBadge v-if="card.invoiceStatus !== null" :status="card.invoiceStatus" />
-          </TableCell>
-          <TableCell class="text-right">
-            <CurrencyDisplay :value="card.purchases" tone="expense" bare />
-          </TableCell>
-          <TableCell>
-            <MiniBars :bars="bars(card)" :description="`${card.name} ••${card.lastFourDigits}`" />
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-    <div v-else data-slot="cards-list">
-      <div
-        v-for="card in cards"
-        :key="card.id"
-        class="border-border grid cursor-pointer gap-1.5 border-b px-3.5 py-3 last:border-b-0"
-        tabindex="0"
-        data-slot="card-item"
-        @click="emit('open', card)"
-        @keydown.enter="emit('open', card)"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <span class="font-medium">
-            {{ card.name }}
-            <span class="text-muted-foreground font-mono">••{{ card.lastFourDigits }}</span>
-          </span>
-          <CurrencyDisplay :value="card.purchases" tone="expense" bare />
-        </div>
-        <div class="flex items-end justify-between gap-3">
-          <InvoiceStatusBadge v-if="card.invoiceStatus !== null" :status="card.invoiceStatus" />
-          <span v-else />
-          <MiniBars :bars="bars(card)" :description="`${card.name} ••${card.lastFourDigits}`" />
-        </div>
-      </div>
-    </div>
-  </SectionCard>
+    <template #cell-name="{ item }">
+      {{ item.name }}
+      <span class="text-muted-foreground font-mono">••{{ item.lastFourDigits }}</span>
+    </template>
+    <template #cell-invoiceStatus="{ item }">
+      <InvoiceStatusBadge v-if="item.invoiceStatus !== null" :status="item.invoiceStatus" />
+    </template>
+    <template #cell-purchases="{ item }">
+      <CurrencyDisplay :value="item.purchases" tone="expense" bare />
+    </template>
+    <template #cell-history="{ item }">
+      <MiniBars :bars="bars(item)" :description="`${item.name} ••${item.lastFourDigits}`" />
+    </template>
+  </ItemsTable>
 </template>

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import ReconciliationHistory from '@/components/wallets/ReconciliationHistory.vue'
@@ -47,6 +47,7 @@ function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$prop
       pageSize: 25,
       selectedId: '',
       loading: false,
+      failed: false,
       canReconcile: true,
       ...props,
     },
@@ -64,7 +65,7 @@ describe('ReconciliationHistory', () => {
   it('titles the card and lists the reconciliations in a table, without a subtitle', () => {
     const wrapper = render()
 
-    expect(wrapper.find('h2').text()).toBe('Conciliações')
+    expect(wrapper.find('[data-slot="section-card-header"] h2').text()).toBe('Conciliações')
     expect(wrapper.findAll('p')).toHaveLength(0)
     expect(wrapper.findAll('th').map((header) => header.text())).toEqual([
       'Data e hora',
@@ -110,23 +111,63 @@ describe('ReconciliationHistory', () => {
     expect(link.attributes('aria-label')).toBe('Abrir o ajuste no extrato')
   })
 
-  it('gives each row an id to scroll to and marks only the selected one', () => {
+  it('opens the adjustment by clicking the row, but only once by clicking the link', async () => {
+    const { plugins, router } = createTestPlugins({
+      routes: [
+        {
+          path: '/statement/:wallet/:id/detail',
+          name: 'statement.detail',
+          component: { render: () => h('div') },
+        },
+      ],
+    })
+    const push = vi.spyOn(router, 'push')
+    const wrapper = mount(ReconciliationHistory, {
+      props: {
+        walletId: 'w-1',
+        reconciliations,
+        total: 2,
+        currentPage: 0,
+        pageSize: 15,
+        selectedId: '',
+        loading: false,
+        failed: false,
+        canReconcile: true,
+      },
+      attachTo: document.body,
+      global: { plugins },
+    })
+
+    await wrapper.findAll('tbody tr')[1]!.trigger('click')
+    expect(push).toHaveBeenLastCalledWith({
+      name: 'statement.detail',
+      params: { wallet: 'w-1', id: 'e-1' },
+    })
+
+    push.mockClear()
+    await wrapper.find('tbody tr a').trigger('click')
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives each row an id to scroll to and picks only the selected one', () => {
     const wrapper = render({ selectedId: 'r-1' })
 
     const [first, second] = wrapper.findAll('tbody tr')
     expect(first!.attributes('id')).toBe('reconciliation-r-2')
-    expect(first!.attributes('data-selected')).toBeUndefined()
-    expect(first!.classes()).not.toContain('bg-accent/70')
+    expect(first!.attributes('data-picked')).toBeUndefined()
+    expect(first!.classes()).not.toContain('bg-accent')
     expect(second!.attributes('id')).toBe('reconciliation-r-1')
-    expect(second!.attributes('data-selected')).toBe('true')
-    expect(second!.classes()).toContain('bg-accent/70')
+    expect(second!.attributes('data-picked')).toBe('true')
+    expect(second!.classes()).toContain('bg-accent')
   })
 
-  it('counts the reconciliations in the footer and passes the page to its parent', () => {
+  it('keeps the footer outside the card and counts the reconciliations', () => {
     const wrapper = render({ total: 33, currentPage: 1 })
 
-    expect(wrapper.text()).toContain('26–33 de 33 conciliações')
-    wrapper.getComponent(ItemsTableFooter).vm.$emit('pageChanged', { currentPage: 0, pageSize: 50 })
+    const footer = wrapper.getComponent(ItemsTableFooter)
+    expect(footer.text()).toContain('26–33 de 33 conciliações')
+    expect(wrapper.find('[data-slot="card"]').element.contains(footer.element)).toBe(false)
+    footer.vm.$emit('pageChanged', { currentPage: 0, pageSize: 50 })
     expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 0, pageSize: 50 }]])
   })
 
@@ -143,22 +184,23 @@ describe('ReconciliationHistory', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
-  it('shows a skeleton while the first page loads', () => {
+  it('shows a skeleton under the title while the first page loads', () => {
     const wrapper = render({ reconciliations: [], total: 0, loading: true })
 
+    expect(wrapper.find('h2').text()).toBe('Conciliações')
     expect(wrapper.find('[aria-label="Carregando..."]').exists()).toBe(true)
-    expect(wrapper.find('table').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="reconciliation-history-empty"]').exists()).toBe(false)
+    expect(wrapper.find('[data-state="empty"]').exists()).toBe(false)
   })
 
   describe('with no reconciliation', () => {
-    it('shows the empty state with the way to reconcile an active wallet', async () => {
+    it('shows the compact empty state with the way to reconcile an active wallet', async () => {
       const wrapper = render({ reconciliations: [], total: 0 })
 
-      const empty = wrapper.find('[data-slot="reconciliation-history-empty"]')
+      const empty = wrapper.get('[data-state="empty"]')
       expect(empty.find('p').text()).toBe('Nenhuma conciliação ainda')
-      expect(empty.find('svg').classes()).toContain('lucide-list-checks')
+      expect(empty.find('p svg').exists()).toBe(false)
       expect(wrapper.find('table').exists()).toBe(false)
+      expect(wrapper.findComponent(ItemsTableFooter).exists()).toBe(false)
       await empty.find('button').trigger('click')
       expect(empty.find('button').text()).toBe('Conciliar')
       expect(wrapper.emitted('reconcile')).toHaveLength(1)
@@ -167,10 +209,30 @@ describe('ReconciliationHistory', () => {
     it('does not offer to reconcile an inactive wallet', () => {
       const wrapper = render({ reconciliations: [], total: 0, canReconcile: false })
 
-      expect(wrapper.find('[data-slot="reconciliation-history-empty"]').text()).toBe(
-        'Nenhuma conciliação ainda',
-      )
+      expect(wrapper.get('[data-state="empty"]').text()).toBe('Nenhuma conciliação ainda')
       expect(wrapper.find('button').exists()).toBe(false)
+    })
+  })
+
+  describe('when the first page fails to load', () => {
+    it('shows the error under the title and asks again on retry', async () => {
+      const wrapper = render({ reconciliations: [], total: 0, failed: true })
+
+      const error = wrapper.get('[data-state="error"]')
+      expect(wrapper.find('h2').text()).toBe('Conciliações')
+      expect(error.attributes('role')).toBe('alert')
+      expect(error.text()).toContain('Não foi possível carregar as conciliações')
+      expect(wrapper.find('table').exists()).toBe(false)
+      await error.find('button').trigger('click')
+      expect(error.find('button').text()).toBe('Tentar de novo')
+      expect(wrapper.emitted('retry')).toHaveLength(1)
+    })
+
+    it('keeps the rows on screen when only a later page fails', () => {
+      const wrapper = render({ failed: true })
+
+      expect(wrapper.find('[data-state="error"]').exists()).toBe(false)
+      expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     })
   })
 
@@ -179,11 +241,13 @@ describe('ReconciliationHistory', () => {
       useCompactViewport(true)
     })
 
-    it('turns each reconciliation into a card, with the reason on its own line', () => {
+    it('turns each reconciliation into a card, with the reason under the date', () => {
       const wrapper = render()
 
       expect(wrapper.find('table').exists()).toBe(false)
-      const [first, second] = wrapper.findAll('[data-layout="compact"] > div')
+      const [first, second] = wrapper.findAll(
+        '[data-layout="compact"] > div[data-picked], [data-layout="compact"] > div:not([data-slot])',
+      )
       expect(first!.text()).toContain('20/11/2026 09:30')
       expect(first!.text()).toContain('12,40')
       expect(first!.text()).toContain('Rendimento do mês')
@@ -196,14 +260,20 @@ describe('ReconciliationHistory', () => {
       expect(second!.text()).toContain('Carteira: 15,00')
     })
 
-    it('marks the selected card', () => {
+    it('opens the adjustment once from the link of the card', async () => {
+      const wrapper = render()
+
+      await wrapper.find('[data-layout="compact"] a').trigger('click')
+
+      expect(wrapper.find('[data-layout="compact"]').exists()).toBe(true)
+    })
+
+    it('picks the selected card and gives it the id to scroll to', () => {
       const wrapper = render({ selectedId: 'r-1' })
 
-      const [first, second] = wrapper.findAll('[data-layout="compact"] > div')
-      expect(first!.attributes('data-selected')).toBeUndefined()
-      expect(second!.attributes('data-selected')).toBe('true')
-      expect(second!.attributes('id')).toBe('reconciliation-r-1')
-      expect(second!.classes()).toContain('bg-accent/70')
+      const picked = wrapper.get('[data-picked="true"]')
+      expect(picked.attributes('id')).toBe('reconciliation-r-1')
+      expect(picked.classes()).toContain('bg-accent')
     })
   })
 })

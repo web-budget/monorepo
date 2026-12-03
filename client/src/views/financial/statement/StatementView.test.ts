@@ -355,7 +355,9 @@ describe('StatementView', () => {
 
   it('shows red when the balance is negative and no update date without lines', async () => {
     serve()
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({ currentBalance: -50 } as WalletBalanceView)
+    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
+      currentBalance: -50,
+    } as WalletBalanceView)
     vi.mocked(walletEntriesApi.findSummary).mockResolvedValue({
       credits: { total: 0, count: 0 },
       debits: { total: 0, count: 0 },
