@@ -2,9 +2,8 @@
 import { CalendarClock } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import type { ImportView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { formatBalance } from '@/utils/money'
@@ -30,60 +29,50 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
 
 <template>
   <div class="grid gap-3" data-slot="draft-totals">
-    <div class="grid grid-cols-2 gap-3" :class="compartments ? 'xl:grid-cols-5' : 'xl:grid-cols-4'">
-      <Card class="grid content-start gap-1 p-4" data-slot="total-lines">
-        <span class="text-muted-foreground text-xs">{{ $t('imports.draft.totals.lines') }}</span>
-        <span class="font-mono text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
-          {{ item.totals.lines }}
-        </span>
-        <span class="text-muted-foreground text-xs">
-          {{ $t('imports.draft.totals.ignored', item.totals.ignored) }}
-        </span>
-      </Card>
-      <Card class="grid content-start gap-1 p-4" data-slot="total-pending">
-        <span class="text-muted-foreground text-xs">{{ $t('imports.draft.totals.pending') }}</span>
-        <span class="font-mono text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
-          {{ item.totals.pending }}
-        </span>
-        <span class="text-muted-foreground text-xs">
-          {{ item.totals.pending === 0 ? $t('imports.draft.all-resolved') : '' }}
-        </span>
-      </Card>
-      <Card class="grid content-start gap-1 p-4" data-slot="total-before">
-        <span class="text-muted-foreground text-xs">
-          {{ $t(wallet ? 'imports.draft.totals.ledger' : 'imports.draft.totals.file') }}
-        </span>
-        <CurrencyDisplay
-          :value="before"
-          :signed="before < 0"
-          class="text-xl font-semibold tracking-tight md:text-2xl"
-        />
-        <span class="text-muted-foreground text-xs">
-          {{
-            wallet
-              ? $t('imports.draft.totals.ledger-on', { date: ledgerDate })
-              : $t('imports.draft.totals.without-payment')
-          }}
-        </span>
-      </Card>
-      <Card class="grid content-start gap-1 p-4" data-slot="total-after">
-        <span class="text-muted-foreground text-xs">
-          {{
-            $t(
-              compartments
-                ? 'imports.draft.totals.free-balance-after'
-                : wallet
-                  ? 'imports.draft.totals.balance-after'
-                  : 'imports.draft.totals.invoice-after',
-            )
-          }}
-        </span>
-        <CurrencyDisplay
-          :value="item.warnings.afterSave"
-          :signed="item.warnings.afterSave < 0"
-          class="text-xl font-semibold tracking-tight md:text-2xl"
-        />
-        <span class="text-muted-foreground text-xs">
+    <div
+      class="grid grid-cols-1 gap-3 md:grid-cols-2 *:min-w-0"
+      :class="compartments ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
+    >
+      <SummaryCard
+        :label="$t('imports.draft.totals.lines')"
+        :note="$t('imports.draft.totals.ignored', item.totals.ignored)"
+        data-slot="total-lines"
+      >
+        <template #value>{{ item.totals.lines }}</template>
+      </SummaryCard>
+      <SummaryCard
+        :label="$t('imports.draft.totals.pending')"
+        :note="item.totals.pending === 0 ? $t('imports.draft.all-resolved') : ''"
+        data-slot="total-pending"
+      >
+        <template #value>{{ item.totals.pending }}</template>
+      </SummaryCard>
+      <SummaryCard
+        :label="$t(wallet ? 'imports.draft.totals.ledger' : 'imports.draft.totals.file')"
+        :value="before"
+        :signed="before < 0"
+        :note="
+          wallet
+            ? $t('imports.draft.totals.ledger-on', { date: ledgerDate })
+            : $t('imports.draft.totals.without-payment')
+        "
+        data-slot="total-before"
+      />
+      <SummaryCard
+        :label="
+          $t(
+            compartments
+              ? 'imports.draft.totals.free-balance-after'
+              : wallet
+                ? 'imports.draft.totals.balance-after'
+                : 'imports.draft.totals.invoice-after',
+          )
+        "
+        :value="item.warnings.afterSave"
+        :signed="item.warnings.afterSave < 0"
+        data-slot="total-after"
+      >
+        <template #note>
           {{ $t('imports.draft.totals.difference', { value: differenceText }) }}
           <template v-if="!wallet && item.warnings.ignoredCredits !== 0">
             ·
@@ -93,22 +82,15 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
               })
             }}
           </template>
-        </span>
-      </Card>
-      <Card
+        </template>
+      </SummaryCard>
+      <SummaryCard
         v-if="compartments"
-        class="grid content-start gap-1 p-4"
+        :label="$t('imports.draft.totals.total-after')"
+        :value="item.warnings.totalAfterSave!"
+        :signed="item.warnings.totalAfterSave! < 0"
         data-slot="total-after-compartments"
-      >
-        <span class="text-muted-foreground text-xs">
-          {{ $t('imports.draft.totals.total-after') }}
-        </span>
-        <CurrencyDisplay
-          :value="item.warnings.totalAfterSave!"
-          :signed="item.warnings.totalAfterSave! < 0"
-          class="text-xl font-semibold tracking-tight md:text-2xl"
-        />
-      </Card>
+      />
     </div>
     <div
       v-if="unlinked > 0"

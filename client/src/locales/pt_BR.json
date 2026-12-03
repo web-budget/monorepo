@@ -1522,9 +1522,7 @@
     },
     "summary": {
       "revenues": "Receitas pagas",
-      "revenues-note": "Só o que foi recebido",
       "expenses": "Despesas pagas",
-      "expenses-note": "Inclui pagamentos de fatura pagos",
       "result": "Resultado",
       "result-note": "Receitas − despesas",
       "accumulated": "Acumulado",

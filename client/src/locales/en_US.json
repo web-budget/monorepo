@@ -1522,9 +1522,7 @@
     },
     "summary": {
       "revenues": "Paid revenues",
-      "revenues-note": "Only what was received",
       "expenses": "Paid expenses",
-      "expenses-note": "Includes paid invoice payments",
       "result": "Result",
       "result-note": "Revenues − expenses",
       "accumulated": "Accumulated",

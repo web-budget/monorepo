@@ -301,6 +301,8 @@ describe('PeriodClosingView', () => {
     expect(summary).toMatch(/AcumuladoR\$\s2\.000,00/)
     expect(summary).not.toMatch(/[+−]R\$/)
     expect(summary).toContain('Anteriores + atual')
+    expect(summary).not.toContain('Só o que foi recebido')
+    expect(summary).not.toContain('Inclui pagamentos de fatura pagos')
   })
 
   it('leaves out of the accumulated the open periods that start after the one being closed', async () => {
