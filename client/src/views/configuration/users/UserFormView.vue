@@ -23,6 +23,7 @@ import { sortRoles } from '@/components/users/roles'
 import UserStatusBadge from '@/components/users/UserStatusBadge.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useCrudForm } from '@/composables/useCrudForm'
+import { useDemoMode } from '@/composables/useDemoMode'
 import { useNotification } from '@/composables/useNotification'
 import { useUserActions } from '@/composables/useUserActions'
 import {
@@ -50,7 +51,12 @@ const { showSuccess } = useNotification()
 
 const updating = computed(() => props.id !== undefined)
 const loadedUser = computed(() => (user.value?.id === props.id ? user.value : null))
+const { isProtectedAccount } = useDemoMode()
+const protectedTarget = computed(
+  () => loadedUser.value !== null && isProtectedAccount(loadedUser.value.email),
+)
 const ownAccount = computed(() => loadedUser.value?.email === auth.session?.email)
+const restricted = computed(() => protectedTarget.value || ownAccount.value)
 const passwordTarget = ref<UserView | null>(null)
 
 const form = useForm({
@@ -127,6 +133,7 @@ onMounted(() => run(store.findRoles))
     :loading="loadingRecord"
     :submitting="submitting"
     :dirty="dirty"
+    :readonly="protectedTarget"
     :messages="[...messages, ...actionMessages]"
     :fields="fields"
     :submit-label="updating ? $t('form.save') : $t('form.create')"
@@ -238,7 +245,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="passwordTarget = loadedUser"
           >
             <KeyRound />{{ $t('users.password.action') }}
@@ -248,7 +255,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="resetTotp(loadedUser)"
           >
             <ShieldOff />{{ $t('users.totp-reset.menu') }}
@@ -258,7 +265,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="block(loadedUser)"
           >
             <Lock />{{ $t('users.block.menu') }}
@@ -277,7 +284,7 @@ onMounted(() => run(store.findRoles))
             type="button"
             variant="ghost"
             class="text-destructive hover:text-destructive justify-start"
-            :disabled="ownAccount"
+            :disabled="restricted"
             @click="removeUser(loadedUser)"
           >
             <Trash2 />{{ $t('users.remove.action') }}

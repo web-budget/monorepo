@@ -29,6 +29,7 @@ function sessionWith(roles: Role[]): SessionResponse {
     googleLinked: false,
     totpEnabled: false,
     totpRequired: false,
+    demoModeEnabled: false,
     roles,
   }
 }

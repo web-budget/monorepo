@@ -87,6 +87,7 @@ export interface TrustedDeviceView {
 
 export interface AuthConfigResponse {
   googleAuthEnabled: boolean
+  demoModeEnabled: boolean
 }
 
 export interface SessionResponse {
@@ -100,6 +101,7 @@ export interface SessionResponse {
   googleLinked: boolean
   totpEnabled: boolean
   totpRequired: boolean
+  demoModeEnabled: boolean
 }
 
 export interface PasswordChangeRequest {

@@ -31,4 +31,11 @@ describe('appVersion', () => {
     expect(APP_VERSION).toBe('4.0.0-alpha1')
     expect(APP_VERSION_LABEL).toBe('v4.0.0-alpha1')
   })
+
+  it('appends the demonstration marker to the label only in demonstration mode', async () => {
+    const { versionLabelOf } = await loadAppVersion('4.0.0')
+
+    expect(versionLabelOf(false)).toBe('v4.0.0')
+    expect(versionLabelOf(true)).toBe('v4.0.0 · demo')
+  })
 })

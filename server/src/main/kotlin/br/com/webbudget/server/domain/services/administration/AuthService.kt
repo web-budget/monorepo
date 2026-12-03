@@ -17,6 +17,7 @@ import br.com.webbudget.server.domain.exceptions.TotpAlreadyEnabledException
 import br.com.webbudget.server.domain.security.CurrentUser
 import br.com.webbudget.server.domain.security.CurrentUserProvider
 import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
+import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.config.security.GoogleAuthProperties
 import br.com.webbudget.server.infrastructure.config.security.GoogleLinkTokenStore
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
@@ -52,7 +53,8 @@ class AuthService(
     private val userService: UserService,
     private val securityNoticeNotifier: SecurityNoticeNotifier,
     private val googleLinkTokenStore: GoogleLinkTokenStore,
-    private val googleAuthProperties: GoogleAuthProperties
+    private val googleAuthProperties: GoogleAuthProperties,
+    private val demoModeGuard: DemoModeGuard
 ) {
 
     private val unknownUserPasswordHash: String by lazy { passwordEncoder.encode(UNKNOWN_USER_PASSWORD)!! }
@@ -98,6 +100,8 @@ class AuthService(
     @Transactional
     fun enrollTotp(email: String, password: String, clientIp: String): TotpEnrollment {
 
+        demoModeGuard.assertNotProtectedAccount(email)
+
         val user = verifyCredentials(email, password, clientIp)
 
         if (user.totpEnabled) {
@@ -120,6 +124,8 @@ class AuthService(
         request: HttpServletRequest,
         response: HttpServletResponse
     ): CurrentUser {
+
+        demoModeGuard.assertNotProtectedAccount(email)
 
         val user = verifyCredentials(email, password, clientIp)
 
@@ -182,6 +188,8 @@ class AuthService(
             googleLinkTokenStore.burn(linkToken)
             throw InvalidGoogleLinkTokenException()
         }
+
+        demoModeGuard.assertNotProtectedAccount(user.email)
 
         try {
             verifyCredentials(user.email, password, clientIp) { user }
@@ -252,6 +260,9 @@ class AuthService(
     ) {
 
         val sessionUser = currentUserProvider.getSessionUser()
+
+        demoModeGuard.assertNotProtectedAccount(sessionUser.email)
+
         val attemptKey = sessionUser.externalId.toString()
 
         passwordChangeAttemptLimiter.checkNotLocked(attemptKey)

@@ -8,6 +8,7 @@ import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.administration.UserValidator
+import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.config.security.SelfActionGuard
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.GrantRepository
@@ -28,6 +29,7 @@ class UserService(
     private val passwordEncoder: PasswordEncoder,
     private val roleRepository: RoleRepository,
     private val selfActionGuard: SelfActionGuard,
+    private val demoModeGuard: DemoModeGuard,
     private val accountMailNotifier: AccountMailNotifier,
     private val securityNoticeNotifier: SecurityNoticeNotifier,
     private val accountActivationService: AccountActivationService,
@@ -73,6 +75,8 @@ class UserService(
     @Transactional
     fun updateAccount(user: User, roles: List<String>): User {
 
+        demoModeGuard.assertNotProtectedAccount(user.email)
+
         selfActionGuard.assertRolesAndActivationUnchanged(user, roles)
 
         updateValidators.forEach { it.validate(user) }
@@ -88,11 +92,17 @@ class UserService(
     }
 
     @Transactional
-    fun updatePassword(user: User, password: String): User =
-        userRepository.updatePassword(user, passwordEncoder.encode(password)!!)
+    fun updatePassword(user: User, password: String): User {
+
+        demoModeGuard.assertNotProtectedAccount(user.email)
+
+        return userRepository.updatePassword(user, passwordEncoder.encode(password)!!)
+    }
 
     @Transactional
     fun resetPassword(user: User, password: String): User {
+
+        demoModeGuard.assertNotProtectedAccount(user.email)
 
         selfActionGuard.assertNotSelf(user)
 
@@ -123,6 +133,8 @@ class UserService(
     @Transactional
     fun block(user: User): User {
 
+        demoModeGuard.assertNotProtectedAccount(user.email)
+
         selfActionGuard.assertNotSelf(user)
 
         requireStatus(user, UserStatus.APPROVED)
@@ -149,6 +161,8 @@ class UserService(
     @Transactional
     fun resetTotp(user: User) {
 
+        demoModeGuard.assertNotProtectedAccount(user.email)
+
         selfActionGuard.assertNotSelf(user)
 
         val userId = requireNotNull(user.id) { "user.errors.null-id" }
@@ -161,6 +175,8 @@ class UserService(
 
     @Transactional
     fun deleteAccount(user: User) {
+
+        demoModeGuard.assertNotProtectedAccount(user.email)
 
         require(!user.isMainAdmin()) { "user.errors.cannot-delete-admin" }
 

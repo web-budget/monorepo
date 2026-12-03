@@ -12,6 +12,7 @@ import br.com.webbudget.server.domain.exceptions.MailNotConfiguredException
 import br.com.webbudget.server.domain.exceptions.MailPasswordUnreadableException
 import br.com.webbudget.server.domain.services.administration.MailSettingsService
 import br.com.webbudget.server.infrastructure.config.MailTemplateConfiguration
+import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import br.com.webbudget.server.jooq.administration.tables.references.MAIL_SETTINGS
 import br.com.webbudget.server.utilities.contents
@@ -49,6 +50,9 @@ class MailSenderTest : BaseIntegrationTest() {
     private lateinit var mailPasswordCipher: MailPasswordCipher
 
     @Autowired
+    private lateinit var demoModeGuard: DemoModeGuard
+
+    @Autowired
     private lateinit var dsl: DSLContext
 
     @Autowired
@@ -78,7 +82,7 @@ class MailSenderTest : BaseIntegrationTest() {
         engine: TemplateEngine = mailTemplateEngine,
         messages: MessageSource = mailMessageSource,
         cipher: MailPasswordCipher = mailPasswordCipher
-    ) = MailSender(mailSettingsRepository, cipher, engine, messages, "https://webbudget.example.com")
+    ) = MailSender(mailSettingsRepository, cipher, engine, messages, "https://webbudget.example.com", demoModeGuard)
 
     private fun server(
         host: String = "127.0.0.1",

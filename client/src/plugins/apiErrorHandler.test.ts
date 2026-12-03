@@ -110,6 +110,7 @@ describe('installApiErrorHandler', () => {
       googleLinked: false,
       totpEnabled: false,
       totpRequired: false,
+      demoModeEnabled: false,
       roles: [],
     }
     const client = createClient({ status: 401, data: { error: 'session-revoked' } }, router)
@@ -224,6 +225,18 @@ describe('installApiErrorHandler', () => {
 
     await flushToasts()
     expect(toast.error).toHaveBeenCalledWith('Requisição não autorizada', expect.anything())
+    expect(router.currentRoute.value.fullPath).toBe('/private')
+  })
+
+  it('tells the user when the demonstration mode refuses the action', async () => {
+    const router = createRouterAt()
+    await router.push('/private')
+    const client = createClient({ status: 403, data: { error: 'demo_mode' } }, router)
+
+    await expect(client.post('/x')).rejects.toMatchObject({ status: 403 })
+
+    await flushToasts()
+    expect(toast.warning).toHaveBeenCalledWith('Indisponível na demonstração', expect.anything())
     expect(router.currentRoute.value.fullPath).toBe('/private')
   })
 

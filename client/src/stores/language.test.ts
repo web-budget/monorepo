@@ -24,6 +24,7 @@ const session: SessionResponse = {
   googleLinked: false,
   totpEnabled: false,
   totpRequired: false,
+  demoModeEnabled: false,
   roles: [],
 }
 

@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.exceptions.MailDeliveryFailedException
 import br.com.webbudget.server.domain.exceptions.MailEncryptionKeyMissingException
 import br.com.webbudget.server.domain.exceptions.MailNotConfiguredException
 import br.com.webbudget.server.domain.exceptions.MailPasswordUnreadableException
+import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.mail.MessagingException
@@ -33,10 +34,17 @@ class MailSender(
     @param:Qualifier("mailMessageSource")
     private val mailMessageSource: MessageSource,
     @param:Value($$"${web-budget.frontend-url}")
-    private val frontendUrl: String
+    private val frontendUrl: String,
+    private val demoModeGuard: DemoModeGuard
 ) {
 
     fun send(message: MailMessage) {
+
+        if (demoModeGuard.isDemoMode()) {
+            logger.info { "Demonstration mode is on, so the sending of [${message.templateName}] was skipped" }
+            return
+        }
+
         try {
             val settings = mailSettingsRepository.find()
 
@@ -67,6 +75,8 @@ class MailSender(
     }
 
     fun sendTest(message: MailMessage) {
+
+        demoModeGuard.assertNotDemoMode()
 
         val settings = mailSettingsRepository.find()
 

@@ -91,7 +91,8 @@ data class DueDateNoticesForm(
 )
 
 data class AuthConfigView(
-    val googleAuthEnabled: Boolean
+    val googleAuthEnabled: Boolean,
+    val demoModeEnabled: Boolean
 )
 
 data class LoginStepView(
@@ -161,12 +162,13 @@ data class SessionView(
     val hasPassword: Boolean,
     val googleLinked: Boolean,
     val totpEnabled: Boolean,
-    val totpRequired: Boolean
+    val totpRequired: Boolean,
+    val demoModeEnabled: Boolean
 ) {
 
     companion object {
 
-        fun from(user: CurrentUser, totpRequired: Boolean): SessionView = SessionView(
+        fun from(user: CurrentUser, totpRequired: Boolean, demoModeEnabled: Boolean): SessionView = SessionView(
             name = user.name,
             email = user.email,
             status = user.status,
@@ -176,7 +178,8 @@ data class SessionView(
             hasPassword = user.hasPassword,
             googleLinked = user.googleLinked,
             totpEnabled = user.totpEnabled,
-            totpRequired = totpRequired
+            totpRequired = totpRequired,
+            demoModeEnabled = demoModeEnabled
         )
     }
 }
