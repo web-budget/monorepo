@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import StatementGroup from '@/components/common/StatementGroup.vue'
+import StatementRow from '@/components/common/StatementRow.vue'
+import StatementSummary from '@/components/common/StatementSummary.vue'
 
 interface StatementWallet {
   name: string
@@ -9,7 +12,7 @@ interface StatementWallet {
 }
 
 const props = defineProps<{
-  title: string
+  title?: string
   from: StatementWallet | null
   to: StatementWallet | null
   value: number
@@ -40,47 +43,34 @@ const sides = computed(() => [
 </script>
 
 <template>
-  <aside
-    class="border-border bg-muted/40 grid content-start gap-4 rounded-md border p-4"
-    :aria-label="title"
-    data-slot="transfer-statement"
-  >
+  <StatementSummary :aria-label="title" data-slot="transfer-statement">
     <p
+      v-if="title"
       class="text-muted-foreground flex items-center justify-between text-[11px] font-medium tracking-wider uppercase"
     >
       <span>{{ title }}</span>
       <DateTimeDisplay class="font-mono" :value="today" />
     </p>
-    <template v-for="(side, index) in sides" :key="side.key">
-      <hr v-if="index > 0" class="border-border border-t border-dashed" />
-      <div :data-side="side.key" class="grid gap-1.5 font-mono text-[13px] tabular-nums">
-        <p class="font-sans text-sm font-semibold">{{ side.name ?? '---' }}</p>
-        <div class="flex items-baseline gap-2">
-          <span class="text-muted-foreground">{{ $t('transfer.statement.before') }}</span>
-          <span class="border-border flex-1 border-b border-dotted" />
-          <CurrencyDisplay :value="side.before" :signed="isNegative(side.before)" glued />
-        </div>
-        <div
-          :class="[
-            'flex items-baseline gap-2',
-            side.key === 'from' ? 'text-expense' : 'text-income',
-          ]"
-        >
-          <span class="text-muted-foreground">
-            {{ $t(side.key === 'from' ? 'transfer.statement.debit' : 'transfer.statement.credit') }}
-          </span>
-          <span class="border-border flex-1 border-b border-dotted" />
-          <CurrencyDisplay
-            :value="Math.abs(side.amount)"
-            :tone="side.key === 'from' ? 'expense' : 'income'"
-          />
-        </div>
-        <div class="border-border flex items-baseline gap-2 border-t pt-1.5 font-semibold">
-          <span class="text-foreground">{{ $t('transfer.statement.after') }}</span>
-          <span class="border-border flex-1 border-b border-dotted" />
-          <CurrencyDisplay :value="side.after" :signed="isNegative(side.after)" glued />
-        </div>
-      </div>
-    </template>
-  </aside>
+    <StatementGroup
+      v-for="side in sides"
+      :key="side.key"
+      :title="side.name ?? '---'"
+      :data-side="side.key"
+    >
+      <StatementRow :label="$t('transfer.statement.before')">
+        <CurrencyDisplay :value="side.before" :signed="isNegative(side.before)" glued />
+      </StatementRow>
+      <StatementRow
+        :label="$t(side.key === 'from' ? 'transfer.statement.debit' : 'transfer.statement.credit')"
+      >
+        <CurrencyDisplay
+          :value="Math.abs(side.amount)"
+          :tone="side.key === 'from' ? 'expense' : 'income'"
+        />
+      </StatementRow>
+      <StatementRow :label="$t('transfer.statement.after')" variant="total">
+        <CurrencyDisplay :value="side.after" :signed="isNegative(side.after)" glued />
+      </StatementRow>
+    </StatementGroup>
+  </StatementSummary>
 </template>

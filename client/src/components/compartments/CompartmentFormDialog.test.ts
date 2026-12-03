@@ -179,4 +179,10 @@ describe('CompartmentFormDialog', () => {
     expect(press.defaultPrevented).toBe(true)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  it('is lg wide, by the width rule of the action dialogs', async () => {
+    await render({ open: true })
+
+    expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-lg')
+  })
 })
