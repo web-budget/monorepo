@@ -169,10 +169,16 @@ describe('extra parameters', () => {
   })
 
   it('writes the extra values that are filled and drops the ones that are not', () => {
-    const query = buildListQuery({ period: 'old', from: 'email' }, defaults, 'ACTIVE', {
-      period: 'p-2',
-      type: '',
-    }, ['period', 'type'])
+    const query = buildListQuery(
+      { period: 'old', from: 'email' },
+      defaults,
+      'ACTIVE',
+      {
+        period: 'p-2',
+        type: '',
+      },
+      ['period', 'type'],
+    )
 
     expect(query).toEqual({ period: 'p-2', from: 'email' })
   })

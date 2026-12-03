@@ -126,28 +126,28 @@ describe('UpcomingCard', () => {
       ),
     })
 
-    it('shows 15 per page with the footer outside the card', async () => {
-      const wrapper = render(many(20))
+    it('shows 25 per page with the footer outside the card', async () => {
+      const wrapper = render(many(30))
 
-      expect(wrapper.findAll('tbody tr')).toHaveLength(15)
+      expect(wrapper.findAll('tbody tr')).toHaveLength(25)
       const footer = wrapper.getComponent(ItemsTableFooter)
-      expect(footer.text()).toContain('1–15 de 20 movimentos')
+      expect(footer.text()).toContain('1–25 de 30 movimentos')
       expect(wrapper.find('[data-slot="card"]').element.contains(footer.element)).toBe(false)
 
-      footer.vm.$emit('pageChanged', { currentPage: 1, pageSize: 15 })
+      footer.vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
       await nextTick()
       expect(wrapper.findAll('tbody tr')).toHaveLength(5)
-      expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Movimento 15')
+      expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Movimento 25')
     })
 
     it('goes back to the first page when the movements change', async () => {
-      const wrapper = render(many(20))
+      const wrapper = render(many(30))
       wrapper
         .getComponent(ItemsTableFooter)
-        .vm.$emit('pageChanged', { currentPage: 1, pageSize: 15 })
+        .vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
       await nextTick()
 
-      await wrapper.setProps({ upcoming: many(18) })
+      await wrapper.setProps({ upcoming: many(28) })
 
       expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Movimento 0')
     })

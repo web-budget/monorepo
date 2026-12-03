@@ -95,15 +95,15 @@ export function useReconciliationHistory(walletId: () => string) {
     writeRoute()
   }
 
-  function retry() {
-    return change({ currentPage: current.value, pageSize: size.value })
-  }
-
   async function restart() {
     selectedId.value = ''
     current.value = 0
     await track(fetchPage)
     writeRoute()
+  }
+
+  function retry() {
+    return load()
   }
 
   onMounted(load)

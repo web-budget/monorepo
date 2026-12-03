@@ -68,7 +68,9 @@ const columns = computed<ItemsTableColumn[]>(() => [
 ])
 
 const errorMessage = computed(() =>
-  props.failed && props.reconciliations.length === 0 ? t('wallet.history.error') : undefined,
+  props.failed && !props.loading && props.reconciliations.length === 0
+    ? t('wallet.history.error')
+    : undefined,
 )
 
 function adjustmentTarget(reconciliation: ReconciliationView) {

@@ -101,8 +101,8 @@ function reload() {
 
 const actions = useMovementActions(reload)
 const closeInvoice = useCloseClosingInvoice(reload)
-const selection = useMovementSelection(() => pendencies.value)
 const pagination = useClientPagination(() => pendencies.value)
+const selection = useMovementSelection(() => pagination.pageItems.value)
 const batch = useBatchPayment(async () => {
   selection.clear()
   await reload()
@@ -163,7 +163,7 @@ const nextPeriodNote = computed(() => {
 const ready = computed(() => summary.value?.canClose === true && !loading.value)
 
 const pendencyColumns = computed<ItemsTableColumn[]>(() => [
-  { field: 'select', header: t('movement.selection.select-all'), mobile: 'hide' },
+  { field: 'select', header: t('movement.selection.select-all'), class: 'w-10', mobile: 'hide' },
   {
     field: 'name',
     header: t('period-closing.pendencies.movement'),

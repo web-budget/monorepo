@@ -1867,6 +1867,7 @@
       "deposit": "Saved",
       "withdrawal": "Withdrawn",
       "empty-title": "No movements yet",
+      "error": "Could not load the movements",
       "noun": "movement | movements",
       "open-entry": "Open the line in the statement",
       "open-import": "Open the import",

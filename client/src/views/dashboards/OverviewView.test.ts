@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dashboardsApi } from '@/api/dashboards'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -402,6 +403,31 @@ describe('OverviewView', () => {
     await wrapper.findAll('tbody tr')[0]!.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(router.currentRoute.value.query.period).toBe('p-10')
+  })
+
+  it('pages the table on the client, with the footer outside the card and back to the first page on a new year', async () => {
+    vi.mocked(dashboardsApi.findOverview).mockResolvedValue({
+      ...overview,
+      periods: Array.from({ length: 30 }, (_, index) =>
+        period(`p-${index}`, `2026-01-${String(index + 1).padStart(2, '0')}`, 100, 50, true),
+      ),
+    })
+    const { wrapper, router } = await render()
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(25)
+    const footer = wrapper.getComponent(ItemsTableFooter)
+    expect(footer.text()).toContain('1–25 de 30 períodos')
+    expect(
+      wrapper.get('[data-slot="periods"] [data-slot="card"]').element.contains(footer.element),
+    ).toBe(false)
+
+    footer.vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
+    await settle()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+
+    await router.replace({ query: { year: '2025' } })
+    await settle()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(25)
   })
 
   it('turns the table into one card per period on the phone', async () => {

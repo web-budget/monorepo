@@ -827,17 +827,19 @@ describe('BalanceDetailView', () => {
       const { wrapper, router } = await render(wallet, '/balances/w-1/detail?reconciliation=r-9')
 
       expect(historyCalls()).toEqual([['w-1', { page: 0, size: 25 }]])
-      expect(wrapper.find('tbody [data-selected]').exists()).toBe(false)
+      expect(wrapper.find('tbody [data-picked]').exists()).toBe(false)
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
       expect(router.currentRoute.value.fullPath).toBe('/balances/w-1/detail')
     })
 
-    it('shows the server error when the position cannot be read', async () => {
+    it('shows the error in the card when the position cannot be read', async () => {
       vi.mocked(reconciliationsApi.findPosition).mockRejectedValue(problem(500))
 
       const { wrapper } = await render(wallet, '/balances/w-1/detail?reconciliation=r-1')
 
-      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+      expect(
+        wrapper.find('[data-slot="reconciliation-history"] [data-state="error"]').exists(),
+      ).toBe(true)
     })
 
     it('shows the server error when the history cannot be loaded', async () => {
@@ -854,7 +856,7 @@ describe('BalanceDetailView', () => {
         extraRoutes,
       )
 
-      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
       expect(
         wrapper.find('[data-slot="reconciliation-history"] [data-state="error"]').text(),
       ).toContain('Tentar de novo')

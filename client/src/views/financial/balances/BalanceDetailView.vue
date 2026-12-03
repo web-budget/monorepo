@@ -76,6 +76,10 @@ function openHistory(compartmentId: string) {
 
 const history = useReconciliationHistory(() => props.id)
 
+const pageHistoryMessages = computed(() =>
+  history.failed.value && history.total.value === 0 ? [] : history.messages.value,
+)
+
 const reconciliation = useReconciliation(() =>
   Promise.all([reloadErrors.run(loadWallet), history.restart()]),
 )
@@ -141,7 +145,7 @@ function accountLine(current: WalletBalanceView) {
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="[...reloadErrors.messages.value, ...history.messages.value]" />
+    <ServerErrorAlert :messages="[...reloadErrors.messages.value, ...pageHistoryMessages]" />
     <template v-if="wallet">
       <Alert v-if="uncovered.length > 0" variant="attention" data-slot="shortfall-alert">
         <TriangleAlert />

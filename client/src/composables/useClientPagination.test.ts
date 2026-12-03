@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
+import { MINIMUM_PAGE_SIZE } from '@/components/listing/itemsTable'
 import { useClientPagination } from '@/composables/useClientPagination'
 
 function numbers(count: number) {
@@ -7,12 +8,12 @@ function numbers(count: number) {
 }
 
 describe('useClientPagination', () => {
-  it('shows the first page of 15 by default', () => {
+  it('shows the first page of the minimum size by default', () => {
     const pagination = useClientPagination(numbers(40))
 
-    expect(pagination.pageItems.value).toEqual(numbers(15))
+    expect(pagination.pageItems.value).toEqual(numbers(MINIMUM_PAGE_SIZE))
     expect(pagination.currentPage.value).toBe(0)
-    expect(pagination.pageSize.value).toBe(15)
+    expect(pagination.pageSize.value).toBe(MINIMUM_PAGE_SIZE)
   })
 
   it('slices the page asked for, with a size of its own', () => {
@@ -26,11 +27,11 @@ describe('useClientPagination', () => {
   it('goes back to the first page when the size changes the page', () => {
     const pagination = useClientPagination(numbers(100))
 
-    pagination.change({ currentPage: 2, pageSize: 15 })
-    pagination.change({ currentPage: 0, pageSize: 30 })
+    pagination.change({ currentPage: 2, pageSize: 25 })
+    pagination.change({ currentPage: 0, pageSize: 50 })
 
-    expect(pagination.pageItems.value).toEqual(numbers(30))
-    expect(pagination.pageSize.value).toBe(30)
+    expect(pagination.pageItems.value).toEqual(numbers(50))
+    expect(pagination.pageSize.value).toBe(50)
   })
 
   it('stays on the last page that still exists when the list shrinks', () => {

@@ -11,6 +11,7 @@ import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
 import { walletBalancesApi } from '@/api/walletBalances'
+import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import {
@@ -1049,6 +1050,27 @@ describe('PeriodClosingView', () => {
       await flushPromises()
       return wrapper.getComponent(BatchPaymentDialog)
     }
+
+    it('pages the pending items and picks only the ones of the page shown', async () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        ...movements[0]!,
+        id: `m-${100 + index}`,
+        name: `Conta ${index}`,
+      }))
+      const { wrapper } = await render('/financial/closing', blocked, { pendencies: many })
+
+      expect(wrapper.findAll('[data-slot="pendencies"] tbody tr')).toHaveLength(25)
+      const footer = wrapper.getComponent(ItemsTableFooter)
+      expect(footer.text()).toContain('1–25 de 30 pendências')
+
+      await wrapper.get('[data-slot="pendencies"] thead [data-slot="checkbox"]').trigger('click')
+      expect(bar(wrapper).text()).toContain('25 selecionados')
+
+      footer.vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
+      await settle()
+      expect(wrapper.findAll('[data-slot="pendencies"] tbody tr')).toHaveLength(5)
+      expect(bar(wrapper).text()).toContain('25 selecionados')
+    })
 
     it('has no bar until a pending item is picked', async () => {
       const { wrapper } = await render()
