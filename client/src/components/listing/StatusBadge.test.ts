@@ -46,8 +46,17 @@ describe('StatusBadge', () => {
     expect(render({ active: false, ...labels }).text()).toBe('Inativo')
   })
 
-  it('dims the badge of an inactive record', () => {
-    expect(render({ active: false }).classes()).toContain('opacity-70')
-    expect(render({ active: true }).classes()).not.toContain('opacity-70')
+  it('shows an active record with the approved dot and an inactive one as neutral', () => {
+    const active = render({ active: true })
+    const inactive = render({ active: false })
+
+    expect(active.classes()).toContain('bg-income-muted')
+    expect(active.classes()).toContain('text-income')
+    expect(active.classes()).toContain('before:size-1.5')
+    expect(active.classes()).not.toContain('bg-secondary')
+    expect(inactive.classes()).toContain('bg-secondary')
+    expect(inactive.classes()).not.toContain('bg-income-muted')
+    expect(inactive.classes()).not.toContain('before:size-1.5')
+    expect(inactive.classes()).not.toContain('opacity-70')
   })
 })
