@@ -1720,20 +1720,14 @@
     "title": "Saldos",
     "description": "O que há em cada carteira, livre e nos cofrinhos.",
     "detailing": "Detalhando",
-    "inactive": "Inativa",
     "total-general": "Total geral",
     "cash": "Dinheiro em espécie",
-    "table-columns": {
-      "wallet": "Carteira",
-      "free": "Livre (R$)",
-      "compartments": "Cofrinhos (R$)",
-      "total": "Total (R$)",
-      "last-reconciliation": "Última conciliação"
+    "type": {
+      "bank-account": "Contas bancárias",
+      "investment": "Investimentos",
+      "personal": "Pessoais"
     },
-    "line": {
-      "free": "Livre {amount}",
-      "compartments": "Cofrinhos {amount}"
-    },
+    "type-split": "Total por tipo: {parts}",
     "compartment-count": "{count} cofrinho | {count} cofrinhos",
     "actions": {
       "deposit": "Guardar",
