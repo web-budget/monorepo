@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -412,7 +412,7 @@ describe('RecurringLaunchView', () => {
     const { wrapper, router } = await render()
     await checkbox(wrapper, 'Aluguel').trigger('click')
 
-    wrapper.findComponent(FilterSelect).vm.$emit('update:modelValue', 'p-10')
+    wrapper.findComponent(ContextSelect).vm.$emit('update:modelValue', 'p-10')
     await settle()
 
     expect(recurringMovementsApi.findAll).toHaveBeenLastCalledWith(
@@ -426,7 +426,7 @@ describe('RecurringLaunchView', () => {
   it('goes to another page keeping the selection of the first', async () => {
     const { wrapper } = await render()
     vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf([rent], 40))
-    wrapper.findComponent(FilterSelect).vm.$emit('update:modelValue', 'p-10')
+    wrapper.findComponent(ContextSelect).vm.$emit('update:modelValue', 'p-10')
     await settle()
     await checkbox(wrapper, 'Aluguel').trigger('click')
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
@@ -457,6 +457,27 @@ describe('RecurringLaunchView', () => {
     expect(bar(wrapper).text()).toContain('1 selecionado')
   })
 
+  it('chooses the period in the header, with none as the first option', async () => {
+    const { wrapper } = await render()
+    const select = wrapper.getComponent(ContextSelect)
+
+    expect(select.props('label')).toBe('Período')
+    expect(select.props('options')[0]).toEqual({ value: '', label: 'Nenhum' })
+    expect(wrapper.get('[data-slot="page-context"]').element.contains(select.element)).toBe(true)
+  })
+
+  it('drops the period from the URL and loads nothing when none is chosen', async () => {
+    const { wrapper, router } = await render('/recurring-movements/launch?period=p-10')
+    const loads = vi.mocked(recurringMovementsApi.findAll).mock.calls.length
+
+    wrapper.getComponent(ContextSelect).vm.$emit('update:modelValue', '')
+    await settle()
+
+    expect(router.currentRoute.value.query.period).toBeUndefined()
+    expect(recurringMovementsApi.findAll).toHaveBeenCalledTimes(loads)
+    expect(wrapper.find('[data-slot="due-hint"]').exists()).toBe(false)
+  })
+
   it('asks to create a period when none is open', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
     vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf([]))
@@ -473,6 +494,7 @@ describe('RecurringLaunchView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Não há período aberto')
+    expect(wrapper.findComponent(ContextSelect).exists()).toBe(false)
     expect(recurringMovementsApi.findAll).not.toHaveBeenCalled()
     expect(stateOf(wrapper)).toBe('empty')
 

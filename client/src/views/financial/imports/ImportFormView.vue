@@ -15,9 +15,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import FilterSelect from '@/components/forms/FilterSelect.vue'
 import FormSection from '@/components/forms/FormSection.vue'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
+import SelectField from '@/components/forms/SelectField.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -53,6 +53,7 @@ const submitting = ref(false)
 
 const { values, setFieldValue, handleSubmit } = useForm({
   validationSchema: toTypedSchema(importSchema),
+  keepValuesOnUnmount: true,
   initialValues: { target: 'CARD' as ImportTarget, card: '', wallet: '', financialPeriod: '' },
 })
 
@@ -62,7 +63,7 @@ const destination = {
   wallet: computed(() => values.wallet!),
   financialPeriod: computed(() => values.financialPeriod!),
 }
-const { card, wallet, financialPeriod } = destination
+const { card, financialPeriod } = destination
 const { withoutOpenInvoice, draft } = useImportDestinationCheck(destination)
 
 const isCard = computed(() => destination.target.value === 'CARD')
@@ -219,28 +220,25 @@ function openDraft() {
                 :options="kinds.map((kind) => ({ ...kind, label: $t(kind.label) }))"
               />
               <div class="grid gap-4 md:grid-cols-2">
-                <FilterSelect
+                <SelectField
                   v-if="isCard"
-                  :model-value="card"
+                  name="card"
                   :label="$t('imports.form.card')"
                   required
                   :options="cardChoices"
-                  @update:model-value="(value: string) => setFieldValue('card', value)"
                 />
-                <FilterSelect
+                <SelectField
                   v-else
-                  :model-value="wallet"
+                  name="wallet"
                   :label="$t('imports.form.wallet')"
                   required
                   :options="walletChoices"
-                  @update:model-value="(value: string) => setFieldValue('wallet', value)"
                 />
-                <FilterSelect
-                  :model-value="financialPeriod"
+                <SelectField
+                  name="financialPeriod"
                   :label="$t('imports.form.period')"
                   required
                   :options="periodChoices"
-                  @update:model-value="(value: string) => setFieldValue('financialPeriod', value)"
                 />
               </div>
             </div>

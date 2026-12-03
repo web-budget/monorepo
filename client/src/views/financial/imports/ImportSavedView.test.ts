@@ -268,6 +268,24 @@ describe('ImportSavedView', () => {
     expect(router.currentRoute.value.query).toEqual({ status })
   })
 
+  it('has the standard bar without the search, and Limpar goes back to the first tab', async () => {
+    const { wrapper, router } = await render()
+    const card = wrapper.get('[data-slot="filter-card"]')
+
+    expect(card.find('input[type="search"]').exists()).toBe(false)
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeDefined()
+
+    await buttonWithText(wrapper, 'Ignoradas').trigger('click')
+    await flushPromises()
+    expect(buttonWithText(wrapper, 'Limpar').attributes('disabled')).toBeUndefined()
+
+    await buttonWithText(wrapper, 'Limpar').trigger('click')
+    await flushPromises()
+
+    expect(lastQuery().actions).toEqual(['CREATE'])
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
   it('opens on the tab of the URL', async () => {
     await render(entry(), cardLines, '/imports?status=IGNORED&page=2')
 

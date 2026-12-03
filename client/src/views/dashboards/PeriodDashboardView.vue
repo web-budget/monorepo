@@ -9,17 +9,11 @@ import BudgetCard from '@/components/dashboards/BudgetCard.vue'
 import CardsUsageCard from '@/components/dashboards/CardsUsageCard.vue'
 import PeriodGoalsCard from '@/components/dashboards/PeriodGoalsCard.vue'
 import UpcomingCard from '@/components/dashboards/UpcomingCard.vue'
+import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
@@ -33,7 +27,6 @@ const store = usePeriodDashboardStore()
 const { dashboard, periods } = storeToRefs(store)
 const { messages, run } = useServerErrors()
 
-const today = new Date()
 const loadFailed = ref(false)
 const ready = ref(false)
 
@@ -130,18 +123,13 @@ function createPeriod() {
       <template v-if="dashboard" #badge>
         <PeriodStatusBadge :status="dashboard.period.status" />
       </template>
-      <template v-if="dashboard" #actions>
-        <Select :model-value="dashboard.period.id" @update:model-value="changePeriod">
-          <SelectTrigger :aria-label="$t('period-dashboard.period')" class="w-auto">
-            <CalendarRange />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="choice in periodChoices" :key="choice.value" :value="choice.value">
-              {{ choice.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+      <template v-if="dashboard" #context>
+        <ContextSelect
+          :label="$t('period-dashboard.period')"
+          :options="periodChoices"
+          :model-value="dashboard.period.id"
+          @update:model-value="changePeriod"
+        />
       </template>
     </PageHeader>
     <ListState
@@ -179,12 +167,7 @@ function createPeriod() {
         @edit-goals="editGoals()"
       />
       <BudgetCard :lines="dashboard.budget" :tab="tab" @update:tab="changeTab" />
-      <UpcomingCard
-        v-if="dashboard.upcoming"
-        :upcoming="dashboard.upcoming"
-        :today="today"
-        @open="openMovement"
-      />
+      <UpcomingCard v-if="dashboard.upcoming" :upcoming="dashboard.upcoming" @open="openMovement" />
       <CardsUsageCard
         v-if="dashboard.cards.length > 0"
         :cards="dashboard.cards"

@@ -14,7 +14,7 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import ReadjustValueDialog from '@/components/recurring/ReadjustValueDialog.vue'
 import RecurringInstallments from '@/components/recurring/RecurringInstallments.vue'
 import RecurringRowActions from '@/components/recurring/RecurringRowActions.vue'
-import RecurringStatusBadge from '@/components/recurring/RecurringStatusBadge.vue'
+import StatusBadge from '@/components/listing/StatusBadge.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { Button } from '@/components/ui/button'
 import { useCrudList } from '@/composables/useCrudList'
@@ -246,7 +246,11 @@ function openDetail(recurringMovement: RecurringMovementView) {
           <template v-else>{{ $t('recurrent-movement.launch.manual') }}</template>
         </template>
         <template #cell-situation="{ item }">
-          <RecurringStatusBadge :ended="item.ended" />
+          <StatusBadge
+            :active="!item.ended"
+            active-label="recurrent-movement.status.active"
+            inactive-label="recurrent-movement.status.ended"
+          />
         </template>
         <template #actions="{ item }">
           <RecurringRowActions
