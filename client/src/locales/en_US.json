@@ -120,6 +120,10 @@
       "detail": "Not authorized",
       "description": "You do not have permission to access this resource"
     },
+    "demo-mode": {
+      "title": "Unavailable in the demo",
+      "details": "This action is not available in demonstration mode"
+    },
     "invalid-csrf-token": {
       "title": "Request not authorized",
       "details": "The security check of the request failed, reload the page and try again"

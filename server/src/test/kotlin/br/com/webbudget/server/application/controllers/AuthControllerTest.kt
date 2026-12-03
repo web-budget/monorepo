@@ -30,6 +30,7 @@ class AuthControllerTest : BaseIntegrationTest() {
             .jsonPath("$.name").isEqualTo("Administrador")
             .jsonPath("$.email").isEqualTo("admin@webbudget.com.br")
             .jsonPath("$.status").isEqualTo("APPROVED")
+            .jsonPath("$.demoModeEnabled").isEqualTo(false)
             .jsonPath("$.roles.length()").isEqualTo(4)
             .jsonPath("$.roles[0]").isEqualTo("ADMINISTRATION")
             .jsonPath("$.roles[3]").isEqualTo("REGISTRATION")

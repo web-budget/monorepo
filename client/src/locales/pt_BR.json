@@ -120,6 +120,10 @@
       "detail": "Não autorizado",
       "description": "Você não tem permissão para acessar este recurso"
     },
+    "demo-mode": {
+      "title": "Indisponível na demonstração",
+      "details": "Esta ação não está disponível no modo de demonstração"
+    },
     "invalid-csrf-token": {
       "title": "Requisição não autorizada",
       "details": "A verificação de segurança da requisição falhou, recarregue a página e tente novamente"

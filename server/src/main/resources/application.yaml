@@ -85,3 +85,5 @@ web-budget:
     weekly-cron: ${DUE_DATE_NOTICES_WEEKLY_CRON:0 0 7 * * FRI}
   scheduling:
     enabled: ${SCHEDULING_ENABLED:true}
+  demo-mode:
+    enabled: ${DEMO_MODE_ENABLED:false}

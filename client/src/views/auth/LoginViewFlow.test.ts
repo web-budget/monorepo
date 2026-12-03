@@ -26,6 +26,7 @@ const session: SessionResponse = {
   googleLinked: false,
   totpEnabled: false,
   totpRequired: false,
+  demoModeEnabled: false,
   roles: [],
 }
 
@@ -34,7 +35,10 @@ const enrollment = { secretKey: 'JBSWY3DPEHPK3PXP', qrCodeDataUri: 'data:image/p
 const authenticated: LoginOutcome = { kind: 'authenticated', session }
 
 async function render(query = '') {
-  vi.mocked(authApi.fetchConfig).mockResolvedValue({ googleAuthEnabled: true })
+  vi.mocked(authApi.fetchConfig).mockResolvedValue({
+    googleAuthEnabled: true,
+    demoModeEnabled: false,
+  })
   const { router, plugins } = createTestPlugins({
     routes: [
       { path: '/start', name: 'start', component: { render: () => h('div') } },

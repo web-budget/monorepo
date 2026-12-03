@@ -15,7 +15,7 @@ import { queryValue } from '@/utils/queryValue'
 
 const route = useRoute()
 const auth = useAuthStore()
-const { googleAuthEnabled } = useAuthConfig()
+const { googleAuthEnabled, demoModeEnabled } = useAuthConfig()
 const { showWarn } = useNotification()
 const {
   step,
@@ -94,6 +94,7 @@ onMounted(async () => {
     :loading="submitting"
     :failure="credentialsFailure"
     :google-enabled="googleAuthEnabled"
+    :demo-mode="demoModeEnabled"
     registration-enabled
     @submit="submitCredentials"
     @register="showRegister"

@@ -16,6 +16,7 @@ import {
   SERVER_ERROR_ALERT_ID,
   SERVER_FIELDS_INJECTION_KEY,
 } from '@/components/ui/form'
+import { useDemoMode } from '@/composables/useDemoMode'
 import { useNotification } from '@/composables/useNotification'
 import { ApiError } from '@/api/client'
 import { changePasswordFormSchema } from '@/schemas/changePasswordSchema'
@@ -32,7 +33,7 @@ const FAILURES: Record<string, Failure> = {
 
 const auth = useAuthStore()
 const { showSuccess } = useNotification()
-
+const { ownAccountProtected: locked } = useDemoMode()
 const failure = ref<Failure | null>(null)
 
 const { handleSubmit, isSubmitting, values, resetForm } = useForm({
@@ -70,7 +71,7 @@ const submit = handleSubmit(async ({ currentPassword, newPassword }) => {
   <GoogleNotice v-if="!auth.session?.hasPassword" class="m-5 self-start max-md:m-4" />
   <form v-else class="grid min-h-0 grid-rows-[minmax(0,1fr)_auto]" novalidate @submit="submit">
     <div class="min-h-0 overflow-auto p-5 max-md:p-4">
-      <div class="grid gap-4 md:max-w-md">
+      <fieldset class="grid min-w-0 gap-4 md:max-w-md" :disabled="locked">
         <Alert role="status">
           <LogOut />
           <AlertTitle>{{ $t('account.password.notice') }}</AlertTitle>
@@ -133,10 +134,10 @@ const submit = handleSubmit(async ({ currentPassword, newPassword }) => {
             <FormMessage />
           </FormItem>
         </FormField>
-      </div>
+      </fieldset>
     </div>
     <div class="border-border bg-muted flex justify-end gap-2 border-t px-5 py-3">
-      <Button type="submit" :disabled="isSubmitting" :aria-busy="isSubmitting">
+      <Button type="submit" :disabled="isSubmitting || locked" :aria-busy="isSubmitting">
         <LoaderCircle v-if="isSubmitting" class="animate-spin" />
         {{ isSubmitting ? $t('account.password.saving') : $t('account.password.save') }}
       </Button>
