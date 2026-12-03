@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-railway
+  cancel-in-progress: false
+
 jobs:
   check-release:
     name: Check release
@@ -50,36 +54,31 @@ jobs:
       - name: Install jq
         run: apk add --no-cache jq
 
-      - name: Redeploy webbudget-server
-        id: redeploy
+      - name: Redeploy webbudget-server and wait for the deployment to succeed
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
-          redeploy_output=$(railway redeploy --service webbudget-server --environment production --from-source --yes --json)
-          deployment_id=$(printf '%s' "$redeploy_output" | jq -r '.id // empty')
-          if [ -z "$deployment_id" ]; then
-            echo "railway redeploy returned no deployment id: $redeploy_output"
-            exit 1
-          fi
-          echo "deployment: $deployment_id"
-          echo "deployment-id=$deployment_id" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for webbudget-server deployment to succeed
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          DEPLOYMENT_ID: ${{ steps.redeploy.outputs.deployment-id }}
-        run: |
+          list_deployments() {
+            railway deployment list --service webbudget-server --environment production --limit 5 --json
+          }
+          previous_deployments=$(list_deployments)
+          previous_id=$(printf '%s' "$previous_deployments" | jq -r 'sort_by(.createdAt) | last | .id // empty')
+          railway redeploy --service webbudget-server --environment production --from-source --yes
           for _ in $(seq 1 60); do
-            status=$(railway deployment list --service webbudget-server --environment production --json \
-              | jq -r --arg id "$DEPLOYMENT_ID" '.[] | select(.id == $id) | .status') || status=""
-            echo "status: ${status:-not listed yet}"
+            deployments=$(list_deployments) || deployments="[]"
+            deployment_id=$(printf '%s' "$deployments" | jq -r 'sort_by(.createdAt) | last | .id // empty')
+            status=""
+            if [ -n "$deployment_id" ] && [ "$deployment_id" != "$previous_id" ]; then
+              status=$(printf '%s' "$deployments" | jq -r 'sort_by(.createdAt) | last | .status')
+            fi
+            echo "deployment: ${deployment_id:-none}, status: ${status:-not listed yet}"
             case "$status" in
               SUCCESS) exit 0 ;;
               FAILED|CRASHED|REMOVED|SKIPPED) exit 1 ;;
             esac
             sleep 10
           done
-          echo "timed out waiting for webbudget-server deployment $DEPLOYMENT_ID"
+          echo "timed out waiting for the webbudget-server deployment"
           exit 1
 
   deploy-client:
