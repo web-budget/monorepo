@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
+import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
@@ -30,7 +31,6 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import OperationBadge from '@/components/statement/OperationBadge.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
@@ -413,63 +413,49 @@ const reconciliation = useReconciliation(async () => {
       </template>
     </PageHeader>
     <div class="grid grid-cols-1 gap-4 *:min-w-0">
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Card class="grid content-between gap-1 p-4" data-slot="balance">
-          <span class="text-muted-foreground text-xs">{{
-            hasCompartments ? $t('statement.free-balance') : $t('statement.balance')
-          }}</span>
-          <CurrencyDisplay
-            v-if="balance !== null"
-            :value="balance"
-            :signed="balance < 0"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span v-if="hasCompartments && wallet" class="text-muted-foreground text-xs">
-            {{ $t('statement.total-label') }}
-            <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
-          </span>
-          <span v-else-if="summary?.lastEntryOn" class="text-muted-foreground text-xs">
-            {{ $t('statement.updated-on') }}
-            <DateTimeDisplay with-time :value="summary.lastEntryOn" />
-          </span>
-        </Card>
-        <Card class="grid content-between gap-1 p-4" data-slot="credits">
-          <span class="text-muted-foreground text-xs">{{ $t('statement.credits') }}</span>
-          <CurrencyDisplay
-            :value="summary?.credits.total ?? 0"
-            tone="income"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground text-xs">
-            {{
-              $t(
-                'statement.lines',
-                { count: summary?.credits.count ?? 0 },
-                summary?.credits.count ?? 0,
-              )
-            }}
-          </span>
-        </Card>
-        <Card class="grid content-between gap-1 p-4" data-slot="debits">
-          <span class="text-muted-foreground text-xs">{{ $t('statement.debits') }}</span>
-          <CurrencyDisplay
-            :value="summary?.debits.total ?? 0"
-            tone="expense"
-            glued
-            class="text-xl font-semibold tracking-tight"
-          />
-          <span class="text-muted-foreground text-xs">
-            {{
-              $t(
-                'statement.lines',
-                { count: summary?.debits.count ?? 0 },
-                summary?.debits.count ?? 0,
-              )
-            }}
-          </span>
-        </Card>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-3 *:min-w-0">
+        <SummaryCard
+          :label="hasCompartments ? $t('statement.free-balance') : $t('statement.balance')"
+          :value="balance"
+          :signed="balance !== null && balance < 0"
+          glued
+          data-slot="balance"
+        >
+          <template #note>
+            <template v-if="hasCompartments && wallet">
+              {{ $t('statement.total-label') }}
+              <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+            </template>
+            <template v-else-if="summary?.lastEntryOn">
+              {{ $t('statement.updated-on') }}
+              <DateTimeDisplay with-time :value="summary.lastEntryOn" />
+            </template>
+          </template>
+        </SummaryCard>
+        <SummaryCard
+          :label="$t('statement.credits')"
+          :value="summary?.credits.total ?? 0"
+          tone="income"
+          glued
+          :note="
+            $t(
+              'statement.lines',
+              { count: summary?.credits.count ?? 0 },
+              summary?.credits.count ?? 0,
+            )
+          "
+          data-slot="credits"
+        />
+        <SummaryCard
+          :label="$t('statement.debits')"
+          :value="summary?.debits.total ?? 0"
+          tone="expense"
+          glued
+          :note="
+            $t('statement.lines', { count: summary?.debits.count ?? 0 }, summary?.debits.count ?? 0)
+          "
+          data-slot="debits"
+        />
       </div>
       <SearchControls
         v-model:status="pageRequest.status"
