@@ -20,7 +20,7 @@ export function crudTestRoutes(name: string): RouteRecordRaw[] {
 }
 
 export function pageOf<T>(content: T[], totalElements = content.length): PagedResponse<T> {
-  return { content, page: { size: 15, number: 0, totalElements, totalPages: 1 } }
+  return { content, page: { size: 25, number: 0, totalElements, totalPages: 1 } }
 }
 
 export function problem(status: number, body: ProblemDetail = {}): ApiError {

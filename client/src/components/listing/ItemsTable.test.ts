@@ -1,7 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
-import type { ItemsTableColumn } from '@/components/listing/itemsTable'
+import {
+  MINIMUM_PAGE_SIZE,
+  PAGE_SIZE_OPTIONS,
+  type ItemsTableColumn,
+} from '@/components/listing/itemsTable'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { Select } from '@/components/ui/select'
 import { createTestPlugins } from '@/test/mounting'
@@ -305,13 +309,13 @@ describe('ItemsTable', () => {
   it('reports the range of the current page', () => {
     const wrapper = render({ totalElements: 100, currentPage: 1 })
 
-    expect(wrapper.text()).toContain('16–30 de 100')
+    expect(wrapper.text()).toContain('26–50 de 100')
   })
 
   it('caps the range at the last record', () => {
-    const wrapper = render({ totalElements: 20, currentPage: 1 })
+    const wrapper = render({ totalElements: 40, currentPage: 1 })
 
-    expect(wrapper.text()).toContain('16–20 de 20')
+    expect(wrapper.text()).toContain('26–40 de 40')
   })
 
   it('labels the status in the masculine by default and in the feminine on request', () => {
@@ -345,7 +349,7 @@ describe('ItemsTable', () => {
     })
 
     expect(wrapper.text()).toContain('100 carteiras encontradas para “abc”')
-    expect(wrapper.text()).not.toContain('16–30 de 100')
+    expect(wrapper.text()).not.toContain('26–50 de 100')
     expect(wrapper.find('nav[aria-label="pagination"], [data-slot="pagination"]').exists()).toBe(
       true,
     )
@@ -366,7 +370,7 @@ describe('ItemsTable', () => {
     const pageThree = wrapper.findAll('button').find((button) => button.text() === '3')!
     await pageThree.trigger('click')
 
-    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 2, pageSize: 15 }]])
+    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 2, pageSize: 25 }]])
   })
 
   it('goes to the next page', async () => {
@@ -374,7 +378,7 @@ describe('ItemsTable', () => {
 
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
 
-    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 1, pageSize: 15 }]])
+    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 1, pageSize: 25 }]])
   })
 
   it('shows an ellipsis when there are many pages', () => {
@@ -404,10 +408,10 @@ describe('ItemsTable', () => {
   }
 
   it('shows the edges and the neighbours of the current page on wide screens', () => {
-    const wrapper = render({ totalElements: 120, currentPage: 3 })
+    const wrapper = render({ totalElements: 250, currentPage: 3 })
 
     expect(hasNavigationButtons(wrapper)).toBe(true)
-    expect(pageNumbers(wrapper)).toEqual(['1', '2', '3', '4', '5', '8'])
+    expect(pageNumbers(wrapper)).toEqual(['1', '2', '3', '4', '5', '10'])
   })
 
   it('shows only the current page between the navigation buttons on compact screens', () => {
@@ -421,14 +425,19 @@ describe('ItemsTable', () => {
   it('goes back to the first page when the page size changes', () => {
     const wrapper = render({ totalElements: 100, currentPage: 3 })
 
-    wrapper.getComponent(Select).vm.$emit('update:modelValue', '30')
+    wrapper.getComponent(Select).vm.$emit('update:modelValue', '50')
 
-    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 0, pageSize: 30 }]])
+    expect(wrapper.emitted('pageChanged')).toEqual([[{ currentPage: 0, pageSize: 50 }]])
+  })
+
+  it('offers 25, 50 and 100 rows per page, the smallest being the default', () => {
+    expect(PAGE_SIZE_OPTIONS).toEqual([25, 50, 100])
+    expect(PAGE_SIZE_OPTIONS[0]).toBe(MINIMUM_PAGE_SIZE)
   })
 
   it('offers the page size only when there is more than one page of the smallest size', () => {
-    expect(render({ totalElements: 15 }).findComponent(Select).exists()).toBe(false)
-    expect(render({ totalElements: 16 }).findComponent(Select).exists()).toBe(true)
+    expect(render({ totalElements: 25 }).findComponent(Select).exists()).toBe(false)
+    expect(render({ totalElements: 26 }).findComponent(Select).exists()).toBe(true)
   })
 })
 

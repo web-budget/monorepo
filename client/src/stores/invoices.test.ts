@@ -10,7 +10,7 @@ vi.mock('@/api/invoices')
 vi.mock('@/api/cardPurchases')
 
 const invoice = { id: 'i-1', status: 'OPEN', value: 10 } as InvoiceView
-const page = { content: [invoice], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [invoice], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toInvoiceQuery', () => {
   const query = toPageQuery(createPageRequest({ status: 'ALL' }))
@@ -21,7 +21,7 @@ describe('toInvoiceQuery', () => {
       financialPeriod: undefined,
       statuses: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })

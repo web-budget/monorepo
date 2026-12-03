@@ -7,10 +7,10 @@ import type { RecurringMovementView, RecurringValueView } from '@/types'
 vi.mock('@/api/recurringMovements')
 
 const view = { id: 'r-1', name: 'Rent' } as RecurringMovementView
-const page = { content: [view], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [view], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('toRecurringMovementQuery', () => {
-  const base = { filter: '', status: 'ALL', page: 0, size: 15, sort: 'createdOn,desc' }
+  const base = { filter: '', status: 'ALL', page: 0, size: 25, sort: 'createdOn,desc' }
 
   it('leaves the situation and the type out for the all tab', () => {
     expect(toRecurringMovementQuery(base, {})).toEqual({
@@ -18,7 +18,7 @@ describe('toRecurringMovementQuery', () => {
       type: undefined,
       ended: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
   })
@@ -104,18 +104,18 @@ describe('useRecurringMovementsStore', () => {
     const value = { value: 1000, reason: null, validFrom: '2026-01-01T00:00:00' }
     vi.mocked(recurringMovementsApi.findValues).mockResolvedValue({
       content: [value as RecurringValueView],
-      page: { size: 15, number: 1, totalElements: 20, totalPages: 2 },
+      page: { size: 25, number: 1, totalElements: 40, totalPages: 2 },
     })
     const store = useRecurringMovementsStore()
 
-    await store.findValues('r-1', 1, 15)
+    await store.findValues('r-1', 1, 25)
 
-    expect(recurringMovementsApi.findValues).toHaveBeenCalledWith('r-1', { page: 1, size: 15 })
+    expect(recurringMovementsApi.findValues).toHaveBeenCalledWith('r-1', { page: 1, size: 25 })
     expect(store.values).toEqual({
       content: [value],
-      size: 15,
+      size: 25,
       number: 1,
-      totalElements: 20,
+      totalElements: 40,
       totalPages: 2,
     })
   })

@@ -156,7 +156,7 @@ describe('TransferListView', () => {
       minValue: undefined,
       maxValue: undefined,
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'createdOn,desc',
     })
     const rows = wrapper.findAll('tbody tr')
@@ -215,7 +215,7 @@ describe('TransferListView', () => {
       from: '2026-11-01',
       to: '2026-11-30',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'value,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
@@ -487,7 +487,7 @@ describe('TransferListView', () => {
     await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
     await flushPromises()
 
-    expect(lastQuery()).toMatchObject({ page: 1, size: 15 })
+    expect(lastQuery()).toMatchObject({ page: 1, size: 25 })
   })
 
   it('shows the empty state and goes to the form from it', async () => {

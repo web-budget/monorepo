@@ -33,14 +33,14 @@ async function mountWith(location: string) {
 describe('useListFilters', () => {
   it('reads the state from the URL when it starts', async () => {
     const { pageRequest } = await mountWith(
-      '/list?filter=x&status=ALL&page=2&size=30&sort=name,asc',
+      '/list?filter=x&status=ALL&page=2&size=50&sort=name,asc',
     )
 
     expect(pageRequest.value).toEqual({
       filterText: 'x',
       status: 'ALL',
       current: 1,
-      size: 30,
+      size: 50,
       direction: 'asc',
       sortField: 'name',
     })

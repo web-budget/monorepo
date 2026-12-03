@@ -752,7 +752,7 @@ describe('BalanceDetailView', () => {
     it('lists the first page, with the way to each adjustment', async () => {
       const { wrapper } = await render()
 
-      expect(historyCalls()).toEqual([['w-1', { page: 0, size: 15 }]])
+      expect(historyCalls()).toEqual([['w-1', { page: 0, size: 25 }]])
       expect(reconciliationsApi.findPosition).not.toHaveBeenCalled()
       const rows = wrapper.findAll('[data-slot="reconciliation-history"] tbody tr')
       expect(rows.map((row) => row.findAll('td')[4]!.text())).toEqual(['Motivo 2', 'Motivo 1'])
@@ -781,12 +781,12 @@ describe('BalanceDetailView', () => {
     it('reads the page and the size from the URL', async () => {
       await render(
         wallet,
-        '/balances/w-1/detail?reconciliationsPage=3&reconciliationsSize=30',
+        '/balances/w-1/detail?reconciliationsPage=3&reconciliationsSize=50',
         history,
         100,
       )
 
-      expect(historyCalls()).toEqual([['w-1', { page: 2, size: 30 }]])
+      expect(historyCalls()).toEqual([['w-1', { page: 2, size: 50 }]])
     })
 
     it('puts the page in the URL, and follows it when it changes from the outside', async () => {
@@ -794,17 +794,17 @@ describe('BalanceDetailView', () => {
 
       wrapper
         .getComponent(ReconciliationHistory)
-        .vm.$emit('pageChanged', { currentPage: 1, pageSize: 15 })
+        .vm.$emit('pageChanged', { currentPage: 1, pageSize: 25 })
       await flushPromises()
       expect(router.currentRoute.value.fullPath).toBe('/balances/w-1/detail?reconciliationsPage=2')
 
       await router.push('/balances/w-1/detail?reconciliationsPage=3')
       await flushPromises()
-      expect(historyCalls().slice(-1)[0]).toEqual(['w-1', { page: 2, size: 15 }])
+      expect(historyCalls().slice(-1)[0]).toEqual(['w-1', { page: 2, size: 25 }])
     })
 
     it('opens the page of the reconciliation that the link points to', async () => {
-      vi.mocked(reconciliationsApi.findPosition).mockResolvedValue({ position: 17 })
+      vi.mocked(reconciliationsApi.findPosition).mockResolvedValue({ position: 27 })
 
       const { wrapper } = await render(
         wallet,
@@ -814,7 +814,7 @@ describe('BalanceDetailView', () => {
       )
 
       expect(reconciliationsApi.findPosition).toHaveBeenCalledWith('w-1', 'r-1')
-      expect(historyCalls().slice(-1)[0]).toEqual(['w-1', { page: 1, size: 15 }])
+      expect(historyCalls().slice(-1)[0]).toEqual(['w-1', { page: 1, size: 25 }])
       expect(wrapper.find('#reconciliation-r-1').exists()).toBe(true)
     })
 
@@ -823,7 +823,7 @@ describe('BalanceDetailView', () => {
 
       const { wrapper, router } = await render(wallet, '/balances/w-1/detail?reconciliation=r-9')
 
-      expect(historyCalls()).toEqual([['w-1', { page: 0, size: 15 }]])
+      expect(historyCalls()).toEqual([['w-1', { page: 0, size: 25 }]])
       expect(wrapper.find('tbody [data-selected]').exists()).toBe(false)
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
       expect(router.currentRoute.value.fullPath).toBe('/balances/w-1/detail')

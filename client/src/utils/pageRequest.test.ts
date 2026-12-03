@@ -52,7 +52,7 @@ describe('toPageQuery', () => {
       filterText: 'bank',
       status: 'inactive',
       current: 2,
-      size: 30,
+      size: 50,
       direction: 'desc',
       sortField: 'name',
     })
@@ -61,7 +61,7 @@ describe('toPageQuery', () => {
       filter: 'bank',
       status: 'INACTIVE',
       page: 2,
-      size: 30,
+      size: 50,
       sort: 'name,desc',
     })
   })

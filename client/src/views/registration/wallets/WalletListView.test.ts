@@ -101,7 +101,7 @@ describe('WalletListView', () => {
       filter: '',
       status: 'ACTIVE',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     const rows = wrapper.findAll('tbody tr')
@@ -268,16 +268,16 @@ describe('WalletListView', () => {
     await buttonWithText(wrapper, '2').trigger('click')
     await flushPromises()
 
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ page: 1, size: 15 }))
+    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ page: 1, size: 25 }))
 
-    wrapper.getComponent(Select).vm.$emit('update:modelValue', '30')
+    wrapper.getComponent(Select).vm.$emit('update:modelValue', '50')
     await flushPromises()
 
-    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ page: 0, size: 30 }))
+    expect(listing().slice(-1)[0]![0]).toEqual(expect.objectContaining({ page: 0, size: 50 }))
   })
 
   describe('the state in the URL', () => {
-    const SHARED = '/wallets?filter=Mai&status=ALL&page=2&size=30&sort=name,desc'
+    const SHARED = '/wallets?filter=Mai&status=ALL&page=2&size=50&sort=name,desc'
 
     it('opens exactly the state of the URL', async () => {
       serve(wallets, 70)
@@ -288,7 +288,7 @@ describe('WalletListView', () => {
         filter: 'Mai',
         status: 'ALL',
         page: 1,
-        size: 30,
+        size: 50,
         sort: 'name,desc',
       })
       expect((wrapper.find('input').element as HTMLInputElement).value).toBe('Mai')
@@ -325,7 +325,7 @@ describe('WalletListView', () => {
         filter: '',
         status: 'ACTIVE',
         page: 0,
-        size: 15,
+        size: 25,
         sort: 'name,asc',
       })
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
@@ -340,7 +340,7 @@ describe('WalletListView', () => {
             filterText: 'old',
             status: 'ALL',
             current: 3,
-            size: 60,
+            size: 100,
             direction: 'asc',
             sortField: 'bank',
           },
@@ -353,7 +353,7 @@ describe('WalletListView', () => {
         filter: '',
         status: 'ACTIVE',
         page: 0,
-        size: 15,
+        size: 25,
         sort: 'name,asc',
       })
     })
@@ -377,17 +377,17 @@ describe('WalletListView', () => {
       await flushPromises()
       expect(query()).toEqual({ filter: 'Mai', status: 'ALL', page: '2' })
 
-      wrapper.getComponent(Select).vm.$emit('update:modelValue', '30')
+      wrapper.getComponent(Select).vm.$emit('update:modelValue', '50')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30' })
+      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '50' })
 
       await buttonWithText(wrapper, 'Nome').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '30', sort: 'name,desc' })
+      expect(query()).toEqual({ filter: 'Mai', status: 'ALL', size: '50', sort: 'name,desc' })
 
       await buttonWithText(wrapper, 'Ativas').trigger('click')
       await flushPromises()
-      expect(query()).toEqual({ filter: 'Mai', size: '30', sort: 'name,desc' })
+      expect(query()).toEqual({ filter: 'Mai', size: '50', sort: 'name,desc' })
       expect(push).not.toHaveBeenCalled()
     })
 

@@ -21,7 +21,7 @@ const view: WalletView = {
   number: null,
   agency: null,
 }
-const page = { content: [row], page: { size: 15, number: 0, totalElements: 1, totalPages: 1 } }
+const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
 describe('useWalletsStore', () => {
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('useWalletsStore', () => {
       filter: '',
       status: 'ACTIVE',
       page: 0,
-      size: 15,
+      size: 25,
       sort: 'name,asc',
     })
     expect(store.pageResponse.content).toEqual([row])

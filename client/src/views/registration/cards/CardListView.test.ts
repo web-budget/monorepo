@@ -305,7 +305,7 @@ describe('CardListView', () => {
   })
 
   it('opens with the state of the URL, which stays there', async () => {
-    const location = '/cards?filter=Ab&status=INACTIVE&page=2&size=30&sort=invoicePaymentDay,asc'
+    const location = '/cards?filter=Ab&status=INACTIVE&page=2&size=50&sort=invoicePaymentDay,asc'
     serveListing(vi.mocked(cardsApi.findAll), cards, 70)
 
     const { router } = await mountView(CardListView, 'cards', {}, {}, location)
@@ -314,7 +314,7 @@ describe('CardListView', () => {
       filter: 'Ab',
       status: 'INACTIVE',
       page: 1,
-      size: 30,
+      size: 50,
       sort: 'invoicePaymentDay,asc',
     })
     expect(router.currentRoute.value.fullPath).toBe(location)
