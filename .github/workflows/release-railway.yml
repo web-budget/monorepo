@@ -1,0 +1,96 @@
+name: Deploy to Railway
+
+on:
+  workflow_run:
+    workflows: [ "Release" ]
+    types: [ completed ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-release:
+    name: Check release
+    runs-on: ubuntu-26.04
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (
+        github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'release'
+        && github.event.workflow_run.head_repository.full_name == github.repository
+        && github.event.workflow_run.path == '.github/workflows/release.yml'
+      )
+    outputs:
+      is-prerelease: ${{ steps.release.outputs.is-prerelease }}
+    steps:
+      - name: Resolve release prerelease flag
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            is_prerelease=false
+          else
+            is_prerelease=$(gh release view "$HEAD_BRANCH" \
+              --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)
+          fi
+          echo "is-prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
+
+  deploy-server:
+    name: Deploy server
+    runs-on: ubuntu-26.04
+    container: ghcr.io/railwayapp/cli@sha256:316a5d84e943c43e64621e7f29418b84ce8a3568d679ed72e1041e942d53fad1
+    needs: check-release
+    if: needs.check-release.outputs.is-prerelease == 'false'
+    permissions: {}
+    steps:
+      - name: Install jq
+        run: apk add --no-cache jq
+
+      - name: Redeploy webbudget-server
+        id: redeploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          redeploy_output=$(railway redeploy --service webbudget-server --environment production --from-source --yes --json)
+          deployment_id=$(printf '%s' "$redeploy_output" | jq -r '.id // empty')
+          if [ -z "$deployment_id" ]; then
+            echo "railway redeploy returned no deployment id: $redeploy_output"
+            exit 1
+          fi
+          echo "deployment: $deployment_id"
+          echo "deployment-id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for webbudget-server deployment to succeed
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          DEPLOYMENT_ID: ${{ steps.redeploy.outputs.deployment-id }}
+        run: |
+          for _ in $(seq 1 60); do
+            status=$(railway deployment list --service webbudget-server --environment production --json \
+              | jq -r --arg id "$DEPLOYMENT_ID" '.[] | select(.id == $id) | .status') || status=""
+            echo "status: ${status:-not listed yet}"
+            case "$status" in
+              SUCCESS) exit 0 ;;
+              FAILED|CRASHED|REMOVED|SKIPPED) exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "timed out waiting for webbudget-server deployment $DEPLOYMENT_ID"
+          exit 1
+
+  deploy-client:
+    name: Deploy client
+    runs-on: ubuntu-26.04
+    container: ghcr.io/railwayapp/cli@sha256:316a5d84e943c43e64621e7f29418b84ce8a3568d679ed72e1041e942d53fad1
+    needs: [ check-release, deploy-server ]
+    if: needs.check-release.outputs.is-prerelease == 'false'
+    permissions: {}
+    steps:
+      - name: Redeploy webbudget-client
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway redeploy --service webbudget-client --environment production --from-source --yes
