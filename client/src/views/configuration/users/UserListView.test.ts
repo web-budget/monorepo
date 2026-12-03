@@ -510,6 +510,9 @@ describe('UserListView', () => {
       expect(wrapper.find('[data-state="no-pending"]').text()).toContain(
         'Nenhuma conta aguardando aprovação',
       )
+      expect(wrapper.find('[data-state="no-pending"]').findAll('p')).toHaveLength(1)
+      expect(wrapper.find('[data-state="no-pending"] span svg').exists()).toBe(true)
+      expect(wrapper.find('[data-state="no-pending"] button').exists()).toBe(false)
       expect(stateOf(wrapper)).toBeUndefined()
     })
 

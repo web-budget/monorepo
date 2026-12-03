@@ -747,6 +747,8 @@ describe('InvoiceDetailView', () => {
     const empty = wrapper.find('[data-slot="no-purchases"]')
     expect(empty.text()).toContain('Nenhuma compra nesta fatura')
     expect(empty.find('a').text()).toBe('Nova compra')
+    expect(empty.findAll('svg')).toHaveLength(1)
+    expect(empty.classes()).toContain('py-8')
     expect(wrapper.find('tbody').exists()).toBe(false)
     expect(wrapper.find('[data-slot="subtotals"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="filters"]').exists()).toBe(false)

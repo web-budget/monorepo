@@ -3,6 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { ArrowDownLeft, ArrowUpRight, Clock } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import {
@@ -51,13 +52,11 @@ function tone(item: PeriodUpcomingItem) {
         </div>
       </dl>
     </div>
-    <p
+    <ListStateCompact
       v-if="upcoming.items.length === 0"
-      class="text-muted-foreground px-5 py-8 text-center text-sm"
       data-slot="upcoming-empty"
-    >
-      {{ $t('period-dashboard.upcoming.empty') }}
-    </p>
+      :message="$t('period-dashboard.upcoming.empty')"
+    />
     <Table v-else-if="!compact" data-slot="upcoming-table">
       <TableHeader>
         <TableRow>

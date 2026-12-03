@@ -26,6 +26,7 @@ const props = withDefaults(
     query?: string
     message?: string
     creatable?: boolean
+    clearable?: boolean
     outlineAction?: boolean
     actionIcon?: Component
     copy?: ListStateCopy
@@ -34,11 +35,19 @@ const props = withDefaults(
     query: '',
     message: undefined,
     creatable: true,
+    clearable: true,
     outlineAction: false,
     actionIcon: undefined,
     copy: () => ({}),
   },
 )
+
+const hasAction = computed(() => {
+  if (props.kind === 'empty') {
+    return props.creatable
+  }
+  return props.kind === 'error' || props.clearable
+})
 
 const emit = defineEmits<{ create: []; clear: []; retry: [] }>()
 
@@ -103,7 +112,7 @@ function act() {
       {{ texts.description }}
     </p>
     <Button
-      v-if="kind !== 'empty' || creatable"
+      v-if="hasAction"
       type="button"
       :variant="kind === 'empty' && !outlineAction ? 'default' : 'outline'"
       :size="kind === 'empty' && !outlineAction ? 'default' : 'sm'"

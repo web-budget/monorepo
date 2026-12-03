@@ -10,6 +10,7 @@ function render(props: {
   query?: string
   message?: string
   creatable?: boolean
+  clearable?: boolean
   outlineAction?: boolean
   copy?: { emptyAction?: string }
 }) {
@@ -62,6 +63,26 @@ describe('ListState', () => {
 
     expect(wrapper.text()).toContain('Nenhuma carteira cadastrada')
     expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('hides the clear action of a no-result list that cannot be cleared', () => {
+    const wrapper = render({ kind: 'no-result', clearable: false })
+
+    expect(wrapper.text()).toContain('Nada encontrado')
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('keeps the clear action of a no-result list by default', () => {
+    expect(render({ kind: 'no-result' }).find('button').exists()).toBe(true)
+  })
+
+  it('drops the description of an empty list when the copy gives an empty one', () => {
+    const wrapper = mount(ListState, {
+      props: { entity: 'wallet', icon: Wallet, kind: 'empty', copy: { emptyDescription: '' } },
+      global: { plugins: [i18n] },
+    })
+
+    expect(wrapper.findAll('p')).toHaveLength(1)
   })
 
   it('keeps the retry action of an error list that cannot create', () => {

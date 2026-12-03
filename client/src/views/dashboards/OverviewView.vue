@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { CalendarDays, CalendarPlus, Gauge, Plus } from 'lucide-vue-next'
+import { CalendarDays, CalendarPlus, Gauge } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,8 +14,8 @@ import ReliabilityCard from '@/components/dashboards/ReliabilityCard.vue'
 import ReserveCard from '@/components/dashboards/ReserveCard.vue'
 import YearResultChart from '@/components/dashboards/YearResultChart.vue'
 import ListState from '@/components/listing/ListState.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   Select,
@@ -152,21 +152,18 @@ function createPeriod() {
       </div>
       <Skeleton class="h-56 w-full" />
     </div>
-    <Card
+    <ListState
       v-else-if="overview.years.length === 0"
-      class="grid justify-items-center gap-2 px-6 py-14 text-center"
-      role="status"
-      data-state="empty"
-    >
-      <span class="bg-accent text-accent-foreground grid size-11 place-content-center rounded-md">
-        <CalendarPlus class="size-5" />
-      </span>
-      <p class="text-base font-semibold">{{ $t('overview.empty.title') }}</p>
-      <Button type="button" size="sm" class="mt-1" @click="createPeriod()">
-        <Plus />
-        {{ $t('overview.empty.action') }}
-      </Button>
-    </Card>
+      kind="empty"
+      entity="overview"
+      :icon="CalendarPlus"
+      :copy="{
+        emptyTitle: $t('overview.empty.title'),
+        emptyDescription: '',
+        emptyAction: $t('overview.empty.action'),
+      }"
+      @create="createPeriod()"
+    />
     <div v-else class="grid gap-5 *:min-w-0">
       <Card class="gap-0 overflow-hidden py-0" data-slot="summary">
         <div
@@ -235,14 +232,11 @@ function createPeriod() {
         </Card>
       </div>
       <Card class="gap-0 overflow-hidden py-0" data-slot="periods">
-        <p
+        <ListStateCompact
           v-if="rows.length === 0"
-          class="text-muted-foreground px-5 py-10 text-center text-sm"
-          role="status"
           data-state="empty"
-        >
-          {{ $t('overview.table.empty', { cut: cutLabel }) }}
-        </p>
+          :message="$t('overview.table.empty', { cut: cutLabel })"
+        />
         <Table v-else-if="!compact">
           <TableHeader>
             <TableRow>

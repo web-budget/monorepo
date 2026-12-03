@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import RankedBars from '@/components/dashboards/RankedBars.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Card } from '@/components/ui/card'
 import type { CompositionView } from '@/types'
 import {
@@ -49,6 +50,8 @@ const rows = computed(() =>
 
 const rootIsEmpty = computed(() => props.node === null && rows.value.length === 0)
 
+const showLevelHeader = computed(() => props.by === 'costCenter' && !rootIsEmpty.value)
+
 const path = computed(() => costCenterPath(props.composition.costCenters, props.node))
 
 const nodeShare = computed(() =>
@@ -91,9 +94,9 @@ function open(key: string) {
         </div>
       </span>
     </div>
-    <div class="grid gap-4 p-5">
+    <div v-if="showLevelHeader || rows.length > 0" class="grid gap-4 p-5">
       <div
-        v-if="by === 'costCenter' && !rootIsEmpty"
+        v-if="showLevelHeader"
         class="flex flex-wrap items-baseline justify-between gap-2"
         data-slot="level-header"
       >
@@ -138,9 +141,11 @@ function open(key: string) {
         </span>
       </div>
       <RankedBars v-if="rows.length > 0" :rows="rows" @drill="open" />
-      <p v-else class="text-muted-foreground text-sm" data-slot="spending-empty">
-        {{ $t('composition.spending.empty', { cut }) }}
-      </p>
     </div>
+    <ListStateCompact
+      v-if="rows.length === 0"
+      data-slot="spending-empty"
+      :message="$t('composition.spending.empty', { cut })"
+    />
   </Card>
 </template>
