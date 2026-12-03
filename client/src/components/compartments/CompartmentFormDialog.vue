@@ -2,19 +2,10 @@
 import { Check, Plus } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, nextTick, watch } from 'vue'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   COMPARTMENT_TYPES,
   compartmentFormSchema,
@@ -79,66 +70,55 @@ const submit = form.handleSubmit((values) => {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-md">
-      <form
-        class="flex flex-col gap-4"
-        data-slot="compartment-form"
-        novalidate
-        @submit.prevent="submit"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {{
-              compartment
-                ? $t('compartment.form.title-editing', { name: compartment.name })
-                : $t('compartment.form.title-new')
-            }}
-          </DialogTitle>
-          <DialogDescription class="sr-only">{{ walletName }}</DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <InputField name="name" :label="$t('compartment.form.name')" :maxlength="150" required />
-        <SelectField
-          name="type"
-          :label="$t('compartment.form.type')"
-          :options="typeChoices"
-          :placeholder="$t('compartment.form.type-placeholder')"
-          :disabled="editing"
-          :required="!editing"
+  <ActionDialog
+    :open="open"
+    :title="
+      compartment
+        ? $t('compartment.form.title-editing', { name: compartment.name })
+        : $t('compartment.form.title-new')
+    "
+    :description="walletName"
+    description-hidden
+    width="lg"
+    :messages="messages"
+    :confirm-label="editing ? $t('compartment.form.save') : $t('compartment.form.create')"
+    :confirm-icon="editing ? Check : Plus"
+    :loading="loading"
+    form
+    data-slot="compartment-form"
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <InputField name="name" :label="$t('compartment.form.name')" :maxlength="150" required />
+    <SelectField
+      name="type"
+      :label="$t('compartment.form.type')"
+      :options="typeChoices"
+      :placeholder="$t('compartment.form.type-placeholder')"
+      :disabled="editing"
+      :required="!editing"
+    />
+    <template v-if="goal">
+      <div class="grid gap-1">
+        <InputField
+          name="description"
+          :label="$t('compartment.form.description')"
+          :maxlength="150"
+          multiline
         />
-        <template v-if="goal">
-          <div class="grid gap-1">
-            <InputField
-              name="description"
-              :label="$t('compartment.form.description')"
-              :maxlength="150"
-              multiline
-            />
-            <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
-              {{ descriptionLength }}/150
-            </span>
-          </div>
-          <div class="grid grid-cols-2 items-start gap-3">
-            <MoneyField name="targetValue" :label="$t('compartment.form.target-value')" />
-            <InputField
-              name="targetDate"
-              type="date"
-              mono
-              :label="$t('compartment.form.target-date')"
-            />
-          </div>
-        </template>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading">
-            <Check v-if="editing" /><Plus v-else />
-            {{ editing ? $t('compartment.form.save') : $t('compartment.form.create') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+        <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
+          {{ descriptionLength }}/150
+        </span>
+      </div>
+      <div class="grid grid-cols-2 items-start gap-3">
+        <MoneyField name="targetValue" :label="$t('compartment.form.target-value')" />
+        <InputField
+          name="targetDate"
+          type="date"
+          mono
+          :label="$t('compartment.form.target-date')"
+        />
+      </div>
+    </template>
+  </ActionDialog>
 </template>

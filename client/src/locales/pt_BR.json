@@ -1492,8 +1492,7 @@
       "payment": "Pagamento de fatura",
       "due-date": "Vencimento",
       "wallet": "Carteira sugerida ao pagar",
-      "confirm": "Fechar fatura",
-      "help": "A carteira é escolhida ao pagar."
+      "confirm": "Fechar fatura"
     },
     "delete-payment": {
       "title": "Excluir o pagamento de fatura?",
@@ -1585,6 +1584,7 @@
     "close": {
       "title": "Fechar {name}?",
       "description": "Grava o resultado e congela o período.",
+      "result-legend": "Receitas − despesas",
       "confirm": "Fechar período"
     },
     "reopen": {
@@ -2605,8 +2605,7 @@
     },
     "give-back": {
       "title": "Devolver transferência?",
-      "confirm": "Devolver",
-      "statement": "Extrato da devolução"
+      "confirm": "Devolver"
     },
     "list": {
       "description": "Dinheiro que muda de carteira.",

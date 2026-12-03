@@ -3,22 +3,13 @@ import { Check, TriangleAlert } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ImportLineBadges from '@/components/imports/ImportLineBadges.vue'
 import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import { Alert, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -124,6 +115,11 @@ const chosen = computed(() => {
 const chosenSource = computed(() =>
   chosen.value?.costCenter && chosen.value.classification
     ? `${chosen.value.costCenter.name} · ${chosen.value.classification.name}`
+    : '',
+)
+const title = computed(() =>
+  working.value
+    ? `${t('imports.draft.dialog.title')} ${formatDayMonth(parseLocalDate(working.value.postedOn), locale.value)}`
     : '',
 )
 const linkLabel = computed(() => t(`imports.draft.fields.link.${action.value}`))
@@ -243,158 +239,157 @@ async function save() {
 </script>
 
 <template>
-  <Dialog :open="line !== null" @update:open="dismiss()">
-    <DialogContent v-if="working" class="sm:max-w-lg" data-slot="line-dialog">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="save()">
-        <DialogHeader>
-          <DialogTitle class="pr-8">
-            {{ $t('imports.draft.dialog.title') }}
-            {{ formatDayMonth(parseLocalDate(working.postedOn), locale) }}
-          </DialogTitle>
-        </DialogHeader>
-        <div class="bg-muted/40 grid gap-2 rounded-md border px-3 py-2.5" data-slot="line-file">
-          <div class="flex items-start justify-between gap-3">
-            <DialogDescription
-              class="text-muted-foreground min-w-0 font-mono text-xs [overflow-wrap:anywhere]"
-            >
-              {{ working.description }}
-            </DialogDescription>
-            <ImportLineValue class="shrink-0" :value="working.value" bare />
-          </div>
-          <ImportLineBadges
-            :line="working"
-            :balance-error="balanceError"
-            hide-installment
-            memory-label
-          />
+  <ActionDialog
+    :open="line !== null"
+    :title="title"
+    :description="working?.description"
+    description-hidden
+    width="lg"
+    :messages="errors.messages.value"
+    :confirm-label="$t('form.save')"
+    :confirm-icon="Check"
+    :confirm-disabled="installmentsMissing"
+    :loading="store.loading"
+    form
+    data-slot="line-dialog"
+    @close="dismiss()"
+    @confirm="save()"
+  >
+    <template v-if="working">
+      <div class="bg-muted/40 grid gap-2 rounded-md border px-3 py-2.5" data-slot="line-file">
+        <div class="flex items-start justify-between gap-3">
+          <span
+            class="text-muted-foreground min-w-0 font-mono text-xs [overflow-wrap:anywhere]"
+            aria-hidden="true"
+          >
+            {{ working.description }}
+          </span>
+          <ImportLineValue class="shrink-0" :value="working.value" bare />
         </div>
-        <ServerErrorAlert :messages="errors.messages.value" />
-        <div class="grid gap-4">
+        <ImportLineBadges
+          :line="working"
+          :balance-error="balanceError"
+          hide-installment
+          memory-label
+        />
+      </div>
+      <div class="grid gap-4">
+        <div class="grid gap-2">
+          <Label for="import-line-name">{{ $t('imports.draft.fields.name') }}</Label>
+          <Input id="import-line-name" v-model="name" maxlength="150" />
+        </div>
+        <FilterSelect
+          v-if="actionOptions.length > 1"
+          :label="$t('imports.draft.fields.action')"
+          :options="actionOptions"
+          :model-value="working.action"
+          @update:model-value="changeAction"
+        />
+        <SegmentedField
+          v-if="action === 'CREATE_RECURRING'"
+          name="duration"
+          :label="$t('imports.draft.fields.duration')"
+          :options="durationOptions"
+        />
+        <div
+          v-if="action === 'CREATE_RECURRING' && !openEnded"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
           <div class="grid gap-2">
-            <Label for="import-line-name">{{ $t('imports.draft.fields.name') }}</Label>
-            <Input id="import-line-name" v-model="name" maxlength="150" />
-          </div>
-          <FilterSelect
-            v-if="actionOptions.length > 1"
-            :label="$t('imports.draft.fields.action')"
-            :options="actionOptions"
-            :model-value="working.action"
-            @update:model-value="changeAction"
-          />
-          <SegmentedField
-            v-if="action === 'CREATE_RECURRING'"
-            name="duration"
-            :label="$t('imports.draft.fields.duration')"
-            :options="durationOptions"
-          />
-          <div
-            v-if="action === 'CREATE_RECURRING' && !openEnded"
-            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
-          >
-            <div class="grid gap-2">
-              <Label for="import-line-installment">
-                {{ $t('imports.draft.fields.installment') }}
-              </Label>
-              <Input
-                id="import-line-installment"
-                v-model="installment"
-                type="number"
-                min="1"
-                required
-              />
-            </div>
-            <div class="grid gap-2">
-              <Label for="import-line-installments">
-                {{ $t('imports.draft.fields.installments') }}
-              </Label>
-              <Input
-                id="import-line-installments"
-                v-model="installments"
-                type="number"
-                min="1"
-                required
-              />
-            </div>
-          </div>
-          <div
-            v-if="action === 'CREATE' || action === 'CREATE_RECURRING'"
-            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
-          >
-            <FilterCombobox
-              v-model="costCenter"
-              :label="$t('imports.draft.fields.cost-center')"
-              :none-label="$t('imports.draft.choose')"
-              :options="costCenterOptions"
-              :search-placeholder="$t('cost-center.combobox.search')"
-              :empty-message="$t('cost-center.combobox.empty')"
-            />
-            <FilterCombobox
-              v-model="classification"
-              :label="
-                $t(
-                  isIncoming(working)
-                    ? 'imports.draft.fields.income-classification'
-                    : 'imports.draft.fields.classification',
-                )
-              "
-              :none-label="$t('imports.draft.choose')"
-              :options="classificationOptions"
-              :search-placeholder="$t('classification.combobox.search')"
-              :empty-message="$t('classification.combobox.empty')"
+            <Label for="import-line-installment">
+              {{ $t('imports.draft.fields.installment') }}
+            </Label>
+            <Input
+              id="import-line-installment"
+              v-model="installment"
+              type="number"
+              min="1"
+              required
             />
           </div>
-          <div v-if="linking" class="grid gap-1.5">
-            <FilterSelect
-              v-model="link"
-              :label="linkLabel"
-              :none-label="$t('imports.draft.choose')"
-              :options="linkOptions"
+          <div class="grid gap-2">
+            <Label for="import-line-installments">
+              {{ $t('imports.draft.fields.installments') }}
+            </Label>
+            <Input
+              id="import-line-installments"
+              v-model="installments"
+              type="number"
+              min="1"
+              required
             />
-            <span v-if="chosenSource" class="text-muted-foreground text-xs" data-slot="link-source">
-              {{ chosenSource }}
-            </span>
           </div>
-          <FilterSelect
-            v-if="action === 'TRANSFER'"
-            v-model="wallet"
-            :label="$t('imports.draft.fields.wallet-to')"
+        </div>
+        <div
+          v-if="action === 'CREATE' || action === 'CREATE_RECURRING'"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          <FilterCombobox
+            v-model="costCenter"
+            :label="$t('imports.draft.fields.cost-center')"
             :none-label="$t('imports.draft.choose')"
-            :options="walletOptions"
+            :options="costCenterOptions"
+            :search-placeholder="$t('cost-center.combobox.search')"
+            :empty-message="$t('cost-center.combobox.empty')"
           />
-          <FilterSelect
-            v-if="action === 'COMPARTMENT'"
-            v-model="compartment"
+          <FilterCombobox
+            v-model="classification"
             :label="
               $t(
                 isIncoming(working)
-                  ? 'imports.draft.fields.compartment-withdraw'
-                  : 'imports.draft.fields.compartment-save',
+                  ? 'imports.draft.fields.income-classification'
+                  : 'imports.draft.fields.classification',
               )
             "
             :none-label="$t('imports.draft.choose')"
-            :options="compartmentOptions"
+            :options="classificationOptions"
+            :search-placeholder="$t('classification.combobox.search')"
+            :empty-message="$t('classification.combobox.empty')"
           />
-          <Alert v-if="working.differentValue" variant="attention" data-slot="difference-alert">
-            <TriangleAlert />
-            <AlertTitle>
-              {{
-                $t('imports.draft.difference-alert.title', {
-                  linked: plain(working.link!.value),
-                  file: plain(Math.abs(working.value)),
-                })
-              }}
-            </AlertTitle>
-          </Alert>
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="dismiss()">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="store.loading || installmentsMissing">
-            <Check />{{ $t('form.save') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+        <div v-if="linking" class="grid gap-1.5">
+          <FilterSelect
+            v-model="link"
+            :label="linkLabel"
+            :none-label="$t('imports.draft.choose')"
+            :options="linkOptions"
+          />
+          <span v-if="chosenSource" class="text-muted-foreground text-xs" data-slot="link-source">
+            {{ chosenSource }}
+          </span>
+        </div>
+        <FilterSelect
+          v-if="action === 'TRANSFER'"
+          v-model="wallet"
+          :label="$t('imports.draft.fields.wallet-to')"
+          :none-label="$t('imports.draft.choose')"
+          :options="walletOptions"
+        />
+        <FilterSelect
+          v-if="action === 'COMPARTMENT'"
+          v-model="compartment"
+          :label="
+            $t(
+              isIncoming(working)
+                ? 'imports.draft.fields.compartment-withdraw'
+                : 'imports.draft.fields.compartment-save',
+            )
+          "
+          :none-label="$t('imports.draft.choose')"
+          :options="compartmentOptions"
+        />
+        <Alert v-if="working.differentValue" variant="attention" data-slot="difference-alert">
+          <TriangleAlert />
+          <AlertTitle>
+            {{
+              $t('imports.draft.difference-alert.title', {
+                linked: plain(working.link!.value),
+                file: plain(Math.abs(working.value)),
+              })
+            }}
+          </AlertTitle>
+        </Alert>
+      </div>
+    </template>
+  </ActionDialog>
 </template>

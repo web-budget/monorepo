@@ -2,17 +2,8 @@
 import { ArrowRight } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import type { ClosingPeriodView } from '@/types'
 import { formatLocalDate } from '@/utils/localDate'
 
@@ -65,29 +56,24 @@ function confirm() {
 </script>
 
 <template>
-  <Dialog :open="movement !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-md">
-      <div class="flex flex-col gap-4">
-        <DialogHeader>
-          <DialogTitle>{{ $t('period-closing.move.title', { name: movement?.name }) }}</DialogTitle>
-          <DialogDescription class="sr-only">{{ movement?.name }}</DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <FilterSelect
-          :label="$t('period-closing.move.period')"
-          :options="choices"
-          :model-value="chosen"
-          @update:model-value="(value: string) => (chosen = value)"
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="button" :disabled="loading || chosen === ''" @click="confirm()">
-            <ArrowRight />{{ $t('period-closing.move.confirm') }}
-          </Button>
-        </DialogFooter>
-      </div>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="movement !== null"
+    :title="$t('period-closing.move.title', { name: movement?.name })"
+    :description="movement?.name"
+    description-hidden
+    :messages="messages"
+    :confirm-label="$t('period-closing.move.confirm')"
+    :confirm-icon="ArrowRight"
+    :confirm-disabled="chosen === ''"
+    :loading="loading"
+    @close="emit('close')"
+    @confirm="confirm()"
+  >
+    <FilterSelect
+      :label="$t('period-closing.move.period')"
+      :options="choices"
+      :model-value="chosen"
+      @update:model-value="(value: string) => (chosen = value)"
+    />
+  </ActionDialog>
 </template>
