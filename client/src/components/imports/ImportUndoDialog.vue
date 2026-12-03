@@ -2,16 +2,7 @@
 import { Undo2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import type { ImportView } from '@/types'
 
 const props = defineProps<{
@@ -41,26 +32,20 @@ const effects = computed(() => {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="$emit('close')">
-    <DialogContent class="sm:max-w-lg" data-slot="undo-dialog">
-      <DialogHeader>
-        <DialogTitle>{{ $t('imports.saved.undo.title', { file: item.fileName }) }}</DialogTitle>
-        <DialogDescription class="sr-only">{{
-          $t('imports.saved.undo.title', { file: item.fileName })
-        }}</DialogDescription>
-      </DialogHeader>
-      <ul class="text-muted-foreground grid list-disc gap-1 pl-5 text-sm" data-slot="undo-effects">
-        <li v-for="effect in effects" :key="effect">{{ effect }}</li>
-      </ul>
-      <ServerErrorAlert :messages="messages" />
-      <DialogFooter>
-        <Button type="button" variant="outline" @mousedown.prevent @click="$emit('close')">
-          {{ $t('form.cancel') }}
-        </Button>
-        <Button type="button" :disabled="loading" @click="$emit('confirm')">
-          <Undo2 />{{ $t('imports.saved.undo.confirm') }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="open"
+    :title="$t('imports.saved.undo.title', { file: item.fileName })"
+    description-hidden
+    :messages="messages"
+    :confirm-label="$t('imports.saved.undo.confirm')"
+    :confirm-icon="Undo2"
+    :loading="loading"
+    data-slot="undo-dialog"
+    @close="$emit('close')"
+    @confirm="$emit('confirm')"
+  >
+    <ul class="text-muted-foreground grid list-disc gap-1 pl-5 text-sm" data-slot="undo-effects">
+      <li v-for="effect in effects" :key="effect">{{ effect }}</li>
+    </ul>
+  </ActionDialog>
 </template>

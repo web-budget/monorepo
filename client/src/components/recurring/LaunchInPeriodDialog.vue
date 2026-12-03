@@ -3,20 +3,11 @@ import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import InputField from '@/components/forms/InputField.vue'
 import LaunchValueField from '@/components/recurring/LaunchValueField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   launchInPeriodFormSchema,
   toRecurringExtraLaunchForm,
@@ -125,56 +116,48 @@ const submit = form.handleSubmit((values) => {
 </script>
 
 <template>
-  <Dialog :open="recurringMovement !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <DialogHeader>
-          <DialogTitle>
-            {{ $t('recurrent-movement.launch-extra.title', { name: recurringMovement?.name }) }}
-          </DialogTitle>
-          <DialogDescription>
-            {{ $t('recurrent-movement.launch-extra.description') }}
-          </DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <Alert v-if="periods.length === 0" variant="attention">
-          <AlertDescription>{{ $t('recurrent-movement.launch-extra.no-period') }}</AlertDescription>
-        </Alert>
-        <SelectField
-          name="financialPeriod"
-          :label="$t('recurrent-movement.launch-extra.period')"
-          :options="periodChoices"
-          required
-        />
-        <InputField
-          name="quantity"
-          type="number"
-          :label="$t('recurrent-movement.launch-extra.quantity')"
-          :hint="
-            installmentBased
-              ? $t('recurrent-movement.launch-extra.quantity-installments', { maximum })
-              : $t('recurrent-movement.launch-extra.quantity-endless', { maximum })
-          "
-          mono
-          required
-        />
-        <LaunchValueField
-          v-if="recurringMovement && variable"
-          :suggested-value="recurringMovement.suggestedValue"
-        />
-        <p v-if="preview" class="bg-muted rounded-md p-3 text-sm" data-slot="launch-preview">
-          <span class="font-medium">{{ $t('recurrent-movement.launch-extra.preview') }}</span>
-          {{ preview }}
-        </p>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading || periods.length === 0">
-            <Check />{{ $t('recurrent-movement.launch-extra.confirm') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="recurringMovement !== null"
+    :title="$t('recurrent-movement.launch-extra.title', { name: recurringMovement?.name })"
+    :description="$t('recurrent-movement.launch-extra.description')"
+    width="lg"
+    :messages="messages"
+    :confirm-label="$t('recurrent-movement.launch-extra.confirm')"
+    :confirm-icon="Check"
+    :confirm-disabled="periods.length === 0"
+    :loading="loading"
+    form
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <Alert v-if="periods.length === 0" variant="attention">
+      <AlertDescription>{{ $t('recurrent-movement.launch-extra.no-period') }}</AlertDescription>
+    </Alert>
+    <SelectField
+      name="financialPeriod"
+      :label="$t('recurrent-movement.launch-extra.period')"
+      :options="periodChoices"
+      required
+    />
+    <InputField
+      name="quantity"
+      type="number"
+      :label="$t('recurrent-movement.launch-extra.quantity')"
+      :hint="
+        installmentBased
+          ? $t('recurrent-movement.launch-extra.quantity-installments', { maximum })
+          : $t('recurrent-movement.launch-extra.quantity-endless', { maximum })
+      "
+      mono
+      required
+    />
+    <LaunchValueField
+      v-if="recurringMovement && variable"
+      :suggested-value="recurringMovement.suggestedValue"
+    />
+    <p v-if="preview" class="bg-muted rounded-md p-3 text-sm" data-slot="launch-preview">
+      <span class="font-medium">{{ $t('recurrent-movement.launch-extra.preview') }}</span>
+      {{ preview }}
+    </p>
+  </ActionDialog>
 </template>

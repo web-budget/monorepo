@@ -78,4 +78,11 @@ describe('ImportUndoDialog', () => {
       'cofrinho',
     )
   })
+
+  it('is md wide, by the width rule of the action dialogs', async () => {
+    render()
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-md')
+  })
 })

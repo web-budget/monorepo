@@ -1,17 +1,8 @@
 <script setup lang="ts">
 import { Undo2 } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import TransferStatement from '@/components/transfers/TransferStatement.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { useServerErrors } from '@/composables/useServerErrors'
 import type { TransferView } from '@/types'
 
@@ -45,31 +36,24 @@ watch(
 </script>
 
 <template>
-  <Dialog :open="transfer !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <div v-if="transfer" class="flex flex-col gap-4">
-        <DialogHeader>
-          <DialogTitle>{{ $t('transfer.give-back.title') }}</DialogTitle>
-          <DialogDescription class="sr-only">
-            {{ transfer.fromWallet.name }} → {{ transfer.toWallet.name }}
-          </DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="[...messages, ...balanceErrors.messages.value]" />
-        <TransferStatement
-          :title="$t('transfer.give-back.statement')"
-          :from="{ name: transfer.toWallet.name, balance: balances.from }"
-          :to="{ name: transfer.fromWallet.name, balance: balances.to }"
-          :value="transfer.value"
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="button" :disabled="loading" @click="emit('confirm', transfer)">
-            <Undo2 />{{ $t('transfer.give-back.confirm') }}
-          </Button>
-        </DialogFooter>
-      </div>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="transfer !== null"
+    :title="$t('transfer.give-back.title')"
+    :description="transfer ? `${transfer.fromWallet.name} → ${transfer.toWallet.name}` : undefined"
+    description-hidden
+    width="lg"
+    :messages="[...messages, ...balanceErrors.messages.value]"
+    :confirm-label="$t('transfer.give-back.confirm')"
+    :confirm-icon="Undo2"
+    :loading="loading"
+    @close="emit('close')"
+    @confirm="emit('confirm', transfer as TransferView)"
+  >
+    <TransferStatement
+      v-if="transfer"
+      :from="{ name: transfer.toWallet.name, balance: balances.from }"
+      :to="{ name: transfer.fromWallet.name, balance: balances.to }"
+      :value="transfer.value"
+    />
+  </ActionDialog>
 </template>

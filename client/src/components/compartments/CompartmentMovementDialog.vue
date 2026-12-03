@@ -3,22 +3,15 @@ import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, TriangleAlert } from 'luc
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import StatementRow from '@/components/common/StatementRow.vue'
+import StatementSummary from '@/components/common/StatementSummary.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import { Alert, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   compartmentMovementFormSchema,
   toCompartmentMovementForm,
@@ -127,100 +120,82 @@ const submit = form.handleSubmit((submitted) => {
 </script>
 
 <template>
-  <Dialog :open="request !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <DialogHeader>
-          <DialogTitle>{{ $t('compartment.movement.title') }}</DialogTitle>
-          <DialogDescription class="sr-only">{{ walletName }}</DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <SegmentedField
-          name="direction"
-          :label="$t('compartment.movement.direction')"
-          class="[&>div]:w-full [&>div>button]:flex-1"
-          :options="[
-            { value: 'DEPOSIT', label: $t('compartment.movement.deposit'), icon: ArrowDownToLine },
-            {
-              value: 'WITHDRAWAL',
-              label: $t('compartment.movement.withdraw'),
-              icon: ArrowUpFromLine,
-            },
-          ]"
-        />
-        <SelectField
-          name="compartment"
-          :label="
-            deposit
-              ? $t('compartment.movement.deposit-into')
-              : $t('compartment.movement.withdraw-from')
-          "
-          :options="compartmentOptions"
-          :placeholder="$t('compartment.movement.choose')"
-          required
-        />
-        <div class="grid gap-1.5">
-          <MoneyField name="value" :label="$t('compartment.movement.value')" required />
-          <p v-if="overdrawn" class="text-destructive text-xs" role="alert">
-            {{ overdrawnText() }}
-          </p>
-        </div>
-        <dl
-          class="bg-muted/50 grid gap-1.5 rounded-md border p-3 text-sm"
-          data-slot="movement-summary"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <dt class="text-muted-foreground">{{ $t('compartment.movement.free') }}</dt>
-            <dd class="inline-flex items-center gap-1.5">
-              <CurrencyDisplay :value="freeBalance" :signed="freeBalance < 0" glued bare />
-              <template v-if="freeAfter !== null">
-                <ArrowRight class="text-muted-foreground size-3.5" />
-                <CurrencyDisplay
-                  :value="freeAfter"
-                  :signed="freeAfter < 0"
-                  glued
-                  bare
-                  class="font-semibold"
-                />
-              </template>
-            </dd>
-          </div>
-          <div v-if="selected" class="flex items-center justify-between gap-3">
-            <dt class="text-muted-foreground truncate">{{ selected.name }}</dt>
-            <dd class="inline-flex items-center gap-1.5">
-              <CurrencyDisplay :value="selected.balance" bare />
-              <template v-if="compartmentAfter !== null">
-                <ArrowRight class="text-muted-foreground size-3.5" />
-                <CurrencyDisplay :value="compartmentAfter" bare class="font-semibold" />
-              </template>
-            </dd>
-          </div>
-        </dl>
-        <Alert v-if="turnsNegative" variant="attention" data-slot="negative-notice">
-          <TriangleAlert />
-          <AlertTitle>{{ $t('compartment.movement.negative') }}</AlertTitle>
-        </Alert>
-        <div class="grid gap-1">
-          <InputField
-            name="note"
-            :label="$t('compartment.movement.note')"
-            :maxlength="150"
-            multiline
+  <ActionDialog
+    :open="request !== null"
+    :title="$t('compartment.movement.title')"
+    :description="walletName"
+    description-hidden
+    width="lg"
+    :messages="messages"
+    :confirm-label="
+      deposit ? $t('compartment.movement.deposit') : $t('compartment.movement.withdraw')
+    "
+    :confirm-icon="deposit ? ArrowDownToLine : ArrowUpFromLine"
+    :confirm-disabled="overdrawn"
+    :loading="loading"
+    form
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <SegmentedField
+      name="direction"
+      :label="$t('compartment.movement.direction')"
+      class="[&>div]:w-full [&>div>button]:flex-1"
+      :options="[
+        { value: 'DEPOSIT', label: $t('compartment.movement.deposit'), icon: ArrowDownToLine },
+        {
+          value: 'WITHDRAWAL',
+          label: $t('compartment.movement.withdraw'),
+          icon: ArrowUpFromLine,
+        },
+      ]"
+    />
+    <SelectField
+      name="compartment"
+      :label="
+        deposit ? $t('compartment.movement.deposit-into') : $t('compartment.movement.withdraw-from')
+      "
+      :options="compartmentOptions"
+      :placeholder="$t('compartment.movement.choose')"
+      required
+    />
+    <div class="grid gap-1.5">
+      <MoneyField name="value" :label="$t('compartment.movement.value')" required />
+      <p v-if="overdrawn" class="text-destructive text-xs" role="alert">
+        {{ overdrawnText() }}
+      </p>
+    </div>
+    <StatementSummary data-slot="movement-summary">
+      <StatementRow :label="$t('compartment.movement.free')">
+        <CurrencyDisplay :value="freeBalance" :signed="freeBalance < 0" glued bare />
+        <template v-if="freeAfter !== null">
+          <ArrowRight class="text-muted-foreground size-3.5" />
+          <CurrencyDisplay
+            :value="freeAfter"
+            :signed="freeAfter < 0"
+            glued
+            bare
+            class="font-semibold"
           />
-          <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
-            {{ (values.note as string).length }}/150
-          </span>
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading || overdrawn">
-            <ArrowDownToLine v-if="deposit" /><ArrowUpFromLine v-else />
-            {{ deposit ? $t('compartment.movement.deposit') : $t('compartment.movement.withdraw') }}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+        </template>
+      </StatementRow>
+      <StatementRow v-if="selected" :label="selected.name">
+        <CurrencyDisplay :value="selected.balance" bare />
+        <template v-if="compartmentAfter !== null">
+          <ArrowRight class="text-muted-foreground size-3.5" />
+          <CurrencyDisplay :value="compartmentAfter" bare class="font-semibold" />
+        </template>
+      </StatementRow>
+    </StatementSummary>
+    <Alert v-if="turnsNegative" variant="attention" data-slot="negative-notice">
+      <TriangleAlert />
+      <AlertTitle>{{ $t('compartment.movement.negative') }}</AlertTitle>
+    </Alert>
+    <div class="grid gap-1">
+      <InputField name="note" :label="$t('compartment.movement.note')" :maxlength="150" multiline />
+      <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
+        {{ (values.note as string).length }}/150
+      </span>
+    </div>
+  </ActionDialog>
 </template>

@@ -55,7 +55,6 @@ describe('GiveBackDialog', () => {
     await render(transfer)
 
     expect(document.body.textContent).toContain('Devolver transferência?')
-    expect(document.body.textContent).toContain('Extrato da devolução')
     const from = document.body.querySelector('[data-side="from"]')!.textContent!
     const to = document.body.querySelector('[data-side="to"]')!.textContent!
     expect(from).toContain('Poupança')
