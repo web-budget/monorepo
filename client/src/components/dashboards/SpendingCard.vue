@@ -3,8 +3,8 @@ import { ChevronRight } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import RankedBars from '@/components/dashboards/RankedBars.vue'
-import { Card } from '@/components/ui/card'
 import type { CompositionView } from '@/types'
 import {
   classificationLevel,
@@ -64,33 +64,28 @@ function open(key: string) {
 </script>
 
 <template>
-  <Card class="gap-0 py-0" data-slot="spending">
-    <div
-      class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-    >
-      <h2 class="text-base font-semibold">{{ $t('composition.spending.title') }}</h2>
-      <span class="flex flex-wrap items-center gap-3">
-        <span data-slot="spending-total">
-          <CurrencyDisplay :value="composition.expenses" tone="expense" />
-        </span>
-        <div
-          class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1"
-          role="group"
-          :aria-label="$t('composition.spending.tabs')"
-        >
-          <button
-            v-for="option in TABS"
-            :key="option"
-            type="button"
-            :aria-pressed="by === option"
-            class="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs inline-flex h-7 items-center justify-center rounded-sm px-3 text-sm font-medium transition-colors"
-            @click="emit('update:by', option)"
-          >
-            {{ $t(`composition.spending.${option}`) }}
-          </button>
-        </div>
+  <SectionCard :title="$t('composition.spending.title')" controls data-slot="spending">
+    <template #actions>
+      <span data-slot="spending-total">
+        <CurrencyDisplay :value="composition.expenses" tone="expense" />
       </span>
-    </div>
+      <div
+        class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:basis-full"
+        role="group"
+        :aria-label="$t('composition.spending.tabs')"
+      >
+        <button
+          v-for="option in TABS"
+          :key="option"
+          type="button"
+          :aria-pressed="by === option"
+          class="text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs inline-flex h-7 items-center justify-center rounded-sm px-3 text-sm font-medium transition-colors max-md:flex-1"
+          @click="emit('update:by', option)"
+        >
+          {{ $t(`composition.spending.${option}`) }}
+        </button>
+      </div>
+    </template>
     <div class="grid gap-4 p-5">
       <div
         v-if="by === 'costCenter' && !rootIsEmpty"
@@ -142,5 +137,5 @@ function open(key: string) {
         {{ $t('composition.spending.empty', { cut }) }}
       </p>
     </div>
-  </Card>
+  </SectionCard>
 </template>

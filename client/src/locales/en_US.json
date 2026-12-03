@@ -1532,7 +1532,6 @@
     },
     "pendencies": {
       "title": "Pending items",
-      "hint": "Pay or move to another open period.",
       "none": "Everything that was open was paid or moved.",
       "movement": "Movement",
       "due-date": "Due date",
@@ -1552,7 +1551,6 @@
     },
     "invoices": {
       "title": "Invoices",
-      "hint": "An open invoice with purchases blocks the closing.",
       "none": "No active card in this period.",
       "close": "Close invoice",
       "note": {
@@ -1797,6 +1795,7 @@
       "edit": "Edit",
       "remove": "Delete",
       "more": "More actions for {name}",
+      "more-header": "More piggy bank actions",
       "inactive-wallet": "Inactive wallet"
     },
     "empty": "No piggy bank in this wallet",
