@@ -12,7 +12,6 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import { USER_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import ApproveUserDialog from '@/components/users/ApproveUserDialog.vue'
 import ResetPasswordDialog from '@/components/users/ResetPasswordDialog.vue'
@@ -142,20 +141,15 @@ onMounted(() => store.findRoles().catch(() => undefined))
         </AlertDescription>
       </Alert>
       <ServerErrorAlert :messages="[...messages, ...actionMessages]" />
-      <Card
+      <ListState
         v-if="nobodyIsWaiting"
-        class="grid justify-items-center gap-2 px-6 py-14 text-center"
+        kind="empty"
+        entity="users"
+        :icon="UserCheck"
+        :creatable="false"
         data-state="no-pending"
-        role="status"
-      >
-        <span class="bg-accent text-accent-foreground grid size-11 place-content-center rounded-md">
-          <UserCheck class="size-5" />
-        </span>
-        <p class="text-base font-semibold">{{ $t('users.no-pending.title') }}</p>
-        <p class="text-muted-foreground max-w-sm text-sm">
-          {{ $t('users.no-pending.description') }}
-        </p>
-      </Card>
+        :copy="{ emptyTitle: $t('users.no-pending.title'), emptyDescription: '' }"
+      />
       <ListState
         v-else-if="listState !== 'table'"
         :kind="listState"

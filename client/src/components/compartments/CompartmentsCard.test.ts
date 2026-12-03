@@ -77,6 +77,11 @@ describe('CompartmentsCard', () => {
   it('creates from the empty state of an active wallet', async () => {
     const wrapper = render([])
 
+    expect(wrapper.find('[data-slot="compartments-empty"] p').text()).toBe(
+      'Nenhum cofrinho nesta carteira',
+    )
+    expect(wrapper.find('[data-slot="compartments-empty"]').findAll('svg')).toHaveLength(1)
+
     await wrapper.find('[data-slot="compartments-empty"] button').trigger('click')
 
     expect(wrapper.emitted('create')).toHaveLength(1)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus, ChartBarBig, Plus } from 'lucide-vue-next'
+import { CalendarPlus, ChartBarBig } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,8 +11,6 @@ import SeasonalityCard from '@/components/dashboards/SeasonalityCard.vue'
 import SpendingCard from '@/components/dashboards/SpendingCard.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useCompositionStore } from '@/stores/composition'
@@ -125,21 +123,18 @@ function createPeriod() {
       </div>
       <Skeleton class="h-56 w-full" />
     </div>
-    <Card
+    <ListState
       v-else-if="composition.years.length === 0"
-      class="grid justify-items-center gap-2 px-6 py-14 text-center"
-      role="status"
-      data-state="empty"
-    >
-      <span class="bg-accent text-accent-foreground grid size-11 place-content-center rounded-md">
-        <CalendarPlus class="size-5" />
-      </span>
-      <p class="text-base font-semibold">{{ $t('composition.empty.title') }}</p>
-      <Button type="button" size="sm" class="mt-1" @click="createPeriod()">
-        <Plus />
-        {{ $t('composition.empty.action') }}
-      </Button>
-    </Card>
+      kind="empty"
+      entity="composition"
+      :icon="CalendarPlus"
+      :copy="{
+        emptyTitle: $t('composition.empty.title'),
+        emptyDescription: '',
+        emptyAction: $t('composition.empty.action'),
+      }"
+      @create="createPeriod()"
+    />
     <div v-else class="grid gap-5 *:min-w-0">
       <div class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-slot="where">
         <SpendingCard

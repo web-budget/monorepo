@@ -3,7 +3,6 @@ import { useMediaQuery } from '@vueuse/core'
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Box,
   Ellipsis,
   History,
   Pencil,
@@ -14,6 +13,7 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import CompartmentGoalInfo from '@/components/compartments/CompartmentGoalInfo.vue'
 import CompartmentTypeBadge from '@/components/compartments/CompartmentTypeBadge.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -88,17 +88,15 @@ const compact = useMediaQuery('(max-width: 767px)')
         </DropdownMenuItem>
       </RowActionsMenu>
     </template>
-    <div
+    <ListStateCompact
       v-if="compartments.length === 0"
-      class="grid justify-items-center gap-2 px-6 py-12 text-center"
       data-slot="compartments-empty"
+      :message="$t('compartment.empty')"
     >
-      <Box class="text-muted-foreground size-6" />
-      <p class="font-medium">{{ $t('compartment.empty') }}</p>
       <Button v-if="walletActive" type="button" variant="outline" size="sm" @click="emit('create')">
         <Plus />{{ $t('compartment.actions.create') }}
       </Button>
-    </div>
+    </ListStateCompact>
     <div v-else>
       <div
         v-for="compartment in compartments"

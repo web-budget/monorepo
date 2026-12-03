@@ -199,6 +199,8 @@ describe('CompositionView', () => {
     const { wrapper, router } = await render()
 
     expect(wrapper.find('[data-state="empty"]').text()).toContain('Nenhum período ainda')
+    expect(wrapper.find('[data-state="empty"]').findAll('p')).toHaveLength(1)
+    expect(wrapper.find('[data-state="empty"] span svg').exists()).toBe(true)
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
 
     await buttonWithText(wrapper, 'Criar período').trigger('click')

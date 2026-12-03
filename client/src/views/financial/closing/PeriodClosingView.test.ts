@@ -784,9 +784,7 @@ describe('PeriodClosingView', () => {
     })
 
     expect(wrapper.find('[data-slot="no-pendencies"]').text()).toContain('Nenhuma pendência')
-    expect(wrapper.find('[data-slot="no-pendencies"]').text()).toContain(
-      'Tudo o que estava em aberto foi pago ou movido.',
-    )
+    expect(wrapper.find('[data-slot="no-pendencies"]').text()).not.toContain('Tudo o que')
     expect(wrapper.find('[data-slot="no-invoices"]').text()).toBe(
       'Nenhum cartão ativo neste período.',
     )
@@ -863,9 +861,10 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('h1').text()).toBe('Fechamento')
     expect(router.currentRoute.value.query.period).toBeUndefined()
     expect(wrapper.find('[data-slot="no-period"]').text()).toContain('Nenhum período para fechar')
-    expect(wrapper.find('[data-slot="no-period"]').text()).toContain(
-      'Todos os períodos estão encerrados.',
-    )
+    expect(wrapper.find('[data-slot="no-period"]').text()).not.toContain('Todos os períodos')
+    expect(wrapper.find('[data-slot="no-period"]').findAll('p')).toHaveLength(1)
+    expect(wrapper.find('[data-slot="no-period"] span svg').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="no-period"] button').text()).toBe('Criar período')
     expect(wrapper.find('[data-slot="checklist"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="pendencies"]').exists()).toBe(false)

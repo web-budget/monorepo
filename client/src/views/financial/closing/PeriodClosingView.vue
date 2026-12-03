@@ -22,6 +22,8 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import ListState from '@/components/listing/ListState.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import SelectionBar from '@/components/listing/SelectionBar.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
@@ -273,18 +275,19 @@ function createPeriod() {
         ...closeInvoice.messages.value,
       ]"
     />
-    <Card
+    <ListState
       v-if="periodsLoaded && openPeriods.length === 0"
-      class="grid justify-items-center gap-2 px-6 py-14 text-center"
+      kind="empty"
+      entity="period-closing"
+      :icon="LockKeyhole"
       data-slot="no-period"
-    >
-      <LockKeyhole class="text-muted-foreground size-6" />
-      <p class="text-base font-semibold">{{ $t('period-closing.empty.title') }}</p>
-      <p class="text-muted-foreground text-sm">{{ $t('period-closing.empty.description') }}</p>
-      <Button type="button" size="sm" variant="outline" @click="createPeriod()">
-        {{ $t('period-closing.empty.create') }}
-      </Button>
-    </Card>
+      :copy="{
+        emptyTitle: $t('period-closing.empty.title'),
+        emptyDescription: '',
+        emptyAction: $t('period-closing.empty.create'),
+      }"
+      @create="createPeriod()"
+    />
     <div v-else-if="selected" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div class="grid gap-5">
         <section v-if="result && accumulated" data-slot="summary">
@@ -324,15 +327,11 @@ function createPeriod() {
               {{ $t('period-closing.pendencies.resolved') }}
             </Badge>
           </template>
-          <div
+          <ListStateCompact
             v-if="pendenciesDone"
-            class="grid justify-items-center gap-1 px-6 py-10 text-center"
             data-slot="no-pendencies"
-          >
-            <CircleCheck class="text-income size-6" />
-            <p class="font-medium">{{ $t('period-closing.pendencies.none-title') }}</p>
-            <p class="text-muted-foreground text-sm">{{ $t('period-closing.pendencies.none') }}</p>
-          </div>
+            :message="$t('period-closing.pendencies.none-title')"
+          />
           <template v-else>
             <div v-if="noNextPeriod" class="p-5 pb-0">
               <Alert variant="destructive" data-slot="no-next-period">
@@ -530,13 +529,11 @@ function createPeriod() {
           @pay="batch.openDialog()"
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
-          <p
+          <ListStateCompact
             v-if="invoices.length === 0"
-            class="text-muted-foreground px-5 py-6 text-center text-sm"
             data-slot="no-invoices"
-          >
-            {{ $t('period-closing.invoices.none') }}
-          </p>
+            :message="$t('period-closing.invoices.none')"
+          />
           <ul v-else class="divide-y">
             <li
               v-for="invoice in invoices"
