@@ -1,8 +1,3 @@
--- Dados de demonstração do webBudget: 8 períodos mensais ancorados no mês corrente na hora da carga.
--- 6 fechados (M-6 a M-1, como o fechamento do app os deixa), o atual (M, aberto) e o próximo (M+1, aberto).
--- Pressupõe a base migrada, o admin criado e os cadastros de registrations.sql carregados, sem períodos.
--- Sem BEGIN/COMMIT: roda dentro da transação do reset. A variação vem de um hash fixo, então o conteúdo é o mesmo a cada carga.
-
 CREATE OR REPLACE FUNCTION pg_temp.demo_unit(seed text) RETURNS numeric
 LANGUAGE sql IMMUTABLE AS
 $$ SELECT (hashtextextended(seed, 42) & 2147483647)::numeric / 2147483648 $$;
@@ -39,7 +34,6 @@ DECLARE
 BEGIN
     SET LOCAL TIME ZONE 'America/Sao_Paulo';
     SET LOCAL client_min_messages TO warning;
-    PERFORM setseed(0.42);
 
     reference_today := current_date;
     current_month := date_trunc('month', reference_today)::date;
@@ -57,7 +51,7 @@ BEGIN
     END IF;
 
     DROP TABLE IF EXISTS demo_periods, demo_instruments, demo_recurring, demo_templates, demo_plan,
-        demo_purchase_templates, demo_installment_plans, demo_ledger, demo_reconciliations, demo_transfers,
+        demo_purchase_templates, demo_ledger, demo_reconciliations, demo_transfers,
         demo_compartment_events, demo_import_purchases;
 
     CREATE TEMP TABLE demo_periods (
@@ -191,7 +185,8 @@ BEGIN
         classification_name text NOT NULL,
         due_day integer NOT NULL,
         instrument text NOT NULL,
-        forgotten boolean NOT NULL DEFAULT FALSE
+        forgotten boolean NOT NULL DEFAULT FALSE,
+        start_offset integer NOT NULL DEFAULT -6
     );
 
     INSERT INTO demo_recurring (
@@ -217,16 +212,26 @@ BEGIN
         ('renovation', 'Reforma do banheiro', 'EXPENSE', 'FIXED', 480.00, NULL, NULL, NULL, 10,
             'Essenciais > Moradia', 'Manutenção da casa', 20, 'MAIN', FALSE);
 
+    INSERT INTO demo_recurring (
+        key, name, type, value_kind, base_value, installments, cost_center_name, classification_name, due_day, instrument,
+        start_offset
+    )
+    VALUES
+        ('notebook', 'Notebook Lumen', 'EXPENSE', 'FIXED', 389.90, 10, 'Essenciais > Educação', 'Cursos e livros', 12, 'CARD_A', -4),
+        ('fridge', 'Geladeira Polar', 'EXPENSE', 'FIXED', 289.90, 12, 'Essenciais > Moradia', 'Móveis e eletrodomésticos', 8, 'CARD_B', -5),
+        ('sneakers', 'Tênis de corrida', 'EXPENSE', 'FIXED', 166.33, 3, 'Estilo de vida > Pessoal', 'Vestuário', 18, 'CARD_A', -1);
+
     WITH inserted AS (
         INSERT INTO financial.recurring_movements (
             external_id, version, created_on, name, type, value_kind, installments, first_installment, auto_launch, active,
             id_cost_center, id_classification, id_card
         )
         SELECT
-            gen_random_uuid(), 0, history_start::timestamp - interval '5 days' + interval '9 hours', recurring.name,
+            gen_random_uuid(), 0, start_periods.created_on - interval '1 day', recurring.name,
             recurring.type, recurring.value_kind, recurring.installments, 1, TRUE, TRUE, cost_centers.id, classifications.id,
-            CASE WHEN recurring.instrument = 'CARD_A' THEN (SELECT id_card FROM demo_instruments WHERE code = 'CARD_A') END
+            (SELECT id_card FROM demo_instruments WHERE code = recurring.instrument)
         FROM demo_recurring AS recurring
+        JOIN demo_periods AS start_periods ON start_periods.period_offset = recurring.start_offset
         JOIN registration.cost_centers AS cost_centers ON cost_centers.full_name = recurring.cost_center_name
         JOIN registration.classifications AS classifications ON classifications.name = recurring.classification_name
         ORDER BY recurring.key
@@ -238,12 +243,13 @@ BEGIN
     WHERE demo_recurring.name = inserted.name;
 
     INSERT INTO financial.recurring_values (external_id, version, created_on, id_recurring_movement, value, reason, valid_from)
-    SELECT gen_random_uuid(), 0, history_start::timestamp - interval '5 days' + interval '9 hours', recurring.id,
-           recurring.base_value, 'Valor inicial', history_start::timestamp - interval '5 days' + interval '9 hours'
+    SELECT gen_random_uuid(), 0, start_periods.created_on - interval '1 day', recurring.id,
+           recurring.base_value, 'Valor inicial', start_periods.created_on - interval '1 day'
     FROM demo_recurring AS recurring
+    JOIN demo_periods AS start_periods ON start_periods.period_offset = recurring.start_offset
     UNION ALL
-    SELECT gen_random_uuid(), 0, periods.starting_at::timestamp + interval '8 hours 30 minutes', recurring.id,
-           recurring.changed_value, recurring.change_reason, periods.starting_at::timestamp + interval '8 hours 30 minutes'
+    SELECT gen_random_uuid(), 0, periods.created_on - interval '1 day', recurring.id,
+           recurring.changed_value, recurring.change_reason, periods.created_on - interval '1 day'
     FROM demo_recurring AS recurring
     JOIN demo_periods AS periods ON periods.period_offset = recurring.change_offset
     WHERE recurring.changed_value IS NOT NULL;
@@ -337,7 +343,7 @@ BEGIN
         LEAST(periods.starting_at + (recurring.due_day - 1), periods.ending_at),
         LEAST(periods.starting_at + (recurring.due_day - 1), periods.ending_at) <> periods.ending_at,
         CASE WHEN recurring.installments IS NULL THEN recurring.name
-             ELSE recurring.name || ' ' || (periods.period_offset + 7) || '/' || recurring.installments END,
+             ELSE recurring.name || ' ' || (periods.period_offset - recurring.start_offset + 1) || '/' || recurring.installments END,
         recurring.type,
         CASE
             WHEN recurring.value_kind = 'VARIABLE'
@@ -350,11 +356,12 @@ BEGIN
         recurring.classification_name,
         recurring.instrument,
         recurring.key,
-        periods.period_offset + 7,
+        periods.period_offset - recurring.start_offset + 1,
         recurring.forgotten
     FROM demo_periods AS periods
     CROSS JOIN demo_recurring AS recurring
-    WHERE recurring.installments IS NULL OR periods.period_offset + 7 <= recurring.installments
+    WHERE periods.period_offset >= recurring.start_offset
+        AND (recurring.installments IS NULL OR periods.period_offset - recurring.start_offset + 1 <= recurring.installments)
     ORDER BY periods.period_offset, recurring.key;
 
     INSERT INTO demo_plan (
@@ -420,6 +427,7 @@ BEGIN
         ORDER BY plan.plan_id
     LOOP
         movement_version := plan_row.due_edited::integer + (plan_row.paid_on IS NOT NULL)::integer;
+        occurred_at := NULL;
 
         IF plan_row.paid_on IS NOT NULL THEN
             occurred_at := LEAST(
@@ -438,7 +446,7 @@ BEGIN
             movement_version,
             CASE WHEN plan_row.recurring_key IS NOT NULL THEN plan_row.period_created_on
                  ELSE LEAST(GREATEST(plan_row.due_date::timestamp - interval '1 day' + interval '18 hours', plan_row.period_created_on),
-                            localtimestamp - interval '1 hour') END,
+                            localtimestamp - interval '1 hour', occurred_at - interval '1 hour') END,
             CASE WHEN movement_version > 0
                  THEN COALESCE(occurred_at, LEAST(plan_row.period_created_on + interval '1 hour', localtimestamp)) END,
             plan_row.name,
@@ -562,49 +570,6 @@ BEGIN
     JOIN registration.classifications AS classifications ON classifications.name = generated.classification_name
     WHERE generated.purchased_on <= reference_today
     ORDER BY generated.purchased_on, generated.seed;
-
-    CREATE TEMP TABLE demo_installment_plans (
-        name text PRIMARY KEY,
-        instrument text NOT NULL,
-        installment_value numeric(15, 2) NOT NULL,
-        installments integer NOT NULL,
-        first_offset integer NOT NULL,
-        purchase_day integer NOT NULL,
-        cost_center_name text NOT NULL,
-        classification_name text NOT NULL
-    );
-
-    INSERT INTO demo_installment_plans (
-        name, instrument, installment_value, installments, first_offset, purchase_day, cost_center_name, classification_name
-    )
-    VALUES
-        ('Notebook Lumen', 'CARD_A', 389.90, 10, -4, 12, 'Essenciais > Educação', 'Cursos e livros'),
-        ('Geladeira Polar', 'CARD_B', 289.90, 12, -5, 8, 'Essenciais > Moradia', 'Móveis e eletrodomésticos'),
-        ('Tênis de corrida', 'CARD_A', 166.33, 3, -1, 18, 'Estilo de vida > Pessoal', 'Vestuário');
-
-    INSERT INTO financial.card_purchases (
-        external_id, version, created_on, name, purchased_on, value, id_invoice, id_classification, id_cost_center
-    )
-    SELECT
-        gen_random_uuid(), 0,
-        LEAST(plans.first_date::timestamp + interval '14 hours', localtimestamp - interval '1 minute'),
-        plans.name || ' ' || (periods.period_offset - plans.first_offset + 1) || '/' || plans.installments,
-        LEAST(periods.starting_at + (plans.purchase_day - 1), CASE WHEN periods.period_offset = 0 THEN reference_today
-                                                              ELSE periods.ending_at END),
-        plans.installment_value, invoices.id, classifications.id, cost_centers.id
-    FROM (
-        SELECT installment_plans.*, first_period.starting_at + (installment_plans.purchase_day - 1) AS first_date
-        FROM demo_installment_plans AS installment_plans
-        JOIN demo_periods AS first_period ON first_period.period_offset = installment_plans.first_offset
-    ) AS plans
-    JOIN demo_periods AS periods
-        ON periods.period_offset BETWEEN plans.first_offset AND LEAST(plans.first_offset + plans.installments - 1, 1)
-    JOIN demo_instruments AS instruments ON instruments.code = plans.instrument
-    JOIN financial.invoices AS invoices
-        ON invoices.id_card = instruments.id_card AND invoices.id_financial_period = periods.id
-    JOIN registration.cost_centers AS cost_centers ON cost_centers.full_name = plans.cost_center_name
-    JOIN registration.classifications AS classifications ON classifications.name = plans.classification_name
-    ORDER BY periods.period_offset, plans.name;
 
     FOR invoice_row IN
         SELECT
@@ -934,7 +899,7 @@ BEGIN
     JOIN financial.invoices AS invoices ON invoices.id = purchases.id_invoice
     JOIN demo_periods AS periods ON periods.id = invoices.id_financial_period AND periods.period_offset = -1
     JOIN demo_instruments AS instruments ON instruments.id_card = invoices.id_card AND instruments.code = 'CARD_A'
-    WHERE purchases.id_movement IS NULL AND purchases.name !~ ' [0-9]+/[0-9]+$'
+    WHERE purchases.id_movement IS NULL
     ORDER BY purchases.purchased_on, purchases.id
     LIMIT 6;
 
@@ -948,7 +913,7 @@ BEGIN
         import_purchases.purchased_on, -import_purchases.value,
         'AURORA' || to_char(import_purchases.purchased_on, 'YYYYMMDD') || lpad(import_purchases.id_purchase::text, 6, '0'),
         upper(import_purchases.name) || ' ' || to_char(import_purchases.purchased_on, 'DD/MM'),
-        import_purchases.name, 'REGULAR', 'CREATE', FALSE, FALSE, import_purchases.line_position % 2 = 1, FALSE,
+        import_purchases.name, 'REGULAR', 'CREATE', FALSE, FALSE, FALSE, FALSE,
         import_purchases.id_cost_center, import_purchases.id_classification, import_purchases.id_purchase
     FROM demo_import_purchases AS import_purchases
     ORDER BY import_purchases.line_position;
@@ -959,14 +924,15 @@ BEGIN
     WHERE purchases.id = import_purchases.id_purchase;
 
     INSERT INTO financial.import_name_memories (
-        external_id, version, created_on, target, normalized_name, action, id_cost_center, id_classification
+        external_id, version, created_on, target, normalized_name, action, id_cost_center, id_classification, display_name
     )
     SELECT DISTINCT ON (normalized.normalized_name)
         gen_random_uuid(), 0, saved_at, 'CARD', normalized.normalized_name, 'CREATE',
-        normalized.id_cost_center, normalized.id_classification
+        normalized.id_cost_center, normalized.id_classification, normalized.display_name
     FROM (
         SELECT
             trim(regexp_replace(lower(unaccent(import_purchases.name)), '[^a-z0-9]+', ' ', 'g')) AS normalized_name,
+            import_purchases.name AS display_name,
             import_purchases.id_cost_center,
             import_purchases.id_classification,
             import_purchases.line_position
@@ -999,21 +965,24 @@ BEGIN
         LEAST(reference_today::timestamp + interval '8 hours', localtimestamp - interval '5 minutes'),
         import_id, draft.line_position, LEAST(reference_today, current_month + (draft.line_position * 2 - 2)),
         draft.line_value, 'HORIZONTE' || to_char(current_month, 'YYYYMM') || lpad(draft.line_position::text, 6, '0'),
-        draft.description, draft.name, 'REGULAR', 'CREATE', FALSE, FALSE, draft.from_memory, FALSE,
-        cost_centers.id, classifications.id
+        draft.description, COALESCE(memories.display_name, draft.name), 'REGULAR', 'CREATE', FALSE, FALSE, memories.id IS NOT NULL, FALSE,
+        COALESCE(memories.id_cost_center, cost_centers.id), COALESCE(memories.id_classification, classifications.id)
     FROM (VALUES
-        (1, 'Posto Rota 7', 'POSTO ROTA 7', -168.40, 'Essenciais > Transporte', 'Combustível ou recarga', TRUE),
-        (2, 'Pet Shop Amigo Fiel', 'PET SHOP AMIGO FIEL', -132.90, 'Estilo de vida > Pessoal', 'Pets', TRUE),
-        (3, 'Cinema Multiplex', 'CINEMA MULTIPLEX', -96.00, 'Estilo de vida > Lazer', 'Passeios e eventos', FALSE),
-        (4, 'Drogaria Vida', 'DROGARIA VIDA FILIAL 02', -58.75, 'Essenciais > Saúde', 'Farmácia', FALSE),
-        (5, 'Restaurante Sabor Caseiro', 'REST SABOR CASEIRO', -87.30, 'Essenciais > Alimentação', 'Refeições fora', TRUE)
-    ) AS draft (line_position, name, description, line_value, cost_center_name, classification_name, from_memory)
+        (1, 'Posto Rota 7', 'POSTO ROTA 7', -168.40, 'Essenciais > Transporte', 'Combustível ou recarga'),
+        (2, 'Pet Shop Amigo Fiel', 'PET SHOP AMIGO FIEL', -132.90, 'Estilo de vida > Pessoal', 'Pets'),
+        (3, 'Cinema Multiplex', 'CINEMA MULTIPLEX', -96.00, 'Estilo de vida > Lazer', 'Passeios e eventos'),
+        (4, 'Drogaria Vida', 'DROGARIA VIDA FILIAL 02', -58.75, 'Essenciais > Saúde', 'Farmácia'),
+        (5, 'Restaurante Sabor Caseiro', 'REST SABOR CASEIRO', -87.30, 'Essenciais > Alimentação', 'Refeições fora')
+    ) AS draft (line_position, name, description, line_value, cost_center_name, classification_name)
     JOIN registration.cost_centers AS cost_centers ON cost_centers.full_name = draft.cost_center_name
     JOIN registration.classifications AS classifications ON classifications.name = draft.classification_name
+    LEFT JOIN financial.import_name_memories AS memories
+        ON memories.target = 'CARD'
+        AND memories.normalized_name = trim(regexp_replace(lower(unaccent(draft.description)), '[^a-z0-9]+', ' ', 'g'))
     ORDER BY draft.line_position;
 
     DROP TABLE demo_periods, demo_instruments, demo_recurring, demo_templates, demo_plan,
-        demo_purchase_templates, demo_installment_plans, demo_ledger, demo_reconciliations, demo_transfers,
+        demo_purchase_templates, demo_ledger, demo_reconciliations, demo_transfers,
         demo_compartment_events, demo_import_purchases;
 END
 $demo$;

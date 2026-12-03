@@ -1,7 +1,3 @@
--- Cadastro inicial: 14 centros de custo (regra 50/30/20) e 41 classificações, todos ativos e sem descrição, os centros de custo sem orçamento.
--- Sem BEGIN/COMMIT e sem \set: é incluído por sample-data.sql e pelo reset da demonstração, que abrem a transação.
-
--- Centros de custo raiz (id_parent nulo, full_name igual ao nome).
 INSERT INTO registration.cost_centers (external_id, version, created_on, last_update, active, name, full_name, id_parent)
 SELECT gen_random_uuid(), 0, LOCALTIMESTAMP, LOCALTIMESTAMP, TRUE, v.name, v.name, NULL
 FROM (VALUES
@@ -11,7 +7,6 @@ FROM (VALUES
     ('Renda')
 ) AS v (name);
 
--- Centros de custo filhos (full_name no formato "Pai > Filho").
 INSERT INTO registration.cost_centers (external_id, version, created_on, last_update, active, name, full_name, id_parent)
 SELECT gen_random_uuid(), 0, LOCALTIMESTAMP, LOCALTIMESTAMP, TRUE, v.name, parent.full_name || ' > ' || v.name, parent.id
 FROM (VALUES
@@ -28,7 +23,6 @@ FROM (VALUES
 ) AS v (parent_name, name)
 JOIN registration.cost_centers AS parent ON parent.full_name = v.parent_name AND parent.id_parent IS NULL;
 
--- Classificações (lista plana). O app grava last_update nulo na criação.
 INSERT INTO registration.classifications (external_id, version, created_on, active, generic, name, type)
 SELECT gen_random_uuid(), 0, LOCALTIMESTAMP, TRUE, v.name IN ('Outras despesas', 'Outras receitas'), v.name, v.type
 FROM (VALUES
