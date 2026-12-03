@@ -93,31 +93,31 @@ describe('CardListView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual([
+      'Situação',
       'Nome',
       'Final',
       'Bandeira',
       'Dia do pagamento da fatura',
       'Carteira que paga a fatura',
-      'Situação',
       'Ações',
     ])
     const rows = wrapper.findAll('tbody tr')
     expect(rows[0]!.findAll('td').map((cell) => cell.text())).toEqual([
+      'Ativo',
       'Travel',
       '••4321',
       'Visa',
       '10',
       'Conta corrente',
-      'Ativo',
       '',
     ])
     expect(rows[1]!.findAll('td').map((cell) => cell.text())).toEqual([
+      'Inativo',
       'Daily',
       '••1177',
       '',
       '5',
       '',
-      'Inativo',
       '',
     ])
   })
@@ -147,6 +147,7 @@ describe('CardListView', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(2)
     expect(rows[0]!.find('a').attributes('href')).toBe('/cards/k-1/detail')
+    expect(rows[0]!.find('a').text()).toBe('Travel')
   })
 
   it('searches by the typed filter, filters by status and sorts by the payment day', async () => {

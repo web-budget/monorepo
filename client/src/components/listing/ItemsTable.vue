@@ -246,7 +246,7 @@ function toggleSort(field: string) {
         <TableHeader>
           <TableRow>
             <TableHead
-              v-for="column in [...props.columns, ...(props.showStatus ? [statusColumn] : [])]"
+              v-for="column in [...(props.showStatus ? [statusColumn] : []), ...props.columns]"
               :key="column.field"
               :aria-sort="ariaSort(column.field)"
               :class="
@@ -300,6 +300,9 @@ function toggleSort(field: string) {
               @click="emit('rowSelected', { data: item, index })"
               @keydown.enter.self="emit('rowSelected', { data: item, index })"
             >
+              <TableCell v-if="props.showStatus">
+                <StatusBadge :active="item.active === true" :feminine="props.feminineStatus" />
+              </TableCell>
               <TableCell
                 v-for="column in props.columns"
                 :key="column.field"
@@ -327,9 +330,6 @@ function toggleSort(field: string) {
                 >
                   {{ cellValue(item, column.field) }}
                 </slot>
-              </TableCell>
-              <TableCell v-if="props.showStatus">
-                <StatusBadge :active="item.active === true" :feminine="props.feminineStatus" />
               </TableCell>
               <TableCell v-if="hasActions" class="text-right" @click.stop>
                 <slot name="actions" :item="item" />

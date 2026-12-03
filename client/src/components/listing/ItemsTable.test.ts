@@ -45,15 +45,17 @@ describe('ItemsTable', () => {
     useCompactViewport(false)
   })
 
-  it('renders the headers with the status last, the badges and the cells', () => {
+  it('renders the headers with the status first, the badges and the cells', () => {
     const wrapper = render()
 
     expect(wrapper.findAll('th').map((header) => header.text())).toEqual([
+      'Situação',
       'Nome',
       'Banco',
-      'Situação',
     ])
     const firstRow = wrapper.findAll('tbody tr')[0]!
+    expect(firstRow.findAll('td')[0]!.text()).toBe('Ativo')
+    expect(firstRow.findAll('td')[1]!.text()).toBe('Main')
     expect(firstRow.text()).toContain('Ativo')
     expect(firstRow.text()).toContain('Main')
     expect(firstRow.text()).toContain('ACME')
@@ -102,9 +104,9 @@ describe('ItemsTable', () => {
       ],
     })
 
-    const cell = wrapper.findAll('tbody tr')[0]!.findAll('td')[1]!
+    const cell = wrapper.findAll('tbody tr')[0]!.findAll('td')[2]!
     expect(cell.classes()).toEqual(expect.arrayContaining(['text-right', 'font-mono']))
-    expect(wrapper.findAll('th')[1]!.classes()).toContain('text-right')
+    expect(wrapper.findAll('th')[2]!.classes()).toContain('text-right')
   })
 
   it('renders an actions column through the actions slot without selecting the row', async () => {
@@ -225,7 +227,7 @@ describe('ItemsTable', () => {
         columns: [{ field: 'createdOn', header: 'Data', sortable: true }],
       })
 
-      expect(wrapper.find('th').attributes('aria-sort')).toBe('descending')
+      expect(wrapper.find('th[aria-sort="descending"]').text()).toContain('Data')
     })
 
     it('shows no sort for the default order', () => {
@@ -274,8 +276,8 @@ describe('ItemsTable', () => {
     const wrapper = render()
 
     expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([
-      'Nome',
       'Situação',
+      'Nome',
     ])
   })
 
