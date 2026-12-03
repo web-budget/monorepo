@@ -8,7 +8,9 @@ import br.com.webbudget.server.domain.entities.administration.MailSettings
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.MailSender
+import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
 import br.com.webbudget.server.infrastructure.config.security.GoogleLinkTokenStore
+import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import org.assertj.core.api.Assertions.assertThat
@@ -31,6 +33,12 @@ class DemoModeTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var googleLinkTokenStore: GoogleLinkTokenStore
+
+    @Autowired
+    private lateinit var recoverPasswordService: RecoverPasswordService
+
+    @Autowired
+    private lateinit var passwordRecoverAttemptRepository: PasswordRecoverAttemptRepository
 
     override fun saveGreenMailSettings() = Unit
 
@@ -174,6 +182,30 @@ class DemoModeTest : BaseIntegrationTest() {
 
         send("PATCH", "$AUTH_URL/password", """{"currentPassword": "$TEST_PASSWORD", "newPassword": "new-password"}""")
             .expectStatus().isNoContent
+    }
+
+    @Test
+    fun `should refuse to recover the password of the protected account`() {
+
+        recoverPasswordService.registerRecoveryAttempt(User.ADMIN_USERNAME)
+        val protectedId = userRepository.findByEmail(User.ADMIN_USERNAME)!!.id!!
+        val attempt = passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first()
+
+        authenticateAnonymously()
+
+        try {
+            assertRefused(
+                send(
+                    "PATCH",
+                    "/private/v1/accounts/recover-password",
+                    """{"email": "${User.ADMIN_USERNAME}", "token": "${attempt.token}", "password": "recovered-password"}"""
+                )
+            )
+
+            assertThat(passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first().used).isFalse()
+        } finally {
+            passwordRecoverAttemptRepository.deleteByUserId(protectedId)
+        }
     }
 
     @Test
