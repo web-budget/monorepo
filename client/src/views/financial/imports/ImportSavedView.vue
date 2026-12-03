@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, FileUp, ListChecks, Lock, SearchX, Undo2 } from 'lucide-vue-next'
+import { ArrowUpRight, FileUp, ListChecks, Lock, Undo2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +18,6 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useListFilters } from '@/composables/useListFilters'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -266,17 +265,15 @@ function openable(line: ImportLineView) {
     :message="loadErrors.messages.value[0]"
     @retry="reload()"
   />
-  <Card
+  <ListState
     v-else-if="listState === 'empty'"
-    class="grid justify-items-center gap-2 px-6 py-14 text-center"
+    kind="no-result"
+    entity="imports"
+    :icon="ListChecks"
+    :clearable="false"
     data-state="no-result"
-    role="status"
-  >
-    <span class="bg-muted text-muted-foreground grid size-11 place-content-center rounded-md">
-      <SearchX class="size-6" />
-    </span>
-    <p class="font-medium">{{ $t('imports.saved.none') }}</p>
-  </Card>
+    :copy="{ noResultFilter: $t('imports.saved.none'), noResultHint: '' }"
+  />
   <ItemsTable
     v-else
     :data="resultResponse.content"

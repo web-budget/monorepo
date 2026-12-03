@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import {
@@ -48,13 +49,11 @@ function tone(item: PeriodUpcomingItem) {
         </div>
       </dl>
     </template>
-    <p
+    <ListStateCompact
       v-if="upcoming.items.length === 0"
-      class="text-muted-foreground px-5 py-8 text-center text-sm"
       data-slot="upcoming-empty"
-    >
-      {{ $t('period-dashboard.upcoming.empty') }}
-    </p>
+      :message="$t('period-dashboard.upcoming.empty')"
+    />
     <Table v-else-if="!compact" data-slot="upcoming-table">
       <TableHeader>
         <TableRow>

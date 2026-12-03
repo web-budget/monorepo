@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus, CalendarRange, Plus } from 'lucide-vue-next'
+import { CalendarPlus, CalendarRange } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,8 +12,6 @@ import UpcomingCard from '@/components/dashboards/UpcomingCard.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ListState from '@/components/listing/ListState.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
@@ -145,21 +143,18 @@ function createPeriod() {
       <Skeleton class="h-72 w-full" />
       <Skeleton class="h-56 w-full" />
     </div>
-    <Card
+    <ListState
       v-else-if="!dashboard"
-      class="grid justify-items-center gap-2 px-6 py-14 text-center"
-      role="status"
-      data-state="empty"
-    >
-      <span class="bg-accent text-accent-foreground grid size-11 place-content-center rounded-md">
-        <CalendarPlus class="size-5" />
-      </span>
-      <p class="text-base font-semibold">{{ $t('period-dashboard.empty.title') }}</p>
-      <Button type="button" size="sm" class="mt-1" @click="createPeriod()">
-        <Plus />
-        {{ $t('period-dashboard.empty.action') }}
-      </Button>
-    </Card>
+      kind="empty"
+      entity="period-dashboard"
+      :icon="CalendarPlus"
+      :copy="{
+        emptyTitle: $t('period-dashboard.empty.title'),
+        emptyDescription: '',
+        emptyAction: $t('period-dashboard.empty.action'),
+      }"
+      @create="createPeriod()"
+    />
     <div v-else class="grid gap-5 *:min-w-0">
       <PeriodGoalsCard
         :goals="dashboard.goals"

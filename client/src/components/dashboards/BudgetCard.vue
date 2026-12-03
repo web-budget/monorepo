@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import MeterBar from '@/components/dashboards/MeterBar.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -67,13 +68,11 @@ function overspent(row: BudgetRow): boolean {
         </button>
       </div>
     </template>
-    <p
+    <ListStateCompact
       v-if="rows.length === 0"
-      class="text-muted-foreground px-5 py-4 text-sm"
       data-slot="budget-empty"
-    >
-      {{ $t(`period-dashboard.budget.${tab}-empty`) }}
-    </p>
+      :message="$t(`period-dashboard.budget.${tab}-empty`)"
+    />
     <Table v-else-if="!compact" data-slot="budget-table">
       <TableHeader>
         <TableRow>
