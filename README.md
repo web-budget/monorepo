@@ -3,19 +3,18 @@
 O webBudget é um sistema livre e de código aberto para controle de finanças pessoais: carteiras, cartões, centros de custo, classificações, períodos financeiros e os movimentos do dia a dia, com usuários e permissões por área. A interface está em português do Brasil e em inglês.
 
 - **Site:** https://webbudget.com.br/
+- **Demonstração:** https://demo.webbudget.com.br, com o login já preenchido e dados de exemplo que voltam ao estado inicial a cada 48h
 - **Versão 3:** continua no repositório [arthurgregorio/web-budget](https://github.com/arthurgregorio/web-budget)
-
-> A versão 4 sai em release candidates (`v4.0.0-rc1`, `v4.0.0-rc2`...) até o `v4.0.0`. Cada versão é uma release do GitHub, com imagens Docker no `ghcr.io` ([Lançamentos](https://github.com/web-budget/monorepo/wiki/Lancamentos)).
 
 ## Instalação (imagens Docker)
 
-A partir do `v4.0.0-rc1`, cada versão publica as imagens `ghcr.io/web-budget/server` e `ghcr.io/web-budget/client` (os RCs são prerelease, e a tag `latest` só existe a partir do `v4.0.0`). A instalação fica no repositório [`web-budget/docker`](https://github.com/web-budget/docker), com o compose que sobe o Postgres, o server e o client:
+Cada versão é uma release do GitHub que publica as imagens `ghcr.io/web-budget/server` e `ghcr.io/web-budget/client`, e a tag `latest` aponta para a última versão lançada. Versões futuras podem ter pré-lançamentos (`vX.Y.Z-rcN`), publicados como prerelease, que não movem a `latest` ([Lançamentos](https://github.com/web-budget/monorepo/wiki/Lancamentos)). A instalação fica no repositório [`web-budget/docker`](https://github.com/web-budget/docker), com o compose que sobe o Postgres, o server e o client:
 
 ```bash
 git clone https://github.com/web-budget/docker.git webbudget
 cd webbudget
 cp example.env .env
-# no .env, informe a versão (WEBBUDGET_VERSION=v4.0.0-rc1) e a MAIL_ENCRYPTION_KEY (openssl rand -base64 32)
+# no .env, informe a versão (WEBBUDGET_VERSION=v4.0.0) e a MAIL_ENCRYPTION_KEY (openssl rand -base64 32)
 docker compose up -d
 ```
 
