@@ -1,23 +1,20 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
-import { ArrowLeftRight, Coins, TriangleAlert, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, Coins, Wallet } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { walletBalancesApi } from '@/api/walletBalances'
 import CompartmentMovementDialog from '@/components/compartments/CompartmentMovementDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
-import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import ItemsTable from '@/components/listing/ItemsTable.vue'
-import type { ItemsTableSortEvent } from '@/components/listing/itemsTable'
 import ListState from '@/components/listing/ListState.vue'
-import StatusBadge from '@/components/listing/StatusBadge.vue'
 import { Button } from '@/components/ui/button'
-import { TableCell, TableFooter, TableRow } from '@/components/ui/table'
-import BalanceRowActions from '@/components/wallets/BalanceRowActions.vue'
+import BalanceListSkeleton from '@/components/wallets/BalanceListSkeleton.vue'
+import BalanceRulerRow from '@/components/wallets/BalanceRulerRow.vue'
+import BalanceTotalCard from '@/components/wallets/BalanceTotalCard.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import WalletWarningsDialog from '@/components/wallets/WalletWarningsDialog.vue'
 import { useCompartmentActions } from '@/composables/useCompartmentActions'
@@ -26,20 +23,13 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { useAuthStore } from '@/stores/auth'
 import { useCompartmentsStore } from '@/stores/compartments'
 import type { CompartmentMovementDirection, WalletBalancesView, WalletBalanceView } from '@/types'
-import { bareAmount, signedAmount } from '@/utils/reconciliation'
 import { typeKey } from '@/utils/typeLabels'
-import {
-  BALANCE_SORT_FIELDS,
-  hasShortfall,
-  sortBalances,
-  type BalanceSortField,
-} from '@/utils/walletBalances'
+import { groupBalances } from '@/utils/walletBalances'
 
-const { t, n } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const compartmentsStore = useCompartmentsStore()
-const compact = useMediaQuery('(max-width: 767px)')
 
 const loadErrors = useServerErrors()
 const actionErrors = useServerErrors()
@@ -47,19 +37,18 @@ const actionErrors = useServerErrors()
 const balances = ref<WalletBalancesView | null>(null)
 const loading = ref(true)
 const failed = ref(false)
-const sortField = ref<BalanceSortField>('name')
-const sortDirection = ref<'asc' | 'desc'>('asc')
 const warningsTarget = ref<WalletBalanceView | null>(null)
 const movementWallet = ref<WalletBalanceView | null>(null)
 
-const rows = computed(() =>
-  sortBalances(balances.value?.wallets ?? [], sortField.value, sortDirection.value),
-)
+const groups = computed(() => groupBalances(balances.value?.wallets ?? []))
 const listState = computed(() => {
   if (failed.value) {
     return 'error'
   }
-  return !loading.value && rows.value.length === 0 ? 'empty' : 'table'
+  if (loading.value) {
+    return 'loading'
+  }
+  return groups.value.length === 0 ? 'empty' : 'groups'
 })
 const canRegister = computed(() => auth.hasRole('REGISTRATION'))
 
@@ -87,62 +76,6 @@ const listCopy = computed(() => ({
   emptyAction: t('balance.list.empty-action'),
   errorDescription: t('balance.list.error-description'),
 }))
-
-const columns = computed(() =>
-  compact.value
-    ? [
-        { field: 'name', header: t('balance.table-columns.wallet'), mobile: 'title' as const },
-        {
-          field: 'totalBalance',
-          header: t('balance.table-columns.total'),
-          align: 'end' as const,
-          mobile: 'value' as const,
-        },
-        {
-          field: 'summary',
-          header: t('balance.table-columns.free'),
-          mobile: 'line' as const,
-          mobileLabel: false,
-        },
-      ]
-    : [
-        { field: 'name', header: t('balance.table-columns.wallet'), sortable: true },
-        {
-          field: 'currentBalance',
-          header: t('balance.table-columns.free'),
-          sortable: true,
-          align: 'end' as const,
-        },
-        {
-          field: 'compartmentsBalance',
-          header: t('balance.table-columns.compartments'),
-          sortable: true,
-          align: 'end' as const,
-        },
-        {
-          field: 'totalBalance',
-          header: t('balance.table-columns.total'),
-          sortable: true,
-          align: 'end' as const,
-        },
-        { field: 'lastReconciliation', header: t('balance.table-columns.last-reconciliation') },
-      ],
-)
-
-function onTableSorted(event: ItemsTableSortEvent) {
-  sortField.value = BALANCE_SORT_FIELDS.find((field) => field === event.sortField) ?? 'name'
-  sortDirection.value = event.sortOrder
-}
-
-function summaryOf(wallet: WalletBalanceView) {
-  return [
-    t('balance.line.free', { amount: signedAmount(wallet.currentBalance, n) }),
-    ...(wallet.compartmentCount > 0
-      ? [t('balance.line.compartments', { amount: bareAmount(wallet.compartmentsBalance, n) })]
-      : []),
-    ...(wallet.active ? [] : [t('balance.inactive')]),
-  ].join(' · ')
-}
 
 function openDetail(wallet: WalletBalanceView) {
   return router.push({ name: 'balances.detail', params: { id: wallet.id } })
@@ -193,7 +126,7 @@ function viewFromWarnings() {
     </PageHeader>
     <ServerErrorAlert :messages="actionErrors.messages.value" />
     <ListState
-      v-if="listState !== 'table'"
+      v-if="listState === 'error' || listState === 'empty'"
       :kind="listState"
       entity="balance"
       :icon="Coins"
@@ -204,159 +137,47 @@ function viewFromWarnings() {
       @create="router.push({ name: 'wallets' })"
       @retry="load()"
     />
-    <ItemsTable
-      v-else
-      active-sort-icon-only
-      hide-footer
-      :show-status="false"
-      :data="rows"
-      :total-elements="rows.length"
-      :columns="columns"
-      :loading="loading"
-      :sorted-field="sortField"
-      :sorted-order="sortDirection"
-      default-sort-field="name"
-      detail-route="balances.detail"
-      :marked-row="hasShortfall"
-      @table-sorted="onTableSorted"
-      @row-selected="openDetail($event.data)"
-    >
-      <template #cell-name="{ item, compact: compactCell }">
-        <span v-if="compactCell">{{ item.name }}</span>
-        <span v-else class="grid gap-px">
-          <span>
-            {{ item.name }}
-            <StatusBadge v-if="!item.active" :active="false" feminine class="ml-1.5 align-middle" />
-          </span>
-          <span class="text-muted-foreground text-xs font-normal">
-            {{ $t(typeKey('wallet', item.type)) }}{{ item.bank ? ` · ${item.bank}` : '' }}
-          </span>
-        </span>
-      </template>
-      <template #cell-currentBalance="{ item }">
-        <span class="inline-flex items-center justify-end gap-1.5">
-          <Button
-            v-if="hasShortfall(item)"
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            class="text-warn-icon"
-            :aria-label="$t('balance.actions.warnings', { name: item.name })"
-            @click.stop="warningsTarget = item"
-          >
-            <TriangleAlert class="size-[18px]" />
-          </Button>
-          <CurrencyDisplay
-            :value="item.currentBalance"
-            :signed="item.currentBalance < 0"
-            bare
-            glued
-          />
-        </span>
-      </template>
-      <template #cell-compartmentsBalance="{ item }">
-        <template v-if="item.compartmentCount > 0">
-          <CurrencyDisplay :value="item.compartmentsBalance" bare />
-          <span class="text-muted-foreground block text-xs">
-            {{
-              $t(
-                'balance.compartment-count',
-                { count: item.compartmentCount },
-                item.compartmentCount,
-              )
-            }}
-          </span>
-        </template>
-        <span v-else class="text-muted-foreground">—</span>
-      </template>
-      <template #cell-totalBalance="{ item }">
-        <span class="inline-flex items-center justify-end gap-1.5">
-          <Button
-            v-if="compact && hasShortfall(item)"
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            class="text-warn-icon"
-            :aria-label="$t('balance.actions.warnings', { name: item.name })"
-            @click.stop="warningsTarget = item"
-          >
-            <TriangleAlert class="size-[18px]" />
-          </Button>
-          <CurrencyDisplay :value="item.totalBalance" :signed="item.totalBalance < 0" bare glued />
-        </span>
-      </template>
-      <template #cell-lastReconciliation="{ item }">
-        <DateTimeDisplay
-          v-if="item.lastReconciliation"
-          :value="item.lastReconciliation.createdOn"
-          class="text-muted-foreground font-mono tabular-nums"
-        />
-        <span v-else class="text-muted-foreground">—</span>
-      </template>
-      <template #cell-summary="{ item }">{{ summaryOf(item) }}</template>
-      <template #actions="{ item }">
-        <BalanceRowActions
-          :name="item.name"
-          :active="item.active"
-          :compartment-count="item.compartmentCount"
-          @deposit="openMovement('DEPOSIT', item)"
-          @withdraw="openMovement('WITHDRAWAL', item)"
-          @reconcile="reconciliation.open(item)"
-          @statement="openStatement(item)"
-          @transfer="openTransfer(item)"
-        />
-      </template>
-      <template v-if="balances" #table-footer>
-        <TableFooter class="bg-muted font-semibold" data-slot="balance-total">
-          <TableRow class="hover:bg-muted">
-            <TableCell>{{ $t('balance.total-general') }}</TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay
-                :value="balances.currentBalance"
-                :signed="balances.currentBalance < 0"
-                bare
-                glued
-              />
-            </TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay :value="balances.compartmentsBalance" bare />
-            </TableCell>
-            <TableCell class="text-right">
-              <CurrencyDisplay
-                :value="balances.totalBalance"
-                :signed="balances.totalBalance < 0"
-                bare
-                glued
-              />
-            </TableCell>
-            <TableCell />
-            <TableCell />
-          </TableRow>
-        </TableFooter>
-      </template>
-      <template v-if="balances" #after-cards>
-        <div class="bg-muted grid gap-1 px-3.5 py-3 font-semibold" data-slot="balance-total">
-          <div class="flex items-start justify-between gap-3">
-            <span>{{ $t('balance.total-general') }}</span>
+    <template v-else>
+      <BalanceTotalCard :balances="listState === 'groups' ? balances : null" :groups="groups" />
+      <BalanceListSkeleton v-if="listState === 'loading'" />
+      <template v-else>
+        <SectionCard
+          v-for="group in groups"
+          :key="group.type"
+          :title="$t(typeKey('balance', group.type))"
+          :data-group="group.type"
+        >
+          <template #title>
+            {{ $t(typeKey('balance', group.type)) }}
+            <span class="text-muted-foreground ml-2 font-mono text-xs font-normal">
+              {{ group.wallets.length }}
+            </span>
+          </template>
+          <template #actions>
             <CurrencyDisplay
-              :value="balances.totalBalance"
-              :signed="balances.totalBalance < 0"
-              bare
+              :value="group.subtotal"
+              :signed="group.subtotal < 0"
               glued
+              class="text-base font-semibold"
+              data-slot="balance-subtotal"
             />
-          </div>
-          <div class="text-muted-foreground text-xs font-normal">
-            {{ $t('balance.line.free', { amount: signedAmount(balances.currentBalance, n) }) }}
-            ·
-            {{
-              $t('balance.line.compartments', {
-                amount: bareAmount(balances.compartmentsBalance, n),
-              })
-            }}
-          </div>
-        </div>
+          </template>
+          <BalanceRulerRow
+            v-for="wallet in group.wallets"
+            :key="wallet.id"
+            :wallet="wallet"
+            :largest="group.largest"
+            @open="openDetail(wallet)"
+            @warnings="warningsTarget = wallet"
+            @deposit="openMovement('DEPOSIT', wallet)"
+            @withdraw="openMovement('WITHDRAWAL', wallet)"
+            @reconcile="reconciliation.open(wallet)"
+            @statement="openStatement(wallet)"
+            @transfer="openTransfer(wallet)"
+          />
+        </SectionCard>
       </template>
-    </ItemsTable>
+    </template>
     <WalletWarningsDialog
       :wallet="warningsTarget"
       @close="warningsTarget = null"

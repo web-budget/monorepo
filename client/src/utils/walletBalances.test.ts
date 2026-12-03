@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { UpcomingInvoiceView, WalletBalanceView } from '@/types'
 import {
+  balanceSplit,
   formatDayMonth,
   formatFullDate,
+  groupBalances,
   hasShortfall,
-  sortBalances,
+  rulerWidth,
+  typeBands,
   uncoveredInvoices,
 } from './walletBalances'
 
@@ -105,44 +108,112 @@ describe('uncoveredInvoices', () => {
   })
 })
 
-describe('sortBalances', () => {
+describe('groupBalances', () => {
   const rows = [
-    wallet({
-      id: 'b',
-      name: 'Ágata',
-      currentBalance: 10,
-      compartmentsBalance: 0,
-      totalBalance: 10,
-    }),
-    wallet({ id: 'a', name: 'Zeta', currentBalance: 5, compartmentsBalance: 50, totalBalance: 55 }),
-    wallet({ id: 'c', name: 'Beta', currentBalance: 5, compartmentsBalance: 20, totalBalance: 25 }),
+    wallet({ id: 'p', name: 'Dinheiro', type: 'PERSONAL', totalBalance: 50 }),
+    wallet({ id: 'z', name: 'Zeta', totalBalance: 55 }),
+    wallet({ id: 'i', name: 'Corretora', type: 'INVESTMENT', totalBalance: 900 }),
+    wallet({ id: 'a', name: 'Ágata', totalBalance: 10 }),
+    wallet({ id: 'b', name: 'Beta', totalBalance: -12.4, active: false }),
   ]
 
-  it('sorts by name ignoring the accents', () => {
-    expect(sortBalances(rows, 'name', 'asc').map((row) => row.id)).toEqual(['b', 'c', 'a'])
-    expect(sortBalances(rows, 'name', 'desc').map((row) => row.id)).toEqual(['a', 'c', 'b'])
+  it('groups by type in the fixed order and sorts each group by name ignoring accents', () => {
+    const groups = groupBalances(rows)
+
+    expect(groups.map((group) => group.type)).toEqual(['BANK_ACCOUNT', 'INVESTMENT', 'PERSONAL'])
+    expect(groups[0]!.wallets.map((row) => row.id)).toEqual(['a', 'b', 'z'])
   })
 
-  it('sorts by value and breaks the ties by name', () => {
-    expect(sortBalances(rows, 'currentBalance', 'asc').map((row) => row.id)).toEqual([
-      'c',
-      'a',
-      'b',
+  it('leaves out the types without wallets', () => {
+    const groups = groupBalances(rows.filter((row) => row.type === 'PERSONAL'))
+
+    expect(groups.map((group) => group.type)).toEqual(['PERSONAL'])
+    expect(groupBalances([])).toEqual([])
+  })
+
+  it('sums the subtotal in cents, counting the inactive and the negative', () => {
+    const groups = groupBalances([
+      wallet({ id: 'a', name: 'A', totalBalance: 0.1 }),
+      wallet({ id: 'b', name: 'B', totalBalance: 0.2 }),
+      wallet({ id: 'c', name: 'C', totalBalance: -0.3, active: false }),
     ])
-    expect(sortBalances(rows, 'compartmentsBalance', 'desc').map((row) => row.id)).toEqual([
-      'a',
-      'c',
-      'b',
-    ])
-    expect(sortBalances(rows, 'totalBalance', 'asc').map((row) => row.id)).toEqual(['b', 'c', 'a'])
+
+    expect(groups[0]!.subtotal).toBe(0)
+    expect(groupBalances(rows)[0]!.subtotal).toBe(52.6)
+  })
+
+  it('takes the largest total of the group, not of all wallets', () => {
+    const groups = groupBalances(rows)
+
+    expect(groups.map((group) => group.largest)).toEqual([55, 900, 50])
   })
 
   it('does not change the list it receives', () => {
     const copy = [...rows]
 
-    sortBalances(rows, 'totalBalance', 'desc')
+    groupBalances(rows)
 
     expect(rows).toEqual(copy)
+  })
+})
+
+describe('rulerWidth', () => {
+  it('measures the total against the largest of the group', () => {
+    expect(rulerWidth(50, 200)).toBe(25)
+    expect(rulerWidth(200, 200)).toBe(100)
+  })
+
+  it('never goes past the whole nor below zero', () => {
+    expect(rulerWidth(300, 200)).toBe(100)
+    expect(rulerWidth(-10, 200)).toBe(0)
+    expect(rulerWidth(0, 200)).toBe(0)
+  })
+
+  it('is empty when the group has nothing positive', () => {
+    expect(rulerWidth(10, 0)).toBe(0)
+    expect(rulerWidth(-5, -5)).toBe(0)
+  })
+})
+
+describe('balanceSplit', () => {
+  it('divides the bar between the free balance and the piggy banks', () => {
+    expect(balanceSplit(300, 100)).toEqual({ free: 75, compartments: 25 })
+    expect(balanceSplit(100, 0)).toEqual({ free: 100, compartments: 0 })
+  })
+
+  it('ignores a negative part', () => {
+    expect(balanceSplit(-50, 100)).toEqual({ free: 0, compartments: 100 })
+  })
+
+  it('has no bar when there is nothing positive', () => {
+    expect(balanceSplit(0, 0)).toEqual({ free: 0, compartments: 0 })
+    expect(balanceSplit(-5, 0)).toEqual({ free: 0, compartments: 0 })
+  })
+})
+
+describe('typeBands', () => {
+  const groupOf = (subtotal: number) =>
+    groupBalances([wallet({ id: `w-${subtotal}`, totalBalance: subtotal })])[0]!
+  const sharesOf = (subtotals: number[]) =>
+    typeBands(subtotals.map(groupOf)).map((band) => band.share)
+
+  it('shares the positive subtotals', () => {
+    expect(sharesOf([300, 100])).toEqual([75, 25])
+  })
+
+  it('gives no band to a zero or negative subtotal', () => {
+    expect(sharesOf([100, -40, 0])).toEqual([100, 0, 0])
+  })
+
+  it('gives no band at all when nothing is positive', () => {
+    expect(sharesOf([-40, 0])).toEqual([0, 0])
+    expect(typeBands([])).toEqual([])
+  })
+
+  it('keeps the group of each band', () => {
+    const group = groupOf(50)
+
+    expect(typeBands([group])[0]!.group).toBe(group)
   })
 })
 

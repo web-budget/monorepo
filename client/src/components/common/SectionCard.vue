@@ -17,7 +17,9 @@ defineProps<{ title: string; description?: string; controls?: boolean }>()
       data-slot="section-card-header"
     >
       <div class="grid min-w-0 gap-0.5">
-        <h2 class="text-base font-semibold">{{ title }}</h2>
+        <h2 class="text-base font-semibold">
+          <slot name="title">{{ title }}</slot>
+        </h2>
         <p v-if="description" class="text-muted-foreground text-sm">{{ description }}</p>
       </div>
       <div
