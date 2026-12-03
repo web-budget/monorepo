@@ -2,16 +2,7 @@
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import ActionDialog from '@/components/common/ActionDialog.vue'
 import RoleSelectField from '@/components/users/RoleSelectField.vue'
 import { sortRoles } from '@/components/users/roles'
 import { approveFormSchema } from '@/schemas/userSchema'
@@ -52,24 +43,17 @@ const submit = form.handleSubmit((values) => {
 </script>
 
 <template>
-  <Dialog :open="user !== null" @update:open="emit('close')">
-    <DialogContent class="sm:max-w-lg">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-        <DialogHeader>
-          <DialogTitle>{{ $t('users.approve.title', { name: user?.name }) }}</DialogTitle>
-          <DialogDescription>
-            {{ $t('users.approve.description', { email: user?.email }) }}
-          </DialogDescription>
-        </DialogHeader>
-        <ServerErrorAlert :messages="messages" />
-        <RoleSelectField name="roles" :label="$t('users.form.roles')" :options="roleOptions" />
-        <DialogFooter>
-          <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
-            {{ $t('form.cancel') }}
-          </Button>
-          <Button type="submit" :disabled="loading">{{ $t('users.approve.action') }}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>
+  <ActionDialog
+    :open="user !== null"
+    :title="$t('users.approve.title', { name: user?.name })"
+    :description="$t('users.approve.description', { email: user?.email })"
+    :messages="messages"
+    :confirm-label="$t('users.approve.action')"
+    :loading="loading"
+    form
+    @close="emit('close')"
+    @confirm="submit"
+  >
+    <RoleSelectField name="roles" :label="$t('users.form.roles')" :options="roleOptions" />
+  </ActionDialog>
 </template>
