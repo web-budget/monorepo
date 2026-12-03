@@ -17,6 +17,7 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
@@ -340,21 +341,15 @@ function createPeriod() {
             </Card>
           </div>
         </section>
-        <Card class="gap-0 py-0" data-slot="pendencies">
-          <div class="flex flex-wrap items-start justify-between gap-3 border-b p-5">
-            <div class="grid gap-0.5">
-              <h2 class="text-base font-semibold">{{ $t('period-closing.pendencies.title') }}</h2>
-              <p class="text-muted-foreground text-sm">
-                {{ $t('period-closing.pendencies.hint') }}
-              </p>
-            </div>
+        <SectionCard :title="$t('period-closing.pendencies.title')" data-slot="pendencies">
+          <template #actions>
             <Badge v-if="!pendenciesDone" variant="highlight" data-slot="remaining">
               {{ $t('period-closing.pendencies.remaining', pendencies.length) }}
             </Badge>
             <Badge v-else variant="approved" data-slot="resolved">
               {{ $t('period-closing.pendencies.resolved') }}
             </Badge>
-          </div>
+          </template>
           <div
             v-if="pendenciesDone"
             class="grid justify-items-center gap-1 px-6 py-10 text-center"
@@ -546,7 +541,7 @@ function createPeriod() {
               </div>
             </div>
           </template>
-        </Card>
+        </SectionCard>
         <SelectionBar
           v-if="selection.selectedMovements.value.length > 0"
           :expenses="selection.expenses.value"
@@ -556,11 +551,7 @@ function createPeriod() {
           @clear="selection.clear()"
           @pay="batch.openDialog()"
         />
-        <Card class="gap-0 py-0" data-slot="invoices">
-          <div class="grid gap-0.5 border-b p-5">
-            <h2 class="text-base font-semibold">{{ $t('period-closing.invoices.title') }}</h2>
-            <p class="text-muted-foreground text-sm">{{ $t('period-closing.invoices.hint') }}</p>
-          </div>
+        <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
           <p
             v-if="invoices.length === 0"
             class="text-muted-foreground px-5 py-6 text-center text-sm"
@@ -617,7 +608,7 @@ function createPeriod() {
               </div>
             </li>
           </ul>
-        </Card>
+        </SectionCard>
       </div>
       <Card class="content-start gap-4 p-4 lg:sticky lg:top-0" data-slot="checklist">
         <p class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">

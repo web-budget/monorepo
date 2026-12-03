@@ -1532,7 +1532,6 @@
     },
     "pendencies": {
       "title": "Pendências",
-      "hint": "Pague ou mova para outro período aberto.",
       "none": "Tudo o que estava em aberto foi pago ou movido.",
       "movement": "Movimento",
       "due-date": "Vencimento",
@@ -1552,7 +1551,6 @@
     },
     "invoices": {
       "title": "Faturas",
-      "hint": "Fatura aberta com compras bloqueia o fechamento.",
       "none": "Nenhum cartão ativo neste período.",
       "close": "Fechar fatura",
       "note": {
@@ -1797,6 +1795,7 @@
       "edit": "Editar",
       "remove": "Excluir",
       "more": "Mais ações de {name}",
+      "more-header": "Mais ações dos cofrinhos",
       "inactive-wallet": "Carteira inativa"
     },
     "empty": "Nenhum cofrinho nesta carteira",
