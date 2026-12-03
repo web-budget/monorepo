@@ -703,8 +703,7 @@
     },
     "roles-none": "None yet",
     "no-pending": {
-      "title": "No accounts awaiting approval",
-      "description": "When someone signs up from the login screen, the account shows up here for you to approve."
+      "title": "No accounts awaiting approval"
     },
     "pending-notice": {
       "title": "No accounts awaiting approval | 1 account awaiting approval | {count} accounts awaiting approval",
@@ -1517,7 +1516,6 @@
     "period": "Period to close",
     "empty": {
       "title": "No period to close",
-      "description": "All periods are closed.",
       "create": "Create period"
     },
     "summary": {
@@ -1533,7 +1531,6 @@
     "pendencies": {
       "title": "Pending items",
       "hint": "Pay or move to another open period.",
-      "none": "Everything that was open was paid or moved.",
       "movement": "Movement",
       "due-date": "Due date",
       "value": "Value (R$)",

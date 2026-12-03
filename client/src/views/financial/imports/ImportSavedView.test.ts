@@ -386,6 +386,10 @@ describe('ImportSavedView', () => {
     const { wrapper } = await render(entry(), [])
 
     expect(wrapper.find('[data-state="no-result"]').text()).toBe('Nenhuma linha nesta aba')
+    expect(wrapper.find('[data-state="no-result"]').findAll('p')).toHaveLength(1)
+    expect(wrapper.find('[data-state="no-result"] span').classes()).toContain('bg-muted')
+    expect(wrapper.find('[data-state="no-result"] span svg').exists()).toBe(true)
+    expect(wrapper.find('[data-state="no-result"] button').exists()).toBe(false)
   })
 
   it('shows the error of the server and tries again', async () => {

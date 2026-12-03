@@ -543,6 +543,7 @@ describe('OverviewView', () => {
     const empty = wrapper.find('[data-state="empty"]')
     expect(empty.find('p').text()).toBe('Nenhum período ainda')
     expect(empty.findAll('p')).toHaveLength(1)
+    expect(empty.find('span svg').exists()).toBe(true)
     expect(wrapper.find('button[aria-label="Ano"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
 

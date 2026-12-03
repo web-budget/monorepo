@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import RankedBars from '@/components/dashboards/RankedBars.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Card } from '@/components/ui/card'
 import type { CompositionIncomeSource } from '@/types'
 import { sortedRows } from '@/utils/composition'
@@ -39,29 +40,29 @@ const rows = computed(() =>
       <h2 class="text-base font-semibold">{{ $t('composition.income.title') }}</h2>
       <span data-slot="income-total"><CurrencyDisplay :value="total" tone="income" /></span>
     </div>
-    <div class="grid gap-5 p-5">
-      <template v-if="sources.length > 0">
-        <dl class="grid grid-cols-2 gap-4">
-          <div>
-            <dt class="text-muted-foreground mb-0.5 text-xs">
-              {{ $t('composition.income.largest') }}
-            </dt>
-            <dd class="m-0 font-medium" data-slot="largest">{{ largest.name }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground mb-0.5 text-xs">
-              {{ $t('composition.income.weight') }}
-            </dt>
-            <dd class="m-0 font-mono text-xl font-semibold tabular-nums" data-slot="weight">
-              {{ weight }}
-            </dd>
-          </div>
-        </dl>
-        <RankedBars :rows="rows" />
-      </template>
-      <p v-else class="text-muted-foreground text-sm" data-slot="income-empty">
-        {{ $t('composition.income.empty', { cut }) }}
-      </p>
+    <ListStateCompact
+      v-if="sources.length === 0"
+      data-slot="income-empty"
+      :message="$t('composition.income.empty', { cut })"
+    />
+    <div v-else class="grid gap-5 p-5">
+      <dl class="grid grid-cols-2 gap-4">
+        <div>
+          <dt class="text-muted-foreground mb-0.5 text-xs">
+            {{ $t('composition.income.largest') }}
+          </dt>
+          <dd class="m-0 font-medium" data-slot="largest">{{ largest.name }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground mb-0.5 text-xs">
+            {{ $t('composition.income.weight') }}
+          </dt>
+          <dd class="m-0 font-mono text-xl font-semibold tabular-nums" data-slot="weight">
+            {{ weight }}
+          </dd>
+        </div>
+      </dl>
+      <RankedBars :rows="rows" />
     </div>
   </Card>
 </template>

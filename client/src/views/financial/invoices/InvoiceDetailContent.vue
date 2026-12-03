@@ -16,6 +16,7 @@ import InvoicePurchasesSkeleton from '@/components/invoices/InvoicePurchasesSkel
 import InvoicePurchasesTable from '@/components/invoices/InvoicePurchasesTable.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import InvoiceSubtotals from '@/components/invoices/InvoiceSubtotals.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -199,18 +200,17 @@ async function deletePayment() {
         </Card>
       </div>
       <InvoicePurchasesSkeleton v-if="awaitingPurchases" />
-      <Card
-        v-else-if="purchases.length === 0"
-        class="grid justify-items-center gap-2 px-6 py-12 text-center"
-        data-slot="no-purchases"
-      >
-        <ReceiptText class="text-muted-foreground size-6" />
-        <p class="font-medium">{{ $t('credit-card-invoice.detail.no-purchases') }}</p>
-        <Button v-if="open" as-child size="sm" class="mt-1">
-          <RouterLink :to="newPurchaseTarget()">
-            <Plus />{{ $t('credit-card-invoice.actions.new-purchase') }}
-          </RouterLink>
-        </Button>
+      <Card v-else-if="purchases.length === 0" class="gap-0 py-0">
+        <ListStateCompact
+          data-slot="no-purchases"
+          :message="$t('credit-card-invoice.detail.no-purchases')"
+        >
+          <Button v-if="open" as-child variant="outline" size="sm">
+            <RouterLink :to="newPurchaseTarget()">
+              <Plus />{{ $t('credit-card-invoice.actions.new-purchase') }}
+            </RouterLink>
+          </Button>
+        </ListStateCompact>
       </Card>
       <template v-else>
         <InvoiceSubtotals

@@ -703,8 +703,7 @@
     },
     "roles-none": "Nenhuma ainda",
     "no-pending": {
-      "title": "Nenhuma conta aguardando aprovação",
-      "description": "Quando alguém se cadastrar pelo login, a conta aparece aqui para você aprovar."
+      "title": "Nenhuma conta aguardando aprovação"
     },
     "pending-notice": {
       "title": "Nenhuma conta aguardando aprovação | 1 conta aguardando aprovação | {count} contas aguardando aprovação",
@@ -1517,7 +1516,6 @@
     "period": "Período a fechar",
     "empty": {
       "title": "Nenhum período para fechar",
-      "description": "Todos os períodos estão encerrados.",
       "create": "Criar período"
     },
     "summary": {
@@ -1533,7 +1531,6 @@
     "pendencies": {
       "title": "Pendências",
       "hint": "Pague ou mova para outro período aberto.",
-      "none": "Tudo o que estava em aberto foi pago ou movido.",
       "movement": "Movimento",
       "due-date": "Vencimento",
       "value": "Valor (R$)",
