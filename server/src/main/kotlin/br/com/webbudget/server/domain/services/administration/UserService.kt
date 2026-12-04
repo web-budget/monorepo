@@ -81,7 +81,7 @@ class UserService(
 
         updateValidators.forEach { it.validate(user) }
 
-        val wasActive = userRepository.findByExternalId(user.externalId!!)?.active ?: user.active
+        val wasActive = requireNotNull(userRepository.findByExternalId(user.externalId!!)).active
 
         val saved = userRepository.update(user, revokeSessions = wasActive && !user.active)
 

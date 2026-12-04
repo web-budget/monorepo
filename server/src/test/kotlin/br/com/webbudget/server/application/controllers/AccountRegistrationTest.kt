@@ -332,6 +332,7 @@ class AccountRegistrationTest : BaseIntegrationTest() {
         val approved = userRepository.findByEmail("approved-first@webbudget.com.br")!!
 
         assertThat(approved.active).isTrue()
+        assertThat(accountActivationAttemptRepository.findByUserEmail("approved-first@webbudget.com.br").single().activatedOn).isNotNull()
         assertThat(approved.status).isEqualTo(UserStatus.APPROVED)
         assertThat(loginStatus("approved-first@webbudget.com.br")).isEqualTo(200)
 
@@ -429,6 +430,35 @@ class AccountRegistrationTest : BaseIntegrationTest() {
 
         assertThat(userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.active).isFalse()
         assertThat(loginStatus("reactivate-admin@webbudget.com.br")).isEqualTo(401)
+    }
+
+    @Test
+    fun `should not let an unused activation token activate an account that the administrator blocked`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "blocked-admin@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("blocked-admin@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("blocked-admin@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("blocked-admin@webbudget.com.br")!!.externalId!!
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/$externalId/block")
+            .exchange()
+            .expectStatus().isOk
+
+        authenticateAnonymously()
+        activate("blocked-admin@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("blocked-admin@webbudget.com.br")!!.active).isFalse()
     }
 
     private fun setActive(externalId: UUID, active: Boolean) {
