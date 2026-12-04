@@ -128,19 +128,6 @@ class UserServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should not update when the e-mail belongs to another account`() {
-
-        userService.createAccount(createUser(), listOf("ANY_ROLE"))
-        val externalId = userService.createAccount(createUser(email = "other@test.com"), listOf("ANY_ROLE"))
-
-        val toUpdate = userRepository.findByExternalId(externalId) ?: fail(OBJECT_NOT_FOUND_ERROR)
-        toUpdate.email = "user@test.com"
-
-        assertThatThrownBy { userService.updateAccount(toUpdate, listOf("ANY_ROLE")) }
-            .isInstanceOf(DomainException::class.java)
-    }
-
-    @Test
     fun `should refuse a stale version`() {
 
         val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))

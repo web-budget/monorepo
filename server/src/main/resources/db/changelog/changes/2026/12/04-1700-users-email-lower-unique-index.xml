@@ -6,7 +6,7 @@
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
 
     <changeSet id="04-1700-1" author="${claude}">
-        <preConditions onFail="MARK_RAN">
+        <preConditions onFail="CONTINUE" onFailMessage="Skipping users_email_lower_key: there are users whose e-mails differ only by case; remove the duplicates and restart">
             <sqlCheck expectedResult="0">
                 SELECT count(*) FROM (SELECT lower(email) FROM administration.users GROUP BY lower(email) HAVING count(*) > 1) AS duplicated_emails
             </sqlCheck>

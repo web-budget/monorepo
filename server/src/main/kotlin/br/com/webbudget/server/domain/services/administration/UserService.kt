@@ -3,6 +3,7 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.domain.exceptions.InvalidUserStatusTransitionException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
@@ -45,6 +46,8 @@ class UserService(
     @Transactional
     fun createAccount(user: User, roles: List<String>, notifyAccountCreated: Boolean = false): UUID {
 
+        user.email = user.email.normalizedEmail()
+
         creationValidators.forEach { it.validate(user) }
 
         user.password = passwordEncoder.encode(requireNotNull(user.password) { "user.errors.null-password" })!!
@@ -62,6 +65,8 @@ class UserService(
 
     @Transactional
     fun createGoogleAccount(user: User): User {
+
+        user.email = user.email.normalizedEmail()
 
         creationValidators.forEach { it.validate(user) }
 

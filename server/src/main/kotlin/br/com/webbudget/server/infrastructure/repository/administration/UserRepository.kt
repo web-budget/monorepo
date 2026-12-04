@@ -38,7 +38,18 @@ class UserRepository(
 
     fun findByExternalId(externalId: UUID): User? = findOne { users -> users.EXTERNAL_ID.eq(externalId) }
 
-    fun findByEmail(email: String): User? = findOne { users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
+    fun findByEmail(email: String): User? {
+
+        val users = USERS.`as`("users")
+
+        val record = dsl.selectFrom(users)
+            .where(DSL.lower(users.EMAIL).eq(email.normalizedEmail()))
+            .orderBy(DSL.`when`(users.EMAIL.eq(email), 0).otherwise(1), users.ID)
+            .limit(1)
+            .fetchOne() ?: return null
+
+        return record.toUser(grantRepository.findByUserIds(listOf(record.id!!))[record.id].orEmpty())
+    }
 
     fun findByGoogleSub(googleSub: String): User? = findOne { users -> users.GOOGLE_SUB.eq(googleSub) }
 
@@ -163,7 +174,6 @@ class UserRepository(
         val record = dsl.update(USERS)
             .set(USERS.ACTIVE, user.active)
             .set(USERS.NAME, user.name)
-            .set(USERS.EMAIL, user.email)
             .set(USERS.DEFAULT_LANGUAGE, user.defaultLanguage.name)
             .set(USERS.VERSION, USERS.VERSION.plus(1))
             .set(USERS.LAST_UPDATE, LocalDateTime.now())

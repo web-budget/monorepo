@@ -5,7 +5,7 @@ import br.com.webbudget.server.domain.entities.PersistentEntity
 class User(
     var active: Boolean = false,
     var name: String,
-    email: String,
+    var email: String,
     var password: String?,
     var defaultLanguage: Language,
     var grants: MutableList<Grant> = mutableListOf(),
@@ -16,11 +16,6 @@ class User(
     var googleSub: String? = null,
     var dueDateNotices: Boolean = true
 ) : PersistentEntity() {
-
-    var email: String = email.normalizedEmail()
-        set(value) {
-            field = value.normalizedEmail()
-        }
 
     fun isMainAdmin(): Boolean = this.email == ADMIN_USERNAME
 
