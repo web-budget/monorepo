@@ -219,6 +219,18 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should answer the budget when a parent cycle is already stored`() {
+
+        insertCostCenter(CHILD_ID, "Financial test child", OLD_ID, expenseBudget = "20.00", incomeBudget = null)
+        insertCostCenter(GRANDCHILD_ID, "Financial test grandchild", CHILD_ID, expenseBudget = "50.00", incomeBudget = null)
+        dsl.execute("UPDATE registration.cost_centers SET id_parent = $GRANDCHILD_ID WHERE id = $CHILD_ID")
+
+        period().expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.budget[?(@.costCenter.name == 'Financial test grandchild')].expense.budget").isEqualTo(50.0)
+    }
+
+    @Test
     fun `should leave the share empty when the revenue goal is zero`() {
 
         dsl.execute("UPDATE registration.financial_periods SET revenues_goal = 0")
