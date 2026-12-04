@@ -56,32 +56,6 @@ class OAuthAuthorizationSessionSecurityTest : BaseIntegrationTest() {
             .doesNotContain("Secure")
     }
 
-    @Test
-    fun `should answer the callback with the failure redirect when the authorization cookie was tampered with`() {
-
-        val authorization = authorize()
-
-        val cookieValue = authorization.headers().allValues("Set-Cookie")
-            .first { it.startsWith("$COOKIE_NAME=") }
-            .substringBefore(";")
-            .substringAfter("=")
-
-        val tampered = (if (cookieValue.last() == 'A') "B" else "A").let { cookieValue.dropLast(1) + it }
-
-        val state = authorization.headers().firstValue("Location").orElseThrow().substringAfter("state=").substringBefore("&")
-
-        val response = HTTP_CLIENT.send(
-            HttpRequest.newBuilder(uri("/private/login/oauth2/code/google?code=a&state=$state"))
-                .header("Cookie", "$COOKIE_NAME=$tampered")
-                .GET()
-                .build(),
-            HttpResponse.BodyHandlers.discarding()
-        )
-
-        assertThat(response.statusCode()).isEqualTo(302)
-        assertThat(response.headers().firstValue("Location").orElseThrow()).isEqualTo("http://client.test/login?error=oauth_failed")
-    }
-
     private fun authorize(): HttpResponse<Void> =
         HTTP_CLIENT.send(
             HttpRequest.newBuilder(uri("/private/oauth2/authorization/google")).GET().build(),

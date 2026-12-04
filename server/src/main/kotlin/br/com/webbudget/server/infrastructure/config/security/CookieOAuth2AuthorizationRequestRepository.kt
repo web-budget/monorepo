@@ -8,8 +8,10 @@ import org.springframework.security.jackson.SecurityJacksonModules
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
 import org.springframework.stereotype.Component
+import tools.jackson.core.JacksonException
 import tools.jackson.databind.json.JsonMapper
 import java.nio.ByteBuffer
+import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.time.Clock
 import java.time.Duration
@@ -39,7 +41,17 @@ class CookieOAuth2AuthorizationRequestRepository(
             return null
         }
 
-        return runCatching { decode(value) }.getOrNull()
+        val authorizationRequest = try {
+            decode(value)
+        } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: JacksonException) {
+            null
+        }
+
+        return authorizationRequest?.takeIf { it.state == request.getParameter(STATE_PARAMETER) }
     }
 
     override fun saveAuthorizationRequest(
@@ -62,7 +74,9 @@ class CookieOAuth2AuthorizationRequestRepository(
 
         val authorizationRequest = loadAuthorizationRequest(request)
 
-        clearCookie(request, response)
+        if (authorizationRequest != null) {
+            clearCookie(request, response)
+        }
 
         return authorizationRequest
     }
@@ -120,6 +134,7 @@ class CookieOAuth2AuthorizationRequestRepository(
 
         const val COOKIE_NAME = "oauth2_authorization_request"
 
+        private const val STATE_PARAMETER = "state"
         private const val COOKIE_PATH = "/private"
         private const val SAME_SITE_LAX = "Lax"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
