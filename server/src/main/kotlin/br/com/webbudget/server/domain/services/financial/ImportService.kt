@@ -78,7 +78,7 @@ class ImportService(
 
         val before = PropagatedFields(line.name, line.costCenter, line.classification)
 
-        apply(line, change, usedTargets(import, line))
+        apply(line, change) { usedTargets(import, line) }
 
         val saved = saveLine(import, line)
 
@@ -89,7 +89,7 @@ class ImportService(
     fun updateLines(import: Import, lines: List<ImportLine>, change: ImportLineChange) {
 
         lines.forEach { line ->
-            apply(line, change, if (change.link != null) usedTargets(import, line) else emptySet())
+            apply(line, change) { usedTargets(import, line) }
             saveLine(import, line)
         }
     }
@@ -180,7 +180,7 @@ class ImportService(
         return line
     }
 
-    private fun apply(line: ImportLine, change: ImportLineChange, used: Set<Pair<ImportCandidateKind, Long>>) {
+    private fun apply(line: ImportLine, change: ImportLineChange, used: () -> Set<Pair<ImportCandidateKind, Long>>) {
 
         if (change.action != null && change.action != line.action) {
             line.clearAction()
@@ -206,10 +206,12 @@ class ImportService(
         }
 
         change.link?.let { reference ->
+            val taken = used()
+
             line.link = pool(line.import, line).firstOrNull { candidate ->
                 candidate.kind == reference.kind &&
                     candidate.externalId == reference.externalId &&
-                    (candidate.kind to candidate.id) !in used
+                    (candidate.kind to candidate.id) !in taken
             } ?: throw DomainException("The link target is not available for this line", IMPORT_LINK_NOT_AVAILABLE)
         }
     }

@@ -25,7 +25,7 @@ class QueryCounter : ExecuteListener {
     fun selectsOn(table: String, without: String): Int = statements.count { statement ->
         statement.startsWith("select") &&
             statement.contains("from \"financial\".\"$table\"") &&
-            !statement.substringAfter(" where ", "").contains(without)
+            !statement.substringAfter(" where ", "").contains("\"$table\".\"$without\"")
     }
 }
 
