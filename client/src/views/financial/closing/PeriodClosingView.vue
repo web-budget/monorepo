@@ -459,10 +459,16 @@ function createPeriod() {
           <template #cell-value="{ item }">
             <CurrencyDisplay :value="item.value" :tone="toneOf(item)" bare />
           </template>
-          <template #cell-tasks="{ item }">
-            <span class="flex flex-wrap justify-end gap-2">
+          <template #cell-tasks="{ item, compact }">
+            <span :class="['grid grid-cols-2 gap-2', compact ? 'w-full' : 'ml-auto w-max']">
               <Button type="button" size="sm" variant="outline" @click.stop="openPay(item)">
-                <Banknote />{{ payLabel(item) }}
+                <Banknote />
+                <span
+                  class="grid justify-items-center before:invisible before:col-start-1 before:row-start-1 before:h-0 before:overflow-hidden before:content-[attr(data-pay)] after:invisible after:col-start-1 after:row-start-1 after:h-0 after:overflow-hidden after:content-[attr(data-receive)]"
+                  :data-pay="$t('movement.actions.pay')"
+                  :data-receive="$t('movement.actions.receive')"
+                  ><span class="col-start-1 row-start-1">{{ payLabel(item) }}</span></span
+                >
               </Button>
               <Button
                 type="button"
