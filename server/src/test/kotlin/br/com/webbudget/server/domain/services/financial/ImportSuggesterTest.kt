@@ -681,22 +681,23 @@ class ImportSuggesterTest {
                 )
             }
 
-            val pairs = mutableMapOf<Int, ImportSuggester.LinePairing>()
+            val taken = transactions.indices.filter { random.nextInt(6) == 0 }.toSet()
+            val pairs = taken.associateWith { ImportSuggester.LinePairing(ImportLine.IOF_PAIR, it) }.toMutableMap()
 
             suggester.pairRefunds(transactions, pairs)
 
-            val expected = fullScanPairing(transactions)
+            val expected = fullScanPairing(transactions, taken)
 
             assertThat(pairs.mapValues { it.value.otherIndex }).isEqualTo(expected)
         }
     }
 
-    private fun fullScanPairing(transactions: List<OfxTransaction>): Map<Int, Int> {
+    private fun fullScanPairing(transactions: List<OfxTransaction>, taken: Set<Int>): Map<Int, Int> {
 
-        val pairs = mutableMapOf<Int, Int>()
+        val pairs = taken.associateWith { it }.toMutableMap()
 
         transactions.withIndex()
-            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED }
+            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED && it.index !in taken }
             .forEach { refund ->
 
                 val purchase = transactions.withIndex()

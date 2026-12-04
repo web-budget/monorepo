@@ -178,6 +178,27 @@ class OfxReaderTest {
     }
 
     @Test
+    fun `should refuse an amount text longer than the limit in a line and in the balance`() {
+
+        val limit = OfxReader.AMOUNT_MAX_LENGTH
+        val ok = "1".repeat(limit)
+        val long = "1".repeat(limit + 1)
+
+        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-$amount<FITID>1<MEMO>X</STMTTRN>")
+        fun balance(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>X</STMTTRN>")
+            .replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>$amount</LEDGERBAL>")
+
+        assertThat(reader.read(line("12.34").toByteArray()).transactions.single().amount).isEqualByComparingTo("-12.34")
+        assertThat(reader.read(balance(ok).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(ok)
+
+        listOf(line("1".repeat(limit)), balance(long)).forEach { content ->
+            assertThatThrownBy { reader.read(content.toByteArray()) }
+                .isInstanceOf(DomainException::class.java)
+                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        }
+    }
+
+    @Test
     fun `should refuse a file that is not an ofx`() {
 
         assertThatThrownBy { reader.read(resource("not-an-ofx.txt")) }

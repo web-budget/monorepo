@@ -53,8 +53,6 @@ class OfxReader {
                     transactions.add(transactionFields.toMap())
                 }
 
-                closing && name == TRANSACTION -> Unit
-
                 !closing && name == LEDGER -> insideLedger = true
                 closing && name == LEDGER -> insideLedger = false
                 !closing && text.isEmpty() -> structure.add(name)
@@ -173,6 +171,9 @@ class OfxReader {
     }
 
     private fun parseAmount(text: String): BigDecimal = try {
+        if (text.length > AMOUNT_MAX_LENGTH) {
+            throw invalidFile()
+        }
         BigDecimal(if (text.contains('.')) text else text.replace(',', '.'))
     } catch (_: NumberFormatException) {
         throw invalidFile()
@@ -191,6 +192,7 @@ class OfxReader {
 
         const val NAME_MAX_LENGTH = 150
         const val MAX_TRANSACTIONS = 5000
+        const val AMOUNT_MAX_LENGTH = 32
 
         private const val OFX_ROOT = "<OFX>"
         private const val TRANSACTION = "STMTTRN"

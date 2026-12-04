@@ -406,7 +406,7 @@ class ImportSuggester {
 
         fun remove(date: LocalDate, index: Int) {
 
-            val indexes = byDate[date] ?: return
+            val indexes = byDate.getValue(date)
 
             indexes.remove(index)
 
@@ -417,8 +417,8 @@ class ImportSuggester {
 
         fun closestTo(date: LocalDate): Int? {
 
-            val before = byDate.floorEntry(date)?.takeIf { it.value.isNotEmpty() }
-            val after = byDate.ceilingEntry(date)?.takeIf { it.value.isNotEmpty() }
+            val before = byDate.floorEntry(date)
+            val after = byDate.ceilingEntry(date)
 
             return when {
                 before == null && after == null -> null
