@@ -34,19 +34,19 @@ class ImportedLineIndexTest {
     }
 
     @Test
-    @Timeout(10)
+    @Timeout(4)
     fun `should keep the cost bounded when the identities of the history collide on the hash`() {
 
         fun colliding(position: Int): String = (0 until 16).joinToString("") { block -> if ((position shr block) and 1 == 0) "Aa" else "BB" }
 
-        val history = (0 until 30000).map { position ->
+        val history = (0 until 50000).map { position ->
             ImportedLine(colliding(position), BigDecimal("-10.00"), "Shop", day, "Shop", day)
         }
 
         val index = ImportedLineIndex(history, card = false, names = NormalizedNames())
 
-        repeat(3000) { position ->
-            assertThat(index.find(colliding(position + 30000 + 30000), BigDecimal("-10.0"), "Shop", day, "shop")).isNull()
+        repeat(5000) { position ->
+            assertThat(index.find(colliding(position + 50000), BigDecimal("-10.0"), "Shop", day, "shop")).isNull()
         }
         assertThat(index.find(colliding(7), BigDecimal("-10.0"), "Shop", day, "shop")).isSameAs(history[7])
     }
