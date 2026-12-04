@@ -13,7 +13,7 @@ class UserAccountEmailValidator(
 ) : UserValidator {
 
     override fun validate(value: User) {
-        if (userRepository.existsByEmail(value.email, value.externalId)) {
+        if (userRepository.existsByEmail(value.email)) {
             throw DomainException.conflict(parameters = mapOf("user.email" to value.email))
         }
     }

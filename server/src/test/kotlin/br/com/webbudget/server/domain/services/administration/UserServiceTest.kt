@@ -128,6 +128,20 @@ class UserServiceTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should not write the e-mail on update`() {
+
+        val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))
+
+        val toUpdate = userRepository.findByExternalId(externalId) ?: fail(OBJECT_NOT_FOUND_ERROR)
+        val originalEmail = toUpdate.email
+        toUpdate.email = "other@test.com"
+
+        userService.updateAccount(toUpdate, listOf("ANY_ROLE"))
+
+        assertThat(userRepository.findByExternalId(externalId)!!.email).isEqualTo(originalEmail)
+    }
+
+    @Test
     fun `should refuse a stale version`() {
 
         val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))

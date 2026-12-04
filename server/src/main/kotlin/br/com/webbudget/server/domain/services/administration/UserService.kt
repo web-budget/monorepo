@@ -7,7 +7,6 @@ import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.domain.exceptions.InvalidUserStatusTransitionException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
-import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.administration.UserValidator
 import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.config.security.SelfActionGuard
@@ -38,9 +37,7 @@ class UserService(
     private val accountActivationAttemptRepository: AccountActivationAttemptRepository,
     private val trustedDeviceRepository: TrustedDeviceRepository,
     @OnCreateValidation
-    private val creationValidators: List<UserValidator>,
-    @OnUpdateValidation
-    private val updateValidators: List<UserValidator>
+    private val creationValidators: List<UserValidator>
 ) {
 
     @Transactional
@@ -83,8 +80,6 @@ class UserService(
         demoModeGuard.assertNotProtectedAccount(user.email)
 
         selfActionGuard.assertRolesAndActivationUnchanged(user, roles)
-
-        updateValidators.forEach { it.validate(user) }
 
         val saved = userRepository.update(user)
 

@@ -3,10 +3,10 @@ package br.com.webbudget.server.application.controllers
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.services.administration.AccountActivationService
-import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
@@ -26,9 +26,6 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var userRepository: UserRepository
-
-    @Autowired
-    private lateinit var userService: UserService
 
     @Autowired
     private lateinit var passwordEncoder: PasswordEncoder
@@ -51,9 +48,14 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
 
     @AfterEach
     fun removeInsertedRowsAndRestoreTheIndex() {
-        insertedIds.mapNotNull { userRepository.findByExternalId(it) }.forEach { userService.deleteAccount(it) }
-        insertedIds.clear()
-        dsl.execute("CREATE UNIQUE INDEX users_email_lower_key ON administration.users (lower(email))")
+        try {
+            val userIds = dsl.select(USERS.ID).from(USERS).where(USERS.EXTERNAL_ID.`in`(insertedIds)).fetch(USERS.ID)
+            dsl.deleteFrom(GRANTS).where(GRANTS.ID_USER.`in`(userIds)).execute()
+            dsl.deleteFrom(USERS).where(USERS.ID.`in`(userIds)).execute()
+        } finally {
+            insertedIds.clear()
+            dsl.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON administration.users (lower(email))")
+        }
     }
 
     @Test
@@ -76,6 +78,17 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
         assertThat(login(User.ADMIN_USERNAME, ADMIN_PASSWORD)).isNotBlank()
         assertThat(userRepository.findByEmail(User.ADMIN_USERNAME)!!.isMainAdmin()).isTrue()
         assertThat(userRepository.findByExternalId(impostorId)!!.isMainAdmin()).isFalse()
+    }
+
+    @Test
+    fun `should look up the active approved account before the exact case one of a case twin pair`() {
+
+        val inactiveId = insertUser("Victim.Twin@legacy-case.test", "attacker-password", active = false, status = "PENDING")
+        val activeId = insertUser("victim.twin@legacy-case.test", "victim-password")
+
+        assertThat(userRepository.findByEmail("Victim.Twin@legacy-case.test")!!.externalId).isEqualTo(activeId)
+        assertThat(userRepository.findByEmail("victim.twin@legacy-case.test")!!.externalId).isEqualTo(activeId)
+        assertThat(inactiveId).isNotEqualTo(activeId)
     }
 
     @Test
@@ -134,7 +147,7 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
         assertThat(userRepository.findByEmail("activate.case@legacy-case.test")!!.active).isTrue()
     }
 
-    private fun insertUser(email: String, password: String): UUID {
+    private fun insertUser(email: String, password: String, active: Boolean = true, status: String = "APPROVED"): UUID {
 
         val externalId = UUID.randomUUID()
 
@@ -142,12 +155,12 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
             .set(USERS.EXTERNAL_ID, externalId)
             .set(USERS.VERSION, 0)
             .set(USERS.CREATED_ON, LocalDateTime.now())
-            .set(USERS.ACTIVE, true)
+            .set(USERS.ACTIVE, active)
             .set(USERS.NAME, "Legacy User")
             .set(USERS.EMAIL, email)
             .set(USERS.PASSWORD, passwordEncoder.encode(password))
             .set(USERS.DEFAULT_LANGUAGE, "PT_BR")
-            .set(USERS.STATUS, "APPROVED")
+            .set(USERS.STATUS, status)
             .set(USERS.AUTH_PROVIDER, "LOCAL")
             .execute()
 
