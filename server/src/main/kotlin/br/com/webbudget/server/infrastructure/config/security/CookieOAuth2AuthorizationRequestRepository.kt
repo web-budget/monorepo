@@ -51,7 +51,9 @@ class CookieOAuth2AuthorizationRequestRepository(
             null
         }
 
-        return authorizationRequest?.takeIf { it.state == request.getParameter(STATE_PARAMETER) }
+        val state = request.getParameter(STATE_PARAMETER) ?: return null
+
+        return authorizationRequest?.takeIf { it.state == state }
     }
 
     override fun saveAuthorizationRequest(
