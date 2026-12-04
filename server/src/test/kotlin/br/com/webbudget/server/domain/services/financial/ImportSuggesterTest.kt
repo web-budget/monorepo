@@ -20,7 +20,10 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlin.math.abs
+import kotlin.random.Random
 
 class ImportSuggesterTest {
 
@@ -632,6 +635,87 @@ class ImportSuggesterTest {
 
         assertThat(ImportNameMemory.normalize("  São João & Café - LTDA ")).isEqualTo("sao joao cafe ltda")
         assertThat(ImportNameMemory.normalize("A".repeat(200))).hasSize(150)
+    }
+
+    @Test
+    fun `should normalize each name once when pairing refunds so the cost grows linearly`() {
+
+        fun normalizations(size: Int): Int {
+
+            val transactions = (0 until size).map { index ->
+                transaction("f$index", if (index % 2 == 0) "1.00" else "-1.00", "Shop name")
+            }
+
+            var calls = 0
+
+            suggester.pairRefunds(transactions, mutableMapOf()) {
+                calls++
+                ImportNameMemory.normalize(it.name)
+            }
+
+            return calls
+        }
+
+        assertThat(normalizations(500)).isEqualTo(500)
+        assertThat(normalizations(1000)).isEqualTo(1000)
+        assertThat(normalizations(4000)).isEqualTo(4000)
+    }
+
+    @Test
+    fun `should pair refunds the same way a full scan would`() {
+
+        val random = Random(722)
+        val names = listOf("Shop north", "Shop south", "Shop 12", "Cafe", "Cafe 3")
+        val amounts = listOf("10.00", "10.0", "25.50", "7.00")
+
+        repeat(50) {
+
+            val transactions = (0 until 60).map { index ->
+                val amount = BigDecimal(amounts[random.nextInt(amounts.size)]).let { if (random.nextBoolean()) it else it.negate() }
+                transaction(
+                    "f$index",
+                    amount.toPlainString(),
+                    names[random.nextInt(names.size)],
+                    kind = if (random.nextInt(10) == 0) OfxTransactionKind.PAYMENT_RECEIVED else OfxTransactionKind.REGULAR,
+                    date = LocalDate.of(2026, 11, 1).plusDays(random.nextLong(10))
+                )
+            }
+
+            val pairs = mutableMapOf<Int, ImportSuggester.LinePairing>()
+
+            suggester.pairRefunds(transactions, pairs)
+
+            val expected = fullScanPairing(transactions)
+
+            assertThat(pairs.mapValues { it.value.otherIndex }).isEqualTo(expected)
+        }
+    }
+
+    private fun fullScanPairing(transactions: List<OfxTransaction>): Map<Int, Int> {
+
+        val pairs = mutableMapOf<Int, Int>()
+
+        transactions.withIndex()
+            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED }
+            .forEach { refund ->
+
+                val purchase = transactions.withIndex()
+                    .filter {
+                        it.value.amount.signum() < 0 && it.index !in pairs && it.value.amount.abs().compareTo(refund.value.amount) == 0
+                    }
+                    .minWithOrNull(
+                        compareBy<IndexedValue<OfxTransaction>> {
+                            if (ImportNameMemory.normalize(it.value.name) == ImportNameMemory.normalize(refund.value.name)) 0 else 1
+                        }.thenBy { abs(ChronoUnit.DAYS.between(it.value.postedOn, refund.value.postedOn)) }
+                    )
+
+                if (purchase != null) {
+                    pairs[refund.index] = purchase.index
+                    pairs[purchase.index] = refund.index
+                }
+            }
+
+        return pairs
     }
 
     private fun context(

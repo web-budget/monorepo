@@ -214,6 +214,34 @@ class OfxReaderTest {
         }
     }
 
+    @Test
+    fun `should ignore a closing transaction tag that has no open transaction`() {
+
+        val stray = "</STMTTRN>\n".repeat(1000)
+        val line = "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>Loja Teste</STMTTRN>"
+
+        val transactions = reader.read(card("$line\n$stray").toByteArray()).transactions
+
+        assertThat(transactions).hasSize(1)
+        assertThat(transactions[0].fitId).isEqualTo("1")
+    }
+
+    @Test
+    fun `should refuse a file with more transactions than the limit and accept one at the limit`() {
+
+        fun file(count: Int) = card(
+            (1..count).joinToString("\n") {
+                "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>$it<MEMO>Loja Teste</STMTTRN>"
+            }
+        ).toByteArray()
+
+        assertThat(reader.read(file(OfxReader.MAX_TRANSACTIONS)).transactions).hasSize(OfxReader.MAX_TRANSACTIONS)
+
+        assertThatThrownBy { reader.read(file(OfxReader.MAX_TRANSACTIONS + 1)) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+    }
+
     private fun card(transactions: String) = """
         OFXHEADER:100
         ENCODING:UTF-8

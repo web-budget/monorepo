@@ -45,10 +45,15 @@ class OfxReader {
                     transactionFields.clear()
                 }
 
-                closing && name == TRANSACTION -> {
+                closing && name == TRANSACTION && insideTransaction -> {
                     insideTransaction = false
+                    if (transactions.size >= MAX_TRANSACTIONS) {
+                        throw invalidFile()
+                    }
                     transactions.add(transactionFields.toMap())
                 }
+
+                closing && name == TRANSACTION -> Unit
 
                 !closing && name == LEDGER -> insideLedger = true
                 closing && name == LEDGER -> insideLedger = false
@@ -185,6 +190,7 @@ class OfxReader {
     companion object {
 
         const val NAME_MAX_LENGTH = 150
+        const val MAX_TRANSACTIONS = 5000
 
         private const val OFX_ROOT = "<OFX>"
         private const val TRANSACTION = "STMTTRN"
