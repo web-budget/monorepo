@@ -81,18 +81,21 @@ class RecoverPasswordServiceTest : BaseIntegrationTest() {
         val start = CountDownLatch(1)
         val executor = Executors.newFixedThreadPool(threads)
 
-        val futures = (1..threads).map {
-            executor.submit {
-                ready.countDown()
-                start.await()
-                recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
+        try {
+            val futures = (1..threads).map {
+                executor.submit {
+                    ready.countDown()
+                    start.await()
+                    recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
+                }
             }
-        }
 
-        ready.await()
-        start.countDown()
-        futures.forEach { it.get(30, TimeUnit.SECONDS) }
-        executor.shutdown()
+            ready.await()
+            start.countDown()
+            futures.forEach { it.get(30, TimeUnit.SECONDS) }
+        } finally {
+            executor.shutdownNow()
+        }
 
         assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
         assertThat(greenMail.receivedMessages).hasSize(1)
