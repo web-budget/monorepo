@@ -930,7 +930,6 @@
       "description": "Creates more open movements in the same period. The batch and the automatic launch stay at one per period.",
       "period": "Period",
       "quantity": "Quantity",
-      "quantity-installments": "From 1 to {maximum}, the installments left.",
       "quantity-endless": "From 1 to {maximum}.",
       "value": "Value",
       "value-hint": "Optional. Blank uses the suggested value, {value}.",
