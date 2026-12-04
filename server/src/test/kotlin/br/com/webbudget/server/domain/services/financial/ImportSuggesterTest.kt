@@ -638,9 +638,10 @@ class ImportSuggesterTest {
     }
 
     @Test
-    fun `should normalize each name once when pairing refunds so the cost grows linearly`() {
+    fun `should normalize each name once and pair every refund when pairing a large statement`() {
 
         fun normalizations(size: Int): Int {
+
 
             val transactions = (0 until size).map { index ->
                 transaction("f$index", if (index % 2 == 0) "1.00" else "-1.00", "Shop name")
@@ -648,10 +649,14 @@ class ImportSuggesterTest {
 
             var calls = 0
 
-            suggester.pairRefunds(transactions, mutableMapOf()) {
+            val pairs = mutableMapOf<Int, ImportSuggester.LinePairing>()
+
+            suggester.pairRefunds(transactions, pairs) {
                 calls++
                 ImportNameMemory.normalize(it.name)
             }
+
+            assertThat(pairs).hasSize(size)
 
             return calls
         }

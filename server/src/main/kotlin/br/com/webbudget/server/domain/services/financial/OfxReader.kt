@@ -171,7 +171,7 @@ class OfxReader {
     }
 
     private fun parseAmount(text: String): BigDecimal = try {
-        if (text.length > AMOUNT_MAX_LENGTH) {
+        if (text.length > AMOUNT_MAX_LENGTH || text.any { it == 'e' || it == 'E' }) {
             throw invalidFile()
         }
         BigDecimal(if (text.contains('.')) text else text.replace(',', '.'))

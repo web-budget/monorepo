@@ -178,24 +178,43 @@ class OfxReaderTest {
     }
 
     @Test
-    fun `should refuse an amount text longer than the limit in a line and in the balance`() {
+    fun `should accept an amount of exactly the limit and refuse a longer one in a line and in the balance`() {
 
         val limit = OfxReader.AMOUNT_MAX_LENGTH
-        val ok = "1".repeat(limit)
-        val long = "1".repeat(limit + 1)
 
-        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-$amount<FITID>1<MEMO>X</STMTTRN>")
-        fun balance(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>X</STMTTRN>")
+        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
+        fun balance(amount: String) = line("-1.00")
             .replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>$amount</LEDGERBAL>")
 
-        assertThat(reader.read(line("12.34").toByteArray()).transactions.single().amount).isEqualByComparingTo("-12.34")
-        assertThat(reader.read(balance(ok).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(ok)
+        val atLimit = "1".repeat(limit)
+        val overLimit = "1".repeat(limit + 1)
 
-        listOf(line("1".repeat(limit)), balance(long)).forEach { content ->
+        assertThat(reader.read(line(atLimit).toByteArray()).transactions.single().amount).isEqualByComparingTo(atLimit)
+        assertThat(reader.read(balance(atLimit).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(atLimit)
+
+        listOf(line(overLimit), balance(overLimit)).forEach { content ->
             assertThatThrownBy { reader.read(content.toByteArray()) }
                 .isInstanceOf(DomainException::class.java)
                 .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
         }
+    }
+
+    @Test
+    fun `should refuse an amount in exponential notation`() {
+
+        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
+
+        listOf("1E+999999999", "-1e9", "1.5E3").forEach { amount ->
+            assertThatThrownBy { reader.read(line(amount).toByteArray()) }
+                .isInstanceOf(DomainException::class.java)
+                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        }
+
+        val balance = line("-1.00").replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>1E9</LEDGERBAL>")
+
+        assertThatThrownBy { reader.read(balance.toByteArray()) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
     }
 
     @Test
