@@ -37,8 +37,15 @@ function pick(value: string) {
         <ChevronsUpDown class="text-muted-foreground size-4 shrink-0" />
       </button>
     </PopoverTrigger>
-    <PopoverContent align="end" class="w-(--reka-popover-trigger-width) min-w-52 p-1">
-      <div role="group" :aria-label="label" class="grid max-h-60 gap-px overflow-y-auto">
+    <PopoverContent
+      align="end"
+      class="w-max min-w-[max(var(--reka-popover-trigger-width),13rem)] p-1"
+    >
+      <div
+        role="group"
+        :aria-label="label"
+        class="grid max-h-60 gap-px overflow-x-hidden overflow-y-auto"
+      >
         <button
           v-for="option in options"
           :key="option.value"
@@ -49,7 +56,7 @@ function pick(value: string) {
           @click="pick(option.value)"
         >
           <Check :class="['text-primary size-4 shrink-0', option.value !== model && 'invisible']" />
-          <span class="truncate">{{ option.label }}</span>
+          <span class="whitespace-nowrap">{{ option.label }}</span>
         </button>
       </div>
     </PopoverContent>
