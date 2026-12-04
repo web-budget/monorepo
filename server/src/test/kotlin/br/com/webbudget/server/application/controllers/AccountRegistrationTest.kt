@@ -338,7 +338,7 @@ class AccountRegistrationTest : BaseIntegrationTest() {
         greenMail.purgeEmailFromAllMailboxes()
 
         authenticateAnonymously()
-        activate("approved-first@webbudget.com.br", token).expectStatus().isOk
+        activate("approved-first@webbudget.com.br", token).expectStatus().isBadRequest
 
         assertThat(greenMail.receivedMessages).isEmpty()
         assertThat(userRepository.findByEmail("approved-first@webbudget.com.br")!!.status).isEqualTo(UserStatus.APPROVED)
@@ -369,6 +369,75 @@ class AccountRegistrationTest : BaseIntegrationTest() {
 
         assertThat(greenMail.receivedMessages).isEmpty()
         assertThat(loginStatus("by-admin@webbudget.com.br")).isEqualTo(200)
+    }
+
+    @Test
+    fun `should not let an unused activation token reactivate a self-registered account that the administrator deactivated`() {
+
+        authenticateAnonymously()
+
+        register("reactivate-self@webbudget.com.br").expectStatus().isCreated
+
+        val token = accountActivationAttemptRepository.findByUserEmail("reactivate-self@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.externalId!!
+
+        authenticateAs(User.ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/$externalId/approve")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"roles": ["FINANCIAL"]}""")
+            .exchange()
+            .expectStatus().isOk
+
+        setActive(externalId, false)
+
+        assertThat(userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.active).isFalse()
+
+        authenticateAnonymously()
+        activate("reactivate-self@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.active).isFalse()
+        assertThat(loginStatus("reactivate-self@webbudget.com.br")).isEqualTo(401)
+    }
+
+    @Test
+    fun `should not let an unused activation token reactivate an account created by an admin that was deactivated`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "reactivate-admin@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("reactivate-admin@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("reactivate-admin@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.externalId!!
+
+        setActive(externalId, true)
+        setActive(externalId, false)
+
+        assertThat(userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.active).isFalse()
+
+        authenticateAnonymously()
+        activate("reactivate-admin@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.active).isFalse()
+        assertThat(loginStatus("reactivate-admin@webbudget.com.br")).isEqualTo(401)
+    }
+
+    private fun setActive(externalId: UUID, active: Boolean) {
+        restTestClient.put()
+            .uri("/private/v1/administration/users/$externalId")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"active": $active, "name": "Test user", "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"]}""")
+            .exchange()
+            .expectStatus().isOk
     }
 
     private fun register(

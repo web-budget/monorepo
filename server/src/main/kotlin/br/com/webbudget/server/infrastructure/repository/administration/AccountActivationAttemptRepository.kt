@@ -56,6 +56,16 @@ class AccountActivationAttemptRepository(
         return attempt
     }
 
+    fun consumePendingByUserId(userId: Long) {
+        dsl.update(ACCOUNT_ACTIVATION_ATTEMPT)
+            .set(ACCOUNT_ACTIVATION_ATTEMPT.ACTIVATED_ON, LocalDateTime.now())
+            .set(ACCOUNT_ACTIVATION_ATTEMPT.VERSION, ACCOUNT_ACTIVATION_ATTEMPT.VERSION.plus(1))
+            .set(ACCOUNT_ACTIVATION_ATTEMPT.LAST_UPDATE, LocalDateTime.now())
+            .where(ACCOUNT_ACTIVATION_ATTEMPT.ID_USER.eq(userId))
+            .and(ACCOUNT_ACTIVATION_ATTEMPT.ACTIVATED_ON.isNull)
+            .execute()
+    }
+
     fun deleteByUserId(userId: Long) {
         dsl.deleteFrom(ACCOUNT_ACTIVATION_ATTEMPT)
             .where(ACCOUNT_ACTIVATION_ATTEMPT.ID_USER.eq(userId))
