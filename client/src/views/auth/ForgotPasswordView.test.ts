@@ -77,6 +77,43 @@ describe('ForgotPasswordView', () => {
     )
   })
 
+  it('warns about too many attempts and keeps the form', async () => {
+    const { wrapper, account } = await render()
+    vi.mocked(account.forgotPassword).mockRejectedValue(
+      new ApiError({ error: 'too_many_recovery_attempts' }, 429),
+    )
+
+    await submit(wrapper, 'ana@example.com')
+
+    expect(wrapper.find('[data-slot="step-failure"]').text()).toContain(
+      'Muitas tentativas seguidas',
+    )
+    expect(wrapper.find('h1').text()).toBe('Esqueci a senha')
+    expect(wrapper.find('form').exists()).toBe(true)
+  })
+
+  it('clears the warning when the next request goes through', async () => {
+    const { wrapper, account } = await render()
+    vi.mocked(account.forgotPassword).mockRejectedValueOnce(
+      new ApiError({ error: 'too_many_recovery_attempts' }, 429),
+    )
+    await submit(wrapper, 'ana@example.com')
+
+    await submit(wrapper, 'ana@example.com')
+
+    expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(false)
+    expect(wrapper.find('h1').text()).toBe('Confira seu e-mail')
+  })
+
+  it('does not warn about other failures', async () => {
+    const { wrapper, account } = await render()
+    vi.mocked(account.forgotPassword).mockRejectedValue(new ApiError(null, 404))
+
+    await submit(wrapper, 'ana@example.com')
+
+    expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(false)
+  })
+
   it('disables the button while the request runs', async () => {
     const { wrapper } = await render(true)
 

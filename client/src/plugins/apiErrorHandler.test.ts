@@ -134,17 +134,18 @@ describe('installApiErrorHandler', () => {
     expect(toast.warning).not.toHaveBeenCalled()
   })
 
-  it.each(['too_many_registration_attempts', 'too_many_totp_attempts'])(
-    'leaves the %s rate limit to its own step',
-    async (error) => {
-      const client = createClient({ status: 429, data: { error } }, createRouterAt())
+  it.each([
+    'too_many_registration_attempts',
+    'too_many_totp_attempts',
+    'too_many_recovery_attempts',
+  ])('leaves the %s rate limit to its own step', async (error) => {
+    const client = createClient({ status: 429, data: { error } }, createRouterAt())
 
-      await expect(client.post('/auth/x')).rejects.toMatchObject({ status: 429 })
+    await expect(client.post('/auth/x')).rejects.toMatchObject({ status: 429 })
 
-      await flushToasts()
-      expect(toast.error).not.toHaveBeenCalled()
-    },
-  )
+    await flushToasts()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
 
   it('shows a toast for a rate limit that comes without an error code', async () => {
     const client = createClient({ status: 429 }, createRouterAt())
