@@ -44,7 +44,13 @@ internal class ImportedLineIndex(lines: List<ImportedLine>, card: Boolean, priva
 
     private class IndexedLine(val position: Int, val line: ImportedLine)
 
-    private data class IdentityKey(val fitId: String, val value: BigDecimal, val description: String)
+    private data class IdentityKey(val fitId: String, val value: BigDecimal, val description: String) : Comparable<IdentityKey> {
 
-    private data class CardLineKey(val postedOn: LocalDate, val value: BigDecimal, val key: String)
+        override fun compareTo(other: IdentityKey): Int = compareValuesBy(this, other, IdentityKey::fitId, IdentityKey::value, IdentityKey::description)
+    }
+
+    private data class CardLineKey(val postedOn: LocalDate, val value: BigDecimal, val key: String) : Comparable<CardLineKey> {
+
+        override fun compareTo(other: CardLineKey): Int = compareValuesBy(this, other, CardLineKey::postedOn, CardLineKey::value, CardLineKey::key)
+    }
 }

@@ -11,6 +11,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportedLine
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.OfxTransaction
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -18,11 +19,14 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 @Component
-class ImportSuggester {
+class ImportSuggester internal constructor(private val normalizer: (String) -> String) {
+
+    @Autowired
+    constructor() : this(ImportNameMemory::normalize)
 
     fun suggest(import: Import, transactions: List<OfxTransaction>, context: ImportSuggestionContext): List<ImportLine> {
 
-        val state = State(import, context)
+        val state = State(import, context, NormalizedNames(normalizer))
         val pairs = pairLines(state.import, transactions)
 
         return transactions.mapIndexed { index, transaction ->
@@ -42,7 +46,7 @@ class ImportSuggester {
 
             val pair = pairs[index]?.let { it.reason to transactions[it.otherIndex].postedOn }
 
-            suggestLine(line, ImportNameMemory.normalize(transaction.name), pair, state)
+            suggestLine(line, state.names.of(transaction.name), pair, state)
 
             line.refreshDifferentValue()
 
@@ -377,10 +381,10 @@ class ImportSuggester {
 
     private class State(
         val import: Import,
-        val context: ImportSuggestionContext
+        val context: ImportSuggestionContext,
+        val names: NormalizedNames
     ) {
 
-        val names = NormalizedNames()
         val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
 
         private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
