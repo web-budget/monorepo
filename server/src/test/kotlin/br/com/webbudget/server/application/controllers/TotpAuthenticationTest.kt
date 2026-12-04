@@ -27,6 +27,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @TotpAndGoogleEnabled
@@ -603,8 +604,11 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
 
         start.countDown()
 
-        val results = statuses.map { it.get() }
-        executor.shutdown()
+        val results = try {
+            statuses.map { it.get(30, TimeUnit.SECONDS) }
+        } finally {
+            executor.shutdownNow()
+        }
 
         assertThat(results.count { it == 401 }).isLessThanOrEqualTo(accountMaxAttempts)
         assertThat(results.count { it == 429 }).isEqualTo(attempts - results.count { it == 401 })

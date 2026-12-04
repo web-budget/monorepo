@@ -329,28 +329,30 @@ class AuthService(
         totpAttemptLimiter.checkNotLocked(attemptKey)
         totpAccountAttemptLimiter.acquire(accountKey)
 
-        val secret: String?
-        val codeIsValid: Boolean
+        var resolved = false
 
         try {
-            secret = userRepository.findTotpSecret(user.id!!)
-            codeIsValid = secret != null && totpService.isCodeValid(secret, code)
-        } catch (exception: RuntimeException) {
-            totpAccountAttemptLimiter.release(accountKey)
-            throw exception
+
+            val secret = userRepository.findTotpSecret(user.id!!)
+
+            if (secret == null || !totpService.isCodeValid(secret, code)) {
+                totpAccountAttemptLimiter.recordFailure(accountKey)
+                resolved = true
+                totpAttemptLimiter.recordFailure(attemptKey)
+                ipAttemptLimiter.recordFailure(clientIp)
+                throw InvalidTotpCodeException()
+            }
+
+            totpAccountAttemptLimiter.recordSuccess(accountKey)
+            resolved = true
+            totpAttemptLimiter.recordSuccess(attemptKey)
+
+            return secret
+        } finally {
+            if (!resolved) {
+                totpAccountAttemptLimiter.release(accountKey)
+            }
         }
-
-        if (secret == null || !codeIsValid) {
-            totpAttemptLimiter.recordFailure(attemptKey)
-            totpAccountAttemptLimiter.recordFailure(accountKey)
-            ipAttemptLimiter.recordFailure(clientIp)
-            throw InvalidTotpCodeException()
-        }
-
-        totpAttemptLimiter.recordSuccess(attemptKey)
-        totpAccountAttemptLimiter.recordSuccess(accountKey)
-
-        return secret
     }
 
     private fun authenticated(user: User, request: HttpServletRequest, response: HttpServletResponse): LoginResult =
