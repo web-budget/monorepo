@@ -31,7 +31,12 @@ import java.net.http.HttpResponse
 @AutoConfigureRestTestClient
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
-@Import(TestcontainersConfiguration::class, MailTestConfiguration::class, RestClientTestConfiguration::class)
+@Import(
+    TestcontainersConfiguration::class,
+    MailTestConfiguration::class,
+    RestClientTestConfiguration::class,
+    QueryCounterConfiguration::class
+)
 abstract class BaseIntegrationTest {
 
     @Autowired
@@ -39,6 +44,9 @@ abstract class BaseIntegrationTest {
 
     @Autowired
     protected lateinit var greenMail: GreenMail
+
+    @Autowired
+    protected lateinit var queryCounter: QueryCounter
 
     @Autowired
     protected lateinit var sessionCookies: TestSessionCookies
@@ -62,6 +70,7 @@ abstract class BaseIntegrationTest {
 
     @BeforeEach
     fun setUpAuthentication() {
+        queryCounter.reset()
         loginBeforeEach()
         greenMail.purgeEmailFromAllMailboxes()
         saveGreenMailSettings()

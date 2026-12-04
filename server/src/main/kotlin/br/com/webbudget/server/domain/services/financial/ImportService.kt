@@ -88,17 +88,9 @@ class ImportService(
     @Transactional
     fun updateLines(import: Import, lines: List<ImportLine>, change: ImportLineChange) {
 
-        val used = importLineRepository.findAll(import)
-            .mapNotNull { other -> other.link }
-            .map { candidate -> candidate.kind to candidate.id }
-            .toMutableSet()
-
         lines.forEach { line ->
-            val previous = line.link?.let { candidate -> candidate.kind to candidate.id }
-            previous?.let { used.remove(it) }
-            apply(line, change, used)
+            apply(line, change, if (change.link != null) usedTargets(import, line) else emptySet())
             saveLine(import, line)
-            line.link?.let { candidate -> used.add(candidate.kind to candidate.id) }
         }
     }
 
@@ -108,7 +100,9 @@ class ImportService(
             return importCandidateRepository.findCompartments(import.wallet!!.id)
         }
 
-        return pool(import, line).filter { candidate -> (candidate.kind to candidate.id) !in usedTargets(import, line) }
+        val used = usedTargets(import, line)
+
+        return pool(import, line).filter { candidate -> (candidate.kind to candidate.id) !in used }
     }
 
     private fun propagate(import: Import, edited: ImportLine, before: PropagatedFields): Int {
