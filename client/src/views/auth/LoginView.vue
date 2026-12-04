@@ -93,9 +93,9 @@ onMounted(async () => {
     v-else
     :loading="submitting"
     :failure="credentialsFailure"
-    :google-enabled="googleAuthEnabled"
+    :google-enabled="googleAuthEnabled && !demoModeEnabled"
     :demo-mode="demoModeEnabled"
-    registration-enabled
+    :registration-enabled="!demoModeEnabled"
     @submit="submitCredentials"
     @register="showRegister"
   />

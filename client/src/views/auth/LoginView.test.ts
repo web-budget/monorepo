@@ -135,6 +135,20 @@ describe('LoginView', () => {
     )
   })
 
+  it('offers the account creation outside the demonstration mode', async () => {
+    const { wrapper } = await render()
+
+    expect(wrapper.text()).toContain('Criar conta')
+  })
+
+  it('hides the Google login and the account creation in the demonstration mode', async () => {
+    const { wrapper } = await render({ googleAuthEnabled: true, demoModeEnabled: true })
+
+    expect(wrapper.find('a[href="/private/oauth2/authorization/google"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Entrar com Google')
+    expect(wrapper.text()).not.toContain('Criar conta')
+  })
+
   it('fills in the demonstration credentials once the server reports the demonstration mode', async () => {
     const { wrapper } = await render({ demoModeEnabled: true })
     await settle()
