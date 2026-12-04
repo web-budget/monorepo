@@ -9,6 +9,7 @@ import br.com.webbudget.server.infrastructure.repository.administration.UserRepo
 import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -83,12 +84,15 @@ class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
     @Test
     fun `should look up the active approved account before the exact case one of a case twin pair`() {
 
-        val inactiveId = insertUser("Victim.Twin@legacy-case.test", "attacker-password", active = false, status = "PENDING")
+        insertUser("Victim.Twin@legacy-case.test", "attacker-password", active = false, status = "PENDING")
         val activeId = insertUser("victim.twin@legacy-case.test", "victim-password")
 
         assertThat(userRepository.findByEmail("Victim.Twin@legacy-case.test")!!.externalId).isEqualTo(activeId)
         assertThat(userRepository.findByEmail("victim.twin@legacy-case.test")!!.externalId).isEqualTo(activeId)
-        assertThat(inactiveId).isNotEqualTo(activeId)
+        authenticateAnonymously()
+
+        assertThat(login("Victim.Twin@legacy-case.test", "victim-password")).isNotBlank()
+        assertThatThrownBy { login("Victim.Twin@legacy-case.test", "attacker-password") }.isInstanceOf(IllegalStateException::class.java)
     }
 
     @Test
