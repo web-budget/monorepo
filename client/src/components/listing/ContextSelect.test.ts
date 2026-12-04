@@ -83,6 +83,30 @@ describe('ContextSelect', () => {
     expect(options[1]!.firstElementChild!.tagName.toLowerCase()).toBe('svg')
   })
 
+  it('sizes the popover to its content, never narrower than the trigger nor wider than the screen', async () => {
+    await open(render())
+
+    const content = document.body.querySelector<HTMLElement>('[data-slot="popover-content"]')!
+    expect(content.classList).toContain('w-max')
+    expect(content.classList).toContain('min-w-[max(var(--reka-popover-trigger-width),13rem)]')
+    expect(content.classList).toContain('max-w-(--reka-popover-content-available-width)')
+    expect(content.getAttribute('data-align')).toBe('end')
+  })
+
+  it('scrolls the list vertically only and keeps every label on one line', async () => {
+    await open(render())
+
+    const group = document.body.querySelector<HTMLElement>('[role="group"]')!
+    expect([...group.classList]).toEqual(
+      expect.arrayContaining(['max-h-60', 'overflow-y-auto', 'overflow-x-hidden']),
+    )
+    for (const option of listedOptions()) {
+      const label = option.querySelector('span')!
+      expect(label.classList).toContain('whitespace-nowrap')
+      expect(label.classList).not.toContain('truncate')
+    }
+  })
+
   it('emits the chosen value and closes the list', async () => {
     const wrapper = render()
     await open(wrapper)
