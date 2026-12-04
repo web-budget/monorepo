@@ -510,6 +510,85 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should lock the account after too many wrong codes spread over other addresses even with the right code`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret))
+            .expectStatus().isEqualTo(429)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("too_many_totp_attempts")
+    }
+
+    @Test
+    fun `should not lock another account because of the wrong codes of one`() {
+
+        val secret = createTotpUser(EMAIL)
+        val otherSecret = createTotpUser(OTHER_EMAIL)
+        authenticateAnonymously()
+
+        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret))
+        }
+
+        nextAddress()
+
+        postLogin(OTHER_EMAIL, PASSWORD, code = codeFor(otherSecret)).expectStatus().isOk
+    }
+
+    @Test
+    fun `should forget the wrong codes of the account after a right one`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS - 1) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
+
+        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS - 1) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
+    }
+
+    @Test
+    fun `should lock the confirmation of the enrollment by account across addresses`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        authenticateAnonymously()
+
+        val secret = enroll(EMAIL, PASSWORD)
+
+        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+            nextAddress()
+            post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${wrongCodeFor(secret)}"}""")
+                .expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(secret)}"}""")
+            .expectStatus().isEqualTo(429)
+    }
+
+    @Test
     fun `should not reset the totp counter with a good password`() {
 
         val secret = createTotpUser(EMAIL)
@@ -734,6 +813,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         private const val OTHER_EMAIL = "totp-other@webbudget.com.br"
         private const val PASSWORD = "totp-password"
         private const val TOTP_MAX_ATTEMPTS = 3
+        private const val TOTP_ACCOUNT_MAX_ATTEMPTS = 6
         private const val IP_MAX_ATTEMPTS = 5
         private const val TIME_STEP_IN_SECONDS = 30L
         private const val USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0"
