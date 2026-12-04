@@ -38,7 +38,7 @@ class SecurityNoticesTest : BaseIntegrationTest() {
 
         createLoginUser(EMAIL)
 
-        recoverPasswordService.registerRecoveryAttempt(EMAIL)
+        recoverPasswordService.registerRecoveryAttempt(EMAIL, "203.0.113.50")
         greenMail.purgeEmailFromAllMailboxes()
 
         val attempt = passwordRecoverAttemptRepository.findByUserEmail(EMAIL).first()

@@ -249,6 +249,7 @@ A autenticação é por **sessão no servidor**, na memória do Tomcat (nenhuma 
 - **O admin não age sobre a própria conta** (aprovar, bloquear, resetar senha ou TOTP, remover, trocar roles, desativar): `400` `self-action-not-allowed`, pelo `SelfActionGuard`, que compara o `externalId` da sessão com o do alvo e não faz nada sem sessão (bootstrap, testes).
 - **O auto-cadastro não revela quem tem conta**: responde `201` também quando o e-mail já existe, sem criar nem enviar nada, e gasta o BCrypt do mesmo jeito. A checagem de existência vem antes do insert: capturar o `DataIntegrityViolationException` dentro da transação não serve, porque o Postgres a aborta.
 - **Senha**: BCrypt com força 11, como na v4. A senha nova vai até **72 bytes** em UTF-8 (`@MaxUtf8Bytes`), o limite do BCrypt, que no Spring Security 7 lança `IllegalArgumentException` acima disso; o login aceita até 128 caracteres e responde `401` para uma senha maior que o hash. Não há regra de composição.
+- **A recuperação de senha por e-mail é só de conta local.** O `RecoverPasswordService.registerRecoveryAttempt` responde igual para e-mail desconhecido e para conta `GOOGLE` (nada gravado nem enviado), não grava outra tentativa nem envia e-mail quando já há uma não usada e não vencida criada há menos de 5 minutos, e o `recover` recusa o token de conta `GOOGLE` com `invalid-token`.
 
 ### TOTP e dispositivos confiáveis
 
@@ -271,19 +272,20 @@ O modo demonstração (`web-budget.demo-mode.enabled`, `DEMO_MODE_ENABLED`, padr
 
 ### Limites de tentativa
 
-Login, cadastro, TOTP e a troca da própria senha são protegidos por contadores em memória, todos `AttemptLockoutTracker` (bloqueio progressivo: ao chegar em `max-attempts` falhas, bloqueia por `base-duration` e dobra a cada novo bloqueio, até 32 vezes a duração base; um sucesso apaga o contador da chave). O estado vive na memória do processo, como a sessão, e some ao reiniciar. Um expurgo oportunista (no máximo uma vez por minuto, dentro de `recordFailure`) apaga as chaves sem bloqueio e sem falha há mais que a janela de falhas (no mínimo uma hora), porque as chaves vêm de e-mail e IP que o atacante escolhe e o mapa não pode crescer sem limite.
+Login, cadastro, esqueci a senha, TOTP e a troca da própria senha são protegidos por contadores em memória, todos `AttemptLockoutTracker` (bloqueio progressivo: ao chegar em `max-attempts` falhas, bloqueia por `base-duration` e dobra a cada novo bloqueio, até 32 vezes a duração base; um sucesso apaga o contador da chave). O estado vive na memória do processo, como a sessão, e some ao reiniciar. Um expurgo oportunista (no máximo uma vez por minuto, dentro de `recordFailure`) apaga as chaves sem bloqueio e sem falha há mais que a janela de falhas (no mínimo uma hora), porque as chaves vêm de e-mail e IP que o atacante escolhe e o mapa não pode crescer sem limite.
 
 | Limitador | Chave | Padrão (`web-budget.security.*`) |
 |---|---|---|
 | `LoginAttemptLimiter` | e-mail (minúsculo, sem espaços) + IP | `login`: 5 falhas, 60s |
 | `IpAttemptLimiter` | IP, inclusive para e-mails que não existem | `ip-lockout`: 20 falhas, 60s, janela de 15 min |
 | `RegistrationAttemptLimiter` | IP, conta toda tentativa de cadastro | `registration-limit`: 10 tentativas, 15 min, janela de 1h |
+| `RecoveryAttemptLimiter` | IP, conta todo pedido de esqueci a senha | `recovery-limit`: 10 pedidos, 15 min, janela de 1h |
 | `TotpAttemptLimiter` | e-mail (minúsculo, sem espaços) + IP, só códigos TOTP | `totp.lockout`: 5 falhas, 60s |
 | `PasswordChangeAttemptLimiter` | `externalId` do usuário logado, só senhas atuais erradas | `password-change`: 5 falhas, 60s |
 
-- Só o IP e o cadastro têm `failure-window`; nos demais as falhas valem até um sucesso ou um bloqueio.
+- Só o IP, o cadastro e o esqueci a senha têm `failure-window`; nos demais as falhas valem até um sucesso ou um bloqueio.
 - O `AuthService.login` checa o IP e o par e-mail+IP **antes** de buscar o usuário e de gastar o BCrypt, então um par bloqueado leva `429` mesmo com a senha certa. Uma falha de credencial soma no par e no IP; um login bem-sucedido apaga só o do par. A conta `account-disabled` não conta como falha, porque a senha estava certa. O contador do TOTP é separado do de senha: uma senha certa não zera o do código.
-- As propriedades são do `SecurityProperties` (`@ConfigurationProperties("web-budget.security")`, em `infrastructure/config/security/`) e vêm das variáveis `LOGIN_LOCKOUT_*`, `PASSWORD_CHANGE_LOCKOUT_*`, `IP_LOCKOUT_*`, `REGISTRATION_LIMIT_*`, `TOTP_LOCKOUT_*` e `CLIENT_IP_TRUSTED_PROXY_COUNT`.
+- As propriedades são do `SecurityProperties` (`@ConfigurationProperties("web-budget.security")`, em `infrastructure/config/security/`) e vêm das variáveis `LOGIN_LOCKOUT_*`, `PASSWORD_CHANGE_LOCKOUT_*`, `IP_LOCKOUT_*`, `REGISTRATION_LIMIT_*`, `RECOVERY_LIMIT_*`, `TOTP_LOCKOUT_*` e `CLIENT_IP_TRUSTED_PROXY_COUNT`.
 - **O IP vem do `ClientIpResolver`**, e a configuração é um par que precisa ficar coerente. Com `trusted-proxy-count: 0` (padrão) o IP é o `remoteAddr` e o `X-Forwarded-For` é ignorado, porque o cliente o forja. Com `N > 0` o resolver lê todas as linhas do `X-Forwarded-For`, acrescenta o `remoteAddr` e toma a entrada `N` contando de trás para a frente (a que o proxy mais externo de confiança anexou); cadeia mais curta que `N`, ou entrada que não parece um IP, cai no `remoteAddr`. **Não deixe o Tomcat e o resolver tirarem proxies da mesma cadeia**: o perfil `prod` liga o `RemoteIpValve` com `remote-ip-header: X-Real-IP`, e então o valve já troca o `remoteAddr` pelo IP real e o resolver fica em `0`. Se o proxy só anexa ao `X-Forwarded-For`, aponte o `remote-ip-header` para um header que ele não manda e use `CLIENT_IP_TRUSTED_PROXY_COUNT` com o número de proxies. O valve só confia em proxies de rede privada por padrão; um proxy fora dela exige `server.tomcat.remoteip.internal-proxies`, ou todo mundo vira o mesmo IP e se bloqueia junto.
 
 ### O que a sessão guarda e o que o banco decide

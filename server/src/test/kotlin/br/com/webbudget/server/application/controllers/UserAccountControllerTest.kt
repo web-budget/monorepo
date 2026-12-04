@@ -45,6 +45,20 @@ class UserAccountControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should not record nor send a second recovery within the minimum interval`() {
+
+        authenticateAnonymously()
+
+        repeat(2) {
+            patch("forgot-password", """{"email": "user@webbudget.com.br"}""")
+                .expectStatus().isAccepted
+        }
+
+        assertThat(greenMail.receivedMessages).hasSize(1)
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
+    }
+
+    @Test
     fun `should accept forgot password for an unknown e-mail without sending anything`() {
 
         authenticateAnonymously()
@@ -79,7 +93,7 @@ class UserAccountControllerTest : BaseIntegrationTest() {
 
         authenticateAnonymously()
 
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br")
+        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", "203.0.113.50")
         val attempt = passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br").first()
         val previousPassword = userRepository.findByEmail("user@webbudget.com.br")!!.password
 

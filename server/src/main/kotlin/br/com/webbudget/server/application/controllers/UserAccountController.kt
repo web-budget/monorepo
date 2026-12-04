@@ -5,6 +5,8 @@ import br.com.webbudget.server.application.payloads.ForgotPasswordForm
 import br.com.webbudget.server.application.payloads.RecoverPasswordForm
 import br.com.webbudget.server.domain.services.administration.AccountActivationService
 import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
+import br.com.webbudget.server.infrastructure.config.security.ClientIpResolver
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PatchMapping
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/accounts")
 class UserAccountController(
     private val recoverPasswordService: RecoverPasswordService,
+    private val clientIpResolver: ClientIpResolver,
     private val accountActivationService: AccountActivationService
 ) {
 
@@ -28,9 +31,9 @@ class UserAccountController(
     }
 
     @PatchMapping("/forgot-password")
-    fun forgotPassword(@RequestBody @Valid form: ForgotPasswordForm): ResponseEntity<Void> {
+    fun forgotPassword(@RequestBody @Valid form: ForgotPasswordForm, request: HttpServletRequest): ResponseEntity<Void> {
 
-        recoverPasswordService.registerRecoveryAttempt(form.email!!)
+        recoverPasswordService.registerRecoveryAttempt(form.email!!, clientIpResolver.resolve(request))
 
         return ResponseEntity.accepted().build()
     }

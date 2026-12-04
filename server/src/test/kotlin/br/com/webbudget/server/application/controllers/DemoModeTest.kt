@@ -187,7 +187,7 @@ class DemoModeTest : BaseIntegrationTest() {
     @Test
     fun `should refuse to recover the password of the protected account`() {
 
-        recoverPasswordService.registerRecoveryAttempt(User.ADMIN_USERNAME)
+        recoverPasswordService.registerRecoveryAttempt(User.ADMIN_USERNAME, "203.0.113.50")
         val protectedId = userRepository.findByEmail(User.ADMIN_USERNAME)!!.id!!
         val attempt = passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first()
 
