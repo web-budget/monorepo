@@ -628,6 +628,57 @@ class ImportSuggesterTest {
     }
 
     @Test
+    fun `should choose the line imported before exactly as the linear scan of the history does`() {
+
+        val dates = (1..3).map { LocalDate.of(2026, 11, it) }
+        val values = listOf("-10.00", "-10", "-20.50", "-20.5")
+        val names = listOf("Shop 1", "Shop", "Market 22", "Cafe")
+
+        val history = (0 until 120).map { index ->
+            ImportedLine(
+                fitId = "fit-${index % 7}",
+                value = BigDecimal(values[index % values.size]),
+                description = "Description ${index % 5}",
+                postedOn = dates[index % dates.size],
+                name = names[(index / 3) % names.size],
+                importedOn = LocalDate.of(2026, 10, 1).plusDays(index.toLong())
+            )
+        }
+
+        val transactions = (0 until 160).map { index ->
+            transaction(
+                fitId = "fit-${index % 9}",
+                amount = values[(index / 2) % values.size],
+                memo = if (index % 4 == 0) "Description ${index % 5}" else "${names[index % names.size]} ${index % 3}",
+                date = dates[index % dates.size]
+            )
+        }
+
+        listOf(cardImport, walletImport).forEach { import ->
+
+            val lines = suggester.suggest(import, transactions, context(importedBefore = history))
+
+            val expected = lines.map { line ->
+                history.firstOrNull { before ->
+                    val sameIdentity = before.fitId == line.fitId &&
+                        before.value.compareTo(line.value) == 0 &&
+                        before.description == line.description
+                    val sameCardLine = import.isCard &&
+                        before.postedOn == line.postedOn &&
+                        before.value.compareTo(line.value) == 0 &&
+                        ImportNameMemory.normalize(before.name) == ImportNameMemory.normalize(line.name)
+                    sameIdentity || sameCardLine
+                }
+            }
+
+            assertThat(expected.count { it != null }).isGreaterThan(20)
+            assertThat(expected.count { it != null }).isLessThan(expected.size)
+            assertThat(lines.map { it.alreadyImported }).isEqualTo(expected.map { it != null })
+            assertThat(lines.map { it.ignoreReasonOn }).isEqualTo(expected.map { it?.importedOn })
+        }
+    }
+
+    @Test
     fun `should normalize the names of the memory`() {
 
         assertThat(ImportNameMemory.normalize("  São João & Café - LTDA ")).isEqualTo("sao joao cafe ltda")

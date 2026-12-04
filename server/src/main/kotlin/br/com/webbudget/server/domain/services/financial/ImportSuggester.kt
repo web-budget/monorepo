@@ -101,16 +101,8 @@ class ImportSuggester {
         return true
     }
 
-    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? = state.context.importedBefore.firstOrNull { before ->
-        val sameIdentity = before.fitId == line.fitId &&
-            before.value.compareTo(line.value) == 0 &&
-            before.description == line.description
-        val sameCardLine = state.import.isCard &&
-            before.postedOn == line.postedOn &&
-            before.value.compareTo(line.value) == 0 &&
-            ImportNameMemory.normalize(before.name) == key
-        sameIdentity || sameCardLine
-    }
+    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? =
+        state.imported.find(line.fitId, line.value, line.description, line.postedOn, key)
 
     private fun linkRecurringLaunch(line: ImportLine, key: String, state: State): Boolean {
 
@@ -315,8 +307,8 @@ class ImportSuggester {
 
     private fun matchesKey(name: String, key: String, state: State): Boolean {
 
-        val normalized = ImportNameMemory.normalize(name)
-        val displayKey = state.context.memories[key]?.displayName?.let { ImportNameMemory.normalize(it) }
+        val normalized = state.names.of(name)
+        val displayKey = state.context.memories[key]?.displayName?.let { state.names.of(it) }
 
         return normalized == key || normalized == displayKey
     }
@@ -387,6 +379,9 @@ class ImportSuggester {
         val import: Import,
         val context: ImportSuggestionContext
     ) {
+
+        val names = NormalizedNames()
+        val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
 
         private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
 
