@@ -396,6 +396,38 @@ describe('PeriodClosingView', () => {
     )
   })
 
+  it('keeps the two action buttons on one line, sized by both pay labels', async () => {
+    const { wrapper } = await render()
+
+    const rows = wrapper.find('[data-slot="pendencies"]').findAll('tbody tr')
+    for (const row of rows) {
+      const group = row.find('td:last-child > span')
+      expect(group.classes()).toEqual(expect.arrayContaining(['grid', 'grid-cols-2', 'w-max']))
+      expect(group.classes()).not.toContain('flex-wrap')
+      expect(group.findAll('button')).toHaveLength(2)
+      const sizer = group.find('button [data-pay]')
+      expect(sizer.attributes('data-pay')).toBe('Pagar')
+      expect(sizer.attributes('data-receive')).toBe('Receber')
+    }
+    expect(rows[0]!.find('button [data-pay]').text()).toBe('Pagar')
+    expect(rows[2]!.find('button [data-pay]').text()).toBe('Receber')
+  })
+
+  it('splits the action line of a card for small screens in two equal halves', async () => {
+    useCompactViewport(true)
+    const { wrapper } = await render()
+
+    const card = wrapper.find(
+      '[data-slot="pendencies"] [data-layout="compact"] > div.cursor-pointer',
+    )
+    const group = card.findAll('button:not([role="checkbox"])')[0]!.element.parentElement!
+    expect(group.classList.contains('grid-cols-2')).toBe(true)
+    expect(group.classList.contains('w-full')).toBe(true)
+    expect(group.classList.contains('w-max')).toBe(false)
+    expect(group.classList.contains('ml-auto')).toBe(false)
+    expect(group.querySelectorAll('button')).toHaveLength(2)
+  })
+
   it('counts the pending items and says whether there are some left', async () => {
     const { wrapper } = await render()
     expect(wrapper.find('[data-slot="remaining"]').text()).toBe('3 restantes')
