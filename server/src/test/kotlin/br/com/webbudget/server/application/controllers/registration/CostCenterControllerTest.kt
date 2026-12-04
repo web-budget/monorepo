@@ -7,6 +7,7 @@ import br.com.webbudget.server.infrastructure.repository.registration.CostCenter
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.MediaType
@@ -431,6 +432,7 @@ class CostCenterControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun `should finish the cost center tree over a cycle already stored and not repeat rows`() {
 
         dsl.execute(
@@ -440,13 +442,17 @@ class CostCenterControllerTest : BaseIntegrationTest() {
             CAR_ID
         )
 
-        val rows = dsl.fetch(
-            "SELECT id_cost_center, id_ancestor FROM registration.cost_center_tree " +
-                "WHERE id_cost_center IN (SELECT id FROM registration.cost_centers WHERE external_id IN (?::uuid, ?::uuid)) " +
-                "LIMIT 1000",
-            CAR_ID,
-            TAXES_ID
-        ).map { it.get(0, Long::class.java) to it.get(1, Long::class.java) }
+        val rows = try {
+            dsl.fetch(
+                "SELECT id_cost_center, id_ancestor FROM registration.cost_center_tree " +
+                    "WHERE id_cost_center IN (SELECT id FROM registration.cost_centers WHERE external_id IN (?::uuid, ?::uuid)) " +
+                    "LIMIT 1000",
+                CAR_ID,
+                TAXES_ID
+            ).map { it.get(0, Long::class.java) to it.get(1, Long::class.java) }
+        } finally {
+            dsl.execute("UPDATE registration.cost_centers SET id_parent = NULL WHERE external_id = ?::uuid", CAR_ID)
+        }
 
         assertThat(rows).hasSize(4).doesNotHaveDuplicates()
     }

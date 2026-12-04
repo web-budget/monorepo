@@ -49,7 +49,7 @@ class CostCenterRepository(
         .where(COST_CENTERS.ID.eq(id))
         .fetchOne(COST_CENTERS.ID_PARENT)
 
-    fun findAncestorIds(id: Long): Set<Long> {
+    private fun findAncestorIds(id: Long): Set<Long> {
 
         val ancestorIds = linkedSetOf<Long>()
         var ancestorId: Long? = id
@@ -61,7 +61,7 @@ class CostCenterRepository(
         return ancestorIds
     }
 
-    fun findDescendantIds(id: Long): Set<Long> {
+    private fun findDescendantIds(id: Long): Set<Long> {
 
         val descendantIds = linkedSetOf<Long>()
         var frontier = setOf(id)
@@ -94,7 +94,7 @@ class CostCenterRepository(
                 .from(COST_CENTERS)
                 .where(COST_CENTERS.ID.`in`(ids))
                 .orderBy(COST_CENTERS.ID)
-                .forUpdate()
+                .forNoKeyUpdate()
                 .fetch()
 
             lockedIds = lockedIds + ids

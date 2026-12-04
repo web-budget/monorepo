@@ -3,6 +3,7 @@ package br.com.webbudget.server.application.controllers.financial
 import br.com.webbudget.server.BaseIntegrationTest
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
@@ -219,6 +220,7 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun `should answer the budget when a parent cycle is already stored`() {
 
         insertCostCenter(CHILD_ID, "Financial test child", OLD_ID, expenseBudget = "20.00", incomeBudget = null)
