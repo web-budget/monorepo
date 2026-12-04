@@ -31,7 +31,12 @@ data class SecurityProperties(
 
     data class TotpProperties(
         val required: Boolean = true,
-        val lockout: LockoutProperties = LockoutProperties(maxAttempts = 5, baseDuration = Duration.ofSeconds(60))
+        val lockout: LockoutProperties = LockoutProperties(maxAttempts = 5, baseDuration = Duration.ofSeconds(60)),
+        val accountLockout: LockoutProperties = LockoutProperties(
+            maxAttempts = 10,
+            baseDuration = Duration.ofMinutes(15),
+            failureWindow = Duration.ofMinutes(15)
+        )
     )
 
     data class TrustedDeviceProperties(

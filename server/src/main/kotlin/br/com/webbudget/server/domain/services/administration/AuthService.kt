@@ -24,6 +24,7 @@ import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.LoginAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.PasswordChangeAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
+import br.com.webbudget.server.infrastructure.config.security.TotpAccountAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.TotpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.toAuthorities
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -44,6 +45,7 @@ class AuthService(
     private val ipAttemptLimiter: IpAttemptLimiter,
     private val loginAttemptLimiter: LoginAttemptLimiter,
     private val totpAttemptLimiter: TotpAttemptLimiter,
+    private val totpAccountAttemptLimiter: TotpAccountAttemptLimiter,
     private val passwordChangeAttemptLimiter: PasswordChangeAttemptLimiter,
     private val totpService: TotpService,
     private val trustedDeviceService: TrustedDeviceService,
@@ -322,18 +324,22 @@ class AuthService(
     private fun verifyTotpCode(user: User, code: String, clientIp: String): String {
 
         val attemptKey = AttemptKeys.of(user.email, clientIp)
+        val accountKey = user.externalId.toString()
 
+        totpAccountAttemptLimiter.checkNotLocked(accountKey)
         totpAttemptLimiter.checkNotLocked(attemptKey)
 
         val secret = userRepository.findTotpSecret(user.id!!)
 
         if (secret == null || !totpService.isCodeValid(secret, code)) {
             totpAttemptLimiter.recordFailure(attemptKey)
+            totpAccountAttemptLimiter.recordFailure(accountKey)
             ipAttemptLimiter.recordFailure(clientIp)
             throw InvalidTotpCodeException()
         }
 
         totpAttemptLimiter.recordSuccess(attemptKey)
+        totpAccountAttemptLimiter.recordSuccess(accountKey)
 
         return secret
     }
