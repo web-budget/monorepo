@@ -44,6 +44,8 @@ class RecoverPasswordService(
             return
         }
 
+        userRepository.lockById(user.id!!)
+
         val now = LocalDateTime.now()
 
         if (passwordRecoverAttemptRepository.existsUnusedValidCreatedAfter(user.id!!, now.minus(MINIMUM_INTERVAL), now)) {

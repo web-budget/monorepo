@@ -17,6 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
 class RecoverPasswordServiceTest : BaseIntegrationTest() {
@@ -71,6 +74,31 @@ class RecoverPasswordServiceTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should record a single recovery when parallel requests hit the same account`() {
+
+        val threads = 8
+        val ready = CountDownLatch(threads)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(threads)
+
+        val futures = (1..threads).map {
+            executor.submit {
+                ready.countDown()
+                start.await()
+                recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
+            }
+        }
+
+        ready.await()
+        start.countDown()
+        futures.forEach { it.get(30, TimeUnit.SECONDS) }
+        executor.shutdown()
+
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
+        assertThat(greenMail.receivedMessages).hasSize(1)
+    }
+
+    @Test
     fun `should send a new recovery when the last one is older than the minimum interval`() {
 
         recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
@@ -120,6 +148,8 @@ class RecoverPasswordServiceTest : BaseIntegrationTest() {
 
         assertThatThrownBy { recoverPasswordService.recover("n3w-s3cr3t", attempt.token, "user@webbudget.com.br") }
             .isInstanceOf(DomainException::class.java)
+            .extracting { (it as DomainException).error }
+            .isEqualTo("invalid-token")
     }
 
     @Test
