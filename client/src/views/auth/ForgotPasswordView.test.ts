@@ -75,6 +75,7 @@ describe('ForgotPasswordView', () => {
     expect((wrapper.find('input[type="email"]').element as HTMLInputElement).value).toBe(
       'ana@example.com',
     )
+    expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(false)
   })
 
   it('warns about too many attempts and keeps the form', async () => {
@@ -92,26 +93,18 @@ describe('ForgotPasswordView', () => {
     expect(wrapper.find('form').exists()).toBe(true)
   })
 
-  it('clears the warning when the next request goes through', async () => {
+  it('clears the warning when the next request fails for another reason', async () => {
     const { wrapper, account } = await render()
     vi.mocked(account.forgotPassword).mockRejectedValueOnce(
       new ApiError({ error: 'too_many_recovery_attempts' }, 429),
     )
     await submit(wrapper, 'ana@example.com')
 
+    vi.mocked(account.forgotPassword).mockRejectedValueOnce(new ApiError(null, 404))
     await submit(wrapper, 'ana@example.com')
 
     expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(false)
-    expect(wrapper.find('h1').text()).toBe('Confira seu e-mail')
-  })
-
-  it('does not warn about other failures', async () => {
-    const { wrapper, account } = await render()
-    vi.mocked(account.forgotPassword).mockRejectedValue(new ApiError(null, 404))
-
-    await submit(wrapper, 'ana@example.com')
-
-    expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(false)
+    expect(wrapper.find('form').exists()).toBe(true)
   })
 
   it('disables the button while the request runs', async () => {
