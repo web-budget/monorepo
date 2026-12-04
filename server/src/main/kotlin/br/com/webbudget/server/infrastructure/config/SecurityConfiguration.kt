@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.config
 
 import br.com.webbudget.server.domain.entities.administration.Role
+import br.com.webbudget.server.infrastructure.config.security.CookieOAuth2AuthorizationRequestRepository
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginFailureHandler
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginSuccessHandler
 import br.com.webbudget.server.infrastructure.config.security.ProblemDetailAccessDeniedHandler
@@ -37,7 +38,8 @@ class SecurityConfiguration {
         accessDeniedHandler: ProblemDetailAccessDeniedHandler,
         clientRegistrationProvider: ObjectProvider<ClientRegistrationRepository>,
         googleLoginSuccessHandler: GoogleLoginSuccessHandler,
-        googleLoginFailureHandler: GoogleLoginFailureHandler
+        googleLoginFailureHandler: GoogleLoginFailureHandler,
+        cookieAuthorizationRequestRepository: CookieOAuth2AuthorizationRequestRepository
     ): SecurityFilterChain {
 
         val csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse()
@@ -74,7 +76,10 @@ class SecurityConfiguration {
             clientRegistrationProvider.ifAvailable?.let { registrations ->
                 oauth2Login {
                     clientRegistrationRepository = registrations
-                    authorizationEndpoint { baseUri = "/private/oauth2/authorization" }
+                    authorizationEndpoint {
+                        baseUri = "/private/oauth2/authorization"
+                        authorizationRequestRepository = cookieAuthorizationRequestRepository
+                    }
                     redirectionEndpoint { baseUri = "/private/login/oauth2/code/*" }
                     authenticationSuccessHandler = googleLoginSuccessHandler
                     authenticationFailureHandler = googleLoginFailureHandler
