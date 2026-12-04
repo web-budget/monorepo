@@ -494,6 +494,10 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
         create("Phone", "FIXED", "100.00", extra = """, "installments": ${Int.MAX_VALUE}""")
             .expectStatus().isEqualTo(422)
 
+        create("Phone", "FIXED", "100.00", extra = """, "firstInstallment": 601""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.firstInstallment").isEqualTo("is-out-of-range")
+
         assertThat(dsl.fetchCount(RECURRING_MOVEMENTS)).isZero()
 
         create("Phone", "FIXED", "100.00", extra = """, "installments": 600""").expectStatus().isCreated

@@ -184,7 +184,26 @@ class CardImportSaveTest : ImportTestSupport() {
         restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().isBadRequest("invalid-installments")
 
         assertThat(dsl.fetchCount(RECURRING_MOVEMENTS, RECURRING_MOVEMENTS.NAME.eq("Loja Internacional Exemplo"))).isZero()
+        assertThat(dsl.fetchCount(CARD_PURCHASES)).isEqualTo(3)
         assertThat(dsl.selectFrom(IMPORTS).where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).fetchSingle().status).isEqualTo("READY")
+    }
+
+    @Test
+    fun `should let a line above the installments limit leave the recurring creation`() {
+
+        val id = draft()
+        val line = lines(id)[2]
+
+        patchLine(id, line, """{"action": "CREATE_RECURRING", "installment": 1, "installments": 4}""").expectStatus().isOk
+
+        dsl.update(IMPORT_LINES)
+            .set(IMPORT_LINES.INSTALLMENTS, 999)
+            .where(IMPORT_LINES.EXTERNAL_ID.eq(UUID.fromString(line["id"] as String)))
+            .execute()
+
+        patchLine(id, line, """{"action": "CREATE"}""").expectStatus().isOk
+        patchLine(id, line, """{"action": "IGNORE"}""").expectStatus().isOk
+        patchLine(id, line, """{"action": "CREATE_RECURRING"}""").isBadRequest("invalid-installments")
     }
 
     @Test

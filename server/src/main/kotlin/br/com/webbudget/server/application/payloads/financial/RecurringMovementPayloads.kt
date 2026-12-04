@@ -36,6 +36,7 @@ data class RecurringMovementCreateForm(
     @field:Max(value = RecurringMovement.MAX_INSTALLMENTS.toLong(), message = IS_OUT_OF_RANGE)
     val installments: Int?,
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Max(value = RecurringMovement.MAX_INSTALLMENTS.toLong(), message = IS_OUT_OF_RANGE)
     val firstInstallment: Int?,
     @field:NotNull(message = IS_NULL)
     val autoLaunch: Boolean?,

@@ -167,7 +167,7 @@ class ImportLineInstallmentsValidator : ImportLineValidator {
         val installment = value.installment
         val installments = value.installments
 
-        if (installments != null && installments > RecurringMovement.MAX_INSTALLMENTS) {
+        if (value.action == ImportAction.CREATE_RECURRING && installments != null && installments > RecurringMovement.MAX_INSTALLMENTS) {
             throw DomainException("The installments of the line are above the limit", INVALID_INSTALLMENTS)
         }
 
