@@ -3,6 +3,7 @@ package br.com.webbudget.server.application.controllers.financial
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.services.financial.ImportProcessingService
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
@@ -11,10 +12,12 @@ import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PER
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.MediaType
 import org.springframework.http.client.MultipartBodyBuilder
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
@@ -35,6 +38,9 @@ class ImportControllerTest : ImportTestSupport() {
 
     @Autowired
     private lateinit var importProcessingService: ImportProcessingService
+
+    @MockitoSpyBean
+    private lateinit var importLineRepository: ImportLineRepository
 
     @Test
     fun `should require authentication and the financial role`() {
@@ -457,6 +463,35 @@ class ImportControllerTest : ImportTestSupport() {
 
         assertThat(candidates(id, lines(id)[1])).isEmpty()
         assertThat(candidates(id, lines(id)[0]).map { it["name"] }).containsExactly("Streaming Exemplo")
+    }
+
+    @Test
+    fun `should load the lines of the import once when applying a batch`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+        val lines = lines(id)
+
+        assertThat(lines.size).isGreaterThan(2)
+
+        Mockito.clearInvocations(importLineRepository)
+
+        patchBatch(id, """{"lines": [${lines.joinToString { "\"${it["id"]}\"" }}], "action": "IGNORE"}""").expectStatus().isOk
+
+        val loads = Mockito.mockingDetails(importLineRepository).invocations.count {
+            it.method.name == "findAll" && it.arguments.size == 1 && it.arguments[0] is Import
+        }
+
+        assertThat(loads).isEqualTo(1)
+    }
+
+    @Test
+    fun `should reject a batch with more than 5000 lines`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+
+        val ids = (1..5001).joinToString { "\"${UUID.randomUUID()}\"" }
+
+        patchBatch(id, """{"lines": [$ids], "action": "IGNORE"}""").expectStatus().isEqualTo(422)
     }
 
     @Test

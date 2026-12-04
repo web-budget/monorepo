@@ -88,9 +88,17 @@ class ImportService(
     @Transactional
     fun updateLines(import: Import, lines: List<ImportLine>, change: ImportLineChange) {
 
+        val used = importLineRepository.findAll(import)
+            .mapNotNull { other -> other.link }
+            .map { candidate -> candidate.kind to candidate.id }
+            .toMutableSet()
+
         lines.forEach { line ->
-            apply(line, change, usedTargets(import, line))
+            val previous = line.link?.let { candidate -> candidate.kind to candidate.id }
+            previous?.let { used.remove(it) }
+            apply(line, change, used)
             saveLine(import, line)
+            line.link?.let { candidate -> used.add(candidate.kind to candidate.id) }
         }
     }
 
