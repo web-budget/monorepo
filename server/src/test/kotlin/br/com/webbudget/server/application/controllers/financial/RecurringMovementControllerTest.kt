@@ -434,6 +434,20 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should accept a launch batch with exactly 1000 items`() {
+
+        create("Streaming", "FIXED", "39.90").expectStatus().isCreated
+        val streaming = lastRecurringId()
+
+        launch(OPEN_PERIOD, *Array(1000) { streaming })
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.launched.length()").isEqualTo(1)
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(1)
+    }
+
+    @Test
     fun `should refuse a value for a fixed recurring movement in the batch`() {
 
         create("Streaming", "FIXED", "39.90").expectStatus().isCreated
