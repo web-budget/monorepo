@@ -5,6 +5,7 @@ import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
@@ -31,16 +32,13 @@ class UserRepository(
 
     fun existsByEmail(email: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(
         dsl.selectOne().from(USERS)
-            .where(USERS.EMAIL.eq(email))
+            .where(DSL.lower(USERS.EMAIL).eq(email.normalizedEmail()))
             .and(USERS.EXTERNAL_ID.excluding(excludingExternalId))
     )
 
     fun findByExternalId(externalId: UUID): User? = findOne { users -> users.EXTERNAL_ID.eq(externalId) }
 
-    fun findByEmail(email: String): User? = findOne { users -> users.EMAIL.eq(email) }
-
-    fun findByEmailIgnoreCase(email: String): User? =
-        findOne { users -> DSL.lower(users.EMAIL).eq(email.lowercase()) }
+    fun findByEmail(email: String): User? = findOne { users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
 
     fun findByGoogleSub(googleSub: String): User? = findOne { users -> users.GOOGLE_SUB.eq(googleSub) }
 

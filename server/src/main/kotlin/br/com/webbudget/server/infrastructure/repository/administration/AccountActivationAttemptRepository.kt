@@ -2,12 +2,14 @@ package br.com.webbudget.server.infrastructure.repository.administration
 
 import br.com.webbudget.server.domain.entities.administration.AccountActivationAttempt
 import br.com.webbudget.server.domain.entities.administration.User
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.jooq.administration.tables.records.AccountActivationAttemptRecord
 import br.com.webbudget.server.jooq.administration.tables.references.ACCOUNT_ACTIVATION_ATTEMPT
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.UUID
@@ -18,11 +20,11 @@ class AccountActivationAttemptRepository(
 ) {
 
     fun findByUserEmail(email: String): List<AccountActivationAttempt> =
-        find { _, users -> users.EMAIL.eq(email) }
+        find { _, users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
 
     fun findPendingByTokenAndUserEmail(token: UUID, email: String): AccountActivationAttempt? =
         find { attempts, users ->
-            attempts.TOKEN.eq(token).and(users.EMAIL.eq(email)).and(attempts.ACTIVATED_ON.isNull)
+            attempts.TOKEN.eq(token).and(DSL.lower(users.EMAIL).eq(email.normalizedEmail())).and(attempts.ACTIVATED_ON.isNull)
         }.firstOrNull()
 
     fun insert(attempt: AccountActivationAttempt): AccountActivationAttempt {

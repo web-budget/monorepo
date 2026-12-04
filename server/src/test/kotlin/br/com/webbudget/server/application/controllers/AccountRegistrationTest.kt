@@ -10,9 +10,11 @@ import br.com.webbudget.server.infrastructure.config.security.RegistrationAttemp
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.utilities.contents
 import jakarta.mail.internet.MimeMessage
 import org.assertj.core.api.Assertions.assertThat
+import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,6 +29,9 @@ class AccountRegistrationTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var userService: UserService
+
+    @Autowired
+    private lateinit var dsl: DSLContext
 
     @Autowired
     private lateinit var userRepository: UserRepository
@@ -100,6 +105,36 @@ class AccountRegistrationTest : BaseIntegrationTest() {
 
         assertThat(greenMail.receivedMessages).isEmpty()
         assertThat(userRepository.findByEmail("twice@webbudget.com.br")!!.name).isEqualTo("New User")
+    }
+
+    @Test
+    fun `should not create a second account nor send mail for a case variant of a registered e-mail`() {
+
+        authenticateAnonymously()
+
+        register("case.victim@webbudget.com.br").expectStatus().isCreated
+        greenMail.purgeEmailFromAllMailboxes()
+
+        register("  CASE.Victim@webbudget.com.br ").expectStatus().isCreated
+
+        assertThat(dsl.fetchCount(USERS, USERS.EMAIL.equalIgnoreCase("case.victim@webbudget.com.br"))).isEqualTo(1)
+        assertThat(greenMail.receivedMessages).isEmpty()
+    }
+
+    @Test
+    fun `should store the e-mail in lower case and find it by any case`() {
+
+        authenticateAnonymously()
+
+        register("Mixed.Stored@webbudget.com.br").expectStatus().isCreated
+
+        val stored = dsl.select(USERS.EMAIL).from(USERS)
+            .where(USERS.EMAIL.equalIgnoreCase("mixed.stored@webbudget.com.br"))
+            .fetch(USERS.EMAIL)
+
+        assertThat(stored).containsExactly("mixed.stored@webbudget.com.br")
+        assertThat(userRepository.findByEmail("MIXED.stored@webbudget.com.br")).isNotNull
+        assertThat(userRepository.existsByEmail("MIXED.stored@webbudget.com.br")).isTrue()
     }
 
     @Test
