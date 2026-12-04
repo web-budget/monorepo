@@ -169,6 +169,25 @@ class CardImportSaveTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should refuse to save an import whose recurring to create has more installments than the limit`() {
+
+        val id = draft()
+        val recurringLine = lines(id)[2]
+
+        patchLine(id, recurringLine, """{"action": "CREATE_RECURRING", "installment": 1, "installments": 4}""").expectStatus().isOk
+
+        dsl.update(IMPORT_LINES)
+            .set(IMPORT_LINES.INSTALLMENTS, 601)
+            .where(IMPORT_LINES.EXTERNAL_ID.eq(UUID.fromString(recurringLine["id"] as String)))
+            .execute()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().isBadRequest("invalid-installments")
+
+        assertThat(dsl.fetchCount(RECURRING_MOVEMENTS, RECURRING_MOVEMENTS.NAME.eq("Loja Internacional Exemplo"))).isZero()
+        assertThat(dsl.selectFrom(IMPORTS).where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).fetchSingle().status).isEqualTo("READY")
+    }
+
+    @Test
     fun `should refuse to save an import with pending lines or that is not open anymore`() {
 
         val id = upload("card-statement.ofx", card = CARD, content = yearOf(2024))
