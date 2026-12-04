@@ -461,6 +461,33 @@ class AccountRegistrationTest : BaseIntegrationTest() {
         assertThat(userRepository.findByEmail("blocked-admin@webbudget.com.br")!!.active).isFalse()
     }
 
+    @Test
+    fun `should keep the activation token of an invited account usable after the administrator edits it`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "edited-invited@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("edited-invited@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("edited-invited@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("edited-invited@webbudget.com.br")!!.externalId!!
+
+        setActive(externalId, false)
+
+        authenticateAnonymously()
+        activate("edited-invited@webbudget.com.br", token).expectStatus().isOk
+
+        assertThat(userRepository.findByEmail("edited-invited@webbudget.com.br")!!.active).isTrue()
+        assertThat(loginStatus("edited-invited@webbudget.com.br")).isEqualTo(200)
+    }
+
     private fun setActive(externalId: UUID, active: Boolean) {
         restTestClient.put()
             .uri("/private/v1/administration/users/$externalId")
