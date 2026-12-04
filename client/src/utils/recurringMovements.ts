@@ -42,16 +42,18 @@ export function isLaunchedIn(
   return recurringMovement.launchedInPeriod != null
 }
 
-export const MAX_ENDLESS_EXTRA_LAUNCHES = 12
+export const MAX_EXTRA_LAUNCHES = 12
 
 export function maxExtraLaunches(
   recurringMovement: Pick<RecurringMovementView, 'installments' | 'nextInstallment'>,
 ): number {
   const { installments, nextInstallment } = recurringMovement
   if (installments == null) {
-    return MAX_ENDLESS_EXTRA_LAUNCHES
+    return MAX_EXTRA_LAUNCHES
   }
-  return nextInstallment == null ? 0 : installments - nextInstallment + 1
+  return nextInstallment == null
+    ? 0
+    : Math.min(MAX_EXTRA_LAUNCHES, installments - nextInstallment + 1)
 }
 
 export function extraLaunchInstallments(
