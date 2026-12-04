@@ -324,14 +324,23 @@ class AuthService(
     private fun verifyTotpCode(user: User, code: String, clientIp: String): String {
 
         val attemptKey = AttemptKeys.of(user.email, clientIp)
-        val accountKey = user.externalId.toString()
+        val accountKey = requireNotNull(user.externalId).toString()
 
-        totpAccountAttemptLimiter.checkNotLocked(accountKey)
         totpAttemptLimiter.checkNotLocked(attemptKey)
+        totpAccountAttemptLimiter.acquire(accountKey)
 
-        val secret = userRepository.findTotpSecret(user.id!!)
+        val secret: String?
+        val codeIsValid: Boolean
 
-        if (secret == null || !totpService.isCodeValid(secret, code)) {
+        try {
+            secret = userRepository.findTotpSecret(user.id!!)
+            codeIsValid = secret != null && totpService.isCodeValid(secret, code)
+        } catch (exception: RuntimeException) {
+            totpAccountAttemptLimiter.release(accountKey)
+            throw exception
+        }
+
+        if (secret == null || !codeIsValid) {
             totpAttemptLimiter.recordFailure(attemptKey)
             totpAccountAttemptLimiter.recordFailure(accountKey)
             ipAttemptLimiter.recordFailure(clientIp)

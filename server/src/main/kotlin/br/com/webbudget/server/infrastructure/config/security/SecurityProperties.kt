@@ -35,7 +35,7 @@ data class SecurityProperties(
         val accountLockout: LockoutProperties = LockoutProperties(
             maxAttempts = 10,
             baseDuration = Duration.ofMinutes(15),
-            failureWindow = Duration.ofMinutes(15)
+            failureWindow = Duration.ofHours(24)
         )
     )
 

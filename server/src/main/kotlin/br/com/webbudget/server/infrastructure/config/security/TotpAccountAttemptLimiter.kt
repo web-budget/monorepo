@@ -17,11 +17,13 @@ class TotpAccountAttemptLimiter(
         failureWindow = securityProperties.totp.accountLockout.failureWindow
     )
 
-    fun checkNotLocked(accountKey: String) {
-        if (tracker.lockedUntil(accountKey) != null) {
+    fun acquire(accountKey: String) {
+        if (!tracker.tryAcquire(accountKey)) {
             throw TooManyTotpAttemptsException()
         }
     }
+
+    fun release(accountKey: String) = tracker.release(accountKey)
 
     fun recordFailure(accountKey: String) = tracker.recordFailure(accountKey)
 

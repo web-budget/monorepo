@@ -7,6 +7,7 @@ import br.com.webbudget.server.domain.services.administration.TotpService
 import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
+import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.config.security.TotpAttemptLimiter
 import br.com.webbudget.server.infrastructure.repository.administration.TrustedDeviceRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -24,6 +25,8 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 @TotpAndGoogleEnabled
@@ -49,6 +52,12 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var ipAttemptLimiter: IpAttemptLimiter
+
+    @Autowired
+    private lateinit var securityProperties: SecurityProperties
+
+    private val accountMaxAttempts: Int
+        get() = securityProperties.totp.accountLockout.maxAttempts
 
     private lateinit var adminSecret: String
 
@@ -515,7 +524,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         val secret = createTotpUser(EMAIL)
         authenticateAnonymously()
 
-        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+        repeat(accountMaxAttempts) {
             nextAddress()
             postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
         }
@@ -535,10 +544,14 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         val otherSecret = createTotpUser(OTHER_EMAIL)
         authenticateAnonymously()
 
-        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+        repeat(accountMaxAttempts) {
             nextAddress()
             postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret))
         }
+
+        nextAddress()
+
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isEqualTo(429)
 
         nextAddress()
 
@@ -551,7 +564,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         val secret = createTotpUser(EMAIL)
         authenticateAnonymously()
 
-        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS - 1) {
+        repeat(accountMaxAttempts - 1) {
             nextAddress()
             postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
         }
@@ -559,13 +572,71 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         nextAddress()
         postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
 
-        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS - 1) {
+        repeat(accountMaxAttempts - 1) {
             nextAddress()
             postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
         }
 
         nextAddress()
         postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
+    }
+
+    @Test
+    fun `should let at most the account limit of parallel wrong codes reach the verification`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        val attempts = accountMaxAttempts * 3
+        val wrongCode = wrongCodeFor(secret)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(attempts)
+
+        val statuses = (1..attempts).map {
+            nextAddress()
+            val from = address
+            executor.submit<Int> {
+                start.await()
+                postLogin(EMAIL, PASSWORD, code = wrongCode, from = from).returnResult(String::class.java).status.value()
+            }
+        }
+
+        start.countDown()
+
+        val results = statuses.map { it.get() }
+        executor.shutdown()
+
+        assertThat(results.count { it == 401 }).isLessThanOrEqualTo(accountMaxAttempts)
+        assertThat(results.count { it == 429 }).isEqualTo(attempts - results.count { it == 401 })
+    }
+
+    @Test
+    fun `should let the administration unlock the account by resetting the totp`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(accountMaxAttempts) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isEqualTo(429)
+
+        authenticateAs(User.ADMIN_USERNAME, ADMIN_PASSWORD, adminSecret)
+        resetTotp(userRepository.findByEmail(EMAIL)!!.externalId!!).expectStatus().isOk
+        authenticateAnonymously()
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD).expectStatus().isAccepted
+            .expectBody()
+            .jsonPath("$.status").isEqualTo("needs_enrollment")
+
+        val newSecret = enroll(EMAIL, PASSWORD)
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(newSecret)}"}""")
+            .expectStatus().isOk
     }
 
     @Test
@@ -576,7 +647,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
 
         val secret = enroll(EMAIL, PASSWORD)
 
-        repeat(TOTP_ACCOUNT_MAX_ATTEMPTS) {
+        repeat(accountMaxAttempts) {
             nextAddress()
             post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${wrongCodeFor(secret)}"}""")
                 .expectStatus().isUnauthorized
@@ -786,7 +857,8 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         password: String,
         code: String? = null,
         trustDevice: Boolean = false,
-        deviceToken: String? = null
+        deviceToken: String? = null,
+        from: String = address
     ): ResponseSpec {
 
         val fields = listOfNotNull(
@@ -799,7 +871,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         val request = restTestClient.post()
             .uri("$AUTH_URL/login")
             .header("User-Agent", USER_AGENT)
-            .header("X-Forwarded-For", address)
+            .header("X-Forwarded-For", from)
             .contentType(MediaType.APPLICATION_JSON)
 
         deviceToken?.let { request.header("Cookie", "${sessionCookies.header}; trusted_device=$it") }
@@ -813,7 +885,6 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         private const val OTHER_EMAIL = "totp-other@webbudget.com.br"
         private const val PASSWORD = "totp-password"
         private const val TOTP_MAX_ATTEMPTS = 3
-        private const val TOTP_ACCOUNT_MAX_ATTEMPTS = 6
         private const val IP_MAX_ATTEMPTS = 5
         private const val TIME_STEP_IN_SECONDS = 30L
         private const val USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0"

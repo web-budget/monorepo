@@ -27,7 +27,7 @@ web-budget:
       account-lockout:
         max-attempts: 1000
         base-duration: 15m
-        failure-window: 15m
+        failure-window: 24h
     client-ip:
       trusted-proxy-count: 1
 
