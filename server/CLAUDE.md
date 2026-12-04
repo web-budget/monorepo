@@ -267,7 +267,7 @@ O segundo fator vem do investlog (app autenticador, SHA-1, 6 dígitos, 30 s, jan
 
 ### Modo demonstração
 
-O modo demonstração (`web-budget.demo-mode.enabled`, `DEMO_MODE_ENABLED`, padrão `false`) é garantido no server, não só no client: toda ação nova que trancaria a conta compartilhada ou mexeria na configuração da instância passa pelo `DemoModeGuard` (`assertNotDemoMode()` para a configuração e `assertNotProtectedAccount(email)` para a conta `admin@webbudget.com.br`), que recusa com `403` e `error: demo_mode`. O `MailSender.send` não envia nada em demo. O modo anda junto com `TOTP_REQUIRED=false`: com o TOTP obrigatório o admin cairia no cadastro do segundo fator, que o modo recusa, e ninguém entraria.
+O modo demonstração (`web-budget.demo-mode.enabled`, `DEMO_MODE_ENABLED`, padrão `false`) é garantido no server, não só no client: toda ação nova que trancaria a conta compartilhada ou mexeria na configuração da instância passa pelo `DemoModeGuard` (`assertNotDemoMode()` para a configuração e `assertNotProtectedAccount(email)` para a conta `admin@webbudget.com.br`), que recusa com `403` e `error: demo_mode`. O modo também não cria contas: o auto-cadastro responde `403` `demo_mode` antes de qualquer consulta, e o login com Google de uma identidade sem conta vinculada nem com o mesmo e-mail cai no redirecionamento de erro do `GoogleLoginSuccessHandler`, sem gravar nada. O `MailSender.send` não envia nada em demo. O modo anda junto com `TOTP_REQUIRED=false`: com o TOTP obrigatório o admin cairia no cadastro do segundo fator, que o modo recusa, e ninguém entraria.
 
 ### Limites de tentativa
 

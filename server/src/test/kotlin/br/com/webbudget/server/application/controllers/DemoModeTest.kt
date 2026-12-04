@@ -2,21 +2,38 @@ package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.DemoModeEnabled
+import br.com.webbudget.server.domain.entities.administration.AuthProvider
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.MailSecurity
 import br.com.webbudget.server.domain.entities.administration.MailSettings
 import br.com.webbudget.server.domain.entities.administration.User
+import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.security.CurrentUser
 import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.MailSender
 import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
+import br.com.webbudget.server.domain.services.administration.UserService
+import br.com.webbudget.server.infrastructure.config.security.GoogleLoginSuccessHandler
 import br.com.webbudget.server.infrastructure.config.security.GoogleLinkTokenStore
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
+import org.jooq.DSLContext
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.mock.web.MockHttpSession
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContext
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 @DemoModeEnabled
@@ -40,7 +57,25 @@ class DemoModeTest : BaseIntegrationTest() {
     @Autowired
     private lateinit var passwordRecoverAttemptRepository: PasswordRecoverAttemptRepository
 
+    @Autowired
+    private lateinit var googleLoginSuccessHandler: GoogleLoginSuccessHandler
+
+    @Autowired
+    private lateinit var userService: UserService
+
+    @Autowired
+    private lateinit var dsl: DSLContext
+
+    private val visitorEmails = mutableListOf<String>()
+
     override fun saveGreenMailSettings() = Unit
+
+    @AfterEach
+    fun forgetTheVisitors() {
+        SecurityContextHolder.clearContext()
+        visitorEmails.mapNotNull { userRepository.findByEmailIgnoreCase(it) }.forEach { userService.deleteAccount(it) }
+        visitorEmails.clear()
+    }
 
     @Test
     fun `should tell the client that the demonstration mode is on, before and after the login`() {
@@ -221,6 +256,61 @@ class DemoModeTest : BaseIntegrationTest() {
         assertThat(userRepository.findByEmail(User.ADMIN_USERNAME)!!.googleSub).isNull()
     }
 
+    @Test
+    fun `should refuse the anonymous registration and record nothing`() {
+
+        authenticateAnonymously()
+        visitorEmails.add(VISITOR_EMAIL)
+
+        assertRefused(send("POST", "$AUTH_URL/register", registerBody(VISITOR_EMAIL)))
+
+        assertThat(userCountOf(VISITOR_EMAIL)).isZero()
+    }
+
+    @Test
+    fun `should refuse the registration of an e-mail that already exists the same way`() {
+
+        authenticateAnonymously()
+
+        assertRefused(send("POST", "$AUTH_URL/register", registerBody(User.ADMIN_USERNAME)))
+
+        assertThat(userCountOf(User.ADMIN_USERNAME)).isEqualTo(1)
+    }
+
+    @Test
+    fun `should refuse the google login of a new identity and record nothing`() {
+
+        val signIn = googleSignIn("sub-demo-visitor", VISITOR_EMAIL)
+
+        assertThat(signIn.redirect).isEqualTo(OAUTH_FAILED)
+        assertThat(signIn.principal).isNull()
+        assertThat(userCountOf(VISITOR_EMAIL)).isZero()
+        assertThat(userRepository.findByGoogleSub("sub-demo-visitor")).isNull()
+    }
+
+    @Test
+    fun `should keep the google login of the account that is already linked`() {
+
+        visitorEmails.add(LINKED_EMAIL)
+        userService.createGoogleAccount(
+            User(
+                active = true,
+                name = "Linked Visitor",
+                email = LINKED_EMAIL,
+                password = null,
+                defaultLanguage = Language.PT_BR,
+                status = UserStatus.APPROVED,
+                authProvider = AuthProvider.GOOGLE,
+                googleSub = "sub-demo-linked"
+            )
+        )
+
+        val signIn = googleSignIn("sub-demo-linked", LINKED_EMAIL)
+
+        assertThat(signIn.redirect).isEqualTo("http://client.test/")
+        assertThat(signIn.principal!!.email).isEqualTo(LINKED_EMAIL)
+    }
+
     private fun send(method: String, url: String, body: String? = null): ResponseSpec {
 
         if (method == "DELETE") {
@@ -244,7 +334,44 @@ class DemoModeTest : BaseIntegrationTest() {
             .jsonPath("$.error").isEqualTo("demo_mode")
     }
 
+    private fun registerBody(email: String): String =
+        """{"name": "Demo Visitor", "email": "$email", "password": "visitor-password"}"""
+
+    private fun userCountOf(email: String): Int = dsl.fetchCount(USERS, USERS.EMAIL.equalIgnoreCase(email))
+
+    private fun googleSignIn(subject: String, email: String): GoogleSignIn {
+
+        visitorEmails.add(email)
+
+        val attributes = mapOf("placeholder" to "value", "sub" to subject, "email" to email, "name" to "Google Visitor", "email_verified" to true)
+        val authorities = listOf(SimpleGrantedAuthority("OAUTH2_USER"))
+        val authentication = OAuth2AuthenticationToken(DefaultOAuth2User(authorities, attributes, "placeholder"), authorities, "google")
+
+        val session = MockHttpSession()
+        val request = MockHttpServletRequest().apply { this.session = session }
+        val response = MockHttpServletResponse()
+
+        googleLoginSuccessHandler.onAuthenticationSuccess(request, response, authentication)
+
+        return GoogleSignIn(session, response)
+    }
+
+    private class GoogleSignIn(
+        private val session: MockHttpSession,
+        private val response: MockHttpServletResponse
+    ) {
+
+        val redirect: String get() = response.redirectedUrl!!
+
+        val principal: CurrentUser?
+            get() = session.takeUnless { it.isInvalid }
+                ?.let { (it.getAttribute(SPRING_SECURITY_CONTEXT_KEY) as? SecurityContext)?.authentication?.principal as? CurrentUser }
+    }
+
     companion object {
+        private const val VISITOR_EMAIL = "demo-visitor@example.com"
+        private const val LINKED_EMAIL = "demo-linked@example.com"
+        private const val OAUTH_FAILED = "http://client.test/login?error=oauth_failed"
         private const val AUTH_URL = "/private/v1/auth"
         private const val USERS_URL = "/private/v1/administration/users"
         private const val MAIL_SETTINGS_URL = "/private/v1/administration/mail-settings"
