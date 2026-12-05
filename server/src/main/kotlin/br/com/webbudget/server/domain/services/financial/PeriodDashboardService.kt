@@ -71,7 +71,10 @@ class PeriodDashboardService(
         }
 
         val relevant = withFigures
-            .flatMap { node -> generateSequence(node) { child -> nodes[child.parentId] }.toList() }
+            .flatMap { node ->
+                val visited = mutableSetOf<Long?>()
+                generateSequence(node) { child -> nodes[child.parentId] }.takeWhile { visited.add(it.id) }.toList()
+            }
             .distinctBy { it.id }
 
         return relevant

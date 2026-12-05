@@ -49,6 +49,58 @@ class CostCenterRepository(
         .where(COST_CENTERS.ID.eq(id))
         .fetchOne(COST_CENTERS.ID_PARENT)
 
+    private fun findAncestorIds(id: Long): Set<Long> {
+
+        val ancestorIds = linkedSetOf<Long>()
+        var ancestorId: Long? = id
+
+        while (ancestorId != null && ancestorIds.add(ancestorId)) {
+            ancestorId = findParentId(ancestorId)
+        }
+
+        return ancestorIds
+    }
+
+    private fun findDescendantIds(id: Long): Set<Long> {
+
+        val descendantIds = linkedSetOf<Long>()
+        var frontier = setOf(id)
+
+        while (frontier.isNotEmpty()) {
+            frontier = dsl.select(COST_CENTERS.ID)
+                .from(COST_CENTERS)
+                .where(COST_CENTERS.ID_PARENT.`in`(frontier))
+                .fetch(COST_CENTERS.ID)
+                .filterNotNull()
+                .filter { descendantIds.add(it) }
+                .toSet()
+        }
+
+        return descendantIds
+    }
+
+    fun lockHierarchy(costCenterId: Long, parentId: Long) {
+
+        var lockedIds = emptySet<Long>()
+
+        while (true) {
+            val ids = findAncestorIds(parentId) + costCenterId + findDescendantIds(costCenterId)
+
+            if (lockedIds.containsAll(ids)) {
+                return
+            }
+
+            dsl.select(COST_CENTERS.ID)
+                .from(COST_CENTERS)
+                .where(COST_CENTERS.ID.`in`(ids))
+                .orderBy(COST_CENTERS.ID)
+                .forNoKeyUpdate()
+                .fetch()
+
+            lockedIds = lockedIds + ids
+        }
+    }
+
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<CostCenter> {
 
         val costCenters = COST_CENTERS.`as`("cost_centers")
