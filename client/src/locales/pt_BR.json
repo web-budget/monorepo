@@ -381,6 +381,10 @@
     "sent": {
       "title": "Confira seu e-mail",
       "description": "Se {email} estiver cadastrado, você vai receber um link para criar uma nova senha. Olhe também a caixa de spam."
+    },
+    "rate-limit": {
+      "title": "Muitas tentativas seguidas",
+      "description": "Por segurança, espere alguns minutos antes de tentar de novo."
     }
   },
   "recover-password": {
