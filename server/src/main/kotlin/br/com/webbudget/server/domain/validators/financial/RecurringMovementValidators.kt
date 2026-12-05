@@ -52,6 +52,10 @@ class RecurringMovementInstallmentsValidator : RecurringMovementValidator {
 
         val installments = value.installments ?: return
 
+        if (installments > RecurringMovement.MAX_INSTALLMENTS) {
+            throw DomainException("The recurring movement has more installments than the limit", INVALID_INSTALLMENTS)
+        }
+
         if (value.firstInstallment > installments) {
             throw DomainException("The first installment is after the last one", INVALID_INSTALLMENTS)
         }

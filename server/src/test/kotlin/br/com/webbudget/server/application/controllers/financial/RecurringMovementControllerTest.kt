@@ -485,6 +485,67 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should refuse more installments than the limit when creating a recurring movement`() {
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 601""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.installments").isEqualTo("is-out-of-range")
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": ${Int.MAX_VALUE}""")
+            .expectStatus().isEqualTo(422)
+
+        create("Phone", "FIXED", "100.00", extra = """, "firstInstallment": 601""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.firstInstallment").isEqualTo("is-out-of-range")
+
+        assertThat(dsl.fetchCount(RECURRING_MOVEMENTS)).isZero()
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 600""").expectStatus().isCreated
+    }
+
+    @Test
+    fun `should refuse more installments than the limit when updating a recurring movement`() {
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 6""").expectStatus().isCreated
+        val id = lastRecurringId()
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$id")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody("Phone", installments = 601))
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.installments").isEqualTo("is-out-of-range")
+
+        assertThat(dsl.select(RECURRING_MOVEMENTS.INSTALLMENTS).from(RECURRING_MOVEMENTS).fetchSingle().value1())
+            .isEqualTo(6)
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$id")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody("Phone", installments = 600))
+            .exchange()
+            .expectStatus().isOk
+    }
+
+    @Test
+    fun `should limit the extra launch of an installment based recurring movement to the endless limit`() {
+
+        create("Financing", "FIXED", "100.00", extra = """, "installments": 600""").expectStatus().isCreated
+        val id = lastRecurringId()
+
+        launchExtra(id, OPEN_PERIOD, 13)
+            .expectStatus().isBadRequest
+            .expectBody().jsonPath("$.error").isEqualTo("launch-quantity-out-of-range")
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isZero()
+
+        launchExtra(id, OPEN_PERIOD, 12).expectStatus().isOk
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(12)
+    }
+
+    @Test
     fun `should refuse an extra launch above what is left or below one`() {
 
         create("Phone", "FIXED", "100.00", extra = """, "installments": 4, "firstInstallment": 3""").expectStatus().isCreated

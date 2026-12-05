@@ -35,7 +35,7 @@ class RecurringMovement(
         get() = if (valueKind == ValueKind.VARIABLE) lastPaidValue ?: value else value
 
     fun maxExtraLaunches(): Int =
-        if (installments == null) MAX_EXTRA_LAUNCHES else installments!! - nextInstallment!! + 1
+        if (installments == null) MAX_EXTRA_LAUNCHES else minOf(MAX_EXTRA_LAUNCHES, installments!! - nextInstallment!! + 1)
 
     fun movementName(installment: Int): String {
 
@@ -51,6 +51,7 @@ class RecurringMovement(
     companion object {
         const val MAX_NAME_LENGTH = 150
         const val MAX_EXTRA_LAUNCHES = 12
+        const val MAX_INSTALLMENTS = 600
     }
 }
 
