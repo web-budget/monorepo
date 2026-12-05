@@ -11,6 +11,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportedLine
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.OfxTransaction
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -20,11 +21,14 @@ import java.util.TreeSet
 import kotlin.math.abs
 
 @Component
-class ImportSuggester {
+class ImportSuggester internal constructor(private val normalizer: (String) -> String) {
+
+    @Autowired
+    constructor() : this(ImportNameMemory::normalize)
 
     fun suggest(import: Import, transactions: List<OfxTransaction>, context: ImportSuggestionContext): List<ImportLine> {
 
-        val state = State(import, context)
+        val state = State(import, context, NormalizedNames(normalizer))
         val pairs = pairLines(state.import, transactions)
 
         return transactions.mapIndexed { index, transaction ->
@@ -44,7 +48,7 @@ class ImportSuggester {
 
             val pair = pairs[index]?.let { it.reason to transactions[it.otherIndex].postedOn }
 
-            suggestLine(line, ImportNameMemory.normalize(transaction.name), pair, state)
+            suggestLine(line, state.names.of(transaction.name), pair, state)
 
             line.refreshDifferentValue()
 
@@ -103,16 +107,8 @@ class ImportSuggester {
         return true
     }
 
-    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? = state.context.importedBefore.firstOrNull { before ->
-        val sameIdentity = before.fitId == line.fitId &&
-            before.value.compareTo(line.value) == 0 &&
-            before.description == line.description
-        val sameCardLine = state.import.isCard &&
-            before.postedOn == line.postedOn &&
-            before.value.compareTo(line.value) == 0 &&
-            ImportNameMemory.normalize(before.name) == key
-        sameIdentity || sameCardLine
-    }
+    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? =
+        state.imported.find(line.fitId, line.value, line.description, line.postedOn, key)
 
     private fun linkRecurringLaunch(line: ImportLine, key: String, state: State): Boolean {
 
@@ -317,8 +313,8 @@ class ImportSuggester {
 
     private fun matchesKey(name: String, key: String, state: State): Boolean {
 
-        val normalized = ImportNameMemory.normalize(name)
-        val displayKey = state.context.memories[key]?.displayName?.let { ImportNameMemory.normalize(it) }
+        val normalized = state.names.of(name)
+        val displayKey = state.context.memories[key]?.displayName?.let { state.names.of(it) }
 
         return normalized == key || normalized == displayKey
     }
@@ -446,8 +442,11 @@ class ImportSuggester {
 
     private class State(
         val import: Import,
-        val context: ImportSuggestionContext
+        val context: ImportSuggestionContext,
+        val names: NormalizedNames
     ) {
+
+        val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
 
         private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
 
