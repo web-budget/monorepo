@@ -10,6 +10,7 @@ import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.administration.UserValidator
 import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.config.security.SelfActionGuard
+import br.com.webbudget.server.infrastructure.config.security.TotpAccountAttemptLimiter
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.GrantRepository
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
@@ -36,6 +37,7 @@ class UserService(
     private val passwordRecoverAttemptRepository: PasswordRecoverAttemptRepository,
     private val accountActivationAttemptRepository: AccountActivationAttemptRepository,
     private val trustedDeviceRepository: TrustedDeviceRepository,
+    private val totpAccountAttemptLimiter: TotpAccountAttemptLimiter,
     @OnCreateValidation
     private val creationValidators: List<UserValidator>,
     @OnUpdateValidation
@@ -169,6 +171,7 @@ class UserService(
 
         trustedDeviceRepository.deleteByUserId(userId)
         userRepository.resetTotp(userId)
+        totpAccountAttemptLimiter.recordSuccess(requireNotNull(user.externalId).toString())
 
         securityNoticeNotifier.notifyTotpReset(user)
     }
