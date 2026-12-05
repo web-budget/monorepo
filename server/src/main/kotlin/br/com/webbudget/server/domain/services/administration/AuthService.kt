@@ -158,6 +158,8 @@ class AuthService(
         val sameEmail = userRepository.findByEmailIgnoreCase(identity.email)
 
         if (sameEmail == null) {
+            demoModeGuard.assertNotDemoMode()
+
             return googleAuthenticated(userService.createGoogleAccount(newGoogleUser(identity)), request, response)
         }
 
