@@ -3,6 +3,7 @@ package br.com.webbudget.server.application.controllers
 import br.com.webbudget.server.domain.exceptions.ApplicationException
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BAD_REQUEST
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.CONCURRENT_UPDATE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.DATA_INTEGRITY_VIOLATION
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.DUPLICATED_RECORD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAILED
@@ -10,6 +11,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INTERNAL_ERROR
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.NonTransientDataAccessException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -63,6 +65,12 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
         return buildProblem(HttpStatus.BAD_REQUEST, BAD_REQUEST, GENERIC_BAD_REQUEST_DETAIL)
     }
 
+    @ExceptionHandler(PessimisticLockingFailureException::class)
+    fun handle(exception: PessimisticLockingFailureException): ProblemDetail {
+        log.warn(exception) { "Pessimistic locking failure" }
+        return buildProblem(HttpStatus.CONFLICT, CONCURRENT_UPDATE, GENERIC_CONCURRENT_UPDATE_DETAIL)
+    }
+
     @ExceptionHandler(AccessDeniedException::class)
     fun handleAccessDenied(exception: AccessDeniedException): Nothing = throw exception
 
@@ -114,6 +122,7 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
         private const val GENERIC_DATA_INTEGRITY_DETAIL =
             "The operation could not be completed because this record is linked to other records"
         private const val GENERIC_DUPLICATED_RECORD_DETAIL = "A record with this data already exists"
+        private const val GENERIC_CONCURRENT_UPDATE_DETAIL = "The record was changed by someone else, reload it and try again"
         private const val FOREIGN_KEY_VIOLATION = "23503"
         private const val UNIQUE_VIOLATION = "23505"
         private const val GENERIC_INTERNAL_ERROR_DETAIL = "An unexpected error occurred, please try again later"
