@@ -155,7 +155,7 @@ class AuthService(
             return googleAuthenticated(linked, request, response)
         }
 
-        val sameEmail = userRepository.findByEmailIgnoreCase(identity.email)
+        val sameEmail = userRepository.findByEmail(identity.email)
 
         if (sameEmail == null) {
             return googleAuthenticated(userService.createGoogleAccount(newGoogleUser(identity)), request, response)

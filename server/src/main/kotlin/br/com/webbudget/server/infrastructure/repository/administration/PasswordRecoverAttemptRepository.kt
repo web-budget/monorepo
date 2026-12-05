@@ -2,6 +2,7 @@ package br.com.webbudget.server.infrastructure.repository.administration
 
 import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
 import br.com.webbudget.server.domain.entities.administration.User
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.jooq.administration.tables.Users
 import br.com.webbudget.server.jooq.administration.tables.records.PasswordRecoverAttemptsRecord
@@ -9,6 +10,7 @@ import br.com.webbudget.server.jooq.administration.tables.references.PASSWORD_RE
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.UUID
@@ -20,11 +22,11 @@ class PasswordRecoverAttemptRepository(
 ) {
 
     fun findByUserEmail(email: String): List<PasswordRecoverAttempt> =
-        find { _, users -> users.EMAIL.eq(email) }
+        find { _, users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
 
     fun findUnusedByTokenAndUserEmail(token: UUID, email: String): PasswordRecoverAttempt? =
         find { attempts, users ->
-            attempts.TOKEN.eq(token).and(users.EMAIL.eq(email)).and(attempts.USED.isFalse)
+            attempts.TOKEN.eq(token).and(DSL.lower(users.EMAIL).eq(email.normalizedEmail())).and(attempts.USED.isFalse)
         }.firstOrNull()
 
     fun insert(attempt: PasswordRecoverAttempt): PasswordRecoverAttempt {

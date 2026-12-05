@@ -3,10 +3,10 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.domain.exceptions.InvalidUserStatusTransitionException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
-import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.administration.UserValidator
 import br.com.webbudget.server.infrastructure.config.security.DemoModeGuard
 import br.com.webbudget.server.infrastructure.config.security.SelfActionGuard
@@ -37,13 +37,13 @@ class UserService(
     private val accountActivationAttemptRepository: AccountActivationAttemptRepository,
     private val trustedDeviceRepository: TrustedDeviceRepository,
     @OnCreateValidation
-    private val creationValidators: List<UserValidator>,
-    @OnUpdateValidation
-    private val updateValidators: List<UserValidator>
+    private val creationValidators: List<UserValidator>
 ) {
 
     @Transactional
     fun createAccount(user: User, roles: List<String>, notifyAccountCreated: Boolean = false): UUID {
+
+        user.email = user.email.normalizedEmail()
 
         creationValidators.forEach { it.validate(user) }
 
@@ -63,6 +63,8 @@ class UserService(
     @Transactional
     fun createGoogleAccount(user: User): User {
 
+        user.email = user.email.normalizedEmail()
+
         creationValidators.forEach { it.validate(user) }
 
         val saved = userRepository.insert(user)
@@ -78,8 +80,6 @@ class UserService(
         demoModeGuard.assertNotProtectedAccount(user.email)
 
         selfActionGuard.assertRolesAndActivationUnchanged(user, roles)
-
-        updateValidators.forEach { it.validate(user) }
 
         val saved = userRepository.update(user)
 

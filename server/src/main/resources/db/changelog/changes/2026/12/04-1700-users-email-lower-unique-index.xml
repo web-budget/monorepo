@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="04-1700-1" author="${claude}">
+        <preConditions onFail="CONTINUE" onFailMessage="Skipping users_email_lower_key: there are users whose e-mails differ only by case; remove the duplicates and restart">
+            <sqlCheck expectedResult="0">
+                SELECT count(*) FROM (SELECT lower(email) FROM administration.users GROUP BY lower(email) HAVING count(*) > 1) AS duplicated_emails
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            CREATE UNIQUE INDEX users_email_lower_key ON administration.users (lower(email));
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS administration.users_email_lower_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
