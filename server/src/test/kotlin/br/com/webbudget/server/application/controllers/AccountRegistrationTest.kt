@@ -332,13 +332,14 @@ class AccountRegistrationTest : BaseIntegrationTest() {
         val approved = userRepository.findByEmail("approved-first@webbudget.com.br")!!
 
         assertThat(approved.active).isTrue()
+        assertThat(accountActivationAttemptRepository.findByUserEmail("approved-first@webbudget.com.br").single().activatedOn).isNotNull()
         assertThat(approved.status).isEqualTo(UserStatus.APPROVED)
         assertThat(loginStatus("approved-first@webbudget.com.br")).isEqualTo(200)
 
         greenMail.purgeEmailFromAllMailboxes()
 
         authenticateAnonymously()
-        activate("approved-first@webbudget.com.br", token).expectStatus().isOk
+        activate("approved-first@webbudget.com.br", token).expectStatus().isBadRequest
 
         assertThat(greenMail.receivedMessages).isEmpty()
         assertThat(userRepository.findByEmail("approved-first@webbudget.com.br")!!.status).isEqualTo(UserStatus.APPROVED)
@@ -369,6 +370,131 @@ class AccountRegistrationTest : BaseIntegrationTest() {
 
         assertThat(greenMail.receivedMessages).isEmpty()
         assertThat(loginStatus("by-admin@webbudget.com.br")).isEqualTo(200)
+    }
+
+    @Test
+    fun `should not let an unused activation token reactivate a self-registered account that the administrator deactivated`() {
+
+        authenticateAnonymously()
+
+        register("reactivate-self@webbudget.com.br").expectStatus().isCreated
+
+        val token = accountActivationAttemptRepository.findByUserEmail("reactivate-self@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.externalId!!
+
+        authenticateAs(User.ADMIN_USERNAME, ADMIN_PASSWORD)
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/$externalId/approve")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"roles": ["FINANCIAL"]}""")
+            .exchange()
+            .expectStatus().isOk
+
+        setActive(externalId, false)
+
+        assertThat(userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.active).isFalse()
+
+        authenticateAnonymously()
+        activate("reactivate-self@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("reactivate-self@webbudget.com.br")!!.active).isFalse()
+        assertThat(loginStatus("reactivate-self@webbudget.com.br")).isEqualTo(401)
+    }
+
+    @Test
+    fun `should not let an unused activation token reactivate an account created by an admin that was deactivated`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "reactivate-admin@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("reactivate-admin@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("reactivate-admin@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.externalId!!
+
+        setActive(externalId, true)
+        setActive(externalId, false)
+
+        assertThat(userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.active).isFalse()
+
+        authenticateAnonymously()
+        activate("reactivate-admin@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("reactivate-admin@webbudget.com.br")!!.active).isFalse()
+        assertThat(loginStatus("reactivate-admin@webbudget.com.br")).isEqualTo(401)
+    }
+
+    @Test
+    fun `should not let an unused activation token activate an account that the administrator blocked`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "blocked-admin@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("blocked-admin@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("blocked-admin@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("blocked-admin@webbudget.com.br")!!.externalId!!
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/$externalId/block")
+            .exchange()
+            .expectStatus().isOk
+
+        authenticateAnonymously()
+        activate("blocked-admin@webbudget.com.br", token).expectStatus().isBadRequest
+
+        assertThat(userRepository.findByEmail("blocked-admin@webbudget.com.br")!!.active).isFalse()
+    }
+
+    @Test
+    fun `should keep the activation token of an invited account usable after the administrator edits it`() {
+
+        restTestClient.post()
+            .uri("/private/v1/administration/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "By Admin", "email": "edited-invited@webbudget.com.br", "password": "$PASSWORD",
+                    "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"], "sendActivationEmail": true}"""
+            )
+            .exchange()
+            .expectStatus().isCreated
+
+        registeredEmails.add("edited-invited@webbudget.com.br")
+
+        val token = accountActivationAttemptRepository.findByUserEmail("edited-invited@webbudget.com.br").single().token
+        val externalId = userRepository.findByEmail("edited-invited@webbudget.com.br")!!.externalId!!
+
+        setActive(externalId, false)
+
+        authenticateAnonymously()
+        activate("edited-invited@webbudget.com.br", token).expectStatus().isOk
+
+        assertThat(userRepository.findByEmail("edited-invited@webbudget.com.br")!!.active).isTrue()
+        assertThat(loginStatus("edited-invited@webbudget.com.br")).isEqualTo(200)
+    }
+
+    private fun setActive(externalId: UUID, active: Boolean) {
+        restTestClient.put()
+            .uri("/private/v1/administration/users/$externalId")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"active": $active, "name": "Test user", "defaultLanguage": "PT_BR", "roles": ["FINANCIAL"]}""")
+            .exchange()
+            .expectStatus().isOk
     }
 
     private fun register(

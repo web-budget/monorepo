@@ -161,12 +161,13 @@ class UserRepository(
         return user
     }
 
-    fun update(user: User): User {
+    fun update(user: User, revokeSessions: Boolean = false): User {
         val record = dsl.update(USERS)
             .set(USERS.ACTIVE, user.active)
             .set(USERS.NAME, user.name)
             .set(USERS.EMAIL, user.email)
             .set(USERS.DEFAULT_LANGUAGE, user.defaultLanguage.name)
+            .set(USERS.CREDENTIALS_VERSION, USERS.CREDENTIALS_VERSION.plus(if (revokeSessions) 1 else 0))
             .set(USERS.VERSION, USERS.VERSION.plus(1))
             .set(USERS.LAST_UPDATE, LocalDateTime.now())
             .where(USERS.ID.eq(user.id))
@@ -175,6 +176,7 @@ class UserRepository(
             .fetchOne() ?: throw concurrentUpdate()
 
         user.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
+        user.credentialsVersion = record.credentialsVersion!!
         return user
     }
 

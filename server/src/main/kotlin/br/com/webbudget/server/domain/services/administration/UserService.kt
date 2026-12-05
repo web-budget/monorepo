@@ -81,7 +81,13 @@ class UserService(
 
         updateValidators.forEach { it.validate(user) }
 
-        val saved = userRepository.update(user)
+        val wasActive = requireNotNull(userRepository.findByExternalId(user.externalId!!)).active
+
+        val saved = userRepository.update(user, revokeSessions = wasActive && !user.active)
+
+        if (wasActive != saved.active) {
+            accountActivationAttemptRepository.consumePendingByUserId(saved.id!!)
+        }
 
         grantRepository.deleteByUserId(saved.id!!)
         grantRoles(saved, roles)
@@ -124,6 +130,8 @@ class UserService(
         roles.forEach { role -> grantRepository.insert(user.id!!, role) }
 
         val approved = userRepository.updateStatus(user, UserStatus.PENDING, UserStatus.APPROVED, activate = true)
+
+        accountActivationAttemptRepository.consumePendingByUserId(approved.id!!)
 
         accountMailNotifier.notifyAccountApproved(approved, roles.map { it.name })
 
