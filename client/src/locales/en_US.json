@@ -381,6 +381,10 @@
     "sent": {
       "title": "Check your email",
       "description": "If {email} is registered, you will receive a link to create a new password. Check your spam folder too."
+    },
+    "rate-limit": {
+      "title": "Too many attempts in a row",
+      "description": "For security, wait a few minutes before trying again."
     }
   },
   "recover-password": {
