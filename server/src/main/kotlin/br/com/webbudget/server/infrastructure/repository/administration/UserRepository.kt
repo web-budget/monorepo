@@ -39,6 +39,10 @@ class UserRepository(
 
     fun findByEmail(email: String): User? = findOne { users -> users.EMAIL.eq(email) }
 
+    fun lockById(id: Long) {
+        dsl.selectOne().from(USERS).where(USERS.ID.eq(id)).forNoKeyUpdate().fetch()
+    }
+
     fun findByEmailIgnoreCase(email: String): User? =
         findOne { users -> DSL.lower(users.EMAIL).eq(email.lowercase()) }
 

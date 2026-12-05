@@ -25,6 +25,7 @@ object ErrorCodes {
     const val PENDING_APPROVAL = "pending_approval"
     const val TOO_MANY_LOGIN_ATTEMPTS = "too_many_login_attempts"
     const val TOO_MANY_REGISTRATION_ATTEMPTS = "too_many_registration_attempts"
+    const val TOO_MANY_RECOVERY_ATTEMPTS = "too_many_recovery_attempts"
     const val INVALID_TOTP_CODE = "invalid_totp_code"
     const val TOTP_ALREADY_ENABLED = "totp_already_enabled"
     const val TOO_MANY_TOTP_ATTEMPTS = "too_many_totp_attempts"

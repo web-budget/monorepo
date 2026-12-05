@@ -161,7 +161,7 @@ class SessionRevocationTest : BaseIntegrationTest() {
         createLoginUser(EMAIL, TEST_PASSWORD, "ADMINISTRATION")
         val cookie = login(EMAIL, TEST_PASSWORD)
 
-        recoverPasswordService.registerRecoveryAttempt(EMAIL)
+        recoverPasswordService.registerRecoveryAttempt(EMAIL, "203.0.113.50")
         val token = passwordRecoverAttemptRepository.findByUserEmail(EMAIL).first().token
 
         authenticateAnonymously()

@@ -18,6 +18,11 @@ data class SecurityProperties(
         baseDuration = Duration.ofMinutes(15),
         failureWindow = Duration.ofHours(1)
     ),
+    val recoveryLimit: LockoutProperties = LockoutProperties(
+        maxAttempts = 10,
+        baseDuration = Duration.ofMinutes(15),
+        failureWindow = Duration.ofHours(1)
+    ),
     val totp: TotpProperties = TotpProperties(),
     val trustedDevice: TrustedDeviceProperties = TrustedDeviceProperties(),
     val clientIp: ClientIpProperties = ClientIpProperties()

@@ -3,6 +3,8 @@ package br.com.webbudget.server.application.controllers
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.services.administration.AccountActivationService
 import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
+import br.com.webbudget.server.infrastructure.config.security.RecoveryAttemptLimiter
+import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -18,6 +20,12 @@ class UserAccountControllerTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var userRepository: UserRepository
+
+    @Autowired
+    private lateinit var securityProperties: SecurityProperties
+
+    @Autowired
+    private lateinit var recoveryAttemptLimiter: RecoveryAttemptLimiter
 
     @Autowired
     private lateinit var recoverPasswordService: RecoverPasswordService
@@ -42,6 +50,51 @@ class UserAccountControllerTest : BaseIntegrationTest() {
         assertThat(greenMail.receivedMessages).hasSize(1)
         assertThat(greenMail.receivedMessages.first().subject).isEqualTo("Redefina sua senha do webBudget")
         assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
+    }
+
+    @Test
+    fun `should not record nor send a second recovery within the minimum interval`() {
+
+        authenticateAnonymously()
+
+        repeat(2) {
+            patch("forgot-password", """{"email": "user@webbudget.com.br"}""")
+                .expectStatus().isAccepted
+        }
+
+        assertThat(greenMail.receivedMessages).hasSize(1)
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
+    }
+
+    @Test
+    fun `should answer too many requests after the recovery limit of an address`() {
+
+        authenticateAnonymously()
+
+        val address = "198.51.100.30"
+
+        repeat(securityProperties.recoveryLimit.maxAttempts) { recoveryAttemptLimiter.checkAndRecord(address) }
+
+        restTestClient.patch()
+            .uri("/private/v1/accounts/forgot-password")
+            .header("X-Forwarded-For", address)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"email": "user@webbudget.com.br"}""")
+            .exchange()
+            .expectStatus().isEqualTo(429)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("too_many_recovery_attempts")
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).isEmpty()
+
+        restTestClient.patch()
+            .uri("/private/v1/accounts/forgot-password")
+            .header("X-Forwarded-For", "198.51.100.31")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"email": "user@webbudget.com.br"}""")
+            .exchange()
+            .expectStatus().isAccepted
     }
 
     @Test
@@ -79,7 +132,7 @@ class UserAccountControllerTest : BaseIntegrationTest() {
 
         authenticateAnonymously()
 
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br")
+        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", "203.0.113.50")
         val attempt = passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br").first()
         val previousPassword = userRepository.findByEmail("user@webbudget.com.br")!!.password
 
