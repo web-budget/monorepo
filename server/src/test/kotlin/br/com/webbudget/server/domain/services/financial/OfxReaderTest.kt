@@ -178,6 +178,46 @@ class OfxReaderTest {
     }
 
     @Test
+    fun `should accept an amount of exactly the limit and refuse a longer one in a line and in the balance`() {
+
+        val limit = OfxReader.AMOUNT_MAX_LENGTH
+
+        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
+        fun balance(amount: String) = line("-1.00")
+            .replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>$amount</LEDGERBAL>")
+
+        val atLimit = "1".repeat(limit)
+        val overLimit = "1".repeat(limit + 1)
+
+        assertThat(reader.read(line(atLimit).toByteArray()).transactions.single().amount).isEqualByComparingTo(atLimit)
+        assertThat(reader.read(balance(atLimit).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(atLimit)
+
+        listOf(line(overLimit), balance(overLimit)).forEach { content ->
+            assertThatThrownBy { reader.read(content.toByteArray()) }
+                .isInstanceOf(DomainException::class.java)
+                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        }
+    }
+
+    @Test
+    fun `should refuse an amount in exponential notation`() {
+
+        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
+
+        listOf("1E+999999999", "-1e9", "1.5E3").forEach { amount ->
+            assertThatThrownBy { reader.read(line(amount).toByteArray()) }
+                .isInstanceOf(DomainException::class.java)
+                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        }
+
+        val balance = line("-1.00").replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>1E9</LEDGERBAL>")
+
+        assertThatThrownBy { reader.read(balance.toByteArray()) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+    }
+
+    @Test
     fun `should refuse a file that is not an ofx`() {
 
         assertThatThrownBy { reader.read(resource("not-an-ofx.txt")) }
@@ -212,6 +252,34 @@ class OfxReaderTest {
                 .isInstanceOf(DomainException::class.java)
                 .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
         }
+    }
+
+    @Test
+    fun `should ignore a closing transaction tag that has no open transaction`() {
+
+        val stray = "</STMTTRN>\n".repeat(1000)
+        val line = "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>Loja Teste</STMTTRN>"
+
+        val transactions = reader.read(card("$line\n$stray").toByteArray()).transactions
+
+        assertThat(transactions).hasSize(1)
+        assertThat(transactions[0].fitId).isEqualTo("1")
+    }
+
+    @Test
+    fun `should refuse a file with more transactions than the limit and accept one at the limit`() {
+
+        fun file(count: Int) = card(
+            (1..count).joinToString("\n") {
+                "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>$it<MEMO>Loja Teste</STMTTRN>"
+            }
+        ).toByteArray()
+
+        assertThat(reader.read(file(OfxReader.MAX_TRANSACTIONS)).transactions).hasSize(OfxReader.MAX_TRANSACTIONS)
+
+        assertThatThrownBy { reader.read(file(OfxReader.MAX_TRANSACTIONS + 1)) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
     }
 
     private fun card(transactions: String) = """

@@ -45,8 +45,11 @@ class OfxReader {
                     transactionFields.clear()
                 }
 
-                closing && name == TRANSACTION -> {
+                closing && name == TRANSACTION && insideTransaction -> {
                     insideTransaction = false
+                    if (transactions.size >= MAX_TRANSACTIONS) {
+                        throw invalidFile()
+                    }
                     transactions.add(transactionFields.toMap())
                 }
 
@@ -168,6 +171,9 @@ class OfxReader {
     }
 
     private fun parseAmount(text: String): BigDecimal = try {
+        if (text.length > AMOUNT_MAX_LENGTH || text.any { it == 'e' || it == 'E' }) {
+            throw invalidFile()
+        }
         BigDecimal(if (text.contains('.')) text else text.replace(',', '.'))
     } catch (_: NumberFormatException) {
         throw invalidFile()
@@ -185,6 +191,8 @@ class OfxReader {
     companion object {
 
         const val NAME_MAX_LENGTH = 150
+        const val MAX_TRANSACTIONS = 5000
+        const val AMOUNT_MAX_LENGTH = 32
 
         private const val OFX_ROOT = "<OFX>"
         private const val TRANSACTION = "STMTTRN"

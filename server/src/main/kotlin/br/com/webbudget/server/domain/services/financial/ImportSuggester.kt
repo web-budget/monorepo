@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.TreeMap
+import java.util.TreeSet
 import kotlin.math.abs
 
 @Component
@@ -353,32 +355,91 @@ class ImportSuggester {
             }
     }
 
-    private fun pairRefunds(transactions: List<OfxTransaction>, pairs: MutableMap<Int, LinePairing>) {
+    internal fun pairRefunds(
+        transactions: List<OfxTransaction>,
+        pairs: MutableMap<Int, LinePairing>,
+        keyOf: (OfxTransaction) -> String = { ImportNameMemory.normalize(it.name) }
+    ) {
 
-        transactions.withIndex()
-            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED && it.index !in pairs }
-            .forEach { refund ->
+        val keys = transactions.map(keyOf)
 
-                val purchase = transactions.withIndex()
-                    .filter { it.value.amount.signum() < 0 && it.index !in pairs && sameAmount(it.value.amount, refund.value.amount) }
-                    .minWithOrNull(
-                        compareBy<IndexedValue<OfxTransaction>> { if (sameKey(it.value, refund.value)) 0 else 1 }
-                            .thenBy { abs(ChronoUnit.DAYS.between(it.value.postedOn, refund.value.postedOn)) }
-                    )
+        val byKey = mutableMapOf<Pair<BigDecimal, String>, PurchaseBucket>()
+        val byAmount = mutableMapOf<BigDecimal, PurchaseBucket>()
 
-                if (purchase != null) {
-                    pairs[refund.index] = LinePairing(ImportLine.REFUND_PAIR, purchase.index)
-                    pairs[purchase.index] = LinePairing(ImportLine.REFUND_PAIR, refund.index)
-                }
+        transactions.forEachIndexed { index, transaction ->
+            if (transaction.amount.signum() < 0 && index !in pairs) {
+                val amount = transaction.amount.abs().stripTrailingZeros()
+                byKey.getOrPut(amount to keys[index]) { PurchaseBucket() }.add(transaction.postedOn, index)
+                byAmount.getOrPut(amount) { PurchaseBucket() }.add(transaction.postedOn, index)
             }
+        }
+
+        transactions.forEachIndexed { index, refund ->
+
+            if (refund.amount.signum() <= 0 || refund.kind == OfxTransactionKind.PAYMENT_RECEIVED || index in pairs) {
+                return@forEachIndexed
+            }
+
+            val amount = refund.amount.abs().stripTrailingZeros()
+
+            val purchase = byKey[amount to keys[index]]?.closestTo(refund.postedOn)
+                ?: byAmount[amount]?.closestTo(refund.postedOn)
+                ?: return@forEachIndexed
+
+            val purchaseDate = transactions[purchase].postedOn
+
+            byKey.getValue(amount to keys[purchase]).remove(purchaseDate, purchase)
+            byAmount.getValue(amount).remove(purchaseDate, purchase)
+
+            pairs[index] = LinePairing(ImportLine.REFUND_PAIR, purchase)
+            pairs[purchase] = LinePairing(ImportLine.REFUND_PAIR, index)
+        }
     }
 
-    private fun sameKey(first: OfxTransaction, second: OfxTransaction): Boolean =
-        ImportNameMemory.normalize(first.name) == ImportNameMemory.normalize(second.name)
+    private class PurchaseBucket {
+
+        private val byDate = TreeMap<LocalDate, TreeSet<Int>>()
+
+        fun add(date: LocalDate, index: Int) {
+            byDate.getOrPut(date) { TreeSet() }.add(index)
+        }
+
+        fun remove(date: LocalDate, index: Int) {
+
+            val indexes = byDate.getValue(date)
+
+            indexes.remove(index)
+
+            if (indexes.isEmpty()) {
+                byDate.remove(date)
+            }
+        }
+
+        fun closestTo(date: LocalDate): Int? {
+
+            val before = byDate.floorEntry(date)
+            val after = byDate.ceilingEntry(date)
+
+            return when {
+                before == null && after == null -> null
+                before == null -> after!!.value.first()
+                after == null -> before.value.first()
+                else -> {
+                    val toBefore = ChronoUnit.DAYS.between(before.key, date)
+                    val toAfter = ChronoUnit.DAYS.between(date, after.key)
+                    when {
+                        toBefore < toAfter -> before.value.first()
+                        toAfter < toBefore -> after.value.first()
+                        else -> minOf(before.value.first(), after.value.first())
+                    }
+                }
+            }
+        }
+    }
 
     private fun sameAmount(first: BigDecimal, second: BigDecimal): Boolean = first.abs().compareTo(second.abs()) == 0
 
-    private class LinePairing(
+    internal class LinePairing(
         val reason: String,
         val otherIndex: Int
     )
