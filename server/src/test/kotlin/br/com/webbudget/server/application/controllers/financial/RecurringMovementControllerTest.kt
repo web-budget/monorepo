@@ -406,6 +406,48 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should launch a recurring movement repeated in the batch only once and skip nothing`() {
+
+        create("Streaming", "FIXED", "39.90").expectStatus().isCreated
+        val streaming = lastRecurringId()
+
+        launch(OPEN_PERIOD, *Array(5) { streaming })
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.launched.length()").isEqualTo(1)
+            .jsonPath("$.skipped.length()").isEqualTo(0)
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(1)
+    }
+
+    @Test
+    fun `should refuse a launch batch with more than 1000 items`() {
+
+        val id = UUID.randomUUID().toString()
+
+        launch(OPEN_PERIOD, *Array(1001) { id })
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.recurringMovements").isEqualTo("has-max-items-of-1000")
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isZero()
+    }
+
+    @Test
+    fun `should accept a launch batch with exactly 1000 items`() {
+
+        create("Streaming", "FIXED", "39.90").expectStatus().isCreated
+        val streaming = lastRecurringId()
+
+        launch(OPEN_PERIOD, *Array(1000) { streaming })
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.launched.length()").isEqualTo(1)
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(1)
+    }
+
+    @Test
     fun `should refuse a value for a fixed recurring movement in the batch`() {
 
         create("Streaming", "FIXED", "39.90").expectStatus().isCreated

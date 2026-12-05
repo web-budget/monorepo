@@ -5,6 +5,7 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
+import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_ITEMS
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -79,6 +80,7 @@ data class RecurringLaunchForm(
     @field:NotNull(message = IS_NULL)
     val financialPeriod: UUID?,
     @field:NotEmpty(message = IS_EMPTY)
+    @field:Size(message = MAX_ITEMS, max = 1000)
     @field:Valid
     val recurringMovements: List<RecurringLaunchItemForm>?
 )
