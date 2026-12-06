@@ -461,6 +461,48 @@ class ImportControllerTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should not load the lines of the import when applying a batch`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+        val lines = lines(id)
+
+        assertThat(lines.size).isGreaterThan(2)
+
+        queryCounter.reset()
+
+        patchBatch(id, """{"lines": [${lines.joinToString { "\"${it["id"]}\"" }}], "action": "IGNORE"}""").expectStatus().isOk
+
+        assertThat(queryCounter.selectsOn("import_lines")).isGreaterThanOrEqualTo(lines.size)
+        assertThat(queryCounter.selectsOn("import_lines", without = "external_id")).isZero()
+    }
+
+    @Test
+    fun `should load the lines of the import once when listing the candidates of a line`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+        val line = lines(id)[1]
+
+        patchLine(id, line, """{"action": "LINK"}""").expectStatus().isOk
+
+        queryCounter.reset()
+
+        assertThat(candidates(id, line)).hasSize(4)
+        assertThat(queryCounter.selectsOn("import_lines", without = "external_id")).isEqualTo(1)
+    }
+
+    @Test
+    fun `should reject a batch with more than 5000 lines`() {
+
+        val id = upload("card-statement.ofx", card = CARD)
+
+        val ids = (1..5001).joinToString { "\"${UUID.randomUUID()}\"" }
+
+        patchBatch(id, """{"lines": [$ids], "action": "IGNORE"}""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.lines").isEqualTo("has-max-items-of-5000")
+    }
+
+    @Test
     fun `should apply a batch of changes to many lines at once`() {
 
         val id = upload("card-statement.ofx", card = CARD)

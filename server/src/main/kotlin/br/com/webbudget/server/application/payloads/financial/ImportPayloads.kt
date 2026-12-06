@@ -3,6 +3,7 @@ package br.com.webbudget.server.application.payloads.financial
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_EMPTY
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
+import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_ITEMS
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
@@ -207,6 +208,7 @@ data class ImportLineUpdateForm(
 
 data class ImportLinesBatchForm(
     @field:NotEmpty(message = IS_EMPTY)
+    @field:Size(message = MAX_ITEMS, max = 5000)
     val lines: List<UUID>?,
     val action: ImportAction? = null,
     val costCenter: UUID? = null,
