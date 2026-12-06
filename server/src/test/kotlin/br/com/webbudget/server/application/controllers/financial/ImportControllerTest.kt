@@ -397,6 +397,7 @@ class ImportControllerTest : ImportTestSupport() {
         patchLine(cardId, cardLines[2], """{"wallet": "$OTHER_WALLET"}""").isBadRequest("import-action-not-allowed")
         patchLine(cardId, cardLines[2], """{"action": "CREATE_RECURRING", "installment": 5, "installments": 3}""").isBadRequest("invalid-installments")
         patchLine(cardId, cardLines[2], """{"action": "CREATE_RECURRING", "installment": 2}""").isBadRequest("invalid-installments")
+        patchLine(cardId, cardLines[2], """{"action": "CREATE_RECURRING", "installment": 2, "installments": 601}""").isBadRequest("invalid-installments")
         patchLine(cardId, cardLines[2], """{"name": "${"x".repeat(151)}"}""").expectStatus().isEqualTo(422)
         patchLine(cardId, cardLines[2], """{"link": {"kind": "MOVEMENT"}}""").expectStatus().isEqualTo(422)
 

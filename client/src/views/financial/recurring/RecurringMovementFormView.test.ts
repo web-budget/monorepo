@@ -208,6 +208,17 @@ describe('RecurringMovementFormView', () => {
     expect(wrapper.text()).toContain('A parcela atual não pode passar do número de parcelas.')
   })
 
+  it('does not accept more than six hundred installments', async () => {
+    const { wrapper } = await render()
+    await fillBasics(wrapper)
+    await field(wrapper, 'installments').setValue('601')
+
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.create).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('O valor máximo é 600')
+  })
+
   it('names the value as a suggestion for the variable one', async () => {
     const { wrapper } = await render()
     expect(wrapper.text()).not.toContain('Valor sugerido')

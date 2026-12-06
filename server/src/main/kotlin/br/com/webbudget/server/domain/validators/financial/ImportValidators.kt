@@ -5,6 +5,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportSave
 import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.CLASSIFICATION_TYPE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
@@ -165,6 +166,10 @@ class ImportLineInstallmentsValidator : ImportLineValidator {
 
         val installment = value.installment
         val installments = value.installments
+
+        if (value.action == ImportAction.CREATE_RECURRING && installments != null && installments > RecurringMovement.MAX_INSTALLMENTS) {
+            throw DomainException("The installments of the line are above the limit", INVALID_INSTALLMENTS)
+        }
 
         val consistent = if (installment == null || installments == null) {
             installment == null && installments == null

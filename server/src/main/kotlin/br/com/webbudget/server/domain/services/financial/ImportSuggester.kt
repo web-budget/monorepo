@@ -11,18 +11,24 @@ import br.com.webbudget.server.domain.entities.financial.ImportedLine
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.OfxTransaction
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.TreeMap
+import java.util.TreeSet
 import kotlin.math.abs
 
 @Component
-class ImportSuggester {
+class ImportSuggester internal constructor(private val normalizer: (String) -> String) {
+
+    @Autowired
+    constructor() : this(ImportNameMemory::normalize)
 
     fun suggest(import: Import, transactions: List<OfxTransaction>, context: ImportSuggestionContext): List<ImportLine> {
 
-        val state = State(import, context)
+        val state = State(import, context, NormalizedNames(normalizer))
         val pairs = pairLines(state.import, transactions)
 
         return transactions.mapIndexed { index, transaction ->
@@ -42,7 +48,7 @@ class ImportSuggester {
 
             val pair = pairs[index]?.let { it.reason to transactions[it.otherIndex].postedOn }
 
-            suggestLine(line, ImportNameMemory.normalize(transaction.name), pair, state)
+            suggestLine(line, state.names.of(transaction.name), pair, state)
 
             line.refreshDifferentValue()
 
@@ -101,16 +107,8 @@ class ImportSuggester {
         return true
     }
 
-    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? = state.context.importedBefore.firstOrNull { before ->
-        val sameIdentity = before.fitId == line.fitId &&
-            before.value.compareTo(line.value) == 0 &&
-            before.description == line.description
-        val sameCardLine = state.import.isCard &&
-            before.postedOn == line.postedOn &&
-            before.value.compareTo(line.value) == 0 &&
-            ImportNameMemory.normalize(before.name) == key
-        sameIdentity || sameCardLine
-    }
+    private fun importedBefore(line: ImportLine, key: String, state: State): ImportedLine? =
+        state.imported.find(line.fitId, line.value, line.description, line.postedOn, key)
 
     private fun linkRecurringLaunch(line: ImportLine, key: String, state: State): Boolean {
 
@@ -315,8 +313,8 @@ class ImportSuggester {
 
     private fun matchesKey(name: String, key: String, state: State): Boolean {
 
-        val normalized = ImportNameMemory.normalize(name)
-        val displayKey = state.context.memories[key]?.displayName?.let { ImportNameMemory.normalize(it) }
+        val normalized = state.names.of(name)
+        val displayKey = state.context.memories[key]?.displayName?.let { state.names.of(it) }
 
         return normalized == key || normalized == displayKey
     }
@@ -353,40 +351,102 @@ class ImportSuggester {
             }
     }
 
-    private fun pairRefunds(transactions: List<OfxTransaction>, pairs: MutableMap<Int, LinePairing>) {
+    internal fun pairRefunds(
+        transactions: List<OfxTransaction>,
+        pairs: MutableMap<Int, LinePairing>,
+        keyOf: (OfxTransaction) -> String = { ImportNameMemory.normalize(it.name) }
+    ) {
 
-        transactions.withIndex()
-            .filter { it.value.amount.signum() > 0 && it.value.kind != OfxTransactionKind.PAYMENT_RECEIVED && it.index !in pairs }
-            .forEach { refund ->
+        val keys = transactions.map(keyOf)
 
-                val purchase = transactions.withIndex()
-                    .filter { it.value.amount.signum() < 0 && it.index !in pairs && sameAmount(it.value.amount, refund.value.amount) }
-                    .minWithOrNull(
-                        compareBy<IndexedValue<OfxTransaction>> { if (sameKey(it.value, refund.value)) 0 else 1 }
-                            .thenBy { abs(ChronoUnit.DAYS.between(it.value.postedOn, refund.value.postedOn)) }
-                    )
+        val byKey = mutableMapOf<Pair<BigDecimal, String>, PurchaseBucket>()
+        val byAmount = mutableMapOf<BigDecimal, PurchaseBucket>()
 
-                if (purchase != null) {
-                    pairs[refund.index] = LinePairing(ImportLine.REFUND_PAIR, purchase.index)
-                    pairs[purchase.index] = LinePairing(ImportLine.REFUND_PAIR, refund.index)
-                }
+        transactions.forEachIndexed { index, transaction ->
+            if (transaction.amount.signum() < 0 && index !in pairs) {
+                val amount = transaction.amount.abs().stripTrailingZeros()
+                byKey.getOrPut(amount to keys[index]) { PurchaseBucket() }.add(transaction.postedOn, index)
+                byAmount.getOrPut(amount) { PurchaseBucket() }.add(transaction.postedOn, index)
             }
+        }
+
+        transactions.forEachIndexed { index, refund ->
+
+            if (refund.amount.signum() <= 0 || refund.kind == OfxTransactionKind.PAYMENT_RECEIVED || index in pairs) {
+                return@forEachIndexed
+            }
+
+            val amount = refund.amount.abs().stripTrailingZeros()
+
+            val purchase = byKey[amount to keys[index]]?.closestTo(refund.postedOn)
+                ?: byAmount[amount]?.closestTo(refund.postedOn)
+                ?: return@forEachIndexed
+
+            val purchaseDate = transactions[purchase].postedOn
+
+            byKey.getValue(amount to keys[purchase]).remove(purchaseDate, purchase)
+            byAmount.getValue(amount).remove(purchaseDate, purchase)
+
+            pairs[index] = LinePairing(ImportLine.REFUND_PAIR, purchase)
+            pairs[purchase] = LinePairing(ImportLine.REFUND_PAIR, index)
+        }
     }
 
-    private fun sameKey(first: OfxTransaction, second: OfxTransaction): Boolean =
-        ImportNameMemory.normalize(first.name) == ImportNameMemory.normalize(second.name)
+    private class PurchaseBucket {
+
+        private val byDate = TreeMap<LocalDate, TreeSet<Int>>()
+
+        fun add(date: LocalDate, index: Int) {
+            byDate.getOrPut(date) { TreeSet() }.add(index)
+        }
+
+        fun remove(date: LocalDate, index: Int) {
+
+            val indexes = byDate.getValue(date)
+
+            indexes.remove(index)
+
+            if (indexes.isEmpty()) {
+                byDate.remove(date)
+            }
+        }
+
+        fun closestTo(date: LocalDate): Int? {
+
+            val before = byDate.floorEntry(date)
+            val after = byDate.ceilingEntry(date)
+
+            return when {
+                before == null && after == null -> null
+                before == null -> after!!.value.first()
+                after == null -> before.value.first()
+                else -> {
+                    val toBefore = ChronoUnit.DAYS.between(before.key, date)
+                    val toAfter = ChronoUnit.DAYS.between(date, after.key)
+                    when {
+                        toBefore < toAfter -> before.value.first()
+                        toAfter < toBefore -> after.value.first()
+                        else -> minOf(before.value.first(), after.value.first())
+                    }
+                }
+            }
+        }
+    }
 
     private fun sameAmount(first: BigDecimal, second: BigDecimal): Boolean = first.abs().compareTo(second.abs()) == 0
 
-    private class LinePairing(
+    internal class LinePairing(
         val reason: String,
         val otherIndex: Int
     )
 
     private class State(
         val import: Import,
-        val context: ImportSuggestionContext
+        val context: ImportSuggestionContext,
+        val names: NormalizedNames
     ) {
+
+        val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
 
         private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="04-1000-1" author="${claude}">
+        <comment>
+            cost_center_tree stops climbing when an ancestor repeats and drops the repeated row, so a parent cycle
+            already stored in cost_centers does not keep the recursive query running.
+        </comment>
+        <sql>
+            CREATE OR REPLACE VIEW registration.cost_center_tree AS
+            WITH RECURSIVE tree AS (
+                SELECT cc.id AS id_cost_center, cc.id AS id_ancestor, 0 AS depth
+                FROM registration.cost_centers cc
+                UNION ALL
+                SELECT tree.id_cost_center, parent.id_parent, tree.depth + 1
+                FROM tree
+                JOIN registration.cost_centers parent ON parent.id = tree.id_ancestor
+                WHERE parent.id_parent IS NOT NULL
+            ) CYCLE id_ancestor SET is_cycle USING path
+            SELECT id_cost_center, id_ancestor, depth
+            FROM tree
+            WHERE NOT is_cycle;
+        </sql>
+        <rollback>
+            <sql>
+                CREATE OR REPLACE VIEW registration.cost_center_tree AS
+                WITH RECURSIVE tree AS (
+                    SELECT cc.id AS id_cost_center, cc.id AS id_ancestor, 0 AS depth
+                    FROM registration.cost_centers cc
+                    UNION ALL
+                    SELECT tree.id_cost_center, parent.id_parent, tree.depth + 1
+                    FROM tree
+                    JOIN registration.cost_centers parent ON parent.id = tree.id_ancestor
+                    WHERE parent.id_parent IS NOT NULL
+                )
+                SELECT id_cost_center, id_ancestor, depth
+                FROM tree;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

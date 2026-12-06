@@ -3,6 +3,8 @@ import { Loader2, MailCheck } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useForm } from 'vee-validate'
 import { ref } from 'vue'
+import { ApiError } from '@/api/client'
+import AuthFailureAlert from '@/components/auth/AuthFailureAlert.vue'
 import AuthStatusIcon from '@/components/auth/AuthStatusIcon.vue'
 import AuthStepHeader from '@/components/auth/AuthStepHeader.vue'
 import BackToLogin from '@/components/auth/BackToLogin.vue'
@@ -15,7 +17,10 @@ import { useAccountStore } from '@/stores/account'
 const account = useAccountStore()
 const { loading } = storeToRefs(account)
 
+const RECOVERY_RATE_LIMIT = 'too_many_recovery_attempts'
+
 const sentTo = ref<string | null>(null)
+const rateLimited = ref(false)
 
 const { handleSubmit } = useForm({
   validationSchema: forgotPasswordFormSchema,
@@ -23,9 +28,11 @@ const { handleSubmit } = useForm({
 })
 
 const submit = handleSubmit(async (values) => {
+  rateLimited.value = false
   try {
     await account.forgotPassword(values)
-  } catch {
+  } catch (error) {
+    rateLimited.value = error instanceof ApiError && error.error === RECOVERY_RATE_LIMIT
     return
   }
   sentTo.value = values.email
@@ -48,6 +55,12 @@ const submit = handleSubmit(async (values) => {
     <AuthStepHeader :title="$t('forgot-password.title')">
       {{ $t('forgot-password.description') }}
     </AuthStepHeader>
+    <AuthFailureAlert
+      v-if="rateLimited"
+      rate-limit
+      :title="$t('forgot-password.rate-limit.title')"
+      :description="$t('forgot-password.rate-limit.description')"
+    />
     <form class="grid gap-4" novalidate @submit="submit">
       <FormField v-slot="{ componentField }" name="email">
         <FormItem>
