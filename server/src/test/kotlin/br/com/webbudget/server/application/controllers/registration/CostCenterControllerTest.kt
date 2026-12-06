@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @Sql("/sql/registration/clear-tables.sql", "/sql/registration/create-cost-centers.sql")
 class CostCenterControllerTest : BaseIntegrationTest() {
@@ -494,6 +495,8 @@ class CostCenterControllerTest : BaseIntegrationTest() {
     private fun <T> runWhileOtherTransactionHoldsRename(renamedParent: CostCenter, action: () -> T): T {
 
         val renamed = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val renamingPid = AtomicInteger()
         val outcome = CompletableFuture<T>()
         val pool = Executors.newFixedThreadPool(2)
 
@@ -501,8 +504,9 @@ class CostCenterControllerTest : BaseIntegrationTest() {
             val renaming = pool.submit {
                 transactionTemplate.execute {
                     costCenterService.update(renamedParent)
+                    renamingPid.set(dsl.fetchOne("SELECT pg_backend_pid()")!!.get(0, Int::class.java))
                     renamed.countDown()
-                    awaitUntil { outcome.isDone || isWaitingForLock() }
+                    release.await(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 }
             }
 
@@ -510,16 +514,19 @@ class CostCenterControllerTest : BaseIntegrationTest() {
 
             pool.submit { runCatching(action).onSuccess(outcome::complete).onFailure(outcome::completeExceptionally) }
 
+            awaitUntil { outcome.isDone || isBlockedBy(renamingPid.get()) }
+            release.countDown()
+
             renaming.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             return outcome.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         } finally {
+            release.countDown()
             pool.shutdownNow()
         }
     }
 
-    private fun isWaitingForLock(): Boolean = dsl.fetchExists(
-        dsl.selectOne().from("pg_stat_activity")
-            .where("wait_event_type = 'Lock' AND datname = current_database()")
+    private fun isBlockedBy(pid: Int): Boolean = dsl.fetchExists(
+        dsl.selectOne().from("pg_stat_activity").where("? = ANY(pg_blocking_pids(pid))", pid)
     )
 
     private fun awaitUntil(condition: () -> Boolean) {

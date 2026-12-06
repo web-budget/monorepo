@@ -102,10 +102,10 @@ class CostCenterRepository(
         }
     }
 
-    fun lockFullName(id: Long): String = dsl.select(COST_CENTERS.FULL_NAME)
+    fun lockAndFindFullName(id: Long): String = dsl.select(COST_CENTERS.FULL_NAME)
         .from(COST_CENTERS)
         .where(COST_CENTERS.ID.eq(id))
-        .forNoKeyUpdate()
+        .forShare()
         .fetchOne(COST_CENTERS.FULL_NAME) ?: throw ResourceNotFoundException()
 
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<CostCenter> {

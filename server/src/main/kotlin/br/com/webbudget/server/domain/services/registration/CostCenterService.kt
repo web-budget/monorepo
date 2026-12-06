@@ -33,7 +33,7 @@ class CostCenterService(
     @Transactional
     fun update(costCenter: CostCenter): CostCenter {
 
-        lockHierarchy(costCenter)
+        lockHierarchyWhenParentChanges(costCenter)
 
         refreshParentFullName(costCenter)
         costCenter.updateFullName()
@@ -51,16 +51,18 @@ class CostCenterService(
         costCenterRepository.delete(costCenter)
     }
 
-    private fun lockHierarchy(costCenter: CostCenter) {
+    private fun lockHierarchyWhenParentChanges(costCenter: CostCenter) {
 
         val parentId = costCenter.parent?.id ?: return
         val costCenterId = costCenter.id ?: return
 
-        costCenterRepository.lockHierarchy(costCenterId, parentId)
+        if (costCenterRepository.findParentId(costCenterId) != parentId) {
+            costCenterRepository.lockHierarchy(costCenterId, parentId)
+        }
     }
 
     private fun refreshParentFullName(costCenter: CostCenter) {
-        costCenter.parent?.let { parent -> parent.fullName = costCenterRepository.lockFullName(parent.id!!) }
+        costCenter.parent?.let { parent -> parent.fullName = costCenterRepository.lockAndFindFullName(parent.id!!) }
     }
 
     private fun updateChildrenFullName(parent: CostCenter) {
