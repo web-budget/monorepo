@@ -159,7 +159,7 @@ class RecoverPasswordServiceTest : BaseIntegrationTest() {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["admin@webbudget.com.br", "Admin@WebBudget.com.br", "ADMIN@WEBBUDGET.COM.BR"])
+    @ValueSource(strings = ["admin@webbudget.com.br", "Admin@WebBudget.com.br", "ADMIN@WEBBUDGET.COM.BR", " admin@webbudget.com.br "])
     fun `should neither record nor send a recovery for the main admin`(email: String) {
 
         recoverPasswordService.registerRecoveryAttempt(email, CLIENT_IP)

@@ -196,7 +196,10 @@ class DemoModeTest : BaseIntegrationTest() {
                 "PATCH",
                 "/private/v1/accounts/recover-password",
                 """{"email": "${User.ADMIN_USERNAME}", "token": "${attempt.token}", "password": "recovered-password"}"""
-            ).expectStatus().isBadRequest
+            )
+                .expectStatus().isBadRequest
+                .expectBody()
+                .jsonPath("$.error").isEqualTo("invalid-token")
 
             assertThat(passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first().used).isFalse()
         } finally {
