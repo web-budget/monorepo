@@ -5,6 +5,7 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.IS_EMPTY
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.application.payloads.StatusFilter
+import br.com.webbudget.server.domain.entities.administration.AuthProvider
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.UserStatus
 import jakarta.validation.constraints.Email
@@ -57,6 +58,7 @@ data class UserView(
     val defaultLanguage: Language,
     val authorities: List<String>,
     val status: UserStatus,
+    val authProvider: AuthProvider,
     val totpEnabled: Boolean,
     val dueDateNotices: Boolean
 )

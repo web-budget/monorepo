@@ -17,6 +17,7 @@ class UserMapper {
         defaultLanguage = user.defaultLanguage,
         authorities = user.grants.map { it.role.name },
         status = user.status,
+        authProvider = user.authProvider,
         totpEnabled = user.totpEnabled,
         dueDateNotices = user.dueDateNotices
     )
