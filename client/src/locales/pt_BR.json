@@ -934,7 +934,6 @@
       "description": "Cria mais lançamentos em aberto no mesmo período. O lote e o lançamento automático continuam um por período.",
       "period": "Período",
       "quantity": "Quantidade",
-      "quantity-installments": "De 1 a {maximum}, as parcelas que faltam.",
       "quantity-endless": "De 1 a {maximum}.",
       "value": "Valor",
       "value-hint": "Opcional. Em branco usa o valor sugerido, {value}.",

@@ -11,6 +11,8 @@ import type {
   RecurringValueForm,
 } from '@/types'
 
+export const MAX_INSTALLMENTS = 600
+
 export const RECURRING_VALUE_KINDS = ['FIXED', 'VARIABLE'] as const
 
 export const NO_CARD = 'none'
@@ -24,7 +26,7 @@ export const recurringMovementSchema = z
     costCenter: z.string().min(1),
     classification: z.string().min(1),
     indefinite: z.boolean(),
-    installments: optionalNumberSchema(z.number().int().min(1)),
+    installments: optionalNumberSchema(z.number().int().min(1).max(MAX_INSTALLMENTS)),
     firstInstallment: optionalNumberSchema(z.number().int().min(1)),
     card: z.string().nullish(),
     autoLaunch: z.boolean(),
