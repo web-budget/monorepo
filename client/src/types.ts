@@ -484,6 +484,8 @@ export interface UserPasswordForm {
   password: string
 }
 
+export type AuthProvider = 'LOCAL' | 'GOOGLE'
+
 export interface UserView {
   id: string
   active: boolean
@@ -493,6 +495,7 @@ export interface UserView {
   authorities: string[]
   status: UserStatus
   totpEnabled: boolean
+  authProvider: AuthProvider
 }
 
 export type MovementType = 'INCOME' | 'EXPENSE'

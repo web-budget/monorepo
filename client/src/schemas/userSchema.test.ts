@@ -75,6 +75,7 @@ describe('user payloads', () => {
     authorities: ['ADMINISTRATION', 'FINANCIAL'],
     status: 'APPROVED',
     totpEnabled: false,
+    authProvider: 'LOCAL',
   }
 
   it('builds the creation payload, asking for the activation e-mail', () => {

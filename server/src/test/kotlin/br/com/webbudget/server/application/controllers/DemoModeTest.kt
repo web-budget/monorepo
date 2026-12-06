@@ -5,10 +5,10 @@ import br.com.webbudget.server.DemoModeEnabled
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.MailSecurity
 import br.com.webbudget.server.domain.entities.administration.MailSettings
+import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.MailSender
-import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
 import br.com.webbudget.server.infrastructure.config.security.GoogleLinkTokenStore
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
+import java.util.UUID
 
 @DemoModeEnabled
 class DemoModeTest : BaseIntegrationTest() {
@@ -33,9 +34,6 @@ class DemoModeTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var googleLinkTokenStore: GoogleLinkTokenStore
-
-    @Autowired
-    private lateinit var recoverPasswordService: RecoverPasswordService
 
     @Autowired
     private lateinit var passwordRecoverAttemptRepository: PasswordRecoverAttemptRepository
@@ -187,20 +185,21 @@ class DemoModeTest : BaseIntegrationTest() {
     @Test
     fun `should refuse to recover the password of the protected account`() {
 
-        recoverPasswordService.registerRecoveryAttempt(User.ADMIN_USERNAME, "203.0.113.50")
-        val protectedId = userRepository.findByEmail(User.ADMIN_USERNAME)!!.id!!
-        val attempt = passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first()
+        val admin = userRepository.findByEmail(User.ADMIN_USERNAME)!!
+        val protectedId = admin.id!!
+        val attempt = passwordRecoverAttemptRepository.insert(PasswordRecoverAttempt(UUID.randomUUID(), admin))
 
         authenticateAnonymously()
 
         try {
-            assertRefused(
-                send(
-                    "PATCH",
-                    "/private/v1/accounts/recover-password",
-                    """{"email": "${User.ADMIN_USERNAME}", "token": "${attempt.token}", "password": "recovered-password"}"""
-                )
+            send(
+                "PATCH",
+                "/private/v1/accounts/recover-password",
+                """{"email": "${User.ADMIN_USERNAME}", "token": "${attempt.token}", "password": "recovered-password"}"""
             )
+                .expectStatus().isBadRequest
+                .expectBody()
+                .jsonPath("$.error").isEqualTo("invalid-token")
 
             assertThat(passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).first().used).isFalse()
         } finally {
