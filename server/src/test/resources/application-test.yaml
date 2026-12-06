@@ -19,6 +19,10 @@ web-budget:
       max-attempts: 1000
       base-duration: 15m
       failure-window: 1h
+    recovery-limit:
+      max-attempts: 1000
+      base-duration: 15m
+      failure-window: 1h
     totp:
       required: false
       lockout:

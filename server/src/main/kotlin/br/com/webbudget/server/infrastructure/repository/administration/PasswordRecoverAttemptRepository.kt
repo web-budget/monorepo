@@ -29,6 +29,15 @@ class PasswordRecoverAttemptRepository(
             attempts.TOKEN.eq(token).and(DSL.lower(users.EMAIL).eq(email.normalizedEmail())).and(attempts.USED.isFalse)
         }.firstOrNull()
 
+    fun existsUnusedValidCreatedAfter(userId: Long, createdAfter: LocalDateTime, now: LocalDateTime): Boolean =
+        dsl.fetchExists(
+            PASSWORD_RECOVER_ATTEMPTS,
+            PASSWORD_RECOVER_ATTEMPTS.ID_USER.eq(userId)
+                .and(PASSWORD_RECOVER_ATTEMPTS.USED.isFalse)
+                .and(PASSWORD_RECOVER_ATTEMPTS.VALID_UNTIL.gt(now))
+                .and(PASSWORD_RECOVER_ATTEMPTS.CREATED_ON.gt(createdAfter))
+        )
+
     fun insert(attempt: PasswordRecoverAttempt): PasswordRecoverAttempt {
         val record = dsl.insertInto(PASSWORD_RECOVER_ATTEMPTS)
             .set(PASSWORD_RECOVER_ATTEMPTS.EXTERNAL_ID, UUID.randomUUID())

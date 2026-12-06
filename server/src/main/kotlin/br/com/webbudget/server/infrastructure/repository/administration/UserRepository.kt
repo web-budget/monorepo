@@ -53,6 +53,10 @@ class UserRepository(
         return record.toUser(grantRepository.findByUserIds(listOf(record.id!!))[record.id].orEmpty())
     }
 
+    fun lockById(id: Long) {
+        dsl.selectOne().from(USERS).where(USERS.ID.eq(id)).forNoKeyUpdate().fetch()
+    }
+
     fun findByGoogleSub(googleSub: String): User? = findOne { users -> users.GOOGLE_SUB.eq(googleSub) }
 
     fun findApprovedAdministrators(): List<User> {

@@ -4,6 +4,7 @@ import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.RestClientTestConfiguration.Companion.SESSION_COOKIE
 import br.com.webbudget.server.TotpAndGoogleEnabled
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
+import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.security.CurrentUser
@@ -12,6 +13,7 @@ import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginFailureHandler
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginSuccessHandler
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
+import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.TrustedDeviceRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
@@ -45,6 +47,7 @@ import java.net.http.HttpResponse
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.util.HexFormat
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 @TotpAndGoogleEnabled
@@ -67,6 +70,9 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var trustedDeviceRepository: TrustedDeviceRepository
+
+    @Autowired
+    private lateinit var passwordRecoverAttemptRepository: PasswordRecoverAttemptRepository
 
     @Autowired
     private lateinit var ipAttemptLimiter: IpAttemptLimiter
@@ -567,6 +573,40 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should neither send nor record a recovery for a google account`() {
+
+        signIn("sub-recovery-mail", "recovery-mail@example.com")
+        SecurityContextHolder.clearContext()
+        greenMail.purgeEmailFromAllMailboxes()
+
+        patchAccount("forgot-password", """{"email": "recovery-mail@example.com"}""").expectStatus().isAccepted
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("recovery-mail@example.com")).isEmpty()
+    }
+
+    @Test
+    fun `should refuse the recovery token of a google account and keep it without a local password`() {
+
+        signIn("sub-recovery-token", "recovery-token@example.com")
+        SecurityContextHolder.clearContext()
+
+        val google = userRepository.findByEmail("recovery-token@example.com")!!
+        val attempt = passwordRecoverAttemptRepository.insert(PasswordRecoverAttempt(UUID.randomUUID(), google))
+
+        patchAccount(
+            "recover-password",
+            """{"email": "recovery-token@example.com", "token": "${attempt.token}", "password": "N3w-Passw0rd-xyz"}"""
+        )
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("invalid-token")
+
+        assertThat(dsl.select(USERS.PASSWORD).from(USERS).where(USERS.ID.eq(google.id)).fetchSingle(USERS.PASSWORD)).isNull()
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail("recovery-token@example.com").single().used).isFalse()
+    }
+
+    @Test
     fun `should never accept a password for an account that has none`() {
 
         signIn("sub-no-password", "no-password@example.com")
@@ -669,6 +709,13 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
 
         return request.body("{$fields}").exchange()
     }
+
+    private fun patchAccount(action: String, body: String): ResponseSpec = restTestClient.patch()
+        .uri("/private/v1/accounts/$action")
+        .header("X-Forwarded-For", address)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(body)
+        .exchange()
 
     private fun postLogin(email: String, password: String): ResponseSpec =
         post("login", """{"email": "$email", "password": "$password"}""")
