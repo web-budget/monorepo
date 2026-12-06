@@ -76,6 +76,23 @@ class SessionRevocationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should not accept again after the reactivation a session that was open before the deactivation`() {
+
+        val user = createLoginUser(EMAIL, TEST_PASSWORD, "ADMINISTRATION")
+        val cookie = login(EMAIL, TEST_PASSWORD)
+
+        getRoles(cookie).expectStatus().isOk
+
+        updateRoles(user, active = false, roles = """["ADMINISTRATION"]""")
+        updateRoles(user, active = true, roles = """["ADMINISTRATION"]""")
+
+        getRoles(cookie)
+            .expectStatus().isUnauthorized
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("session-revoked")
+    }
+
+    @Test
     fun `should not let a deactivated account log in again`() {
 
         val user = createLoginUser(EMAIL, TEST_PASSWORD, "ADMINISTRATION")

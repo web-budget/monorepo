@@ -140,6 +140,20 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should answer a deadlock as a concurrent update conflict`() {
+
+        val body = restTestClient.get()
+            .uri("$ENDPOINT_URL/deadlock")
+            .exchange()
+            .expectStatus().isEqualTo(409)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("concurrent-update")
+            .returnResult().responseBody!!.decodeToString()
+
+        assertThat(body).doesNotContain("secret")
+    }
+
+    @Test
     fun `should answer unexpected failures with a generic internal error`() {
 
         val body = restTestClient.get()
