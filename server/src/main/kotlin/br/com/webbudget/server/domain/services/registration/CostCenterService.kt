@@ -22,6 +22,7 @@ class CostCenterService(
     @Transactional
     fun create(costCenter: CostCenter): UUID {
 
+        refreshParentFullName(costCenter)
         costCenter.updateFullName()
 
         creationValidators.forEach { it.validate(costCenter) }
@@ -32,9 +33,10 @@ class CostCenterService(
     @Transactional
     fun update(costCenter: CostCenter): CostCenter {
 
-        costCenter.updateFullName()
+        lockHierarchy(costCenter)
 
-        lockHierarchyWhenParentChanges(costCenter)
+        refreshParentFullName(costCenter)
+        costCenter.updateFullName()
 
         updateValidators.forEach { it.validate(costCenter) }
 
@@ -49,14 +51,16 @@ class CostCenterService(
         costCenterRepository.delete(costCenter)
     }
 
-    private fun lockHierarchyWhenParentChanges(costCenter: CostCenter) {
+    private fun lockHierarchy(costCenter: CostCenter) {
 
         val parentId = costCenter.parent?.id ?: return
         val costCenterId = costCenter.id ?: return
 
-        if (costCenterRepository.findParentId(costCenterId) != parentId) {
-            costCenterRepository.lockHierarchy(costCenterId, parentId)
-        }
+        costCenterRepository.lockHierarchy(costCenterId, parentId)
+    }
+
+    private fun refreshParentFullName(costCenter: CostCenter) {
+        costCenter.parent?.let { parent -> parent.fullName = costCenterRepository.lockFullName(parent.id!!) }
     }
 
     private fun updateChildrenFullName(parent: CostCenter) {
