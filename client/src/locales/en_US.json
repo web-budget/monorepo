@@ -381,6 +381,10 @@
     "sent": {
       "title": "Check your email",
       "description": "If {email} is registered, you will receive a link to create a new password. Check your spam folder too."
+    },
+    "rate-limit": {
+      "title": "Too many attempts in a row",
+      "description": "For security, wait a few minutes before trying again."
     }
   },
   "recover-password": {
@@ -930,7 +934,6 @@
       "description": "Creates more open movements in the same period. The batch and the automatic launch stay at one per period.",
       "period": "Period",
       "quantity": "Quantity",
-      "quantity-installments": "From 1 to {maximum}, the installments left.",
       "quantity-endless": "From 1 to {maximum}.",
       "value": "Value",
       "value-hint": "Optional. Blank uses the suggested value, {value}.",

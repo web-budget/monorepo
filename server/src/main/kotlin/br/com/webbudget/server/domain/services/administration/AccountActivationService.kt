@@ -48,6 +48,10 @@ class AccountActivationService(
             throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
         }
 
+        if (attempt.user.active || attempt.user.status == UserStatus.BLOCKED) {
+            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+        }
+
         attempt.activatedOn = LocalDateTime.now()
         accountActivationAttemptRepository.update(attempt)
 

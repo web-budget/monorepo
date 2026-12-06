@@ -70,6 +70,12 @@ describe('maxExtraLaunches', () => {
     expect(maxExtraLaunches({ installments: 4, nextInstallment: 1 })).toBe(4)
   })
 
+  it('never passes twelve even when more installments are left', () => {
+    expect(maxExtraLaunches({ installments: 600, nextInstallment: 1 })).toBe(12)
+    expect(maxExtraLaunches({ installments: 24, nextInstallment: 13 })).toBe(12)
+    expect(maxExtraLaunches({ installments: 24, nextInstallment: 14 })).toBe(11)
+  })
+
   it('is zero once the deadline is over and twelve without one', () => {
     expect(maxExtraLaunches({ installments: 4 })).toBe(0)
     expect(maxExtraLaunches({ installments: null, nextInstallment: 7 })).toBe(12)

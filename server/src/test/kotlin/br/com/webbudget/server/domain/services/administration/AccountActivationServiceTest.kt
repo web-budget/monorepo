@@ -96,6 +96,20 @@ class AccountActivationServiceTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should refuse a pending attempt of an account that is already active`() {
+
+        accountActivationService.requestActivation("user@webbudget.com.br")
+        val attempt = accountActivationAttemptRepository.findByUserEmail("user@webbudget.com.br").single()
+
+        assertThatThrownBy { accountActivationService.activate(attempt.token, "user@webbudget.com.br") }
+            .isInstanceOf(DomainException::class.java)
+
+        assertThat(
+            accountActivationAttemptRepository.findPendingByTokenAndUserEmail(attempt.token, "user@webbudget.com.br")
+        ).isNotNull()
+    }
+
+    @Test
     fun `should fail when the token is expired`() {
 
         accountActivationService.requestActivation("other-user@webbudget.com.br")
