@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog'
 import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
 import { problem } from '@/test/crud'
 import { createTestPlugins } from '@/test/mounting'
+import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
 import type {
   ClassificationListView,
   CostCenterListView,
@@ -485,6 +486,22 @@ describe('ImportLineDialog', () => {
       installment: 2,
       installments: 5,
     })
+  })
+
+  it('caps the installments of a recurring at the recurring limit', async () => {
+    render(line({ action: 'CREATE_RECURRING', installment: 1, installments: 12 }))
+    await flushPromises()
+
+    const installments = document.body.querySelector(
+      '#import-line-installments',
+    ) as HTMLInputElement
+    expect(installments.max).toBe(String(MAX_INSTALLMENTS))
+
+    await type('#import-line-installments', String(MAX_INSTALLMENTS + 1))
+    expect(dialogButton('Salvar').disabled).toBe(true)
+
+    await type('#import-line-installments', String(MAX_INSTALLMENTS))
+    expect(dialogButton('Salvar').disabled).toBe(false)
   })
 
   it('sends the open-ended choice when a line with installments is switched to open-ended', async () => {

@@ -24,6 +24,7 @@ import type {
   ImportLineView,
   WalletListView,
 } from '@/types'
+import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
 import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
 import { periodMonth } from '@/utils/invoices'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
@@ -66,11 +67,15 @@ const { values, setFieldValue } = useForm({ initialValues: { duration: 'installm
 
 const action = computed(() => working.value?.action)
 const openEnded = computed(() => values.duration === 'open-ended')
-const installmentsMissing = computed(
+const installmentsInvalid = computed(
   () =>
     action.value === 'CREATE_RECURRING' &&
     !openEnded.value &&
-    !(Number(installment.value) >= 1 && Number(installments.value) >= 1),
+    !(
+      Number(installment.value) >= 1 &&
+      Number(installments.value) >= 1 &&
+      Number(installments.value) <= MAX_INSTALLMENTS
+    ),
 )
 const durationOptions = computed(() => [
   { value: 'installments', label: t('imports.draft.duration.installments') },
@@ -248,7 +253,7 @@ async function save() {
     :messages="errors.messages.value"
     :confirm-label="$t('form.save')"
     :confirm-icon="Check"
-    :confirm-disabled="installmentsMissing"
+    :confirm-disabled="installmentsInvalid"
     :loading="store.loading"
     form
     data-slot="line-dialog"
@@ -316,6 +321,7 @@ async function save() {
               v-model="installments"
               type="number"
               min="1"
+              :max="MAX_INSTALLMENTS"
               required
             />
           </div>
