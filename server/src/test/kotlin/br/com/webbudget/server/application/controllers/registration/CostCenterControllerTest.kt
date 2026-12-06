@@ -1,20 +1,37 @@
 package br.com.webbudget.server.application.controllers.registration
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.domain.exceptions.DomainException
+import br.com.webbudget.server.domain.services.registration.CostCenterService
 import br.com.webbudget.server.infrastructure.repository.registration.CostCenterRepository
 import org.assertj.core.api.Assertions.assertThat
+import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @Sql("/sql/registration/clear-tables.sql", "/sql/registration/create-cost-centers.sql")
 class CostCenterControllerTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var costCenterRepository: CostCenterRepository
+
+    @Autowired
+    private lateinit var costCenterService: CostCenterService
+
+    @Autowired
+    private lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    private lateinit var dsl: DSLContext
 
     @Test
     fun `should require authentication`() {
@@ -376,10 +393,76 @@ class CostCenterControllerTest : BaseIntegrationTest() {
             .expectStatus().isNotFound
     }
 
+    @Test
+    fun `should commit only one of two concurrent opposite re-parentings`() {
+
+        val othersId = UUID.fromString(OTHERS_ID)
+        val carId = UUID.fromString(CAR_ID)
+
+        val reachedCommit = CountDownLatch(2)
+        val pool = Executors.newFixedThreadPool(2)
+
+        val outcomes = listOf(othersId to carId, carId to othersId).map { (editedId, newParentId) ->
+            val edited = costCenterRepository.findByExternalId(editedId)!!
+            edited.parent = costCenterRepository.findByExternalId(newParentId)!!
+            pool.submit<Result<Unit>> {
+                runCatching {
+                    transactionTemplate.execute {
+                        costCenterService.update(edited)
+                        reachedCommit.countDown()
+                        reachedCommit.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    }
+                    Unit
+                }
+            }
+        }.map { it.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+
+        pool.shutdownNow()
+
+        val failures = outcomes.mapNotNull { it.exceptionOrNull() }
+
+        assertThat(outcomes.count { it.isSuccess }).isEqualTo(1)
+        assertThat(failures).singleElement().isInstanceOfSatisfying(DomainException::class.java) { exception ->
+            assertThat(exception.error).isEqualTo("invalid-parent-cost-center")
+        }
+
+        val parents = listOf(othersId, carId).map { costCenterRepository.findByExternalId(it)!!.parent }
+
+        assertThat(parents.count { it != null }).isEqualTo(1)
+    }
+
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun `should finish the cost center tree over a cycle already stored and not repeat rows`() {
+
+        dsl.execute(
+            "UPDATE registration.cost_centers SET id_parent = (SELECT id FROM registration.cost_centers WHERE external_id = ?::uuid) " +
+                "WHERE external_id = ?::uuid",
+            TAXES_ID,
+            CAR_ID
+        )
+
+        val rows = try {
+            dsl.fetch(
+                "SELECT id_cost_center, id_ancestor FROM registration.cost_center_tree " +
+                    "WHERE id_cost_center IN (SELECT id FROM registration.cost_centers WHERE external_id IN (?::uuid, ?::uuid)) " +
+                    "LIMIT 1000",
+                CAR_ID,
+                TAXES_ID
+            ).map { it.get(0, Long::class.java) to it.get(1, Long::class.java) }
+        } finally {
+            dsl.execute("UPDATE registration.cost_centers SET id_parent = NULL WHERE external_id = ?::uuid", CAR_ID)
+        }
+
+        assertThat(rows).hasSize(4).doesNotHaveDuplicates()
+    }
+
     companion object {
         private const val ENDPOINT_URL = "/private/v1/registration/cost-centers"
         private const val OTHERS_ID = "52e3456b-1b0d-42c5-8be0-07ddaecce441"
         private const val CAR_ID = "3cb5732d-2551-4eb9-8b41-f5d312ba7aac"
         private const val TAXES_ID = "99a9e2df-0980-4724-b9a4-bba7d8c12120"
+        private const val LATCH_TIMEOUT_SECONDS = 3L
+        private const val FUTURE_TIMEOUT_SECONDS = 30L
     }
 }

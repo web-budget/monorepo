@@ -406,6 +406,48 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should launch a recurring movement repeated in the batch only once and skip nothing`() {
+
+        create("Streaming", "FIXED", "39.90").expectStatus().isCreated
+        val streaming = lastRecurringId()
+
+        launch(OPEN_PERIOD, *Array(5) { streaming })
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.launched.length()").isEqualTo(1)
+            .jsonPath("$.skipped.length()").isEqualTo(0)
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(1)
+    }
+
+    @Test
+    fun `should refuse a launch batch with more than 1000 items`() {
+
+        val id = UUID.randomUUID().toString()
+
+        launch(OPEN_PERIOD, *Array(1001) { id })
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.recurringMovements").isEqualTo("has-max-items-of-1000")
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isZero()
+    }
+
+    @Test
+    fun `should accept a launch batch with exactly 1000 items`() {
+
+        create("Streaming", "FIXED", "39.90").expectStatus().isCreated
+        val streaming = lastRecurringId()
+
+        launch(OPEN_PERIOD, *Array(1000) { streaming })
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.launched.length()").isEqualTo(1)
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(1)
+    }
+
+    @Test
     fun `should refuse a value for a fixed recurring movement in the batch`() {
 
         create("Streaming", "FIXED", "39.90").expectStatus().isCreated
@@ -482,6 +524,67 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
             .expectBody().jsonPath("$.error").isEqualTo("launch-quantity-out-of-range")
 
         assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(14)
+    }
+
+    @Test
+    fun `should refuse more installments than the limit when creating a recurring movement`() {
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 601""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.installments").isEqualTo("is-out-of-range")
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": ${Int.MAX_VALUE}""")
+            .expectStatus().isEqualTo(422)
+
+        create("Phone", "FIXED", "100.00", extra = """, "firstInstallment": 601""")
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.firstInstallment").isEqualTo("is-out-of-range")
+
+        assertThat(dsl.fetchCount(RECURRING_MOVEMENTS)).isZero()
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 600""").expectStatus().isCreated
+    }
+
+    @Test
+    fun `should refuse more installments than the limit when updating a recurring movement`() {
+
+        create("Phone", "FIXED", "100.00", extra = """, "installments": 6""").expectStatus().isCreated
+        val id = lastRecurringId()
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$id")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody("Phone", installments = 601))
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody().jsonPath("$.parameters.installments").isEqualTo("is-out-of-range")
+
+        assertThat(dsl.select(RECURRING_MOVEMENTS.INSTALLMENTS).from(RECURRING_MOVEMENTS).fetchSingle().value1())
+            .isEqualTo(6)
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$id")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody("Phone", installments = 600))
+            .exchange()
+            .expectStatus().isOk
+    }
+
+    @Test
+    fun `should limit the extra launch of an installment based recurring movement to the endless limit`() {
+
+        create("Financing", "FIXED", "100.00", extra = """, "installments": 600""").expectStatus().isCreated
+        val id = lastRecurringId()
+
+        launchExtra(id, OPEN_PERIOD, 13)
+            .expectStatus().isBadRequest
+            .expectBody().jsonPath("$.error").isEqualTo("launch-quantity-out-of-range")
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isZero()
+
+        launchExtra(id, OPEN_PERIOD, 12).expectStatus().isOk
+
+        assertThat(dsl.fetchCount(MOVEMENTS)).isEqualTo(12)
     }
 
     @Test

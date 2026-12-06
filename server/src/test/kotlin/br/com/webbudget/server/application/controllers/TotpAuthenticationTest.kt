@@ -7,6 +7,7 @@ import br.com.webbudget.server.domain.services.administration.TotpService
 import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
+import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.config.security.TotpAttemptLimiter
 import br.com.webbudget.server.infrastructure.repository.administration.TrustedDeviceRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -24,6 +25,9 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @TotpAndGoogleEnabled
@@ -49,6 +53,12 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var ipAttemptLimiter: IpAttemptLimiter
+
+    @Autowired
+    private lateinit var securityProperties: SecurityProperties
+
+    private val accountMaxAttempts: Int
+        get() = securityProperties.totp.accountLockout.maxAttempts
 
     private lateinit var adminSecret: String
 
@@ -510,6 +520,150 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should lock the account after too many wrong codes spread over other addresses even with the right code`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(accountMaxAttempts) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret))
+            .expectStatus().isEqualTo(429)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("too_many_totp_attempts")
+    }
+
+    @Test
+    fun `should not lock another account because of the wrong codes of one`() {
+
+        val secret = createTotpUser(EMAIL)
+        val otherSecret = createTotpUser(OTHER_EMAIL)
+        authenticateAnonymously()
+
+        repeat(accountMaxAttempts) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret))
+        }
+
+        nextAddress()
+
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isEqualTo(429)
+
+        nextAddress()
+
+        postLogin(OTHER_EMAIL, PASSWORD, code = codeFor(otherSecret)).expectStatus().isOk
+    }
+
+    @Test
+    fun `should forget the wrong codes of the account after a right one`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(accountMaxAttempts - 1) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
+
+        repeat(accountMaxAttempts - 1) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isOk
+    }
+
+    @Test
+    fun `should let at most the account limit of parallel wrong codes reach the verification`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        val attempts = accountMaxAttempts * 3
+        val wrongCode = wrongCodeFor(secret)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(attempts)
+
+        val statuses = (1..attempts).map {
+            nextAddress()
+            val from = address
+            executor.submit<Int> {
+                start.await()
+                postLogin(EMAIL, PASSWORD, code = wrongCode, from = from).returnResult(String::class.java).status.value()
+            }
+        }
+
+        start.countDown()
+
+        val results = try {
+            statuses.map { it.get(30, TimeUnit.SECONDS) }
+        } finally {
+            executor.shutdownNow()
+        }
+
+        assertThat(results.count { it == 401 }).isLessThanOrEqualTo(accountMaxAttempts)
+        assertThat(results.count { it == 429 }).isEqualTo(attempts - results.count { it == 401 })
+    }
+
+    @Test
+    fun `should let the administration unlock the account by resetting the totp`() {
+
+        val secret = createTotpUser(EMAIL)
+        authenticateAnonymously()
+
+        repeat(accountMaxAttempts) {
+            nextAddress()
+            postLogin(EMAIL, PASSWORD, code = wrongCodeFor(secret)).expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD, code = codeFor(secret)).expectStatus().isEqualTo(429)
+
+        authenticateAs(User.ADMIN_USERNAME, ADMIN_PASSWORD, adminSecret)
+        resetTotp(userRepository.findByEmail(EMAIL)!!.externalId!!).expectStatus().isOk
+        authenticateAnonymously()
+
+        nextAddress()
+        postLogin(EMAIL, PASSWORD).expectStatus().isAccepted
+            .expectBody()
+            .jsonPath("$.status").isEqualTo("needs_enrollment")
+
+        val newSecret = enroll(EMAIL, PASSWORD)
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(newSecret)}"}""")
+            .expectStatus().isOk
+    }
+
+    @Test
+    fun `should lock the confirmation of the enrollment by account across addresses`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        authenticateAnonymously()
+
+        val secret = enroll(EMAIL, PASSWORD)
+
+        repeat(accountMaxAttempts) {
+            nextAddress()
+            post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${wrongCodeFor(secret)}"}""")
+                .expectStatus().isUnauthorized
+        }
+
+        nextAddress()
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(secret)}"}""")
+            .expectStatus().isEqualTo(429)
+    }
+
+    @Test
     fun `should not reset the totp counter with a good password`() {
 
         val secret = createTotpUser(EMAIL)
@@ -707,7 +861,8 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         password: String,
         code: String? = null,
         trustDevice: Boolean = false,
-        deviceToken: String? = null
+        deviceToken: String? = null,
+        from: String = address
     ): ResponseSpec {
 
         val fields = listOfNotNull(
@@ -720,7 +875,7 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
         val request = restTestClient.post()
             .uri("$AUTH_URL/login")
             .header("User-Agent", USER_AGENT)
-            .header("X-Forwarded-For", address)
+            .header("X-Forwarded-For", from)
             .contentType(MediaType.APPLICATION_JSON)
 
         deviceToken?.let { request.header("Cookie", "${sessionCookies.header}; trusted_device=$it") }

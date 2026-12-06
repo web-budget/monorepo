@@ -39,6 +39,7 @@
     <include file="db/changelog/changes/2026/11/28-1000-report-lines-occurred-on.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/11/29-1000-wallet-number-length.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/01-1000-import-memory-key-and-display-name.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/04-1000-cost-center-tree-cycle-safe.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/04-1700-users-email-lower-unique-index.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

@@ -4,6 +4,7 @@ import br.com.webbudget.server.domain.exceptions.ApplicationException
 import br.com.webbudget.server.domain.exceptions.DomainException
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.InvalidDataAccessApiUsageException
 import org.springframework.http.HttpStatus
@@ -51,6 +52,10 @@ class ErrorProbeController {
 
     @GetMapping("/data-access")
     fun dataAccess(): ResponseEntity<Void> = throw InvalidDataAccessApiUsageException("secret query")
+
+    @GetMapping("/deadlock")
+    fun deadlock(): ResponseEntity<Void> =
+        throw CannotAcquireLockException("secret deadlock")
 
     @GetMapping("/unexpected")
     fun unexpected(): ResponseEntity<Void> = throw IllegalStateException("secret internal detail")

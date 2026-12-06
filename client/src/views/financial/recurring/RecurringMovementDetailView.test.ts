@@ -432,7 +432,7 @@ describe('RecurringMovementDetailView', () => {
       await openDialog(installmentBased)
 
       expect(dialog()!.textContent).toContain('Lançar “Celular novo” no período')
-      expect(dialog()!.textContent).toContain('De 1 a 2, as parcelas que faltam.')
+      expect(dialog()!.textContent).toContain('De 1 a 2.')
       expect(preview()).toContain('Celular novo 3/4, vencendo em 31/12/2026.')
 
       await type('quantity', '2')
@@ -440,6 +440,13 @@ describe('RecurringMovementDetailView', () => {
 
       await type('quantity', '3')
       expect(preview()).toBeUndefined()
+    })
+
+    it('caps the quantity at twelve when more installments are left', async () => {
+      await openDialog({ installments: 600, launchedInstallments: 0, nextInstallment: 1 })
+
+      expect(dialog()!.textContent).toContain('De 1 a 12.')
+      expect(dialog()!.textContent).not.toContain('as parcelas que faltam')
     })
 
     it('lists three or more installments', async () => {

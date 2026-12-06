@@ -24,6 +24,7 @@ import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.LoginAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.PasswordChangeAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
+import br.com.webbudget.server.infrastructure.config.security.TotpAccountAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.TotpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.toAuthorities
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -44,6 +45,7 @@ class AuthService(
     private val ipAttemptLimiter: IpAttemptLimiter,
     private val loginAttemptLimiter: LoginAttemptLimiter,
     private val totpAttemptLimiter: TotpAttemptLimiter,
+    private val totpAccountAttemptLimiter: TotpAccountAttemptLimiter,
     private val passwordChangeAttemptLimiter: PasswordChangeAttemptLimiter,
     private val totpService: TotpService,
     private val trustedDeviceService: TrustedDeviceService,
@@ -322,20 +324,35 @@ class AuthService(
     private fun verifyTotpCode(user: User, code: String, clientIp: String): String {
 
         val attemptKey = AttemptKeys.of(user.email, clientIp)
+        val accountKey = requireNotNull(user.externalId).toString()
 
         totpAttemptLimiter.checkNotLocked(attemptKey)
+        totpAccountAttemptLimiter.acquire(accountKey)
 
-        val secret = userRepository.findTotpSecret(user.id!!)
+        var resolved = false
 
-        if (secret == null || !totpService.isCodeValid(secret, code)) {
-            totpAttemptLimiter.recordFailure(attemptKey)
-            ipAttemptLimiter.recordFailure(clientIp)
-            throw InvalidTotpCodeException()
+        try {
+
+            val secret = userRepository.findTotpSecret(user.id!!)
+
+            if (secret == null || !totpService.isCodeValid(secret, code)) {
+                totpAccountAttemptLimiter.recordFailure(accountKey)
+                resolved = true
+                totpAttemptLimiter.recordFailure(attemptKey)
+                ipAttemptLimiter.recordFailure(clientIp)
+                throw InvalidTotpCodeException()
+            }
+
+            totpAccountAttemptLimiter.recordSuccess(accountKey)
+            resolved = true
+            totpAttemptLimiter.recordSuccess(attemptKey)
+
+            return secret
+        } finally {
+            if (!resolved) {
+                totpAccountAttemptLimiter.release(accountKey)
+            }
         }
-
-        totpAttemptLimiter.recordSuccess(attemptKey)
-
-        return secret
     }
 
     private fun authenticated(user: User, request: HttpServletRequest, response: HttpServletResponse): LoginResult =
