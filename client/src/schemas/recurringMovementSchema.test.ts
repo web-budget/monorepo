@@ -43,6 +43,11 @@ describe('recurringMovementSchema', () => {
     expect(issuesOf({ ...values, installments: null })).toEqual(['installments'])
   })
 
+  it('accepts up to six hundred installments and refuses more', () => {
+    expect(issuesOf({ ...values, installments: 600 })).toEqual([])
+    expect(issuesOf({ ...values, installments: 601 })).toEqual(['installments'])
+  })
+
   it('does not accept a current installment past the last one', () => {
     expect(issuesOf({ ...values, installments: 3, firstInstallment: 4 })).toEqual([
       'firstInstallment',

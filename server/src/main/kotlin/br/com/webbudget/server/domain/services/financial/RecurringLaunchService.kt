@@ -38,7 +38,7 @@ class RecurringLaunchService(
         val launched = mutableListOf<LaunchedRecurring>()
         val skipped = mutableListOf<SkippedRecurring>()
 
-        for (request in requests) {
+        for (request in requests.distinctBy { it.recurringMovement }) {
 
             val recurringMovement = recurringMovementRepository.findByExternalId(request.recurringMovement)
                 ?: throw ResourceNotFoundException()

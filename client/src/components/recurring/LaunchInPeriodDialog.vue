@@ -143,11 +143,7 @@ const submit = form.handleSubmit((values) => {
       name="quantity"
       type="number"
       :label="$t('recurrent-movement.launch-extra.quantity')"
-      :hint="
-        installmentBased
-          ? $t('recurrent-movement.launch-extra.quantity-installments', { maximum })
-          : $t('recurrent-movement.launch-extra.quantity-endless', { maximum })
-      "
+      :hint="$t('recurrent-movement.launch-extra.quantity-endless', { maximum })"
       mono
       required
     />

@@ -22,6 +22,40 @@ class AttemptLockoutTracker(
         return lockedUntil.takeIf { clock.instant().isBefore(it) }
     }
 
+    fun tryAcquire(key: String): Boolean {
+
+        val now = clock.instant()
+        var acquired = false
+
+        attemptStateByKey.compute(key) { _, existingState ->
+
+            val lockedUntil = existingState?.lockedUntil
+
+            if (lockedUntil != null && now.isBefore(lockedUntil)) {
+                return@compute existingState
+            }
+
+            val pendingCount = existingState.freshFailureCount(now) + (existingState?.inFlight ?: 0)
+
+            if (pendingCount >= maxAttempts) {
+                return@compute existingState
+            }
+
+            acquired = true
+
+            (existingState ?: AttemptState(failureCount = 0, lockoutCount = 0, lockedUntil = null, lastFailureAt = now))
+                .copy(inFlight = (existingState?.inFlight ?: 0) + 1)
+        }
+
+        return acquired
+    }
+
+    fun release(key: String) {
+        attemptStateByKey.computeIfPresent(key) { _, existingState ->
+            existingState.copy(inFlight = (existingState.inFlight - 1).coerceAtLeast(0))
+        }
+    }
+
     fun recordFailure(key: String) {
 
         val now = clock.instant()
@@ -31,13 +65,15 @@ class AttemptLockoutTracker(
         attemptStateByKey.compute(key) { _, existingState ->
 
             val failureCount = existingState.freshFailureCount(now) + 1
+            val releasedInFlight = ((existingState?.inFlight ?: 0) - 1).coerceAtLeast(0)
 
             if (failureCount < maxAttempts) {
                 AttemptState(
                     failureCount = failureCount,
                     lockoutCount = existingState?.lockoutCount ?: 0,
                     lockedUntil = existingState?.lockedUntil,
-                    lastFailureAt = now
+                    lastFailureAt = now,
+                    inFlight = releasedInFlight
                 )
             } else {
                 val lockoutCount = (existingState?.lockoutCount ?: 0) + 1
@@ -46,7 +82,8 @@ class AttemptLockoutTracker(
                     failureCount = 0,
                     lockoutCount = lockoutCount,
                     lockedUntil = now.plus(baseDuration.multipliedBy(backoffMultiplier)),
-                    lastFailureAt = now
+                    lastFailureAt = now,
+                    inFlight = releasedInFlight
                 )
             }
         }
@@ -68,7 +105,7 @@ class AttemptLockoutTracker(
 
         attemptStateByKey.entries.removeIf { (_, state) ->
             val unlocked = state.lockedUntil?.isBefore(now) ?: true
-            unlocked && Duration.between(state.lastFailureAt, now) > retention
+            unlocked && state.inFlight == 0 && Duration.between(state.lastFailureAt, now) > retention
         }
     }
 
@@ -87,7 +124,8 @@ class AttemptLockoutTracker(
         val failureCount: Int,
         val lockoutCount: Int,
         val lockedUntil: Instant?,
-        val lastFailureAt: Instant
+        val lastFailureAt: Instant,
+        val inFlight: Int = 0
     )
 
     companion object {
