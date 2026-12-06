@@ -127,6 +127,30 @@ class SecurityNoticesTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should refuse the password reset of a google account and send nothing`() {
+
+        val user = createLoginUser(EMAIL)
+
+        dsl.update(USERS)
+            .set(USERS.AUTH_PROVIDER, "GOOGLE")
+            .setNull(USERS.PASSWORD)
+            .where(USERS.ID.eq(user.id))
+            .execute()
+
+        restTestClient.patch()
+            .uri("/private/v1/administration/users/${user.externalId}/update-password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"password": "new-secret", "temporary": true}""")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("account_without_password")
+
+        assertThat(userRepository.findByEmail(EMAIL)!!.password).isNull()
+        assertThat(greenMail.receivedMessages).isEmpty()
+    }
+
+    @Test
     fun `should warn the owner that the two-step verification was reset`() {
 
         val user = createLoginUser(EMAIL)
