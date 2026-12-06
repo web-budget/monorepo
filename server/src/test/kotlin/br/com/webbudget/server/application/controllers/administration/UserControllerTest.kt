@@ -206,6 +206,7 @@ class UserControllerTest : BaseIntegrationTest() {
                   "defaultLanguage": "PT_BR",
                   "authorities": ["DASHBOARDS"],
                   "status": "APPROVED",
+                  "authProvider": "LOCAL",
                   "totpEnabled": false,
                   "dueDateNotices": true
                 }

@@ -1,9 +1,11 @@
 package br.com.webbudget.server.domain.services.administration
 
+import br.com.webbudget.server.domain.entities.administration.AuthProvider
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.entities.administration.normalizedEmail
+import br.com.webbudget.server.domain.exceptions.AccountWithoutPasswordException
 import br.com.webbudget.server.domain.exceptions.InvalidUserStatusTransitionException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
@@ -113,6 +115,10 @@ class UserService(
         demoModeGuard.assertNotProtectedAccount(user.email)
 
         selfActionGuard.assertNotSelf(user)
+
+        if (user.authProvider == AuthProvider.GOOGLE) {
+            throw AccountWithoutPasswordException()
+        }
 
         return updatePassword(user, password).also {
             securityNoticeNotifier.notifyPasswordChanged(user, PasswordChangedBy.ADMINISTRATOR)
