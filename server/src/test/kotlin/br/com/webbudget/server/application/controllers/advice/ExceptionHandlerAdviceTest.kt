@@ -57,7 +57,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.error").isEqualTo("bad-request")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
@@ -73,7 +73,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.error").isEqualTo("data-integrity-violation")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
@@ -90,7 +90,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .jsonPath("$.status").isEqualTo(409)
             .jsonPath("$.error").isEqualTo("duplicated-record")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
@@ -106,7 +106,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.error").isEqualTo("bad-request")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
@@ -122,7 +122,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.error").isEqualTo("bad-request")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
@@ -163,7 +163,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.error").isEqualTo("internal-error")
             .returnResult()
-            .responseBodyContent!!
+            .responseBodyContent
             .decodeToString()
 
         assertThat(body).doesNotContain("secret")
