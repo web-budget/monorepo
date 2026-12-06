@@ -5,9 +5,9 @@ import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
-import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.administration.tables.Users
@@ -29,22 +29,33 @@ class UserRepository(
     private val grantRepository: GrantRepository
 ) {
 
-    fun existsByEmail(email: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(
-        dsl.selectOne().from(USERS)
-            .where(USERS.EMAIL.eq(email))
-            .and(USERS.EXTERNAL_ID.excluding(excludingExternalId))
+    fun existsByEmail(email: String): Boolean = dsl.fetchExists(
+        dsl.selectOne().from(USERS).where(DSL.lower(USERS.EMAIL).eq(email.normalizedEmail()))
     )
 
     fun findByExternalId(externalId: UUID): User? = findOne { users -> users.EXTERNAL_ID.eq(externalId) }
 
-    fun findByEmail(email: String): User? = findOne { users -> users.EMAIL.eq(email) }
+    fun findByEmail(email: String): User? {
+
+        val users = USERS.`as`("users")
+
+        val record = dsl.selectFrom(users)
+            .where(DSL.lower(users.EMAIL).eq(email.normalizedEmail()))
+            .orderBy(
+                users.ACTIVE.desc(),
+                DSL.`when`(users.STATUS.eq(UserStatus.APPROVED.name), 0).otherwise(1),
+                DSL.`when`(users.EMAIL.eq(email.trim()), 0).otherwise(1),
+                users.ID
+            )
+            .limit(1)
+            .fetchOne() ?: return null
+
+        return record.toUser(grantRepository.findByUserIds(listOf(record.id!!))[record.id].orEmpty())
+    }
 
     fun lockById(id: Long) {
         dsl.selectOne().from(USERS).where(USERS.ID.eq(id)).forNoKeyUpdate().fetch()
     }
-
-    fun findByEmailIgnoreCase(email: String): User? =
-        findOne { users -> DSL.lower(users.EMAIL).eq(email.lowercase()) }
 
     fun findByGoogleSub(googleSub: String): User? = findOne { users -> users.GOOGLE_SUB.eq(googleSub) }
 
@@ -169,7 +180,6 @@ class UserRepository(
         val record = dsl.update(USERS)
             .set(USERS.ACTIVE, user.active)
             .set(USERS.NAME, user.name)
-            .set(USERS.EMAIL, user.email)
             .set(USERS.DEFAULT_LANGUAGE, user.defaultLanguage.name)
             .set(USERS.CREDENTIALS_VERSION, USERS.CREDENTIALS_VERSION.plus(if (revokeSessions) 1 else 0))
             .set(USERS.VERSION, USERS.VERSION.plus(1))
