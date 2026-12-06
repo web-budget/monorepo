@@ -44,6 +44,11 @@ class RecoverPasswordService(
             return
         }
 
+        if (user.isMainAdmin()) {
+            logger.warn { "Account [$userEmail] is the main administrator, ignoring password recover request" }
+            return
+        }
+
         userRepository.lockById(user.id!!)
 
         val now = LocalDateTime.now()
@@ -70,6 +75,10 @@ class RecoverPasswordService(
         }
 
         if (attempt.user.authProvider == AuthProvider.GOOGLE) {
+            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+        }
+
+        if (attempt.user.isMainAdmin()) {
             throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
         }
 
