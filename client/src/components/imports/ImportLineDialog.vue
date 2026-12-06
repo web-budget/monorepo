@@ -74,6 +74,7 @@ const installmentsInvalid = computed(
     !(
       Number(installment.value) >= 1 &&
       Number(installments.value) >= 1 &&
+      Number(installment.value) <= Number(installments.value) &&
       Number(installments.value) <= MAX_INSTALLMENTS
     ),
 )
@@ -309,6 +310,7 @@ async function save() {
               v-model="installment"
               type="number"
               min="1"
+              :max="installments"
               required
             />
           </div>

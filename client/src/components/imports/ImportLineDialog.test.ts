@@ -504,6 +504,20 @@ describe('ImportLineDialog', () => {
     expect(dialogButton('Salvar').disabled).toBe(false)
   })
 
+  it('refuses a current installment beyond the installments', async () => {
+    render(line({ action: 'CREATE_RECURRING', installment: 1, installments: 6 }))
+    await flushPromises()
+
+    const installment = document.body.querySelector('#import-line-installment') as HTMLInputElement
+    expect(installment.max).toBe('6')
+
+    await type('#import-line-installment', '7')
+    expect(dialogButton('Salvar').disabled).toBe(true)
+
+    await type('#import-line-installment', '6')
+    expect(dialogButton('Salvar').disabled).toBe(false)
+  })
+
   it('sends the open-ended choice when a line with installments is switched to open-ended', async () => {
     render(line({ action: 'CREATE_RECURRING', installment: 2, installments: 6 }))
     vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
