@@ -200,6 +200,25 @@ class OfxReaderTest {
     }
 
     @Test
+    fun `should refuse an installment that does not fit in an integer and accept the largest one that does`() {
+
+        fun line(installment: String) = card(
+            "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>Compra Exemplo - Parcela $installment</STMTTRN>"
+        )
+
+        val transaction = reader.read(line("${Int.MAX_VALUE}/${Int.MAX_VALUE}").toByteArray()).transactions.single()
+
+        assertThat(transaction.installment).isEqualTo(Int.MAX_VALUE)
+        assertThat(transaction.installments).isEqualTo(Int.MAX_VALUE)
+
+        listOf("1/99999999999", "99999999999/3", "2147483648/3", "1/2147483648").forEach { installment ->
+            assertThatThrownBy { reader.read(line(installment).toByteArray()) }
+                .isInstanceOf(DomainException::class.java)
+                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        }
+    }
+
+    @Test
     fun `should refuse an amount in exponential notation`() {
 
         fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
