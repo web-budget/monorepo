@@ -41,6 +41,7 @@ const users: UserView[] = [
     authorities: ['ADMINISTRATION', 'REGISTRATION'],
     status: 'APPROVED',
     totpEnabled: true,
+    authProvider: 'LOCAL',
   },
   {
     id: 'u-2',
@@ -51,6 +52,7 @@ const users: UserView[] = [
     authorities: ['FINANCIAL'],
     status: 'PENDING',
     totpEnabled: false,
+    authProvider: 'LOCAL',
   },
 ]
 
@@ -334,6 +336,25 @@ describe('UserListView', () => {
         expect(menuItem(label).getAttribute('data-disabled')).toBeNull()
       }
     })
+  })
+
+  it('offers the password reset only to local accounts in the menu', async () => {
+    const { wrapper } = await render([users[0]!, { ...users[1]!, authProvider: 'GOOGLE' }])
+
+    await rowOf(wrapper, 'Bruno')
+      .find('button[aria-label="Mais ações"]')
+      .trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(menuItem('Editar')).toBeDefined()
+    expect(menuItem('Redefinir senha')).toBeUndefined()
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+
+    await rowOf(wrapper, 'Admin Silva')
+      .find('button[aria-label="Mais ações"]')
+      .trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(menuItem('Redefinir senha')).toBeDefined()
   })
 
   it('deletes a user only after confirming, naming the user in the question', async () => {
@@ -799,6 +820,21 @@ describe('UserListView', () => {
       for (const label of ['Bloquear', 'Desbloquear', 'Resetar TOTP']) {
         expect(sheetButton(label)).toBeUndefined()
       }
+    })
+
+    it('offers the password reset only to local accounts in the sheet', async () => {
+      const { wrapper } = await render([{ ...users[1]!, authProvider: 'GOOGLE' }, users[0]!])
+
+      await openSheet(wrapper, 'Bruno')
+      expect(sheetButton('Editar')).toBeDefined()
+      expect(sheetButton('Redefinir senha')).toBeUndefined()
+      document.body
+        .querySelector('[role="dialog"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await settle()
+
+      await openSheet(wrapper, 'Admin Silva')
+      expect(sheetButton('Redefinir senha')).toBeDefined()
     })
 
     it('disables the actions of the own account in the sheet', async () => {

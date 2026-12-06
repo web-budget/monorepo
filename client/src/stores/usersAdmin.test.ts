@@ -17,6 +17,7 @@ const user: UserView = {
   authorities: ['REGISTRATION'],
   status: 'APPROVED',
   totpEnabled: false,
+  authProvider: 'LOCAL',
 }
 const page = { content: [user], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 

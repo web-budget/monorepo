@@ -123,6 +123,7 @@ function choose(action: Action) {
           <LockOpen />{{ $t('users.unblock.menu') }}
         </Button>
         <Button
+          v-if="user.authProvider !== 'GOOGLE'"
           type="button"
           variant="ghost"
           class="h-10 justify-start"
@@ -168,7 +169,11 @@ function choose(action: Action) {
       <DropdownMenuItem v-if="blocked" :disabled="own" @select="emit('unblock')">
         <LockOpen />{{ $t('users.unblock.menu') }}
       </DropdownMenuItem>
-      <DropdownMenuItem :disabled="restricted" @select="emit('resetPassword')">
+      <DropdownMenuItem
+        v-if="user.authProvider !== 'GOOGLE'"
+        :disabled="restricted"
+        @select="emit('resetPassword')"
+      >
         <KeyRound />{{ $t('users.password.action') }}
       </DropdownMenuItem>
       <DropdownMenuItem v-if="user.totpEnabled" :disabled="restricted" @select="emit('resetTotp')">

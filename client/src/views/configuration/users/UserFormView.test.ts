@@ -28,6 +28,7 @@ const existing: UserView = {
   authorities: ['FINANCIAL'],
   status: 'APPROVED',
   totpEnabled: false,
+  authProvider: 'LOCAL',
 }
 
 type Wrapper = Awaited<ReturnType<typeof mountView>>['wrapper']
