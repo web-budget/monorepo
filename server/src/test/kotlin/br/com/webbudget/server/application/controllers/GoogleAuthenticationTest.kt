@@ -93,7 +93,7 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
     @AfterEach
     fun forgetGoogleAccountsAndTheContext() {
         SecurityContextHolder.clearContext()
-        googleEmails.mapNotNull { userRepository.findByEmailIgnoreCase(it) }.forEach { userService.deleteAccount(it) }
+        googleEmails.mapNotNull { userRepository.findByEmail(it) }.forEach { userService.deleteAccount(it) }
         googleEmails.clear()
     }
 
@@ -157,7 +157,7 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
             assertThat(signIn.redirect).isEqualTo(OAUTH_FAILED)
             assertThat(signIn.session.isInvalid).isTrue()
             assertThat(signIn.principal).isNull()
-            assertThat(userRepository.findByEmailIgnoreCase("unverified@example.com")).isNull()
+            assertThat(userRepository.findByEmail("unverified@example.com")).isNull()
         }
     }
 
@@ -187,7 +187,7 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
 
         val user = userRepository.findByGoogleSub("sub-new")!!
 
-        assertThat(user.email).isEqualTo("New.Person@example.com")
+        assertThat(user.email).isEqualTo("new.person@example.com")
         assertThat(user.name).isEqualTo("New Person")
         assertThat(user.status).isEqualTo(UserStatus.PENDING)
         assertThat(user.authProvider).isEqualTo(AuthProvider.GOOGLE)
@@ -271,6 +271,25 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
         assertThat(signIn.session.isInvalid).isTrue()
         assertThat(userRepository.findByGoogleSub("sub-collision")).isNull()
         assertThat(dsl.fetchCount(USERS, USERS.EMAIL.equalIgnoreCase("mixed.case@webbudget.com.br"))).isEqualTo(1)
+    }
+
+    @Test
+    fun `should still offer the link to the owner of a local account after a case variant was registered`() {
+
+        createLoginUser("twin@webbudget.com.br", PASSWORD)
+
+        restTestClient.post()
+            .uri("/private/v1/auth/register")
+            .header("X-Forwarded-For", address)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "Twin", "email": "Twin@webbudget.com.br", "password": "$PASSWORD"}""")
+            .exchange()
+            .expectStatus().isCreated
+
+        val signIn = signIn("sub-twin-case", "twin@webbudget.com.br")
+
+        assertThat(signIn.redirect).startsWith("http://client.test/login?error=email_in_use&linkToken=")
+        assertThat(dsl.fetchCount(USERS, USERS.EMAIL.equalIgnoreCase("twin@webbudget.com.br"))).isEqualTo(1)
     }
 
     @Test
