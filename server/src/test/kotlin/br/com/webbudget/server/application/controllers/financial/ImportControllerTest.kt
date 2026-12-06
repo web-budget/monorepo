@@ -586,6 +586,12 @@ class ImportControllerTest : ImportTestSupport() {
         dsl.update(IMPORTS).set(IMPORTS.STATUS, "SAVED").where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).execute()
 
         patchLine(id, line, """{"name": "x"}""").isConflict("import-not-editable")
+
+        patchBatch(id, """{"lines": ["${line["id"]}"], "action": "IGNORE"}""")
+            .expectStatus().isEqualTo(409)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("import-not-editable")
+            .jsonPath("$.parameters.lines[0]").isEqualTo(line["id"] as String)
     }
 
     @Test

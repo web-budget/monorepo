@@ -96,9 +96,9 @@ class ImportService(
             val first = refusals.first().second
 
             throw DomainException(
-                first.message ?: first.error,
+                "Some lines of the batch were refused",
                 first.error,
-                (first.parameters ?: emptyMap()) + ("lines" to refusals.map { (line, _) -> line.externalId }),
+                mapOf("lines" to refusals.map { (line, _) -> line.externalId }),
                 first.status
             )
         }
