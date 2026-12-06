@@ -1,6 +1,8 @@
 package br.com.webbudget.server.domain.services.administration
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
+import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -12,6 +14,7 @@ import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.jdbc.Sql
@@ -153,6 +156,33 @@ class RecoverPasswordServiceTest : BaseIntegrationTest() {
             .isInstanceOf(DomainException::class.java)
             .extracting { (it as DomainException).error }
             .isEqualTo("invalid-token")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["admin@webbudget.com.br", "Admin@WebBudget.com.br", "ADMIN@WEBBUDGET.COM.BR", " admin@webbudget.com.br "])
+    fun `should neither record nor send a recovery for the main admin`(email: String) {
+
+        recoverPasswordService.registerRecoveryAttempt(email, CLIENT_IP)
+
+        assertThat(greenMail.receivedMessages).isEmpty()
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME)).isEmpty()
+    }
+
+    @Test
+    fun `should refuse a token planted for the main admin and keep the password`() {
+
+        val admin = userRepository.findByEmail(User.ADMIN_USERNAME)!!
+        val passwordBefore = admin.password
+        val attempt = passwordRecoverAttemptRepository.insert(PasswordRecoverAttempt(UUID.randomUUID(), admin))
+
+        assertThatThrownBy { recoverPasswordService.recover("n3w-s3cr3t", attempt.token, User.ADMIN_USERNAME) }
+            .isInstanceOf(DomainException::class.java)
+            .extracting { (it as DomainException).error }
+            .isEqualTo("invalid-token")
+
+        assertThat(userRepository.findByEmail(User.ADMIN_USERNAME)!!.password).isEqualTo(passwordBefore)
+        assertThat(passwordRecoverAttemptRepository.findByUserEmail(User.ADMIN_USERNAME).single().used).isFalse()
+        assertThat(greenMail.receivedMessages).isEmpty()
     }
 
     @Test
