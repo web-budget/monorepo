@@ -242,6 +242,7 @@ onMounted(() => run(store.findRoles))
             <Check />{{ $t('users.approve.shortcut') }}
           </Button>
           <Button
+            v-if="loadedUser.authProvider !== 'GOOGLE'"
             type="button"
             variant="ghost"
             class="justify-start"
