@@ -25,6 +25,7 @@ const administrator: UserView = {
   authorities: ['ADMINISTRATION'],
   status: 'APPROVED',
   totpEnabled: true,
+  authProvider: 'LOCAL',
 }
 
 async function render(user: UserView, demoModeEnabled: boolean) {

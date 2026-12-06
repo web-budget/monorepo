@@ -27,6 +27,7 @@ const users: UserView[] = [
     authorities: ['ADMINISTRATION'],
     status: 'APPROVED',
     totpEnabled: true,
+    authProvider: 'LOCAL',
   },
   {
     id: 'u-2',
@@ -37,6 +38,7 @@ const users: UserView[] = [
     authorities: ['FINANCIAL'],
     status: 'APPROVED',
     totpEnabled: true,
+    authProvider: 'LOCAL',
   },
 ]
 
