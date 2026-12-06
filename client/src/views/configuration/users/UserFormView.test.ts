@@ -355,6 +355,26 @@ describe('UserFormView', () => {
         expect(document.body.querySelector('[role="dialog"]')).toBeNull()
       })
 
+      it('does not offer the password reset for a Google account', async () => {
+        vi.mocked(usersApi.findById).mockResolvedValue({
+          ...existing,
+          authProvider: 'GOOGLE',
+          totpEnabled: true,
+        })
+        vi.mocked(rolesApi.findAll).mockResolvedValue(['ADMINISTRATION', 'FINANCIAL'])
+        const { wrapper } = await mountView(
+          UserFormView,
+          'users',
+          { id: 'u-2' },
+          { auth: { session } },
+        )
+
+        expect(buttonWithText(wrapper, 'Resetar TOTP')).toBeDefined()
+        expect(wrapper.findAll('button').map((button) => button.text())).not.toContain(
+          'Redefinir senha',
+        )
+      })
+
       it('removes the user after confirming and goes back to the listing, without asking to discard', async () => {
         vi.mocked(usersApi.remove).mockResolvedValue(undefined)
         const { wrapper, router } = await renderExisting({ auth: { session } })
