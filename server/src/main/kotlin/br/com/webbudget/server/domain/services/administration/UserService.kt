@@ -116,7 +116,7 @@ class UserService(
 
         selfActionGuard.assertNotSelf(user)
 
-        if (user.authProvider == AuthProvider.GOOGLE) {
+        if (user.authProvider != AuthProvider.LOCAL) {
             throw AccountWithoutPasswordException()
         }
 

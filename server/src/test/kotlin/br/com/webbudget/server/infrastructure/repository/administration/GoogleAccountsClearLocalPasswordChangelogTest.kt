@@ -4,10 +4,11 @@ import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.core.io.ClassPathResource
 import org.springframework.test.context.jdbc.Sql
+import javax.xml.parsers.DocumentBuilderFactory
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
 class GoogleAccountsClearLocalPasswordChangelogTest : BaseIntegrationTest() {
@@ -47,11 +48,33 @@ class GoogleAccountsClearLocalPasswordChangelogTest : BaseIntegrationTest() {
         assertThat(google.credentialsVersion).isEqualTo(0)
     }
 
+    @Test
+    fun `should have applied the changeset through the master changelog`() {
+
+        val applied = dsl.fetchCount(
+            DSL.table(DSL.name("database_changelog")),
+            DSL.field(DSL.name("id")).eq("05-1000-1")
+                .and(DSL.field(DSL.name("author")).eq("claude@code.com"))
+                .and(DSL.field(DSL.name("exectype")).eq("EXECUTED"))
+        )
+
+        assertThat(applied).isEqualTo(1)
+    }
+
     private fun changesetSql(): String {
 
-        val xml = ClassPathResource(CHANGELOG).inputStream.use { String(it.readAllBytes(), Charsets.UTF_8) }
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(javaClass.getResourceAsStream("/$CHANGELOG"))
 
-        return Regex("<sql>(.*?)</sql>", RegexOption.DOT_MATCHES_ALL).find(xml)!!.groupValues[1].trim()
+        val changeSet = document.getElementsByTagName("changeSet").let { changeSets ->
+            (0 until changeSets.length).map { changeSets.item(it) }
+                .first { it.attributes.getNamedItem("id").nodeValue == "05-1000-1" }
+        }
+
+        return (0 until changeSet.childNodes.length).map { changeSet.childNodes.item(it) }
+            .first { it.nodeName == "sql" }
+            .textContent
+            .trim()
     }
 
     private companion object {
