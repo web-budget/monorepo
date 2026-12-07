@@ -521,6 +521,61 @@ class ImportControllerTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should refuse the whole batch and point at the lines with installments above the limit`() {
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(
+                Entry("1", "2024-11-01", "-10.00", "Padaria Exemplo"),
+                Entry("2", "2024-11-02", "-20.00", "Compra Exemplo - Parcela 1/999"),
+                Entry("3", "2024-11-03", "-30.00", "Mercado Exemplo - Parcela 2/4")
+            )
+        )
+
+        val before = lines(id)
+
+        patchBatch(id, """{"lines": [${before.joinToString { "\"${it["id"]}\"" }}], "action": "CREATE_RECURRING"}""")
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("invalid-installments")
+            .jsonPath("$.parameters.lines.length()").isEqualTo(1)
+            .jsonPath("$.parameters.lines[0]").isEqualTo(before[1]["id"] as String)
+
+        assertThat(lines(id)).isEqualTo(before)
+    }
+
+    @Test
+    fun `should point at every refused line of a batch`() {
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(
+                Entry("1", "2024-11-01", "-10.00", "Compra Exemplo - Parcela 1/999"),
+                Entry("2", "2024-11-02", "-20.00", "Mercado Exemplo - Parcela 2/4"),
+                Entry("3", "2024-11-03", "-30.00", "Loja Exemplo - Parcela 3/700")
+            )
+        )
+
+        val before = lines(id)
+
+        patchBatch(id, """{"lines": [${before.joinToString { "\"${it["id"]}\"" }}], "action": "CREATE_RECURRING"}""")
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("invalid-installments")
+            .jsonPath("$.parameters.lines.length()").isEqualTo(2)
+            .jsonPath("$.parameters.lines[0]").isEqualTo(before[0]["id"] as String)
+            .jsonPath("$.parameters.lines[1]").isEqualTo(before[2]["id"] as String)
+
+        assertThat(lines(id)).isEqualTo(before)
+
+        patchBatch(id, """{"lines": ["${before[1]["id"]}"], "action": "CREATE_RECURRING"}""").expectStatus().isOk
+
+        assertThat(lines(id)[1]["installments"]).isEqualTo(4)
+    }
+
+    @Test
     fun `should not edit an import that is not a draft`() {
 
         patchLine(FAILED_IMPORT, mapOf("id" to SAVED_LINE), """{"name": "x"}""").expectStatus().isNotFound
@@ -531,6 +586,12 @@ class ImportControllerTest : ImportTestSupport() {
         dsl.update(IMPORTS).set(IMPORTS.STATUS, "SAVED").where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).execute()
 
         patchLine(id, line, """{"name": "x"}""").isConflict("import-not-editable")
+
+        patchBatch(id, """{"lines": ["${line["id"]}"], "action": "IGNORE"}""")
+            .expectStatus().isEqualTo(409)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("import-not-editable")
+            .jsonPath("$.parameters.lines[0]").isEqualTo(line["id"] as String)
     }
 
     @Test

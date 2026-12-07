@@ -88,10 +88,22 @@ class ImportService(
     @Transactional
     fun updateLines(import: Import, lines: List<ImportLine>, change: ImportLineChange) {
 
-        lines.forEach { line ->
-            apply(line, change) { usedTargets(import, line) }
-            saveLine(import, line)
+        lines.forEach { line -> apply(line, change) { usedTargets(import, line) } }
+
+        val refusals = lines.mapNotNull { line -> refusalOf(line)?.let { refusal -> line to refusal } }
+
+        if (refusals.isNotEmpty()) {
+            val first = refusals.first().second
+
+            throw DomainException(
+                "Some lines of the batch were refused",
+                first.error,
+                mapOf("lines" to refusals.map { (line, _) -> line.externalId }),
+                first.status
+            )
         }
+
+        lines.forEach { line -> persistLine(import, line) }
     }
 
     fun candidates(import: Import, line: ImportLine): List<ImportCandidate> {
@@ -167,9 +179,21 @@ class ImportService(
     private fun defaultName(import: Import, line: ImportLine): String =
         ofxReader.deriveName(line.description, import.expectedFileType).take(OfxReader.NAME_MAX_LENGTH)
 
+    private fun refusalOf(line: ImportLine): DomainException? = try {
+        lineValidators.forEach { it.validate(line) }
+        null
+    } catch (exception: DomainException) {
+        exception
+    }
+
     private fun saveLine(import: Import, line: ImportLine): ImportLine {
 
         lineValidators.forEach { it.validate(line) }
+
+        return persistLine(import, line)
+    }
+
+    private fun persistLine(import: Import, line: ImportLine): ImportLine {
 
         line.fromMemory = false
         line.refreshDifferentValue()
