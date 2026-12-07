@@ -2,17 +2,25 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.financial.Import
+import br.com.webbudget.server.domain.entities.financial.ImportAction
+import br.com.webbudget.server.domain.entities.financial.ImportLineChange
+import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.services.financial.ImportProcessingService
+import br.com.webbudget.server.domain.services.financial.ImportService
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ByteArrayResource
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.client.MultipartBodyBuilder
 import org.springframework.test.context.jdbc.Sql
@@ -35,6 +43,15 @@ class ImportControllerTest : ImportTestSupport() {
 
     @Autowired
     private lateinit var importProcessingService: ImportProcessingService
+
+    @Autowired
+    private lateinit var importService: ImportService
+
+    @Autowired
+    private lateinit var importRepository: ImportRepository
+
+    @Autowired
+    private lateinit var importLineRepository: ImportLineRepository
 
     @Test
     fun `should require authentication and the financial role`() {
@@ -461,19 +478,64 @@ class ImportControllerTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should not load the lines of the import when applying a batch`() {
+    fun `should load the lines of a batch and touch the import once whatever the size of the batch`() {
 
-        val id = upload("card-statement.ofx", card = CARD)
+        val id = upload("card.ofx", card = CARD, content = manyLines(30))
         val lines = lines(id)
 
-        assertThat(lines.size).isGreaterThan(2)
+        assertThat(lines).hasSize(30)
 
-        queryCounter.reset()
+        val statementsOfBatch = { size: Int ->
+            queryCounter.reset()
 
-        patchBatch(id, """{"lines": [${lines.joinToString { "\"${it["id"]}\"" }}], "action": "IGNORE"}""").expectStatus().isOk
+            patchBatch(id, """{"lines": [${lines.take(size).joinToString { "\"${it["id"]}\"" }}], "action": "IGNORE"}""").expectStatus().isOk
 
-        assertThat(queryCounter.selectsOn("import_lines")).isGreaterThanOrEqualTo(lines.size)
-        assertThat(queryCounter.selectsOn("import_lines", without = "external_id")).isZero()
+            Triple(
+                queryCounter.selectsOn("import_lines"),
+                queryCounter.updatesOn("imports"),
+                queryCounter.updatesOn("import_lines")
+            )
+        }
+
+        assertThat(statementsOfBatch(3)).isEqualTo(Triple(1, 1, 1))
+        assertThat(statementsOfBatch(30)).isEqualTo(Triple(1, 1, 1))
+    }
+
+    @Test
+    fun `should refuse the whole batch and keep every line when one of them was changed by someone else`() {
+
+        val id = upload("card.ofx", card = CARD, content = manyLines(5))
+        val import = importRepository.findByExternalId(UUID.fromString(id))!!
+        val externalIds = lines(id).map { UUID.fromString(it["id"] as String) }
+        val loaded = importLineRepository.findByExternalIds(import, externalIds)
+        val importVersion = dsl.select(IMPORTS.VERSION).from(IMPORTS).where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).fetchSingle().value1()
+
+        dsl.update(IMPORT_LINES)
+            .set(IMPORT_LINES.VERSION, IMPORT_LINES.VERSION.plus(1))
+            .where(IMPORT_LINES.EXTERNAL_ID.eq(externalIds[3]))
+            .execute()
+
+        assertThatThrownBy { importService.updateLines(import, loaded, ImportLineChange(action = ImportAction.IGNORE)) }
+            .isInstanceOfSatisfying(DomainException::class.java) { exception ->
+                assertThat(exception.error).isEqualTo("concurrent-update")
+                assertThat(exception.status).isEqualTo(HttpStatus.CONFLICT)
+            }
+
+        assertThat(dsl.select(IMPORT_LINES.ACTION).from(IMPORT_LINES).where(IMPORT_LINES.EXTERNAL_ID.`in`(externalIds)).fetch(IMPORT_LINES.ACTION))
+            .doesNotContain(ImportAction.IGNORE.name)
+        assertThat(dsl.select(IMPORTS.VERSION).from(IMPORTS).where(IMPORTS.EXTERNAL_ID.eq(UUID.fromString(id))).fetchSingle().value1())
+            .isEqualTo(importVersion)
+    }
+
+    @Test
+    fun `should answer not found when any line of the batch is unknown or from another import`() {
+
+        val id = upload("card.ofx", card = CARD, content = manyLines(3))
+        val lines = lines(id)
+
+        patchBatch(id, """{"lines": ["${lines[0]["id"]}", "${UUID.randomUUID()}"], "action": "IGNORE"}""").expectStatus().isNotFound
+
+        assertThat(lines(id)).isEqualTo(lines)
     }
 
     @Test
@@ -644,6 +706,10 @@ class ImportControllerTest : ImportTestSupport() {
             .jsonPath("$.error").isEqualTo(error)
             .jsonPath("$.totals.lines").isEqualTo(0)
     }
+
+    private fun manyLines(count: Int): ByteArray = statement(
+        *(1..count).map { index -> Entry("$index", "2024-11-%02d".format(index % 28 + 1), "-10.00", "Compra Exemplo $index") }.toTypedArray()
+    )
 
     private fun longMemoOfx(): ByteArray = String(resource("card-statement.ofx"), Charsets.UTF_8)
         .replace("Loja Internacional Exemplo", "L".repeat(600))
