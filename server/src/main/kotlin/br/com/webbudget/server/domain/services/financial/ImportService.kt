@@ -103,7 +103,10 @@ class ImportService(
             )
         }
 
-        lines.forEach { line -> persistLine(import, line) }
+        lines.forEach { line -> refreshDerivedFields(line) }
+
+        importLineRepository.updateAll(lines)
+        importRepository.touch(import.id!!)
     }
 
     fun candidates(import: Import, line: ImportLine): List<ImportCandidate> {
@@ -193,10 +196,14 @@ class ImportService(
         return persistLine(import, line)
     }
 
-    private fun persistLine(import: Import, line: ImportLine): ImportLine {
-
+    private fun refreshDerivedFields(line: ImportLine) {
         line.fromMemory = false
         line.refreshDifferentValue()
+    }
+
+    private fun persistLine(import: Import, line: ImportLine): ImportLine {
+
+        refreshDerivedFields(line)
 
         importLineRepository.update(line)
         importRepository.touch(import.id!!)

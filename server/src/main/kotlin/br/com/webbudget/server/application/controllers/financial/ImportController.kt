@@ -178,7 +178,7 @@ class ImportController(
 
         val import = findImport(id)
 
-        importService.updateLines(import, form.lines!!.map { findLine(import, it) }, importMapper.mapToChange(form))
+        importService.updateLines(import, findLines(import, form.lines!!), importMapper.mapToChange(form))
 
         return ResponseEntity.ok().build()
     }
@@ -204,6 +204,14 @@ class ImportController(
 
     private fun findLine(import: Import, id: UUID): ImportLine =
         importLineRepository.findByExternalId(import, id) ?: throw ResourceNotFoundException()
+
+    private fun findLines(import: Import, ids: List<UUID>): List<ImportLine> {
+
+        val distinctIds = ids.distinct()
+        val found = importLineRepository.findByExternalIds(import, distinctIds).associateBy { it.externalId }
+
+        return distinctIds.map { id -> found[id] ?: throw ResourceNotFoundException() }
+    }
 
     companion object {
         private const val FILE_NAME_MAX_LENGTH = 255

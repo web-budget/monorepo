@@ -22,6 +22,10 @@ class QueryCounter : ExecuteListener {
         statement.startsWith("select") && statement.contains("from \"financial\".\"$table\"")
     }
 
+    fun updatesOn(table: String): Int = statements.count { statement ->
+        statement.startsWith("update \"financial\".\"$table\"")
+    }
+
     fun selectsOn(table: String, without: String): Int = statements.count { statement ->
         statement.startsWith("select") &&
             statement.contains("from \"financial\".\"$table\"") &&
