@@ -114,6 +114,8 @@ class OfxReader {
         val memo = (fields[MEMO] ?: fields[NAME] ?: throw invalidFile()).replace(WHITESPACE, " ")
 
         val installment = INSTALLMENT.matchEntire(memo)
+        val installmentNumber = installment?.groupValues?.get(2)?.let(::parseInstallment)
+        val installmentTotal = installment?.groupValues?.get(3)?.let(::parseInstallment)
 
         val name = deriveName(memo, type)
 
@@ -124,8 +126,8 @@ class OfxReader {
             fitId = fitId,
             memo = memo,
             name = name.take(NAME_MAX_LENGTH),
-            installment = installment?.groupValues?.get(2)?.toInt(),
-            installments = installment?.groupValues?.get(3)?.toInt(),
+            installment = installmentNumber,
+            installments = installmentTotal,
             kind = kindOf(memo, type)
         )
     }
@@ -178,6 +180,8 @@ class OfxReader {
     } catch (_: NumberFormatException) {
         throw invalidFile()
     }
+
+    private fun parseInstallment(text: String): Int = text.toIntOrNull() ?: throw invalidFile()
 
     private fun unescape(text: String): String = text
         .replace("&lt;", "<")
