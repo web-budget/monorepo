@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.registration
 
 import br.com.webbudget.server.domain.entities.registration.CostCenter
+import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
@@ -100,6 +101,12 @@ class CostCenterRepository(
             lockedIds = lockedIds + ids
         }
     }
+
+    fun lockAndFindFullName(id: Long): String = dsl.select(COST_CENTERS.FULL_NAME)
+        .from(COST_CENTERS)
+        .where(COST_CENTERS.ID.eq(id))
+        .forShare()
+        .fetchOne(COST_CENTERS.FULL_NAME) ?: throw ResourceNotFoundException()
 
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<CostCenter> {
 

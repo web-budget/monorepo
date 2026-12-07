@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.registration
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.domain.entities.registration.CostCenter
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.services.registration.CostCenterService
 import br.com.webbudget.server.infrastructure.repository.registration.CostCenterRepository
@@ -14,9 +15,11 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @Sql("/sql/registration/clear-tables.sql", "/sql/registration/create-cost-centers.sql")
 class CostCenterControllerTest : BaseIntegrationTest() {
@@ -432,6 +435,38 @@ class CostCenterControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should build the full name from the parent renamed while a cost center is moved under it`() {
+
+        val carId = UUID.fromString(CAR_ID)
+        val othersId = UUID.fromString(OTHERS_ID)
+
+        val moved = costCenterRepository.findByExternalId(othersId)!!
+        moved.parent = costCenterRepository.findByExternalId(carId)!!
+
+        val renamedParent = costCenterRepository.findByExternalId(carId)!!.apply { name = "Auto" }
+
+        runWhileOtherTransactionHoldsRename(renamedParent) { costCenterService.update(moved) }
+
+        assertThat(costCenterRepository.findByExternalId(othersId)!!.fullName).isEqualTo("Auto > Outros")
+        assertThat(costCenterRepository.findByExternalId(UUID.fromString(TAXES_ID))!!.fullName)
+            .isEqualTo("Auto > Impostos")
+    }
+
+    @Test
+    fun `should build the full name from the parent renamed while a cost center is created under it`() {
+
+        val carId = UUID.fromString(CAR_ID)
+
+        val created = CostCenter(name = "Pecas", fullName = "Pecas", parent = costCenterRepository.findByExternalId(carId))
+
+        val renamedParent = costCenterRepository.findByExternalId(carId)!!.apply { name = "Auto" }
+
+        val createdId = runWhileOtherTransactionHoldsRename(renamedParent) { costCenterService.create(created) }
+
+        assertThat(costCenterRepository.findByExternalId(createdId)!!.fullName).isEqualTo("Auto > Pecas")
+    }
+
+    @Test
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun `should finish the cost center tree over a cycle already stored and not repeat rows`() {
 
@@ -457,6 +492,50 @@ class CostCenterControllerTest : BaseIntegrationTest() {
         assertThat(rows).hasSize(4).doesNotHaveDuplicates()
     }
 
+    private fun <T> runWhileOtherTransactionHoldsRename(renamedParent: CostCenter, action: () -> T): T {
+
+        val renamed = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val renamingPid = AtomicInteger()
+        val outcome = CompletableFuture<T>()
+        val pool = Executors.newFixedThreadPool(2)
+
+        try {
+            val renaming = pool.submit {
+                transactionTemplate.execute {
+                    costCenterService.update(renamedParent)
+                    renamingPid.set(dsl.fetchOne("SELECT pg_backend_pid()")!!.get(0, Int::class.java))
+                    renamed.countDown()
+                    release.await(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                }
+            }
+
+            assertThat(renamed.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue()
+
+            pool.submit { runCatching(action).onSuccess(outcome::complete).onFailure(outcome::completeExceptionally) }
+
+            awaitUntil { outcome.isDone || isBlockedBy(renamingPid.get()) }
+            release.countDown()
+
+            renaming.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            return outcome.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        } finally {
+            release.countDown()
+            pool.shutdownNow()
+        }
+    }
+
+    private fun isBlockedBy(pid: Int): Boolean = dsl.fetchExists(
+        dsl.selectOne().from("pg_stat_activity").where("? = ANY(pg_blocking_pids(pid))", pid)
+    )
+
+    private fun awaitUntil(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LATCH_TIMEOUT_SECONDS)
+        while (!condition() && System.nanoTime() < deadline) {
+            Thread.sleep(POLL_INTERVAL_MILLIS)
+        }
+    }
+
     companion object {
         private const val ENDPOINT_URL = "/private/v1/registration/cost-centers"
         private const val OTHERS_ID = "52e3456b-1b0d-42c5-8be0-07ddaecce441"
@@ -464,5 +543,6 @@ class CostCenterControllerTest : BaseIntegrationTest() {
         private const val TAXES_ID = "99a9e2df-0980-4724-b9a4-bba7d8c12120"
         private const val LATCH_TIMEOUT_SECONDS = 3L
         private const val FUTURE_TIMEOUT_SECONDS = 30L
+        private const val POLL_INTERVAL_MILLIS = 20L
     }
 }
