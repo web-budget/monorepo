@@ -205,11 +205,7 @@ class ImportLineRepository(
         return line
     }
 
-    fun updateAll(updated: List<ImportLine>) {
-
-        if (updated.isEmpty()) {
-            return
-        }
+    fun updateAll(lines: List<ImportLine>) {
 
         val now = LocalDateTime.now()
 
@@ -233,7 +229,7 @@ class ImportLineRepository(
             .where(IMPORT_LINES.ID.eq(DSL.param(ID_PARAMETER, IMPORT_LINES.ID.dataType)))
             .and(IMPORT_LINES.VERSION.eq(DSL.param(CURRENT_VERSION_PARAMETER, IMPORT_LINES.VERSION.dataType)))
 
-        val bindings = updated.map { line ->
+        val bindings = lines.map { line ->
             mapOf(
                 NAME_PARAMETER to line.name,
                 INSTALLMENT_PARAMETER to line.installment,
@@ -262,7 +258,7 @@ class ImportLineRepository(
             throw concurrentUpdate()
         }
 
-        updated.forEach { line ->
+        lines.forEach { line ->
             line.restore(line.id, line.externalId, (line.version!! + 1).toShort(), line.createdOn, now)
         }
     }
@@ -427,6 +423,7 @@ class ImportLineRepository(
 
     private fun ImportCandidate?.idOf(kind: ImportCandidateKind): Long? =
         this?.takeIf { it.kind == kind }?.id
+
     companion object {
         private const val NAME_PARAMETER = "name"
         private const val INSTALLMENT_PARAMETER = "installment"
