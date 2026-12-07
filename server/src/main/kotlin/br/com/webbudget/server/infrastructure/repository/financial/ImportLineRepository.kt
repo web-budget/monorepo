@@ -53,6 +53,14 @@ class ImportLineRepository(
             .fetch()
     ).firstOrNull()
 
+    fun findByExternalIds(import: Import, externalIds: Collection<UUID>): List<ImportLine> = hydrate(
+        import,
+        selectJoined()
+            .where(lines.ID_IMPORT.eq(import.id))
+            .and(lines.EXTERNAL_ID.`in`(externalIds))
+            .fetch()
+    )
+
     fun findAll(import: Import): List<ImportLine> = hydrate(
         import,
         selectJoined()
@@ -195,6 +203,68 @@ class ImportLineRepository(
 
         line.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
         return line
+    }
+
+    fun updateAll(updated: List<ImportLine>) {
+
+        if (updated.isEmpty()) {
+            return
+        }
+
+        val now = LocalDateTime.now()
+
+        val template = dsl.update(IMPORT_LINES)
+            .set(IMPORT_LINES.NAME, DSL.param(NAME_PARAMETER, IMPORT_LINES.NAME.dataType))
+            .set(IMPORT_LINES.INSTALLMENT, DSL.param(INSTALLMENT_PARAMETER, IMPORT_LINES.INSTALLMENT.dataType))
+            .set(IMPORT_LINES.INSTALLMENTS, DSL.param(INSTALLMENTS_PARAMETER, IMPORT_LINES.INSTALLMENTS.dataType))
+            .set(IMPORT_LINES.ACTION, DSL.param(ACTION_PARAMETER, IMPORT_LINES.ACTION.dataType))
+            .set(IMPORT_LINES.FROM_MEMORY, DSL.param(FROM_MEMORY_PARAMETER, IMPORT_LINES.FROM_MEMORY.dataType))
+            .set(IMPORT_LINES.DIFFERENT_VALUE, DSL.param(DIFFERENT_VALUE_PARAMETER, IMPORT_LINES.DIFFERENT_VALUE.dataType))
+            .set(IMPORT_LINES.ID_COST_CENTER, DSL.param(COST_CENTER_PARAMETER, IMPORT_LINES.ID_COST_CENTER.dataType))
+            .set(IMPORT_LINES.ID_CLASSIFICATION, DSL.param(CLASSIFICATION_PARAMETER, IMPORT_LINES.ID_CLASSIFICATION.dataType))
+            .set(IMPORT_LINES.ID_TARGET_WALLET, DSL.param(TARGET_WALLET_PARAMETER, IMPORT_LINES.ID_TARGET_WALLET.dataType))
+            .set(IMPORT_LINES.ID_TARGET_COMPARTMENT, DSL.param(TARGET_COMPARTMENT_PARAMETER, IMPORT_LINES.ID_TARGET_COMPARTMENT.dataType))
+            .set(IMPORT_LINES.ID_TARGET_MOVEMENT, DSL.param(TARGET_MOVEMENT_PARAMETER, IMPORT_LINES.ID_TARGET_MOVEMENT.dataType))
+            .set(IMPORT_LINES.ID_TARGET_PURCHASE, DSL.param(TARGET_PURCHASE_PARAMETER, IMPORT_LINES.ID_TARGET_PURCHASE.dataType))
+            .set(IMPORT_LINES.ID_TARGET_TRANSFER, DSL.param(TARGET_TRANSFER_PARAMETER, IMPORT_LINES.ID_TARGET_TRANSFER.dataType))
+            .set(IMPORT_LINES.ID_TARGET_RECURRING, DSL.param(TARGET_RECURRING_PARAMETER, IMPORT_LINES.ID_TARGET_RECURRING.dataType))
+            .set(IMPORT_LINES.VERSION, DSL.param(NEXT_VERSION_PARAMETER, IMPORT_LINES.VERSION.dataType))
+            .set(IMPORT_LINES.LAST_UPDATE, DSL.param(LAST_UPDATE_PARAMETER, IMPORT_LINES.LAST_UPDATE.dataType))
+            .where(IMPORT_LINES.ID.eq(DSL.param(ID_PARAMETER, IMPORT_LINES.ID.dataType)))
+            .and(IMPORT_LINES.VERSION.eq(DSL.param(CURRENT_VERSION_PARAMETER, IMPORT_LINES.VERSION.dataType)))
+
+        val bindings = updated.map { line ->
+            mapOf(
+                NAME_PARAMETER to line.name,
+                INSTALLMENT_PARAMETER to line.installment,
+                INSTALLMENTS_PARAMETER to line.installments,
+                ACTION_PARAMETER to line.action.name,
+                FROM_MEMORY_PARAMETER to line.fromMemory,
+                DIFFERENT_VALUE_PARAMETER to line.differentValue,
+                COST_CENTER_PARAMETER to line.costCenter?.id,
+                CLASSIFICATION_PARAMETER to line.classification?.id,
+                TARGET_WALLET_PARAMETER to line.targetWallet?.id,
+                TARGET_COMPARTMENT_PARAMETER to line.targetCompartment?.id,
+                TARGET_MOVEMENT_PARAMETER to line.link.idOf(ImportCandidateKind.MOVEMENT),
+                TARGET_PURCHASE_PARAMETER to line.link.idOf(ImportCandidateKind.PURCHASE),
+                TARGET_TRANSFER_PARAMETER to line.link.idOf(ImportCandidateKind.TRANSFER),
+                TARGET_RECURRING_PARAMETER to line.link.idOf(ImportCandidateKind.RECURRING),
+                NEXT_VERSION_PARAMETER to (line.version!! + 1).toShort(),
+                LAST_UPDATE_PARAMETER to now,
+                ID_PARAMETER to line.id,
+                CURRENT_VERSION_PARAMETER to line.version
+            )
+        }
+
+        val counts = dsl.batch(template).bind(*bindings.toTypedArray()).execute()
+
+        if (counts.any { count -> count != 1 }) {
+            throw concurrentUpdate()
+        }
+
+        updated.forEach { line ->
+            line.restore(line.id, line.externalId, (line.version!! + 1).toShort(), line.createdOn, now)
+        }
     }
 
     fun updateResult(line: ImportLine) {
@@ -357,6 +427,26 @@ class ImportLineRepository(
 
     private fun ImportCandidate?.idOf(kind: ImportCandidateKind): Long? =
         this?.takeIf { it.kind == kind }?.id
+    companion object {
+        private const val NAME_PARAMETER = "name"
+        private const val INSTALLMENT_PARAMETER = "installment"
+        private const val INSTALLMENTS_PARAMETER = "installments"
+        private const val ACTION_PARAMETER = "action"
+        private const val FROM_MEMORY_PARAMETER = "fromMemory"
+        private const val DIFFERENT_VALUE_PARAMETER = "differentValue"
+        private const val COST_CENTER_PARAMETER = "costCenter"
+        private const val CLASSIFICATION_PARAMETER = "classification"
+        private const val TARGET_WALLET_PARAMETER = "targetWallet"
+        private const val TARGET_COMPARTMENT_PARAMETER = "targetCompartment"
+        private const val TARGET_MOVEMENT_PARAMETER = "targetMovement"
+        private const val TARGET_PURCHASE_PARAMETER = "targetPurchase"
+        private const val TARGET_TRANSFER_PARAMETER = "targetTransfer"
+        private const val TARGET_RECURRING_PARAMETER = "targetRecurring"
+        private const val NEXT_VERSION_PARAMETER = "nextVersion"
+        private const val LAST_UPDATE_PARAMETER = "lastUpdate"
+        private const val ID_PARAMETER = "id"
+        private const val CURRENT_VERSION_PARAMETER = "currentVersion"
+    }
 }
 
 data class ImportLineCriteria(
