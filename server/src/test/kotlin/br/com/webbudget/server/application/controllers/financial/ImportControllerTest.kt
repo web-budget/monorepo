@@ -528,6 +528,17 @@ class ImportControllerTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should apply a batch with a repeated line once`() {
+
+        val id = upload("card.ofx", card = CARD, content = manyLines(3))
+        val line = lines(id)[0]
+
+        patchBatch(id, """{"lines": ["${line["id"]}", "${line["id"]}"], "action": "IGNORE"}""").expectStatus().isOk
+
+        assertThat(lines(id)[0]["action"]).isEqualTo("IGNORE")
+    }
+
+    @Test
     fun `should answer not found when any line of the batch is unknown or from another import`() {
 
         val id = upload("card.ofx", card = CARD, content = manyLines(3))
