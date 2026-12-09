@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, onMounted } from 'vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -29,9 +29,8 @@ async function renderOnPhone(gravatarEnabled: boolean) {
       auth: { session: { name: 'Maria', email: 'maria@example.com', gravatarEnabled } },
     },
   })
-  const wrapper = mountInSidebar(OpenSidebar, {}, plugins)
+  mountInSidebar(OpenSidebar, {}, plugins)
   await flushPromises()
-  return wrapper
 }
 
 describe('AppSidebar', () => {
@@ -47,24 +46,20 @@ describe('AppSidebar', () => {
   })
 
   describe('on the phone', () => {
+    afterEach(() => useCompactViewport(false))
+
     it('puts the gravatar photo over the initials in the footer of the menu', async () => {
-      const wrapper = await renderOnPhone(true)
+      await renderOnPhone(true)
 
       expect(document.body.textContent).toContain('maria@example.com')
       expect(document.body.querySelectorAll(avatarImage)).toHaveLength(1)
-
-      wrapper.unmount()
-      useCompactViewport(false)
     })
 
     it('shows only the initials when gravatar is disabled', async () => {
-      const wrapper = await renderOnPhone(false)
+      await renderOnPhone(false)
 
       expect(document.body.textContent).toContain('maria@example.com')
       expect(document.body.querySelector('img')).toBeNull()
-
-      wrapper.unmount()
-      useCompactViewport(false)
     })
   })
 })
