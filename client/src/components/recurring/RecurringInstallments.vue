@@ -12,7 +12,6 @@ const progress = computed(() => installmentProgress(props.recurringMovement))
 
 <template>
   <span v-if="progress" class="inline-flex items-center gap-2" data-slot="installments">
-    <span class="font-mono tabular-nums">{{ progress.current }}/{{ progress.total }}</span>
     <span class="bg-muted h-1.5 w-12 overflow-hidden rounded-sm" aria-hidden="true">
       <span
         class="bg-primary block h-full rounded-sm"
@@ -20,6 +19,7 @@ const progress = computed(() => installmentProgress(props.recurringMovement))
         :style="{ width: `${progress.percentage}%` }"
       />
     </span>
+    <span class="font-mono tabular-nums">{{ progress.current }}/{{ progress.total }}</span>
   </span>
   <span v-else class="text-muted-foreground" data-slot="installments">
     {{ $t('recurrent-movement.installments.indefinite') }}

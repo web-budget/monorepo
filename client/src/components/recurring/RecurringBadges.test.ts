@@ -21,6 +21,18 @@ describe('RecurringInstallments', () => {
     expect(wrapper.find('[data-slot="installments-bar"]').attributes('style')).toContain('25%')
   })
 
+  it('puts the bar before the installment count', () => {
+    const wrapper = mount(RecurringInstallments, {
+      props: { recurringMovement: { installments: 12, launchedInstallments: 3 } },
+      ...plugins(),
+    })
+
+    const children = wrapper.find('[data-slot="installments"]').element.children
+
+    expect(children[0]!.querySelector('[data-slot="installments-bar"]')).not.toBeNull()
+    expect(children[1]!.textContent).toBe('3/12')
+  })
+
   it('says indefinite when the server leaves the deadline out', () => {
     const wrapper = mount(RecurringInstallments, {
       props: { recurringMovement: {} },
