@@ -209,11 +209,12 @@ describe('movement form conversions', () => {
     ).toEqual({ wallet: 'w-1', paidOn: '', discount: null })
   })
 
-  it('builds the update form without type and period', () => {
+  it('builds the update form with the period and without type', () => {
     expect(toMovementUpdateForm({ ...values, dueDate: '2026-11-25' })).toEqual({
       name: 'Água',
       value: 96.12,
       dueDate: '2026-11-25',
+      financialPeriod: 'p-1',
       costCenter: 'cc-1',
       classification: 'cl-1',
       description: null,

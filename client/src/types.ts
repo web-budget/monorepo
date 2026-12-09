@@ -609,6 +609,7 @@ export interface MovementUpdateForm {
   name: string
   value: number
   dueDate?: string | null
+  financialPeriod: string
   classification: string
   costCenter: string
   description?: string | null

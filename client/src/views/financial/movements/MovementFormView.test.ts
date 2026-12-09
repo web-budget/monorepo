@@ -518,7 +518,7 @@ describe('MovementFormView', () => {
     ])
   })
 
-  it('loads a movement for editing with the type and the period locked', async () => {
+  it('loads a movement for editing with the type locked and the period editable', async () => {
     vi.mocked(movementsApi.findById).mockResolvedValue(existing)
 
     const { wrapper } = await render('m-1')
@@ -531,8 +531,22 @@ describe('MovementFormView', () => {
     expect(wrapper.findAllComponents(SegmentedField)).toHaveLength(0)
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Pagamento')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Salvar')
-    expect(wrapper.findAllComponents(SelectField)[0]!.props('disabled')).toBe(true)
+    expect(wrapper.findAllComponents(SelectField)[0]!.props('disabled')).toBeFalsy()
     expect(comboboxField(wrapper, 'costCenter').props('disabled')).toBeFalsy()
+  })
+
+  it('saves the movement in the period chosen while editing', async () => {
+    vi.mocked(movementsApi.findById).mockResolvedValue(existing)
+    vi.mocked(movementsApi.update).mockResolvedValue(existing)
+    const { wrapper } = await render('m-1')
+
+    selects(wrapper)[0]!.vm.$emit('update:modelValue', 'p-11')
+    await submit(wrapper)
+
+    expect(movementsApi.update).toHaveBeenCalledWith(
+      'm-1',
+      expect.objectContaining({ financialPeriod: 'p-11' }),
+    )
   })
 
   it('shows an income being edited as income and one without cost center', async () => {
@@ -560,6 +574,7 @@ describe('MovementFormView', () => {
       name: 'Conta de luz',
       value: 96.12,
       dueDate: '2026-11-20',
+      financialPeriod: 'p-10',
       costCenter: 'cc-1',
       classification: 'cl-1',
       description: 'Mensal',
@@ -581,6 +596,19 @@ describe('MovementFormView', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain('não está aberto')
+  })
+
+  it('shows the server error when the target period of the edit is not open', async () => {
+    vi.mocked(movementsApi.findById).mockResolvedValue(existing)
+    vi.mocked(movementsApi.update).mockRejectedValue(
+      problem(400, { error: 'move-target-not-open' }),
+    )
+    const { wrapper } = await render('m-1')
+
+    selects(wrapper)[0]!.vm.$emit('update:modelValue', 'p-11')
+    await submit(wrapper)
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('período de destino')
   })
 
   it('shows the server error when the options cannot be loaded', async () => {
