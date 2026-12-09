@@ -8,6 +8,8 @@ import { useAuthStore } from '@/stores/auth'
 import { createTestPlugins, mountInSidebar } from '@/test/mounting'
 import type { Role } from '@/types'
 
+const avatarImage = 'img[src="/private/v1/auth/avatar"]'
+
 const allRoles: Role[] = ['REGISTRATION', 'FINANCIAL', 'ADMINISTRATION', 'DASHBOARDS']
 
 const session = {
@@ -22,9 +24,11 @@ const session = {
   roles: allRoles,
 }
 
-async function render(options: { path?: string; roles?: Role[] } = {}) {
+async function render(options: { path?: string; roles?: Role[]; gravatarEnabled?: boolean } = {}) {
   const { router, plugins } = createTestPlugins({
-    initialState: { auth: { session } },
+    initialState: {
+      auth: { session: { ...session, gravatarEnabled: options.gravatarEnabled ?? true } },
+    },
     routes: [
       { path: '/registration/:rest(.*)*', component: { render: () => h('div') } },
       { path: '/login', name: 'login', component: { render: () => h('div') } },
@@ -137,6 +141,25 @@ describe('TopBar', () => {
     await openUserMenu(wrapper)
 
     expect(document.body.textContent).toContain('ana@example.com')
+  })
+
+  it('puts the gravatar photo over the initials in the button and in the menu header', async () => {
+    const { wrapper } = await render()
+
+    expect(wrapper.findAll(avatarImage)).toHaveLength(1)
+
+    await openUserMenu(wrapper)
+
+    expect(document.body.querySelectorAll(`[role="menu"] ${avatarImage}`)).toHaveLength(1)
+  })
+
+  it('shows only the initials when gravatar is disabled', async () => {
+    const { wrapper } = await render({ gravatarEnabled: false })
+
+    await openUserMenu(wrapper)
+
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(document.body.querySelector('[role="menu"] img')).toBeNull()
   })
 
   it('offers the three themes and marks the current mode', async () => {

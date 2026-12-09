@@ -27,6 +27,7 @@ const session: SessionResponse = {
   totpEnabled: false,
   totpRequired: false,
   demoModeEnabled: false,
+  gravatarEnabled: true,
   roles: ['ADMINISTRATION', 'REGISTRATION'],
 }
 
@@ -391,6 +392,17 @@ describe('useAuthStore', () => {
 
     store.session = session
     expect(store.isApproved).toBe(true)
+  })
+
+  it('avatarUrl is the avatar endpoint only when the session has gravatar enabled', () => {
+    const store = useAuthStore()
+    expect(store.avatarUrl).toBeUndefined()
+
+    store.session = session
+    expect(store.avatarUrl).toBe('/private/v1/auth/avatar')
+
+    store.session = { ...session, gravatarEnabled: false }
+    expect(store.avatarUrl).toBeUndefined()
   })
 
   it('linkGoogle() opens the session once the link is done', async () => {

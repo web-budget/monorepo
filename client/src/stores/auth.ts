@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { authApi } from '@/api/auth'
+import { authApi, AVATAR_URL } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import router from '@/router'
 import { isPublicRoute } from '@/router/publicRoutes'
@@ -30,6 +30,7 @@ export const useAuthStore = defineStore('auth', () => {
   const registeredEmail = ref<string | null>(null)
   const isAuthenticated = computed(() => session.value !== null)
   const isApproved = computed(() => session.value?.status === 'APPROVED')
+  const avatarUrl = computed(() => (session.value?.gravatarEnabled ? AVATAR_URL : undefined))
 
   function hasRole(role: Role): boolean {
     return session.value?.roles.includes(role) ?? false
@@ -165,6 +166,7 @@ export const useAuthStore = defineStore('auth', () => {
     registeredEmail,
     isAuthenticated,
     isApproved,
+    avatarUrl,
     loading,
     endingSession,
     restoringSession,

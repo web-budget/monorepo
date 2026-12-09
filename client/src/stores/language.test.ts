@@ -25,6 +25,7 @@ const session: SessionResponse = {
   totpEnabled: false,
   totpRequired: false,
   demoModeEnabled: false,
+  gravatarEnabled: true,
   roles: [],
 }
 

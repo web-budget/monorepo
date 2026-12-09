@@ -22,14 +22,14 @@ const accountDialog = useAccountDialog()
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button variant="ghost" class="h-9 gap-2 px-1 md:pr-2" :aria-label="$t('layout.user-menu')">
-        <UserAvatar :name="auth.session?.name" />
+        <UserAvatar :name="auth.session?.name" :photo="auth.avatarUrl" />
         <span class="font-medium max-md:hidden">{{ auth.session?.name }}</span>
         <ChevronDown class="max-md:hidden" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-72">
       <DropdownMenuLabel class="flex items-center gap-3 font-normal">
-        <UserAvatar :name="auth.session?.name" class="size-9" />
+        <UserAvatar :name="auth.session?.name" :photo="auth.avatarUrl" class="size-9" />
         <div class="grid min-w-0">
           <span class="truncate font-medium">{{ auth.session?.name }}</span>
           <span class="text-muted-foreground truncate text-xs">{{ auth.session?.email }}</span>
