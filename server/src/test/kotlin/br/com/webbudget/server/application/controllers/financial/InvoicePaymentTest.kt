@@ -234,7 +234,7 @@ class InvoicePaymentTest : BaseIntegrationTest() {
             .uri("$MOVEMENTS_URL/${paymentId()}")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
-                """{"name": "Other", "value": 1, "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$HEALTH_COST_CENTER"}"""
+                """{"name": "Other", "value": 1, "financialPeriod": "$OTHER_OPEN_PERIOD", "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$HEALTH_COST_CENTER"}"""
             )
             .exchange()
             .expectStatus().isBadRequest
@@ -305,6 +305,7 @@ class InvoicePaymentTest : BaseIntegrationTest() {
         private const val CARD = "3c9a7e52-1f4b-4d0a-8e6c-2b7d9f1a0b01"
         private const val WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a01"
         private const val OPEN_PERIOD = "2a7b99bc-f077-4dbf-8458-87c5d0e8fd7a"
+        private const val OTHER_OPEN_PERIOD = "6248abb7-a8ad-4d2b-a0a4-0417b98cb008"
         private const val EXPENSE_CLASSIFICATION = "503cee43-583e-4df5-a9db-8bf049cf6a8d"
         private const val HEALTH_COST_CENTER = "338c8eea-6d53-4e68-882d-cec57c0ac49f"
     }

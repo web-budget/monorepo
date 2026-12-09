@@ -104,7 +104,7 @@ class FinancialPeriodClosingTest : BaseIntegrationTest() {
 
         listOf(
             restTestClient.put().uri("/private/v1/financial/movements/$salary").contentType(MediaType.APPLICATION_JSON)
-                .body("""{"name": "Salary", "value": 1.00, "classification": "$INCOME", "costCenter": "$COST_CENTER"}""")
+                .body("""{"name": "Salary", "value": 1.00, "financialPeriod": "$DECEMBER", "classification": "$INCOME", "costCenter": "$COST_CENTER"}""")
                 .exchange(),
             restTestClient.delete().uri("/private/v1/financial/movements/$salary").exchange(),
             restTestClient.patch().uri("/private/v1/financial/movements/$salary/undo-payment").exchange(),

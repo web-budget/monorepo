@@ -161,6 +161,7 @@ export function toMovementUpdateForm(values: MovementFormValues): MovementUpdate
     name: values.name,
     value: values.value,
     dueDate: blankToNull(values.dueDate),
+    financialPeriod: values.financialPeriod,
     costCenter: values.costCenter,
     classification: values.classification,
     description: blankToNull(values.description),

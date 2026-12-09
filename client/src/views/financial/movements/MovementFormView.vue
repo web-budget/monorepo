@@ -243,7 +243,6 @@ onMounted(async () => {
         name="financialPeriod"
         :label="$t('movement.form.period')"
         :options="periodChoices"
-        :disabled="updating"
         :hint="$t('movement.form.period-hint')"
         required
       />
