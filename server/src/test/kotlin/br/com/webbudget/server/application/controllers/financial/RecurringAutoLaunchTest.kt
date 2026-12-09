@@ -83,11 +83,12 @@ class RecurringAutoLaunchTest : BaseIntegrationTest() {
             .expectBody().jsonPath("$.recurringLaunch.launched[0].movement.value").isEqualTo(100.0)
 
         val movement = dsl.selectFrom(MOVEMENTS).fetchSingle().externalId
+        val period = dsl.selectFrom(FINANCIAL_PERIODS).where(FINANCIAL_PERIODS.NAME.eq("09/2024")).fetchSingle().externalId
 
         restTestClient.put()
             .uri("/private/v1/financial/movements/$movement")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name": "Electricity", "value": 142.35, "classification": "$CLASSIFICATION", "costCenter": "$COST_CENTER"}""")
+            .body("""{"name": "Electricity", "value": 142.35, "financialPeriod": "$period", "classification": "$CLASSIFICATION", "costCenter": "$COST_CENTER"}""")
             .exchange()
             .expectStatus().isOk
 

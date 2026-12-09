@@ -129,6 +129,9 @@ class MovementMapper(
         }
     }
 
+    fun mapToTarget(form: MovementUpdateForm): FinancialPeriodReference =
+        movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!) ?: throw ResourceNotFoundException()
+
     fun mapToTarget(form: MovementMoveForm?, movement: Movement): FinancialPeriodReference {
 
         val requested = form?.financialPeriod

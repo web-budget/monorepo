@@ -683,7 +683,7 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/financial/movements/$first")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
-                """{"name": "Electricity", "value": 130.55, "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$COST_CENTER"}"""
+                """{"name": "Electricity", "value": 130.55, "financialPeriod": "$OPEN_PERIOD", "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$COST_CENTER"}"""
             )
             .exchange()
             .expectStatus().isOk

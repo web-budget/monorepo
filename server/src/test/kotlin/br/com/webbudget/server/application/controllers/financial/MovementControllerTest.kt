@@ -337,6 +337,112 @@ class MovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should move the movement to another open period when updating it`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(name = "Gym moved", period = EXPIRED_PERIOD))
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.name").isEqualTo("Gym moved")
+            .jsonPath("$.financialPeriod.id").isEqualTo(EXPIRED_PERIOD)
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.financialPeriod.id").isEqualTo(EXPIRED_PERIOD)
+    }
+
+    @Test
+    fun `should keep the period when the update sends the same one`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(name = "Gym same period", period = OPEN_PERIOD))
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.financialPeriod.id").isEqualTo(OPEN_PERIOD)
+    }
+
+    @Test
+    fun `should answer bad request when updating to a closed period`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(period = CLOSED_PERIOD))
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("move-target-not-open")
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.financialPeriod.id").isEqualTo(OPEN_PERIOD)
+    }
+
+    @Test
+    fun `should not move a movement out of a closed period when updating it`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$SALARY_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(classification = INCOME_CLASSIFICATION, period = OPEN_PERIOD))
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("financial-period-not-open")
+    }
+
+    @Test
+    fun `should not move a paid movement when updating it`() {
+
+        pay(GYM_ID).expectStatus().isOk
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(period = EXPIRED_PERIOD))
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("movement-already-paid")
+    }
+
+    @Test
+    fun `should answer unprocessable content when the update does not send the period`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(period = null))
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.financialPeriod").isEqualTo("is-null")
+    }
+
+    @Test
+    fun `should answer not found when updating to an unknown period`() {
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/$GYM_ID")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(updateBody(period = UUID.randomUUID().toString()))
+            .exchange()
+            .expectStatus().isNotFound
+    }
+
+    @Test
     fun `should answer bad request when updating with a classification of another type`() {
 
         restTestClient.put()
@@ -800,10 +906,11 @@ class MovementControllerTest : BaseIntegrationTest() {
     private fun updateBody(
         name: String = "Movement",
         classification: String = EXPENSE_CLASSIFICATION,
+        period: String? = OPEN_PERIOD,
         extra: String = ""
     ) = """
         {"name": "$name", "value": 10.50, "classification": "$classification",
-         "costCenter": "$HOME_COST_CENTER"$extra}
+         "costCenter": "$HOME_COST_CENTER"${period?.let { """, "financialPeriod": "$it"""" } ?: ""}$extra}
     """.trimIndent()
 
     companion object {

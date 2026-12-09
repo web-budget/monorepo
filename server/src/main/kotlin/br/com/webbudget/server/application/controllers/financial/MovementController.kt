@@ -89,9 +89,10 @@ class MovementController(
         @RequestBody @Valid form: MovementUpdateForm
     ): ResponseEntity<MovementView> {
 
+        val target = movementMapper.mapToTarget(form)
         val movement = movementMapper.mapToDomain(form, findMovement(id))
 
-        return ResponseEntity.ok(movementMapper.mapToView(movementService.update(movement)))
+        return ResponseEntity.ok(movementMapper.mapToView(movementService.update(movement, target)))
     }
 
     @DeleteMapping("/{id}")

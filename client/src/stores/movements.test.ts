@@ -150,7 +150,13 @@ describe('useMovementsStore', () => {
       }),
     ).resolves.toBe('m-9')
 
-    await store.update('m-1', { name: 'Rent 2', value: 1, classification: 'cl', costCenter: 'cc' })
+    await store.update('m-1', {
+      name: 'Rent 2',
+      value: 1,
+      financialPeriod: 'p',
+      classification: 'cl',
+      costCenter: 'cc',
+    })
     expect(store.movement?.name).toBe('Rent 2')
 
     await store.remove('m-1')
