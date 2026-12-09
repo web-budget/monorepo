@@ -526,9 +526,14 @@ describe('MovementFormView', () => {
     expect(wrapper.find('h1').text()).toBe('Editar movimento')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Conta de água')
     expect((field(wrapper, 'value').element as HTMLInputElement).value).toMatch(/96,12/)
-    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Despesa')
+    const buttons = segmented(wrapper, 'type').findAll('button')
+    expect(buttons.map((button) => button.text())).toEqual(['Despesa', 'Receita'])
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
+    expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
     expect(wrapper.text()).toContain('O tipo não muda depois de lançado.')
-    expect(wrapper.findAllComponents(SegmentedField)).toHaveLength(0)
+    expect(wrapper.findAllComponents(SegmentedField).map((item) => item.props('name'))).toEqual([
+      'type',
+    ])
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Pagamento')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Salvar')
     expect(wrapper.findAllComponents(SelectField)[0]!.props('disabled')).toBe(true)
@@ -545,7 +550,9 @@ describe('MovementFormView', () => {
 
     const { wrapper } = await render('m-1')
 
-    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Receita')
+    const buttons = segmented(wrapper, 'type').findAll('button')
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true'])
+    expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
   })
 
   it('saves the changes and goes to the detail', async () => {

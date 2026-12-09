@@ -13,7 +13,6 @@ import SegmentedField from '@/components/forms/SegmentedField.vue'
 import ComboboxField from '@/components/forms/ComboboxField.vue'
 import StatusSection from '@/components/forms/StatusSection.vue'
 import StatusToggle from '@/components/forms/StatusToggle.vue'
-import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import {
@@ -112,8 +111,7 @@ onMounted(() => run(options.load))
       :title="$t('recurrent-movement.sections.type')"
       :description="updating ? $t('recurrent-movement.form.type-hint') : undefined"
     >
-      <MovementTypeBadge v-if="updating" :type="income ? 'INCOME' : 'EXPENSE'" />
-      <SegmentedField v-else name="type" :options="typeChoices" />
+      <SegmentedField name="type" :options="typeChoices" :disabled="updating" />
     </FormSection>
     <FormSection :title="$t('recurrent-movement.sections.identification')">
       <InputField

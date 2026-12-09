@@ -7,6 +7,7 @@ import {
 } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
+import SegmentedField from '@/components/forms/SegmentedField.vue'
 import { pickComboboxValue } from '@/test/combobox'
 import { mountView, pageOf, problem, settle } from '@/test/crud'
 import type {
@@ -315,6 +316,12 @@ describe('RecurringMovementFormView', () => {
 
     expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
     expect(field(wrapper, 'installments').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="movement-type"]').text()).toBe('Receita')
+    const buttons = wrapper
+      .findAllComponents(SegmentedField)
+      .find((component) => component.props('name') === 'type')!
+      .findAll('button')
+    expect(buttons.map((button) => button.text())).toEqual(['Despesa', 'Receita'])
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true'])
+    expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
   })
 })
