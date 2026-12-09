@@ -1,16 +1,21 @@
 package br.com.webbudget.server.application.payloads.financial
 
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_EMPTY
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_ITEMS
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonUnwrapped
 import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -115,7 +120,37 @@ data class ImportView(
     val totals: ImportLineTotalsView,
     val result: ImportResultView,
     val warnings: ImportWarningsView,
-    val undoBlockers: List<ImportBlockerView>
+    val undoBlockers: List<ImportBlockerView>,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val reimbursement: ImportReimbursementView?,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val reimbursementDefaults: ImportReimbursementDefaultsView?
+)
+
+data class ImportReimbursementMovementView(
+    val id: UUID,
+    val status: String
+)
+
+enum class ImportReimbursementState { OPEN, PAID, DELETED }
+
+data class ImportReimbursementView(
+    val name: String,
+    val value: BigDecimal,
+    val costCenter: MovementCostCenterView,
+    val classification: MovementClassificationView,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val movement: ImportReimbursementMovementView?,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val state: ImportReimbursementState?
+)
+
+data class ImportReimbursementDefaultsView(
+    val name: String,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val costCenter: MovementCostCenterView?,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val classification: MovementClassificationView?
 )
 
 data class ImportWalletView(
@@ -204,6 +239,19 @@ data class ImportLineUpdateForm(
     val installment: Int? = null,
     val installments: Int? = null,
     val openEnded: Boolean? = null
+)
+
+data class ImportReimbursementForm(
+    @field:Size(message = MAX_CHARS, max = 150)
+    @field:NotBlank(message = IS_NULL_OR_BLANK)
+    val name: String?,
+    @field:NotNull(message = IS_NULL)
+    @field:Positive(message = IS_NOT_POSITIVE)
+    val value: BigDecimal?,
+    @field:NotNull(message = IS_NULL)
+    val costCenter: UUID?,
+    @field:NotNull(message = IS_NULL)
+    val classification: UUID?
 )
 
 data class ImportLinesBatchForm(

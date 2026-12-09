@@ -10,13 +10,17 @@ import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
 import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChange
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_LINK_NOT_AVAILABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_DISCARDABLE
 import br.com.webbudget.server.domain.validators.OnCreateValidation
+import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.financial.ImportLineValidator
+import br.com.webbudget.server.domain.validators.financial.ImportReimbursementValidator
 import br.com.webbudget.server.domain.validators.financial.ImportValidator
 import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
@@ -48,7 +52,11 @@ class ImportService(
     @OnCreateValidation
     private val creationValidators: List<ImportValidator>,
     @OnUpdateValidation
-    private val lineValidators: List<ImportLineValidator>
+    private val lineValidators: List<ImportLineValidator>,
+    @OnUpdateValidation
+    private val reimbursementValidators: List<ImportReimbursementValidator>,
+    @OnDeleteValidation
+    private val reimbursementRemovalValidators: List<ImportReimbursementValidator>
 ) {
 
     @Transactional
@@ -71,6 +79,26 @@ class ImportService(
         }
 
         importRepository.delete(import)
+    }
+
+    @Transactional
+    fun saveReimbursement(import: Import, reimbursement: ImportReimbursement): Import {
+
+        reimbursementValidators.forEach { it.validate(ImportReimbursementChange(import, reimbursement)) }
+
+        import.reimbursement = reimbursement
+
+        return importRepository.update(import)
+    }
+
+    @Transactional
+    fun removeReimbursement(import: Import): Import {
+
+        reimbursementRemovalValidators.forEach { it.validate(ImportReimbursementChange(import, null)) }
+
+        import.reimbursement = null
+
+        return importRepository.update(import)
     }
 
     @Transactional

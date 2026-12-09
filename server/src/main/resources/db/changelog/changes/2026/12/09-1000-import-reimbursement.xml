@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="09-1000-1" author="${claude}">
+        <sql>
+            ALTER TABLE financial.imports
+                ADD COLUMN reimbursement_name varchar(150),
+                ADD COLUMN reimbursement_value numeric(15, 2),
+                ADD COLUMN id_reimbursement_cost_center bigint,
+                ADD COLUMN id_reimbursement_classification bigint,
+                ADD COLUMN id_reimbursement_movement bigint,
+                ADD CONSTRAINT fk_reimbursement_cost_centers_on_imports FOREIGN KEY (id_reimbursement_cost_center) REFERENCES registration.cost_centers (id),
+                ADD CONSTRAINT fk_reimbursement_classifications_on_imports FOREIGN KEY (id_reimbursement_classification) REFERENCES registration.classifications (id),
+                ADD CONSTRAINT fk_reimbursement_movements_on_imports FOREIGN KEY (id_reimbursement_movement) REFERENCES financial.movements (id) ON DELETE SET NULL,
+                ADD CONSTRAINT ck_imports_on_reimbursement_fields CHECK (
+                    (reimbursement_name IS NULL AND reimbursement_value IS NULL AND id_reimbursement_cost_center IS NULL AND id_reimbursement_classification IS NULL)
+                    OR (reimbursement_name IS NOT NULL AND reimbursement_value IS NOT NULL AND id_reimbursement_cost_center IS NOT NULL AND id_reimbursement_classification IS NOT NULL)
+                ),
+                ADD CONSTRAINT ck_imports_on_reimbursement_value CHECK (reimbursement_value IS NULL OR reimbursement_value &gt; 0),
+                ADD CONSTRAINT ck_imports_on_reimbursement_target CHECK (reimbursement_name IS NULL OR target = 'CARD');
+            CREATE UNIQUE INDEX ix_imports_on_reimbursement_movement ON financial.imports (id_reimbursement_movement);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE financial.imports
+                    DROP COLUMN id_reimbursement_movement,
+                    DROP COLUMN id_reimbursement_classification,
+                    DROP COLUMN id_reimbursement_cost_center,
+                    DROP COLUMN reimbursement_value,
+                    DROP COLUMN reimbursement_name;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

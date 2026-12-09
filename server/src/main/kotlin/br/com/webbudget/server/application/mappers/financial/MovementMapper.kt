@@ -6,6 +6,7 @@ import br.com.webbudget.server.application.payloads.financial.MovementClassifica
 import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
 import br.com.webbudget.server.application.payloads.financial.MovementCreateForm
 import br.com.webbudget.server.application.payloads.financial.MovementFinancialPeriodView
+import br.com.webbudget.server.application.payloads.financial.MovementImportView
 import br.com.webbudget.server.application.payloads.financial.MovementInvoiceView
 import br.com.webbudget.server.application.payloads.financial.ClosingInvoiceView
 import br.com.webbudget.server.application.payloads.financial.ClosingOpenMovementsView
@@ -62,7 +63,8 @@ class MovementMapper(
             },
             recurringMovement = movement.recurringMovement?.let {
                 MovementRecurringView(it.externalId, it.name, it.card?.let { card -> PaymentCardView(card.externalId, card.name, card.lastFourDigits) })
-            }
+            },
+            importReimbursement = mapToImportView(movement)
         )
     }
 
@@ -82,7 +84,8 @@ class MovementMapper(
             classification = mapToClassificationView(movement),
             costCenter = mapToCostCenterView(movement),
             financialPeriod = mapToPeriodView(movement.financialPeriod, today),
-            invoicePayment = movement.isInvoicePayment()
+            invoicePayment = movement.isInvoicePayment(),
+            importReimbursement = mapToImportView(movement)
         )
     }
 
@@ -174,6 +177,8 @@ class MovementMapper(
 
     private fun mapToClosingPeriodView(period: FinancialPeriodReference) =
         ClosingPeriodView(period.externalId, period.name, period.startingAt, period.endingAt)
+
+    private fun mapToImportView(movement: Movement) = movement.importReimbursement?.let { MovementImportView(it.externalId, it.fileName) }
 
     private fun mapToClassificationView(movement: Movement) = movement.classification?.let {
         MovementClassificationView(it.externalId, it.name, it.type)

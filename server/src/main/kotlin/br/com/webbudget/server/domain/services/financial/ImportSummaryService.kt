@@ -5,14 +5,17 @@ import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursementDefaults
 import br.com.webbudget.server.domain.entities.financial.ImportSummary
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
 import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
+import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -24,7 +27,10 @@ class ImportSummaryService(
     private val importLineRepository: ImportLineRepository,
     private val importCandidateRepository: ImportCandidateRepository,
     private val invoiceRepository: InvoiceRepository,
-    private val movementReferenceRepository: MovementReferenceRepository
+    private val movementReferenceRepository: MovementReferenceRepository,
+    private val importRepository: ImportRepository,
+    private val movementRepository: MovementRepository,
+    private val importInvoiceProjection: ImportInvoiceProjection
 ) {
 
     fun summarize(import: Import): ImportSummary {
@@ -42,7 +48,8 @@ class ImportSummaryService(
                 null,
                 BigDecimal.ZERO,
                 null,
-                import.wallet?.let { movementReferenceRepository.findWalletBalances(it.id).compartments.size } ?: 0
+                import.wallet?.let { movementReferenceRepository.findWalletBalances(it.id).compartments.size } ?: 0,
+                import.reimbursement?.movementId?.let { movementRepository.findById(it) }
             )
         }
 
@@ -62,7 +69,7 @@ class ImportSummaryService(
         val ignoredCredits = lines.filter { it.action == ImportAction.IGNORE && it.isCredit && it.kind != OfxTransactionKind.PAYMENT_RECEIVED }
             .fold(BigDecimal.ZERO) { total, line -> total.add(line.value) }
 
-        val afterSave = lines.fold(invoice.value) { total, line -> total.add(invoiceEffect(line)) }
+        val afterSave = importInvoiceProjection.afterSave(invoice, lines)
 
         val unlinked = importCandidateRepository.findOpenMovements(import.financialPeriod.id, Movement.Type.EXPENSE)
             .filter { it.recurringId != null && it.recurringCardId == card.id }
@@ -75,7 +82,8 @@ class ImportSummaryService(
             afterSave = afterSave,
             ledgerBalance = import.ledgerBalance,
             currentBalance = null,
-            ignoredCredits = ignoredCredits
+            ignoredCredits = ignoredCredits,
+            reimbursementDefaults = reimbursementDefaults(import)
         )
     }
 
@@ -110,13 +118,15 @@ class ImportSummaryService(
         )
     }
 
-    private fun invoiceEffect(line: ImportLine): BigDecimal = when (line.action) {
-        ImportAction.CREATE, ImportAction.CREATE_RECURRING, ImportAction.LAUNCH_RECURRING -> line.absoluteValue
-        ImportAction.LINK -> line.link?.let { link ->
-            if (link.kind == ImportCandidateKind.PURCHASE) line.absoluteValue.subtract(link.value) else line.absoluteValue
-        } ?: BigDecimal.ZERO
+    private fun reimbursementDefaults(import: Import): ImportReimbursementDefaults {
 
-        else -> BigDecimal.ZERO
+        val last = importRepository.findLastReimbursement(import.card!!.id)
+
+        return ImportReimbursementDefaults(
+            name = last?.name ?: import.defaultReimbursementName(),
+            costCenter = last?.costCenter?.takeIf { it.active },
+            classification = last?.classification?.takeIf { it.active }
+        )
     }
 
     private fun walletEffect(line: ImportLine): BigDecimal = when (line.action) {

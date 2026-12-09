@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
+import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
@@ -43,6 +44,7 @@ class ImportCandidateRepository(
     private val fromWallets = WALLETS.`as`("from_wallets")
     private val toWallets = WALLETS.`as`("to_wallets")
     private val compartments = COMPARTMENTS.`as`("compartments")
+    private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
     fun findOpenMovements(financialPeriodId: Long?, type: Movement.Type): List<ImportCandidate> = selectMovements(
         DSL.and(
@@ -50,6 +52,9 @@ class ImportCandidateRepository(
             movements.ID_INVOICE.isNull,
             movements.TYPE.eq(type.name),
             financialPeriods.STATUS.eq(FinancialPeriodReference.Status.OPEN.name),
+            DSL.notExists(
+                DSL.selectOne().from(reimbursementImports).where(reimbursementImports.ID_REIMBURSEMENT_MOVEMENT.eq(movements.ID))
+            ),
             financialPeriodId?.let { movements.ID_FINANCIAL_PERIOD.eq(it) } ?: DSL.noCondition()
         )
     )

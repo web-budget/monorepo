@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.CostCenterReference
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.domain.entities.financial.MovementImportReference
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.RecurringMovementReference
 import br.com.webbudget.server.domain.entities.financial.WalletReference
@@ -74,7 +75,8 @@ internal fun MovementsRecord.toMovement(
     financialPeriod: FinancialPeriodReference,
     payment: Payment?,
     invoice: Invoice?,
-    recurringMovement: RecurringMovementReference?
+    recurringMovement: RecurringMovementReference?,
+    importReimbursement: MovementImportReference?
 ): Movement = Movement(
     name = name!!,
     type = Movement.Type.valueOf(type!!),
@@ -87,5 +89,6 @@ internal fun MovementsRecord.toMovement(
     description = description,
     payment = payment,
     invoice = invoice,
-    recurringMovement = recurringMovement
+    recurringMovement = recurringMovement,
+    importReimbursement = importReimbursement
 ).also { movement -> movement.restore(id, externalId, version, createdOn, lastUpdate) }

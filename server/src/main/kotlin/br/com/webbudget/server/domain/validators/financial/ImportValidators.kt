@@ -3,6 +3,8 @@ package br.com.webbudget.server.domain.validators.financial
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChange
 import br.com.webbudget.server.domain.entities.financial.ImportSave
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
@@ -16,6 +18,8 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_DRAFT_ALREADY
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_EDITABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_READY
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_SAVED
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_EXCEEDS_INVOICE
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_NOT_ALLOWED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_WITH_PENDING_LINES
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_TARGET_REQUIRED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CARD
@@ -25,11 +29,14 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_WALLET
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_INSTALLMENTS
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.TRANSFER_BETWEEN_SAME_WALLET
+import br.com.webbudget.server.domain.services.financial.ImportInvoiceProjection
 import br.com.webbudget.server.domain.validators.BusinessValidator
 import br.com.webbudget.server.domain.validators.OnCreateValidation
+import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnSaveValidation
 import br.com.webbudget.server.domain.validators.OnUndoValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import org.springframework.http.HttpStatus
@@ -353,6 +360,126 @@ class ImportUndoStatusValidator : ImportUndoValidator {
     override fun validate(value: Import) {
         if (value.status != Import.Status.SAVED) {
             throw DomainException.conflict(message = "The import is not saved", error = IMPORT_NOT_SAVED)
+        }
+    }
+}
+
+interface ImportReimbursementValidator : BusinessValidator<ImportReimbursementChange>
+
+@Component
+@Order(0)
+@OnUpdateValidation
+@OnDeleteValidation
+class ImportReimbursementEditableValidator : ImportReimbursementValidator {
+
+    override fun validate(value: ImportReimbursementChange) {
+        if (value.import.status != Import.Status.READY) {
+            throw DomainException(
+                "The import is not a draft to edit",
+                IMPORT_NOT_EDITABLE,
+                status = HttpStatus.UNPROCESSABLE_CONTENT
+            )
+        }
+    }
+}
+
+@Component
+@Order(1)
+@OnUpdateValidation
+@OnDeleteValidation
+class ImportReimbursementTargetValidator : ImportReimbursementValidator {
+
+    override fun validate(value: ImportReimbursementChange) {
+        if (!value.import.isCard) {
+            throw DomainException(
+                "Only the import of a card statement takes a reimbursement",
+                IMPORT_REIMBURSEMENT_NOT_ALLOWED,
+                status = HttpStatus.UNPROCESSABLE_CONTENT
+            )
+        }
+    }
+}
+
+@Component
+@Order(2)
+@OnUpdateValidation
+class ImportReimbursementReferencesValidator : ImportReimbursementValidator {
+
+    override fun validate(value: ImportReimbursementChange) {
+        ImportReimbursementReferences.validate(value.reimbursement!!)
+    }
+}
+
+@Component
+@Order(3)
+@OnUpdateValidation
+class ImportReimbursementValueValidator(
+    private val invoiceRepository: InvoiceRepository,
+    private val importLineRepository: ImportLineRepository,
+    private val importInvoiceProjection: ImportInvoiceProjection
+) : ImportReimbursementValidator {
+
+    override fun validate(value: ImportReimbursementChange) {
+
+        val import = value.import
+
+        val invoice = invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id) ?: return
+
+        ImportReimbursementCeiling.validate(
+            value.reimbursement!!,
+            importInvoiceProjection.afterSave(invoice, importLineRepository.findAll(import))
+        )
+    }
+}
+
+@Component
+@OnSaveValidation
+class ImportSaveReimbursementValidator(
+    private val invoiceRepository: InvoiceRepository,
+    private val importInvoiceProjection: ImportInvoiceProjection
+) : ImportSaveValidator {
+
+    override fun validate(value: ImportSave) {
+
+        val reimbursement = value.import.reimbursement ?: return
+
+        ImportReimbursementReferences.validate(reimbursement)
+
+        val invoice = invoiceRepository.findByCardAndFinancialPeriod(value.import.card!!.id, value.import.financialPeriod.id) ?: return
+
+        ImportReimbursementCeiling.validate(reimbursement, importInvoiceProjection.afterSave(invoice, value.lines))
+    }
+}
+
+private object ImportReimbursementReferences {
+
+    fun validate(reimbursement: ImportReimbursement) {
+
+        if (reimbursement.classification.type != Movement.Type.INCOME.name) {
+            throw DomainException("The classification of a reimbursement must be an income", CLASSIFICATION_TYPE_MISMATCH)
+        }
+
+        if (!reimbursement.classification.active) {
+            throw DomainException("The classification is inactive", INACTIVE_CLASSIFICATION)
+        }
+
+        if (!reimbursement.costCenter.active) {
+            throw DomainException("The cost center is inactive", INACTIVE_COST_CENTER)
+        }
+    }
+}
+
+private object ImportReimbursementCeiling {
+
+    fun validate(reimbursement: ImportReimbursement, invoiceAfterSave: BigDecimal) {
+
+        if (reimbursement.value.compareTo(invoiceAfterSave) > 0) {
+            throw DomainException(
+                "The reimbursement is above the invoice after saving",
+                IMPORT_REIMBURSEMENT_EXCEEDS_INVOICE,
+                mapOf("value" to reimbursement.value, "invoiceAfterSave" to invoiceAfterSave),
+                HttpStatus.UNPROCESSABLE_CONTENT
+            )
         }
     }
 }
