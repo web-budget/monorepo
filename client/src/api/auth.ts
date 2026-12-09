@@ -17,6 +17,8 @@ import type {
 
 const ACCEPTED = 202
 
+export const AVATAR_URL = '/private/v1/auth/avatar'
+
 function toOutcome(response: AxiosResponse<SessionResponse | { status: string }>): LoginOutcome {
   if (response.status === ACCEPTED) {
     const step = (response.data as { status: string }).status

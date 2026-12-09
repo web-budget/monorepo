@@ -60,6 +60,7 @@ As versões estão no `build.gradle.kts`; aqui só o que ele não diz sozinho:
 - PostgreSQL 18 (`postgres:18-alpine`), tanto no `compose.yaml` quanto no Testcontainers.
 - O plugin `org.jooq.jooq-codegen-gradle` gera as classes Kotlin das tabelas no build (veja [Codegen do jOOQ](#codegen-do-jooq)).
 - Jackson 3 (`tools.jackson.module:jackson-module-kotlin`), `kotlin-logging-jvm` (`KotlinLogging.logger {}`), TOTP (`dev.samstevens.totp`) e QR code (`zxing`) nas versões do investlog.
+- O Gravatar é a única chamada HTTP de saída do server: passa pelo `GravatarClient` (`HttpGravatarClient`, com o cache do `AvatarService`), e os testes de integração usam o falso da `GravatarTestConfiguration`, importada pelo `BaseIntegrationTest`, nunca a rede.
 - Kover para cobertura. Nos testes, GreenMail recebe os e-mails e o `RestTestClient` chama a API (veja [Testes e cobertura](#testes-e-cobertura)).
 
 ## Convenções de código
