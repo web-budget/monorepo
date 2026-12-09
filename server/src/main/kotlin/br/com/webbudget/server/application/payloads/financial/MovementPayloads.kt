@@ -73,6 +73,8 @@ data class MovementUpdateForm(
     val value: BigDecimal?,
     val dueDate: LocalDate?,
     @field:NotNull(message = IS_NULL)
+    val financialPeriod: UUID?,
+    @field:NotNull(message = IS_NULL)
     val classification: UUID?,
     @field:NotNull(message = IS_NULL)
     val costCenter: UUID?,

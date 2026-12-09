@@ -75,9 +75,14 @@ class MovementService(
     }
 
     @Transactional
-    fun update(movement: Movement): Movement {
+    fun update(movement: Movement, target: FinancialPeriodReference = movement.financialPeriod): Movement {
 
         updateValidators.forEach { it.validate(movement) }
+
+        if (target.id != movement.financialPeriod.id) {
+            moveTargetValidators.forEach { it.validate(MovementMove(movement, target)) }
+            movement.financialPeriod = target
+        }
 
         return movementRepository.update(movement)
     }
