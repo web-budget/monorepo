@@ -553,6 +553,12 @@ export interface MovementView {
     card: { id: string; name: string; lastFourDigits: string }
   } | null
   recurringMovement?: { id: string; name: string; card: { id: string; name: string } | null } | null
+  importReimbursement?: MovementImportView | null
+}
+
+export interface MovementImportView {
+  id: string
+  fileName: string
 }
 
 export interface MovementListView {
@@ -568,6 +574,7 @@ export interface MovementListView {
   classification: MovementClassificationView | null
   costCenter: MovementCostCenterView | null
   financialPeriod: MovementFinancialPeriodView
+  importReimbursement?: MovementImportView | null
 }
 
 export interface PaymentForm {
@@ -1343,6 +1350,32 @@ export interface ImportView {
   result: ImportResult
   warnings: ImportWarnings
   undoBlockers: ImportBlocker[]
+  reimbursement: ImportReimbursement | null
+  reimbursementDefaults: ImportReimbursementDefaults | null
+}
+
+export type ImportReimbursementState = 'OPEN' | 'PAID' | 'DELETED'
+
+export interface ImportReimbursement {
+  name: string
+  value: number
+  costCenter: MovementCostCenterView
+  classification: MovementClassificationView
+  movement: { id: string; status: MovementStatus } | null
+  state: ImportReimbursementState | null
+}
+
+export interface ImportReimbursementDefaults {
+  name: string
+  costCenter: MovementCostCenterView | null
+  classification: MovementClassificationView | null
+}
+
+export interface ImportReimbursementForm {
+  name: string
+  value: number
+  costCenter: string
+  classification: string
 }
 
 export type ImportCandidateKind = 'MOVEMENT' | 'PURCHASE' | 'TRANSFER' | 'RECURRING' | 'COMPARTMENT'

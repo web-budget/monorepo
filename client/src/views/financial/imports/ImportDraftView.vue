@@ -24,6 +24,7 @@ import ImportDraftTotals from '@/components/imports/ImportDraftTotals.vue'
 import ImportLineBadges from '@/components/imports/ImportLineBadges.vue'
 import ImportLineDetail from '@/components/imports/ImportLineDetail.vue'
 import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
+import ImportReimbursementDialog from '@/components/imports/ImportReimbursementDialog.vue'
 import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import UnlinkedRecurringDialog from '@/components/imports/UnlinkedRecurringDialog.vue'
@@ -52,7 +53,14 @@ import type {
   ImportLineUpdateView,
   ImportLineView,
 } from '@/types'
-import { actionsOf, isIncoming, rejectionsOf, timeOf } from '@/utils/imports'
+import {
+  actionsOf,
+  isIncoming,
+  rejectionsOf,
+  reimbursementRefusalOf,
+  timeOf,
+  type ReimbursementRefusal,
+} from '@/utils/imports'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 
 const props = defineProps<{ id: string }>()
@@ -78,6 +86,8 @@ const editing = ref<ImportLineView | null>(null)
 const showingRecurring = ref(false)
 const selected = ref<Record<string, ImportLineView>>({})
 const rejections = ref<Record<string, ImportCompartmentRejection>>({})
+const reimbursementOpen = ref(false)
+const reimbursementRefusal = ref<ReimbursementRefusal | null>(null)
 
 const statusOptions: StatusOption<ImportLineStatusFilter>[] = [
   { label: 'imports.draft.tabs.PENDING', value: 'PENDING' },
@@ -319,6 +329,7 @@ async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
 
 async function save() {
   rejections.value = {}
+  reimbursementRefusal.value = null
   let done = false
   try {
     actionErrors.clear()
@@ -326,7 +337,11 @@ async function save() {
     done = true
   } catch (error) {
     const refused = rejectionsOf(error)
-    if (refused) {
+    const reimbursementRefused = reimbursementRefusalOf(error)
+    if (reimbursementRefused) {
+      markHandled(error)
+      reimbursementRefusal.value = reimbursementRefused
+    } else if (refused) {
       markHandled(error)
       rejections.value = Object.fromEntries(refused.map((line) => [line.id, line]))
       lineRequest.value.status = 'ALL'
@@ -340,6 +355,17 @@ async function save() {
     showSuccess('imports.draft.saved')
     await router.push({ name: 'imports.detail', params: { id: props.id } })
   }
+}
+
+function openReimbursement() {
+  reimbursementRefusal.value = null
+  actionErrors.clear()
+  reimbursementOpen.value = true
+}
+
+async function removeReimbursement() {
+  reimbursementRefusal.value = null
+  await actionErrors.run(() => store.removeReimbursement(props.id))
 }
 
 async function discard() {
@@ -365,6 +391,18 @@ async function discard() {
     <ServerErrorAlert
       :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
     />
+    <Alert v-if="reimbursementRefusal" variant="destructive" data-slot="reimbursement-refused">
+      <CircleAlert />
+      <AlertTitle>{{ $t('imports.reimbursement.refused.title') }}</AlertTitle>
+      <AlertDescription>
+        {{
+          $t('imports.reimbursement.refused.description', {
+            value: n(reimbursementRefusal.value, 'currency'),
+            invoiceAfterSave: n(reimbursementRefusal.invoiceAfterSave, 'currency'),
+          })
+        }}
+      </AlertDescription>
+    </Alert>
     <Alert v-if="rejected.length > 0" variant="destructive" data-slot="save-rejections">
       <CircleAlert />
       <AlertTitle>{{ $t('imports.draft.save-error') }}</AlertTitle>
@@ -399,7 +437,16 @@ async function discard() {
         {{ $t('imports.draft.sent-on') }}
         <DateTimeDisplay with-time :value="item.createdOn" />
       </p>
-      <ImportDraftTotals :item="item" @show-recurring="showingRecurring = true" />
+      <ImportDraftTotals
+        :item="item"
+        :loading="initializing"
+        :refused="reimbursementRefusal !== null"
+        :busy="loading"
+        @show-recurring="showingRecurring = true"
+        @inform-reimbursement="openReimbursement()"
+        @edit-reimbursement="openReimbursement()"
+        @remove-reimbursement="removeReimbursement()"
+      />
       <Card class="grid gap-4 p-4">
         <SearchControls
           embedded
@@ -554,6 +601,13 @@ async function discard() {
         :wallets="transferWallets"
         :balance-error="editing ? rejections[editing.id]?.compartment : undefined"
         @close="closeLine"
+      />
+      <ImportReimbursementDialog
+        :open="reimbursementOpen"
+        :item="item"
+        :cost-centers="costCenters"
+        :classifications="classifications"
+        @close="reimbursementOpen = false"
       />
       <UnlinkedRecurringDialog
         :open="showingRecurring"

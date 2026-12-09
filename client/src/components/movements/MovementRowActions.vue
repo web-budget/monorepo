@@ -4,7 +4,15 @@ import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { MovementStatus, MovementType } from '@/types'
 
-defineProps<{ status: MovementStatus; type: MovementType; periodOpen: boolean }>()
+withDefaults(
+  defineProps<{
+    status: MovementStatus
+    type: MovementType
+    periodOpen: boolean
+    editable?: boolean
+  }>(),
+  { editable: true },
+)
 
 const emit = defineEmits<{
   details: []
@@ -26,7 +34,7 @@ const emit = defineEmits<{
           $t(type === 'INCOME' ? 'movement.actions.receive' : 'movement.actions.pay')
         }}
       </DropdownMenuItem>
-      <DropdownMenuItem @select="emit('edit')">
+      <DropdownMenuItem v-if="editable" @select="emit('edit')">
         <Pencil />{{ $t('movement.actions.edit') }}
       </DropdownMenuItem>
     </template>

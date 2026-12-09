@@ -104,7 +104,7 @@ const viewTarget = computed(() => {
     :title="movement?.name ?? $t('movement.form.detailing')"
     :messages="[...messages, ...actions.messages.value, ...walletErrors.messages.value]"
     :readonly="locked"
-    :hide-edit="Boolean(movement?.invoice)"
+    :hide-edit="Boolean(movement?.invoice || movement?.importReimbursement)"
     :edit-variant="canPay ? 'outline' : 'default'"
     @edit="changeToUpdate"
     @delete="remove"
@@ -196,6 +196,14 @@ const viewTarget = computed(() => {
           <DateTimeDisplay fix-time :value="movement.dueDate" />
         </DetailField>
         <DetailField :label="$t('movement.detail.period')" :value="movement.financialPeriod.name" />
+        <DetailField v-if="movement.importReimbursement" :label="$t('movement.detail.import')">
+          <RouterLink
+            :to="{ name: 'imports.detail', params: { id: movement.importReimbursement.id } }"
+            class="underline underline-offset-2 [overflow-wrap:anywhere]"
+          >
+            {{ movement.importReimbursement.fileName }}
+          </RouterLink>
+        </DetailField>
         <DetailField v-if="movement.recurringMovement" :label="$t('movement.detail.recurring')">
           <RouterLink
             :to="`/financial/recurring-movements/${movement.recurringMovement.id}/detail`"

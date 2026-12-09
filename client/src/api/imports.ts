@@ -9,6 +9,7 @@ import type {
   ImportLineUpdateView,
   ImportLineView,
   ImportListView,
+  ImportReimbursementForm,
   ImportQuery,
   ImportView,
   PagedResponse,
@@ -91,6 +92,18 @@ export const importsApi = {
   save(id: string): Promise<ImportView> {
     return apiClient
       .post<ImportView>(`${PATH}/${encodeURIComponent(id)}/save`)
+      .then((response) => response.data)
+  },
+
+  saveReimbursement(id: string, form: ImportReimbursementForm): Promise<ImportView> {
+    return apiClient
+      .put<ImportView>(`${PATH}/${encodeURIComponent(id)}/reimbursement`, form)
+      .then((response) => response.data)
+  },
+
+  removeReimbursement(id: string): Promise<ImportView> {
+    return apiClient
+      .delete<ImportView>(`${PATH}/${encodeURIComponent(id)}/reimbursement`)
       .then((response) => response.data)
   },
 }

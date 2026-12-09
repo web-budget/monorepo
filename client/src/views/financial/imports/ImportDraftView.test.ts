@@ -1132,3 +1132,195 @@ describe('ImportDraftView', () => {
     })
   })
 })
+
+describe('ImportDraftView reimbursement', () => {
+  const reimbursement = {
+    name: 'Reembolso exemplo',
+    value: 120,
+    costCenter: { id: 'cc-1', name: 'Pessoal', fullName: 'Pessoal' },
+    classification: { id: 'cl-2', name: 'Freelas', type: 'INCOME' as const },
+    movement: null,
+    state: null,
+  }
+  const readyToSave = { totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } }
+
+  function band(wrapper: Rendered) {
+    return wrapper.find('[data-slot="reimbursement"]')
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    useCompactViewport(false)
+  })
+
+  it('offers to inform the reimbursement below the summary of a card invoice', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement: null }))
+
+    expect(band(wrapper).exists()).toBe(true)
+    expect(band(wrapper).text()).toBe('ReembolsoInformar')
+    expect(wrapper.find('[data-slot="draft-totals"]').element.children[1]).toBe(
+      band(wrapper).element,
+    )
+  })
+
+  it('shows no band in the draft of a wallet statement', async () => {
+    const { wrapper } = await render(
+      undefined,
+      draft({ target: 'WALLET', card: undefined, wallet: checking, reimbursement: null }),
+    )
+
+    expect(band(wrapper).exists()).toBe(false)
+  })
+
+  it('shows the skeleton of the band while the draft loads', async () => {
+    serve()
+    vi.mocked(importsApi.findLines).mockReturnValue(new Promise(() => undefined))
+
+    const { wrapper } = await mountView(
+      ImportDraftScreen,
+      'imports',
+      { id: 'i-1' },
+      {},
+      undefined,
+      namedTestRoutes('imports.draft'),
+    )
+
+    expect(wrapper.find('[data-slot="reimbursement-loading"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="reimbursement-inform"]').exists()).toBe(false)
+  })
+
+  it('opens the dialog with the defaults from the button to inform', async () => {
+    const { wrapper } = await render(
+      undefined,
+      draft({
+        reimbursement: null,
+        reimbursementDefaults: {
+          name: 'Reembolso do último',
+          costCenter: null,
+          classification: null,
+        },
+      }),
+    )
+
+    await wrapper.find('[data-slot="reimbursement-inform"]').trigger('click')
+    await flushPromises()
+
+    const dialogElement = document.body.querySelector('[data-slot="reimbursement-dialog"]')!
+    expect(dialogElement.querySelector('h2')!.textContent).toBe('Reembolso')
+    expect(dialogElement.querySelector<HTMLInputElement>('[name="name"]')!.value).toBe(
+      'Reembolso do último',
+    )
+  })
+
+  it('closes the dialog from Cancelar without saving', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement: null }))
+
+    await wrapper.find('[data-slot="reimbursement-inform"]').trigger('click')
+    await flushPromises()
+    const cancel = [
+      ...document.body.querySelectorAll('[data-slot="reimbursement-dialog"] button'),
+    ].find((candidate) => candidate.textContent?.trim() === 'Cancelar')!
+    cancel.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-slot="reimbursement-dialog"]')).toBeNull()
+    expect(importsApi.saveReimbursement).not.toHaveBeenCalled()
+  })
+
+  it('shows the reimbursement and reopens the dialog with it to edit', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement }))
+
+    expect(band(wrapper).text()).toContain('Reembolso exemplo')
+    expect(band(wrapper).text()).toContain('Pessoal › Freelas')
+
+    await wrapper.find('[data-slot="reimbursement-edit"]').trigger('click')
+    await flushPromises()
+
+    const dialogElement = document.body.querySelector('[data-slot="reimbursement-dialog"]')!
+    expect(dialogElement.querySelector('h2')!.textContent).toBe('Editar reembolso')
+    expect(dialogElement.querySelector<HTMLInputElement>('[name="value"]')!.value).toBe('120,00')
+  })
+
+  it('removes the reimbursement without asking for confirmation', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement }))
+    vi.mocked(importsApi.removeReimbursement).mockResolvedValue(draft({ reimbursement: null }))
+
+    await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
+    await flushPromises()
+
+    expect(importsApi.removeReimbursement).toHaveBeenCalledWith('i-1')
+    expect(band(wrapper).text()).toBe('ReembolsoInformar')
+  })
+
+  it('shows what the server says when removing fails', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement }))
+    vi.mocked(importsApi.removeReimbursement).mockRejectedValue(
+      problem(422, { error: 'import-not-editable' } as never),
+    )
+
+    await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(band(wrapper).text()).toContain('Reembolso exemplo')
+  })
+
+  describe('when the save is refused because the reimbursement passes the invoice', () => {
+    const refusal = problem(422, {
+      error: 'import-reimbursement-exceeds-invoice',
+      parameters: { value: 1386.4, invoiceAfterSave: 1204.15 },
+    } as never)
+
+    async function refused() {
+      const rendered = await render(undefined, draft({ ...readyToSave, reimbursement }))
+      vi.mocked(importsApi.save).mockRejectedValue(refusal)
+      await buttonWithText(rendered.wrapper, 'Salvar').trigger('click')
+      await flushPromises()
+      return rendered
+    }
+
+    it('shows the alert at the top and marks the band', async () => {
+      const { wrapper, router } = await refused()
+
+      const alert = wrapper.find('[data-slot="reimbursement-refused"]')
+      expect(alert.text()).toContain('Não foi possível salvar a importação.')
+      expect(alert.text().replace(/\s/g, ' ')).toContain(
+        'O reembolso de R$ 1.386,40 passa da fatura depois de salvar, de R$ 1.204,15.',
+      )
+      expect(band(wrapper).classes()).toContain('border-destructive/50')
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+      expect(router.currentRoute.value.name).not.toBe('imports.detail')
+    })
+
+    it('clears the alert when the reimbursement is removed', async () => {
+      const { wrapper } = await refused()
+      vi.mocked(importsApi.removeReimbursement).mockResolvedValue(
+        draft({ ...readyToSave, reimbursement: null }),
+      )
+
+      await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(false)
+    })
+
+    it('clears the alert when the reimbursement is edited and when it saves again', async () => {
+      const { wrapper } = await refused()
+
+      await wrapper.find('[data-slot="reimbursement-edit"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(false)
+
+      vi.mocked(importsApi.save).mockRejectedValue(refusal)
+      await buttonWithText(wrapper, 'Salvar').trigger('click')
+      await flushPromises()
+      vi.mocked(importsApi.save).mockResolvedValue(draft({ status: 'SAVED' }))
+      await buttonWithText(wrapper, 'Salvar').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(false)
+    })
+  })
+})

@@ -14,7 +14,7 @@ const props = defineProps<{
 
 defineEmits<{ close: []; confirm: [] }>()
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 
 const effects = computed(() => {
   const { result, target } = props.item
@@ -28,6 +28,15 @@ const effects = computed(() => {
     ...(result.compartments > 0 ? [t(`${prefix}.compartments`, result.compartments)] : []),
     ...(card ? [] : [t(`${prefix}.note`)]),
   ]
+})
+const reimbursementEffect = computed(() => {
+  const { reimbursement } = props.item
+  return reimbursement?.movement
+    ? t('imports.saved.undo.card.reimbursement', {
+        name: reimbursement.name,
+        value: n(reimbursement.value, 'currency'),
+      })
+    : null
 })
 </script>
 
@@ -46,6 +55,9 @@ const effects = computed(() => {
   >
     <ul class="text-muted-foreground grid list-disc gap-1 pl-5 text-sm" data-slot="undo-effects">
       <li v-for="effect in effects" :key="effect">{{ effect }}</li>
+      <li v-if="reimbursementEffect" class="text-foreground" data-slot="reimbursement-effect">
+        {{ reimbursementEffect }}
+      </li>
     </ul>
   </ActionDialog>
 </template>

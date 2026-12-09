@@ -858,3 +858,86 @@ describe('ImportSavedView', () => {
     })
   })
 })
+
+describe('ImportSavedView reimbursement', () => {
+  const reimbursement = {
+    name: 'Reembolso da fatura Visa, novembro',
+    value: 1386.4,
+    costCenter: { id: 'cc-1', name: 'Casa', fullName: 'Casa' },
+    classification: { id: 'cl-1', name: 'Reembolsos', type: 'INCOME' as const },
+    movement: { id: 'm-1', status: 'OPEN' as const },
+    state: 'OPEN' as const,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  function band(wrapper: Rendered) {
+    return wrapper.find('[data-slot="reimbursement"]')
+  }
+
+  it('shows no band when the import has no reimbursement', async () => {
+    const { wrapper } = await render(entry({ reimbursement: null }))
+
+    expect(band(wrapper).exists()).toBe(false)
+  })
+
+  it('reads the open reimbursement with a link to its income and no buttons', async () => {
+    const { wrapper } = await render(entry({ reimbursement }))
+
+    expect(band(wrapper).text().replace(/\s/g, ' ')).toContain('Casa › Reembolsos')
+    expect(band(wrapper).find('[data-slot="reimbursement-state"]').text()).toBe('Em aberto')
+    expect(band(wrapper).find('a').attributes('href')).toContain('/m-1')
+    expect(band(wrapper).find('button').exists()).toBe(false)
+  })
+
+  it('reads the received reimbursement and blocks the undo telling why', async () => {
+    const { wrapper } = await render(
+      entry({
+        reimbursement: { ...reimbursement, state: 'PAID', movement: { id: 'm-1', status: 'PAID' } },
+        undoBlockers: [
+          { reason: 'reimbursement-received', name: reimbursement.name, value: 1386.4 },
+        ],
+      }),
+    )
+
+    expect(band(wrapper).find('[data-slot="reimbursement-state"]').text()).toBe('Recebido')
+    expect(buttonWithText(wrapper, 'Desfazer importação').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-slot="undo-blocked"] li').text()).toBe(
+      'O reembolso “Reembolso da fatura Visa, novembro” já foi recebido.',
+    )
+  })
+
+  it('reads the reimbursement deleted on the movements as plain text', async () => {
+    const { wrapper } = await render(
+      entry({ reimbursement: { ...reimbursement, state: 'DELETED', movement: null } }),
+    )
+
+    expect(band(wrapper).find('[data-slot="reimbursement-state"]').text()).toBe('Excluído')
+    expect(band(wrapper).find('a').exists()).toBe(false)
+  })
+
+  it('keeps the band as deleted once the import is undone', async () => {
+    const { wrapper } = await render(
+      entry({
+        status: 'UNDONE',
+        reimbursement: { ...reimbursement, state: 'DELETED', movement: null },
+      }),
+    )
+
+    expect(band(wrapper).find('[data-slot="reimbursement-state"]').text()).toBe('Excluído')
+  })
+
+  it('tells in the undo dialog that the reimbursement will be deleted', async () => {
+    const { wrapper } = await render(entry({ reimbursement }))
+
+    await buttonWithText(wrapper, 'Desfazer importação').trigger('click')
+    await flushPromises()
+
+    expect(dialogText().replace(/\s/g, ' ')).toContain(
+      'Exclui o reembolso “Reembolso da fatura Visa, novembro”, de R$ 1.386,40.',
+    )
+  })
+})
