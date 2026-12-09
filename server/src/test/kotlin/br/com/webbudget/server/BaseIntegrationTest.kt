@@ -35,7 +35,8 @@ import java.net.http.HttpResponse
     TestcontainersConfiguration::class,
     MailTestConfiguration::class,
     RestClientTestConfiguration::class,
-    QueryCounterConfiguration::class
+    QueryCounterConfiguration::class,
+    GravatarTestConfiguration::class
 )
 abstract class BaseIntegrationTest {
 

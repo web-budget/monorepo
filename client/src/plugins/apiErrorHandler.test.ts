@@ -111,6 +111,7 @@ describe('installApiErrorHandler', () => {
       totpEnabled: false,
       totpRequired: false,
       demoModeEnabled: false,
+      gravatarEnabled: true,
       roles: [],
     }
     const client = createClient({ status: 401, data: { error: 'session-revoked' } }, router)

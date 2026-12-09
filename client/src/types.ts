@@ -102,6 +102,7 @@ export interface SessionResponse {
   totpEnabled: boolean
   totpRequired: boolean
   demoModeEnabled: boolean
+  gravatarEnabled: boolean
 }
 
 export interface PasswordChangeRequest {

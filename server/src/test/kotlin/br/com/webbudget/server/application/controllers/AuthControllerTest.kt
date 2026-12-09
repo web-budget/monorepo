@@ -1,6 +1,10 @@
 package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.GravatarTestConfiguration.Companion.PHOTO_BYTES
+import br.com.webbudget.server.GravatarTestConfiguration.Companion.PHOTO_EMAIL
+import br.com.webbudget.server.GravatarTestConfiguration.Companion.PHOTO_HASH
+import br.com.webbudget.server.GravatarTestConfiguration.FakeGravatarClient
 import br.com.webbudget.server.RestClientTestConfiguration.Companion.SKIP_CSRF_TOKEN_HEADER
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
@@ -10,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.env.Environment
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
+import org.springframework.test.web.servlet.client.expectBody
 
 class AuthControllerTest : BaseIntegrationTest() {
 
@@ -18,6 +23,9 @@ class AuthControllerTest : BaseIntegrationTest() {
 
     @Autowired
     private lateinit var environment: Environment
+
+    @Autowired
+    private lateinit var fakeGravatarClient: FakeGravatarClient
 
     @Test
     fun `should answer the session of the logged user with name, e-mail, status and roles`() {
@@ -380,6 +388,85 @@ class AuthControllerTest : BaseIntegrationTest() {
         assertThat(environment.getRequiredProperty("server.servlet.session.timeout")).isEqualTo("60m")
     }
 
+    @Test
+    fun `should answer the gravatar of the logged user with the image, a private no-cache policy and an e-tag`() {
+
+        createLoginUser(PHOTO_EMAIL, TEST_PASSWORD, "FINANCIAL")
+        authenticateAs(PHOTO_EMAIL, TEST_PASSWORD)
+
+        restTestClient.get()
+            .uri(AVATAR_URL)
+            .exchange()
+            .expectStatus().isOk
+            .expectHeader().contentType(MediaType.IMAGE_PNG)
+            .expectHeader().value("Cache-Control") { assertThat(it).contains("private", "no-cache") }
+            .expectHeader().value("ETag") { assertThat(it).isNotBlank() }
+            .expectBody<ByteArray>().isEqualTo(PHOTO_BYTES)
+    }
+
+    @Test
+    fun `should answer not modified when the e-tag of the gravatar is the same`() {
+
+        createLoginUser(PHOTO_EMAIL, TEST_PASSWORD, "FINANCIAL")
+        authenticateAs(PHOTO_EMAIL, TEST_PASSWORD)
+
+        val eTag = restTestClient.get()
+            .uri(AVATAR_URL)
+            .exchange()
+            .expectStatus().isOk
+            .returnResult(ByteArray::class.java)
+            .responseHeaders.eTag
+
+        restTestClient.get()
+            .uri(AVATAR_URL)
+            .header("If-None-Match", eTag!!)
+            .exchange()
+            .expectStatus().isNotModified
+            .expectBody().isEmpty
+    }
+
+    @Test
+    fun `should fetch the gravatar of the same e-mail only once`() {
+
+        createLoginUser(PHOTO_EMAIL, TEST_PASSWORD, "FINANCIAL")
+        authenticateAs(PHOTO_EMAIL, TEST_PASSWORD)
+
+        restTestClient.get().uri(AVATAR_URL).exchange().expectStatus().isOk
+        val callsAfterFirst = fakeGravatarClient.callsFor(PHOTO_HASH)
+        restTestClient.get().uri(AVATAR_URL).exchange().expectStatus().isOk
+
+        assertThat(fakeGravatarClient.callsFor(PHOTO_HASH)).isEqualTo(callsAfterFirst)
+    }
+
+    @Test
+    fun `should answer not found with the private no-cache policy for a user without gravatar`() {
+
+        restTestClient.get()
+            .uri(AVATAR_URL)
+            .exchange()
+            .expectStatus().isNotFound
+            .expectHeader().value("Cache-Control") { assertThat(it).contains("private", "no-cache") }
+    }
+
+    @Test
+    fun `should answer unauthorized to the gravatar of an anonymous user`() {
+
+        authenticateAnonymously()
+
+        restTestClient.get().uri(AVATAR_URL).exchange().expectStatus().isUnauthorized
+    }
+
+    @Test
+    fun `should tell on the session that gravatar is enabled`() {
+
+        restTestClient.get()
+            .uri(SESSION_URL)
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.gravatarEnabled").isEqualTo(true)
+    }
+
     private fun postLogin(email: String, password: String): ResponseSpec = restTestClient.post()
         .uri(LOGIN_URL)
         .contentType(MediaType.APPLICATION_JSON)
@@ -408,5 +495,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         private const val LOGIN_URL = "/private/v1/auth/login"
         private const val SESSION_URL = "/private/v1/auth/session"
         private const val PROFILE_URL = "/private/v1/auth/profile"
+        private const val AVATAR_URL = "/private/v1/auth/avatar"
     }
 }

@@ -30,6 +30,7 @@ function sessionWith(roles: Role[]): SessionResponse {
     totpEnabled: false,
     totpRequired: false,
     demoModeEnabled: false,
+    gravatarEnabled: true,
     roles,
   }
 }

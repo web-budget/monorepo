@@ -163,12 +163,13 @@ data class SessionView(
     val googleLinked: Boolean,
     val totpEnabled: Boolean,
     val totpRequired: Boolean,
-    val demoModeEnabled: Boolean
+    val demoModeEnabled: Boolean,
+    val gravatarEnabled: Boolean
 ) {
 
     companion object {
 
-        fun from(user: CurrentUser, totpRequired: Boolean, demoModeEnabled: Boolean): SessionView = SessionView(
+        fun from(user: CurrentUser, totpRequired: Boolean, demoModeEnabled: Boolean, gravatarEnabled: Boolean): SessionView = SessionView(
             name = user.name,
             email = user.email,
             status = user.status,
@@ -179,7 +180,8 @@ data class SessionView(
             googleLinked = user.googleLinked,
             totpEnabled = user.totpEnabled,
             totpRequired = totpRequired,
-            demoModeEnabled = demoModeEnabled
+            demoModeEnabled = demoModeEnabled,
+            gravatarEnabled = gravatarEnabled
         )
     }
 }

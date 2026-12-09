@@ -58,7 +58,7 @@ function openAccount() {
   </SidebarContent>
   <SidebarFooter class="border-sidebar-border gap-3 border-t p-3">
     <div class="flex items-center gap-2.5">
-      <UserAvatar :name="auth.session?.name" />
+      <UserAvatar :name="auth.session?.name" :photo="auth.avatarUrl" />
       <div class="grid min-w-0 flex-1">
         <span class="truncate text-sm font-medium">{{ auth.session?.name }}</span>
         <span class="text-muted-foreground truncate text-xs">{{ auth.session?.email }}</span>

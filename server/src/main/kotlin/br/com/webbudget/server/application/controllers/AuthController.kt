@@ -16,11 +16,13 @@ import br.com.webbudget.server.application.payloads.TotpVerifyForm
 import br.com.webbudget.server.application.payloads.TrustedDeviceView
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.security.CurrentUser
+import br.com.webbudget.server.domain.services.AvatarService
 import br.com.webbudget.server.domain.services.administration.AccountRegistrationService
 import br.com.webbudget.server.domain.services.administration.AuthService
 import br.com.webbudget.server.domain.services.administration.GoogleLinkResult
 import br.com.webbudget.server.domain.services.administration.LoginResult
 import br.com.webbudget.server.domain.services.administration.TrustedDeviceService
+import br.com.webbudget.server.infrastructure.config.GravatarProperties
 import br.com.webbudget.server.infrastructure.config.security.ClientIpResolver
 import br.com.webbudget.server.infrastructure.config.security.DemoModeProperties
 import br.com.webbudget.server.infrastructure.config.security.GoogleAuthProperties
@@ -28,6 +30,7 @@ import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.Valid
+import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -49,13 +52,15 @@ class AuthController(
     private val trustedDeviceService: TrustedDeviceService,
     private val googleAuthProperties: GoogleAuthProperties,
     private val securityProperties: SecurityProperties,
-    private val demoModeProperties: DemoModeProperties
+    private val demoModeProperties: DemoModeProperties,
+    private val gravatarProperties: GravatarProperties,
+    private val avatarService: AvatarService
 ) {
 
     private val totpRequired: Boolean get() = securityProperties.totp.required
 
     private fun sessionOf(user: CurrentUser): SessionView =
-        SessionView.from(user, totpRequired, demoModeProperties.enabled)
+        SessionView.from(user, totpRequired, demoModeProperties.enabled, gravatarProperties.enabled)
 
     @PostMapping("/login")
     fun login(
@@ -170,6 +175,19 @@ class AuthController(
     @GetMapping("/session")
     fun session(): ResponseEntity<SessionView> = ResponseEntity.ok(sessionOf(authService.currentSession()))
 
+    @GetMapping("/avatar")
+    fun avatar(): ResponseEntity<ByteArray> {
+
+        val avatar = avatarService.avatarOf(authService.currentSession().email)
+            ?: return ResponseEntity.notFound().cacheControl(AVATAR_CACHE_CONTROL).build()
+
+        return ResponseEntity.ok()
+            .contentType(avatar.contentType)
+            .cacheControl(AVATAR_CACHE_CONTROL)
+            .eTag(AvatarService.sha256Hex(avatar.bytes))
+            .body(avatar.bytes)
+    }
+
     @PatchMapping("/profile")
     fun changeProfile(@RequestBody @Valid form: ProfileForm): ResponseEntity<SessionView> =
         ResponseEntity.ok(sessionOf(authService.changeName(form.name!!)))
@@ -200,5 +218,9 @@ class AuthController(
         authService.logout(request)
 
         return ResponseEntity.ok().build()
+    }
+
+    companion object {
+        private val AVATAR_CACHE_CONTROL = CacheControl.noCache().cachePrivate()
     }
 }
