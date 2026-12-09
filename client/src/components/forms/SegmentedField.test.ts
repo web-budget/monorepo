@@ -75,6 +75,25 @@ describe('SegmentedField', () => {
     expect(wrapper.find('label').text()).toBe('Tipo')
   })
 
+  it('locks every option and keeps the value when disabled', async () => {
+    const { wrapper, values } = render({ disabled: true })
+
+    const buttons = wrapper.findAll('button')
+    expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+    await buttons[1]!.trigger('click')
+
+    expect(values().type).toBe('EXPENSE')
+    expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
+  })
+
+  it('leaves the options enabled by default', () => {
+    const { wrapper } = render()
+
+    expect(
+      wrapper.findAll('button').some((button) => button.attributes('disabled') !== undefined),
+    ).toBe(false)
+  })
+
   it('adds the class it is given to the wrapper', () => {
     const { wrapper } = render({ class: 'md:col-span-2' })
 

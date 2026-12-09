@@ -9,9 +9,10 @@ const props = withDefaults(
     options: { label: string; value: string; icon?: Component }[]
     label?: string
     required?: boolean
+    disabled?: boolean
     class?: string
   }>(),
-  { label: undefined, required: false, class: undefined },
+  { label: undefined, required: false, disabled: false, class: undefined },
 )
 
 const { value } = useField<string>(() => props.name)
@@ -30,7 +31,8 @@ const { value } = useField<string>(() => props.name)
         :key="option.value"
         type="button"
         :aria-pressed="value === option.value"
-        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs hover:text-foreground inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-2 text-sm min-[360px]:px-3 font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5"
+        :disabled="disabled"
+        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:disabled:opacity-100 inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-2 text-sm min-[360px]:px-3 font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5"
         @click="value = option.value"
       >
         <component :is="option.icon" v-if="option.icon" />
