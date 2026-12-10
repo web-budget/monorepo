@@ -1128,6 +1128,18 @@ describe('MovementListView', () => {
       expect(await menuItems(wrapper, 0)).toContain('Receber')
     })
 
+    it('offers the income of a reimbursement to receive and delete, but not to edit', async () => {
+      const reimbursement = {
+        ...movements[0]!,
+        type: 'INCOME' as const,
+        overdue: false,
+        importReimbursement: { id: 'i-1', fileName: 'fatura.ofx' },
+      }
+      const { wrapper } = await render(undefined, [november, october], [reimbursement])
+
+      expect(await menuItems(wrapper, 0)).toEqual(['Detalhes', 'Receber', 'Excluir'])
+    })
+
     it('offers a paid movement of an open period to undo the payment', async () => {
       const { wrapper } = await render()
 

@@ -86,3 +86,47 @@ describe('ImportUndoDialog', () => {
     expect(document.body.querySelector('[role="dialog"]')!.className).toContain('sm:max-w-md')
   })
 })
+
+describe('ImportUndoDialog reimbursement', () => {
+  const reimbursement = {
+    name: 'Reembolso exemplo',
+    value: 120,
+    costCenter: { id: 'cc-1', name: 'Casa', fullName: 'Casa' },
+    classification: { id: 'cl-1', name: 'Reembolsos', type: 'INCOME' as const },
+    state: 'OPEN' as const,
+  }
+
+  beforeEach(() => {
+    document.body.replaceChildren()
+  })
+
+  function effect() {
+    return document.body.querySelector('[data-slot="reimbursement-effect"]')
+  }
+
+  it('tells that the income of the reimbursement will be deleted', async () => {
+    render({
+      ...item,
+      reimbursement: { ...reimbursement, movement: { id: 'm-1', status: 'OPEN' } },
+    })
+    await flushPromises()
+
+    expect(effect()!.textContent!.replace(/\s/g, ' ')).toContain(
+      'Exclui o reembolso “Reembolso exemplo”, de R$ 120,00.',
+    )
+  })
+
+  it('leaves the effect out when the income is already gone', async () => {
+    render({ ...item, reimbursement: { ...reimbursement, movement: null, state: 'DELETED' } })
+    await flushPromises()
+
+    expect(effect()).toBeNull()
+  })
+
+  it('leaves the effect out when the import has no reimbursement', async () => {
+    render({ ...item, reimbursement: null })
+    await flushPromises()
+
+    expect(effect()).toBeNull()
+  })
+})

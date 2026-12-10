@@ -11,6 +11,7 @@ import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateVi
 import br.com.webbudget.server.application.payloads.financial.ImportLineView
 import br.com.webbudget.server.application.payloads.financial.ImportLinesBatchForm
 import br.com.webbudget.server.application.payloads.financial.ImportListView
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementForm
 import br.com.webbudget.server.application.payloads.financial.ImportView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Import
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -143,6 +145,25 @@ class ImportController(
         val undone = importSaveService.undo(findImport(id))
 
         return ResponseEntity.ok(importMapper.mapToView(undone, importSummaryService.summarize(undone)))
+    }
+
+    @PutMapping("/{id}/reimbursement")
+    fun saveReimbursement(
+        @PathVariable id: UUID,
+        @RequestBody @Valid form: ImportReimbursementForm
+    ): ResponseEntity<ImportView> {
+
+        val saved = importService.saveReimbursement(findImport(id), importMapper.mapToReimbursement(form))
+
+        return ResponseEntity.ok(importMapper.mapToView(saved, importSummaryService.summarize(saved)))
+    }
+
+    @DeleteMapping("/{id}/reimbursement")
+    fun removeReimbursement(@PathVariable id: UUID): ResponseEntity<ImportView> {
+
+        val removed = importService.removeReimbursement(findImport(id))
+
+        return ResponseEntity.ok(importMapper.mapToView(removed, importSummaryService.summarize(removed)))
     }
 
     @GetMapping("/{id}/lines")

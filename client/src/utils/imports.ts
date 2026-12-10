@@ -172,3 +172,20 @@ export function sanitizeImportStatus(text: string): string {
   }
   return tokens.includes('ALL') ? 'ALL' : ''
 }
+
+const REIMBURSEMENT_EXCEEDS_INVOICE = 'import-reimbursement-exceeds-invoice'
+
+export interface ReimbursementRefusal {
+  value: number
+  invoiceAfterSave: number
+}
+
+export function reimbursementRefusalOf(error: unknown): ReimbursementRefusal | null {
+  if (!(error instanceof ApiError) || error.error !== REIMBURSEMENT_EXCEEDS_INVOICE) {
+    return null
+  }
+  return {
+    value: Number(error.parameters?.value),
+    invoiceAfterSave: Number(error.parameters?.invoiceAfterSave),
+  }
+}

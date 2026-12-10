@@ -3,14 +3,23 @@ import { CalendarClock } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SummaryCard from '@/components/common/SummaryCard.vue'
+import ImportReimbursementBand from '@/components/imports/ImportReimbursementBand.vue'
 import { Button } from '@/components/ui/button'
 import type { ImportView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { formatBalance } from '@/utils/money'
 
-const props = defineProps<{ item: ImportView }>()
+const props = withDefaults(
+  defineProps<{ item: ImportView; loading?: boolean; refused?: boolean; busy?: boolean }>(),
+  { loading: false, refused: false, busy: false },
+)
 
-defineEmits<{ showRecurring: [] }>()
+defineEmits<{
+  showRecurring: []
+  informReimbursement: []
+  editReimbursement: []
+  removeReimbursement: []
+}>()
 
 const { n, d } = useI18n()
 
@@ -92,6 +101,17 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
         data-slot="total-after-compartments"
       />
     </div>
+    <ImportReimbursementBand
+      v-if="!wallet"
+      editable
+      :reimbursement="item.reimbursement"
+      :loading="loading"
+      :refused="refused"
+      :busy="busy"
+      @inform="$emit('informReimbursement')"
+      @edit="$emit('editReimbursement')"
+      @remove="$emit('removeReimbursement')"
+    />
     <div
       v-if="unlinked > 0"
       class="border-highlight bg-highlight/35 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border px-4 py-2 text-sm"

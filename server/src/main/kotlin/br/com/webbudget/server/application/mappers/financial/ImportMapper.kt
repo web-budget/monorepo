@@ -11,6 +11,11 @@ import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateVi
 import br.com.webbudget.server.application.payloads.financial.ImportLineView
 import br.com.webbudget.server.application.payloads.financial.ImportLinesBatchForm
 import br.com.webbudget.server.application.payloads.financial.ImportListView
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementDefaultsView
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementForm
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementMovementView
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementState
+import br.com.webbudget.server.application.payloads.financial.ImportReimbursementView
 import br.com.webbudget.server.application.payloads.financial.ImportResultView
 import br.com.webbudget.server.application.payloads.financial.ImportView
 import br.com.webbudget.server.application.payloads.financial.ImportWarningsView
@@ -31,6 +36,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
 import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
 import br.com.webbudget.server.domain.entities.financial.ImportLinkReference
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportSummary
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
 import br.com.webbudget.server.domain.entities.financial.WalletReference
@@ -97,6 +103,14 @@ class ImportMapper(
         ),
         undoBlockers = summary.undoBlockers.map {
             ImportBlockerView(it.reason, it.position, it.name, it.compartment, it.value)
+        },
+        reimbursement = mapToReimbursementView(import, summary),
+        reimbursementDefaults = summary.reimbursementDefaults?.let {
+            ImportReimbursementDefaultsView(
+                name = it.name,
+                costCenter = it.costCenter?.let { costCenter -> mapToCostCenterView(costCenter) },
+                classification = it.classification?.let { classification -> mapToClassificationView(classification) }
+            )
         }
     )
 
@@ -161,11 +175,37 @@ class ImportMapper(
         openEnded = form.openEnded == true
     )
 
+    fun mapToReimbursement(form: ImportReimbursementForm): ImportReimbursement = ImportReimbursement(
+        name = form.name!!,
+        value = form.value!!,
+        costCenter = findCostCenter(form.costCenter!!),
+        classification = findClassification(form.classification!!)
+    )
+
     fun mapToChange(form: ImportLinesBatchForm): ImportLineChange = ImportLineChange(
         action = form.action,
         costCenter = form.costCenter?.let { findCostCenter(it) },
         classification = form.classification?.let { findClassification(it) }
     )
+
+    private fun mapToReimbursementView(import: Import, summary: ImportSummary): ImportReimbursementView? =
+        import.reimbursement?.let { reimbursement ->
+            ImportReimbursementView(
+                name = reimbursement.name,
+                value = reimbursement.value,
+                costCenter = mapToCostCenterView(reimbursement.costCenter),
+                classification = mapToClassificationView(reimbursement.classification),
+                movement = summary.reimbursementMovement?.let { ImportReimbursementMovementView(it.externalId!!, it.status.name) },
+                state = reimbursementState(import, summary)
+            )
+        }
+
+    private fun reimbursementState(import: Import, summary: ImportSummary): ImportReimbursementState? = when {
+        import.status == Import.Status.READY -> null
+        summary.reimbursementMovement == null -> ImportReimbursementState.DELETED
+        summary.reimbursementMovement.isPaid() -> ImportReimbursementState.PAID
+        else -> ImportReimbursementState.OPEN
+    }
 
     private fun mapToResult(totals: ImportTotals): ImportResultView {
 

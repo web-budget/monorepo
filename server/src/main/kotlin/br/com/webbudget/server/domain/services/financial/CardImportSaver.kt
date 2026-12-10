@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportBlocker
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
@@ -54,6 +55,8 @@ class CardImportSaver(
                 else -> Unit
             }
         }
+
+        import.reimbursement?.let { reimbursement -> createReimbursement(import, reimbursement) }
     }
 
     override fun undo(import: Import, lines: List<ImportLine>) {
@@ -65,6 +68,8 @@ class CardImportSaver(
                 else -> Unit
             }
         }
+
+        import.reimbursement?.let { reimbursement -> undoReimbursement(reimbursement) }
     }
 
     override fun blockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> {
@@ -73,7 +78,48 @@ class CardImportSaver(
 
         val invoiceBlockers = if (invoice?.isOpen() == true) emptyList() else listOf(ImportBlocker(INVOICE_NOT_OPEN))
 
-        return invoiceBlockers + lines.mapNotNull { line -> lineBlocker(import, line) }
+        return invoiceBlockers + lines.mapNotNull { line -> lineBlocker(import, line) } + listOfNotNull(reimbursementBlocker(import))
+    }
+
+    private fun createReimbursement(import: Import, reimbursement: ImportReimbursement) {
+
+        val invoice = invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)!!
+
+        val movement = Movement(
+            name = reimbursement.name,
+            type = Movement.Type.INCOME,
+            value = reimbursement.value,
+            dueDate = invoice.dueDate(),
+            classification = reimbursement.classification,
+            costCenter = reimbursement.costCenter,
+            financialPeriod = import.financialPeriod
+        )
+
+        movementService.create(movement)
+
+        reimbursement.movementId = movement.id
+    }
+
+    private fun undoReimbursement(reimbursement: ImportReimbursement) {
+
+        reimbursement.movementId
+            ?.let { movementId -> movementRepository.findById(movementId) }
+            ?.let { movement -> movementService.delete(movement) }
+
+        reimbursement.movementId = null
+    }
+
+    private fun reimbursementBlocker(import: Import): ImportBlocker? {
+
+        val reimbursement = import.reimbursement ?: return null
+
+        val movement = reimbursement.movementId?.let { movementRepository.findById(it) }
+
+        return if (movement?.isPaid() == true) {
+            ImportBlocker(REIMBURSEMENT_RECEIVED, name = reimbursement.name, value = reimbursement.value)
+        } else {
+            null
+        }
     }
 
     private fun create(import: Import, line: ImportLine) {
@@ -267,5 +313,6 @@ class CardImportSaver(
         const val LINK_CHANGED = "linked-entry-changed"
         const val LAUNCH_CHANGED = "launched-movement-changed"
         const val RECURRING_LAUNCHED_ELSEWHERE = "recurring-launched-elsewhere"
+        const val REIMBURSEMENT_RECEIVED = "reimbursement-received"
     }
 }

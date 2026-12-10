@@ -20,7 +20,8 @@ class Import(
     var status: Status = Status.PROCESSING,
     var error: String? = null,
     var savedOn: LocalDateTime? = null,
-    var undoneOn: LocalDateTime? = null
+    var undoneOn: LocalDateTime? = null,
+    var reimbursement: ImportReimbursement? = null
 ) : PersistentEntity() {
 
     val target: Target
@@ -32,10 +33,26 @@ class Import(
     val expectedFileType: OfxStatementType
         get() = if (isCard) OfxStatementType.CREDIT_CARD else OfxStatementType.BANK_ACCOUNT
 
+    fun defaultReimbursementName(): String = "Reembolso da fatura ${card!!.name}, ${Movement.statementMonth(financialPeriod)}"
+
     enum class Target { CARD, WALLET }
 
     enum class Status { PROCESSING, READY, FAILED, SAVED, UNDONE }
 }
+
+class ImportReimbursement(
+    val name: String,
+    val value: BigDecimal,
+    val costCenter: CostCenterReference,
+    val classification: ClassificationReference,
+    var movementId: Long? = null
+)
+
+class ImportReimbursementDefaults(
+    val name: String,
+    val costCenter: CostCenterReference?,
+    val classification: ClassificationReference?
+)
 
 enum class ImportAction {
     CREATE,
@@ -256,7 +273,9 @@ class ImportSummary(
     val currentBalance: BigDecimal?,
     val ignoredCredits: BigDecimal,
     val totalAfterSave: BigDecimal? = null,
-    val compartmentCount: Int = 0
+    val compartmentCount: Int = 0,
+    val reimbursementMovement: Movement? = null,
+    val reimbursementDefaults: ImportReimbursementDefaults? = null
 )
 
 class ImportLinkReference(
@@ -285,6 +304,11 @@ class ImportLineChange(
 class ImportSave(
     val import: Import,
     val lines: List<ImportLine>
+)
+
+class ImportReimbursementChange(
+    val import: Import,
+    val reimbursement: ImportReimbursement?
 )
 
 class ImportBlocker(

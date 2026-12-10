@@ -141,7 +141,9 @@ data class MovementView(
     val description: String? = null,
     val payment: PaymentView? = null,
     val invoice: MovementInvoiceView? = null,
-    val recurringMovement: MovementRecurringView? = null
+    val recurringMovement: MovementRecurringView? = null,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val importReimbursement: MovementImportView? = null
 )
 
 data class MovementListView(
@@ -156,7 +158,9 @@ data class MovementListView(
     val classification: MovementClassificationView?,
     val costCenter: MovementCostCenterView?,
     val financialPeriod: MovementFinancialPeriodView,
-    val invoicePayment: Boolean
+    val invoicePayment: Boolean,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val importReimbursement: MovementImportView?
 )
 
 data class MovementFilter(
@@ -182,6 +186,11 @@ data class FinancialPeriodResultView(
     val toPay: BigDecimal,
     val overdueExpenses: Int,
     val paidOnCard: BigDecimal
+)
+
+data class MovementImportView(
+    val id: UUID,
+    val fileName: String
 )
 
 data class MovementRecurringView(
