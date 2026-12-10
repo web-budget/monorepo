@@ -99,6 +99,7 @@
       "import-target-required": "The import needs a card or a wallet, only one of the two",
       "import-action-not-allowed": "This action is not valid for this destination and line",
       "import-link-not-available": "The chosen entry is no longer available for this line",
+      "import-reimbursement-value-mismatch": "A reimbursement can only be linked to a credit of the same value",
       "import-with-pending-lines": "There are still {pending} lines to resolve",
       "compartment-goal-fields-not-allowed": "Only a goal has description, target value and target date",
       "invalid-compartment-target-value": "The target value must be greater than zero.",
