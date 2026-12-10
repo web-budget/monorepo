@@ -13,6 +13,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
@@ -383,17 +384,138 @@ class ImportReimbursementTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should not offer the generated reimbursement as a link candidate of a wallet import`() {
+    fun `should offer and suggest the open reimbursement only for a credit of the same value`() {
+
+        val movementId = savedReimbursement()
+
+        val walletId = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(
+                Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"),
+                Entry("2", "2024-12-13", "130.00", "Pix Colega Exemplo"),
+                Entry("3", "2024-12-14", "-120.00", "Compra Exemplo")
+            )
+        )
+
+        val statement = lines(walletId)
+
+        assertThat(statement[0]["action"]).isEqualTo("LINK")
+        assertThat(statement[0]["link"].asMap()["id"]).isEqualTo(movementId)
+        assertThat(statement[1]["action"]).isEqualTo("CREATE")
+        assertThat(statement[2]["action"]).isEqualTo("CREATE")
+
+        assertThat(candidates(walletId, statement[0], "action" to "LINK").map { it["id"] }).contains(movementId)
+        assertThat(candidates(walletId, statement[1], "action" to "LINK").map { it["id"] }).doesNotContain(movementId)
+        assertThat(candidates(walletId, statement[2], "action" to "LINK").map { it["id"] }).doesNotContain(movementId)
+    }
+
+    @Test
+    fun `should refuse to link the reimbursement to a credit of another value`() {
+
+        val movementId = savedReimbursement()
+
+        val walletId = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(Entry("1", "2024-12-13", "130.00", "Pix Colega Exemplo"))
+        )
+
+        val credit = lines(walletId)[0]
+
+        patchLine(walletId, credit, """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "$movementId"}}""")
+            .isBadRequest("import-reimbursement-value-mismatch")
+
+        patchLine(walletId, credit, """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "${UUID.randomUUID()}"}}""")
+            .isBadRequest("import-link-not-available")
+
+        assertThat(lines(walletId)[0]["link"]).isNull()
+    }
+
+    @Test
+    fun `should receive the reimbursement without editing it and open it again when the statement is undone`() {
+
+        val cardImportId = draft()
+
+        putReimbursement(cardImportId, value = "120.00").expectStatus().isOk
+
+        val movementId = save(cardImportId)["reimbursement"].asMap()["movement"].asMap()["id"] as String
+
+        val walletId = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"))
+        )
+
+        restTestClient.post().uri("$IMPORTS_URL/$walletId/save").exchange().expectStatus().isOk
+
+        val received = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).fetchSingle()
+
+        assertThat(received.status).isEqualTo("PAID")
+        assertThat(received.name).isEqualTo("Reembolso exemplo")
+        assertThat(received.value).isEqualByComparingTo("120.00")
+        assertThat(received.idFinancialPeriod).isEqualTo(9101L)
+        assertThat(received.dueDate).isEqualTo(LocalDate.of(2025, 1, 10))
+        assertThat(get(cardImportId)["reimbursement"].asMap()["state"]).isEqualTo("PAID")
+
+        restTestClient.post().uri("$IMPORTS_URL/$walletId/undo").exchange().expectStatus().isOk
+
+        val reopened = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).fetchSingle()
+
+        assertThat(reopened.status).isEqualTo("OPEN")
+        assertThat(reopened.value).isEqualByComparingTo("120.00")
+        assertThat(get(cardImportId)["reimbursement"].asMap()["state"]).isEqualTo("OPEN")
+    }
+
+    @Test
+    fun `should refuse to save a statement whose linked reimbursement no longer has the value of the credit`() {
+
+        val movementId = savedReimbursement()
+
+        val walletId = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"))
+        )
+
+        assertThat(lines(walletId)[0]["action"]).isEqualTo("LINK")
+
+        dsl.update(MOVEMENTS).set(MOVEMENTS.VALUE, BigDecimal("130.00")).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).execute()
+
+        restTestClient.post().uri("$IMPORTS_URL/$walletId/save").exchange().isBadRequest("import-reimbursement-value-mismatch")
+
+        assertThat(dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).fetchSingle().status).isEqualTo("OPEN")
+    }
+
+    @Test
+    fun `should answer unavailable when the reimbursement of the same value is already linked to another line`() {
+
+        val movementId = savedReimbursement()
+
+        val walletId = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(
+                Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"),
+                Entry("2", "2024-12-13", "120.00", "Pix Colega Exemplo")
+            )
+        )
+
+        val statement = lines(walletId)
+
+        assertThat(statement[0]["link"].asMap()["id"]).isEqualTo(movementId)
+
+        patchLine(walletId, statement[1], """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "$movementId"}}""")
+            .isBadRequest("import-link-not-available")
+    }
+
+    private fun savedReimbursement(): String {
 
         val id = draft()
 
         putReimbursement(id, value = "120.00").expectStatus().isOk
-        save(id)
 
-        val walletId = upload("account-statement.ofx", wallet = WALLET)
-        val creditLine = lines(walletId)[1]
-
-        assertThat(candidates(walletId, creditLine).map { it["name"] }).containsExactly("Salary Exemplo")
+        return save(id)["reimbursement"].asMap()["movement"].asMap()["id"] as String
     }
 
     private fun draft(period: String = OPEN_PERIOD, fitId: String = "1", amount: String = "-300.00"): String {

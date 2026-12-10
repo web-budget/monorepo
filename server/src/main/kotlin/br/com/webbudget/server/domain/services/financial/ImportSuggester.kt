@@ -70,6 +70,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
             listOf(
                 { current -> invoicePayment(current, state) },
                 { current -> linkByMemory(current, key, state) },
+                { current -> linkReimbursement(current, state) },
                 { current -> registeredTransfer(current, state) },
                 { current -> transferByMemory(current, key, state) },
                 { current -> compartmentByMemory(current, key, state) }
@@ -152,6 +153,21 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         link(line, candidate, state)
         line.fromMemory = true
         memory.displayName?.let { line.name = it }
+
+        return true
+    }
+
+    private fun linkReimbursement(line: ImportLine, state: State): Boolean {
+
+        if (!line.isCredit) {
+            return false
+        }
+
+        val candidate = state.context.movements
+            .filter { movement -> movement.reimbursement && state.isFree(movement) && sameValue(movement, line) }
+            .singleOrNull() ?: return false
+
+        link(line, candidate, state)
 
         return true
     }

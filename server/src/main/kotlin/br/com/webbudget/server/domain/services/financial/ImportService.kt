@@ -9,6 +9,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
 import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
+import br.com.webbudget.server.domain.entities.financial.ImportLinkReference
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChange
@@ -16,6 +17,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_LINK_NOT_AVAILABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_DISCARDABLE
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_VALUE_MISMATCH
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
@@ -271,7 +273,24 @@ class ImportService(
                 candidate.kind == reference.kind &&
                     candidate.externalId == reference.externalId &&
                     (candidate.kind to candidate.id) !in taken
-            } ?: throw DomainException("The link target is not available for this line", IMPORT_LINK_NOT_AVAILABLE)
+            } ?: throw linkRefusal(line, reference)
+        }
+    }
+
+    private fun linkRefusal(line: ImportLine, reference: ImportLinkReference): DomainException {
+
+        val reimbursementWithOtherValue = line.action == ImportAction.LINK &&
+            candidatesToLink(line.import, line).any { candidate ->
+                candidate.reimbursement &&
+                    candidate.value.compareTo(line.absoluteValue) != 0 &&
+                    candidate.kind == reference.kind &&
+                    candidate.externalId == reference.externalId
+            }
+
+        return if (reimbursementWithOtherValue) {
+            DomainException("A reimbursement can only be linked to a credit of the same value", IMPORT_REIMBURSEMENT_VALUE_MISMATCH)
+        } else {
+            DomainException("The link target is not available for this line", IMPORT_LINK_NOT_AVAILABLE)
         }
     }
 
@@ -292,7 +311,10 @@ class ImportService(
         else -> emptyList()
     }
 
-    private fun linkPool(import: Import, line: ImportLine): List<ImportCandidate> {
+    private fun linkPool(import: Import, line: ImportLine): List<ImportCandidate> =
+        candidatesToLink(import, line).filter { candidate -> !candidate.reimbursement || candidate.value.compareTo(line.absoluteValue) == 0 }
+
+    private fun candidatesToLink(import: Import, line: ImportLine): List<ImportCandidate> {
 
         val card = import.card
 

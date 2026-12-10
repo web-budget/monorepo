@@ -20,6 +20,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_READY
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_SAVED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_EXCEEDS_INVOICE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_NOT_ALLOWED
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_VALUE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_WITH_PENDING_LINES
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_TARGET_REQUIRED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CARD
@@ -429,6 +430,24 @@ class ImportReimbursementValueValidator(
             value.reimbursement!!,
             importInvoiceProjection.afterSave(invoice, importLineRepository.findAll(import))
         )
+    }
+}
+
+@Component
+@OnSaveValidation
+class ImportSaveReimbursementLinkValidator : ImportSaveValidator {
+
+    override fun validate(value: ImportSave) {
+
+        val mismatched = value.lines.any { line ->
+            line.action == ImportAction.LINK &&
+                line.link?.reimbursement == true &&
+                line.link!!.value.compareTo(line.absoluteValue) != 0
+        }
+
+        if (mismatched) {
+            throw DomainException("A reimbursement can only be linked to a credit of the same value", IMPORT_REIMBURSEMENT_VALUE_MISMATCH)
+        }
     }
 }
 
