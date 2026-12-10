@@ -99,6 +99,7 @@
       "import-target-required": "A importação precisa de um cartão ou de uma carteira, só um dos dois",
       "import-action-not-allowed": "Essa ação não vale para este destino e esta linha",
       "import-link-not-available": "O lançamento escolhido não está mais disponível para esta linha",
+      "import-reimbursement-value-mismatch": "O reembolso só pode ser vinculado a um crédito do mesmo valor",
       "import-with-pending-lines": "Ainda há {pending} linhas a resolver",
       "compartment-goal-fields-not-allowed": "Só o objetivo tem descrição, valor alvo e data alvo",
       "invalid-compartment-target-value": "O valor alvo precisa ser maior que zero.",

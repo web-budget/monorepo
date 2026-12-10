@@ -52,9 +52,6 @@ class ImportCandidateRepository(
             movements.ID_INVOICE.isNull,
             movements.TYPE.eq(type.name),
             financialPeriods.STATUS.eq(FinancialPeriodReference.Status.OPEN.name),
-            DSL.notExists(
-                DSL.selectOne().from(reimbursementImports).where(reimbursementImports.ID_REIMBURSEMENT_MOVEMENT.eq(movements.ID))
-            ),
             financialPeriodId?.let { movements.ID_FINANCIAL_PERIOD.eq(it) } ?: DSL.noCondition()
         )
     )
@@ -141,6 +138,7 @@ class ImportCandidateRepository(
         .leftJoin(costCenters).on(costCenters.ID.eq(movements.ID_COST_CENTER))
         .leftJoin(recurringLaunches).on(recurringLaunches.ID_MOVEMENT.eq(movements.ID))
         .leftJoin(recurringMovements).on(recurringMovements.ID.eq(recurringLaunches.ID_RECURRING_MOVEMENT))
+        .leftJoin(reimbursementImports).on(reimbursementImports.ID_REIMBURSEMENT_MOVEMENT.eq(movements.ID))
         .where(condition)
         .orderBy(movements.DUE_DATE, movements.NAME, movements.ID)
         .fetch { record -> record.toMovementCandidate() }
@@ -168,6 +166,7 @@ class ImportCandidateRepository(
         val costCenterRecord = into(costCenters)
         val launchRecord = into(recurringLaunches)
         val recurringRecord = into(recurringMovements)
+        val reimbursementRecord = into(reimbursementImports)
 
         return ImportCandidate(
             kind = ImportCandidateKind.MOVEMENT,
@@ -181,6 +180,7 @@ class ImportCandidateRepository(
             classification = classificationRecord.id?.let { classificationRecord.toClassificationReference() },
             movementType = Movement.Type.valueOf(movementRecord.type!!),
             invoicePayment = movementRecord.idInvoice != null,
+            reimbursement = reimbursementRecord.id != null,
             recurringId = recurringRecord.id,
             recurringCardId = recurringRecord.idCard,
             installment = launchRecord.installment,
