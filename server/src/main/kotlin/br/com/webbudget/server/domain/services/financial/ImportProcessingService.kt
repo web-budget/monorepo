@@ -125,8 +125,10 @@ class ImportProcessingService(
         return ImportSuggestionContext(
             importedBefore = importedBefore,
             memories = memories,
-            movements = importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME) +
-                importCandidateRepository.findOpenMovements(null, Movement.Type.EXPENSE),
+            movements = (
+                importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME) +
+                    importCandidateRepository.findOpenMovements(null, Movement.Type.EXPENSE)
+                ).filterNot { it.reimbursement },
             purchases = emptyList(),
             invoicePayments = importCandidateRepository.findOpenInvoicePayments(),
             transfers = dates.minOrNull()?.let { first ->

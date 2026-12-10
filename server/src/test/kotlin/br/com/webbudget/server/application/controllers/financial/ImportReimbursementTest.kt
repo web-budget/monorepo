@@ -384,7 +384,7 @@ class ImportReimbursementTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should offer and suggest the open reimbursement only for a credit of the same value`() {
+    fun `should offer the open reimbursement only for a credit of the same value and never suggest it`() {
 
         val movementId = savedReimbursement()
 
@@ -400,10 +400,8 @@ class ImportReimbursementTest : ImportTestSupport() {
 
         val statement = lines(walletId)
 
-        assertThat(statement[0]["action"]).isEqualTo("LINK")
-        assertThat(statement[0]["link"].asMap()["id"]).isEqualTo(movementId)
-        assertThat(statement[1]["action"]).isEqualTo("CREATE")
-        assertThat(statement[2]["action"]).isEqualTo("CREATE")
+        assertThat(statement.map { it["action"] }).containsOnly("CREATE")
+        assertThat(statement.map { it["link"] }).containsOnly(null)
 
         assertThat(candidates(walletId, statement[0], "action" to "LINK").map { it["id"] }).contains(movementId)
         assertThat(candidates(walletId, statement[1], "action" to "LINK").map { it["id"] }).doesNotContain(movementId)
@@ -447,6 +445,8 @@ class ImportReimbursementTest : ImportTestSupport() {
             content = accountStatement(Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"))
         )
 
+        linkTo(walletId, movementId)
+
         restTestClient.post().uri("$IMPORTS_URL/$walletId/save").exchange().expectStatus().isOk
 
         val received = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).fetchSingle()
@@ -478,7 +478,7 @@ class ImportReimbursementTest : ImportTestSupport() {
             content = accountStatement(Entry("1", "2024-12-12", "120.00", "Pix Amigo Exemplo"))
         )
 
-        assertThat(lines(walletId)[0]["action"]).isEqualTo("LINK")
+        linkTo(walletId, movementId)
 
         dsl.update(MOVEMENTS).set(MOVEMENTS.VALUE, BigDecimal("130.00")).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(movementId))).execute()
 
@@ -503,10 +503,15 @@ class ImportReimbursementTest : ImportTestSupport() {
 
         val statement = lines(walletId)
 
-        assertThat(statement[0]["link"].asMap()["id"]).isEqualTo(movementId)
+        linkTo(walletId, movementId)
 
         patchLine(walletId, statement[1], """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "$movementId"}}""")
             .isBadRequest("import-link-not-available")
+    }
+
+    private fun linkTo(walletId: String, movementId: String) {
+        patchLine(walletId, lines(walletId)[0], """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "$movementId"}}""")
+            .expectStatus().isOk
     }
 
     private fun savedReimbursement(): String {

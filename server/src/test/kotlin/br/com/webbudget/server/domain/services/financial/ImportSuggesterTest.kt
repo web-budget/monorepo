@@ -294,41 +294,18 @@ class ImportSuggesterTest {
     }
 
     @Test
-    fun `should suggest the open reimbursement only for a credit of the same value and only when it is the single match`() {
+    fun `should never link a credit to the open reimbursement, even with the same value`() {
 
         val reimbursement = movement(60, "Reimbursement", "120.00", recurringId = null, type = Movement.Type.INCOME, reimbursement = true)
-        val other = movement(61, "Other reimbursement", "75.00", recurringId = null, type = Movement.Type.INCOME, reimbursement = true)
-        val salary = movement(62, "Salary", "120.00", recurringId = null, type = Movement.Type.INCOME)
 
         val lines = suggester.suggest(
             walletImport,
-            listOf(
-                transaction("1", "120.00", "Friend"),
-                transaction("2", "130.00", "Friend"),
-                transaction("3", "-120.00", "Friend"),
-                transaction("4", "120.00", "Friend")
-            ),
-            context(movements = listOf(salary, reimbursement, other))
-        )
-
-        assertThat(lines[0].action).isEqualTo(ImportAction.LINK)
-        assertThat(lines[0].link).isSameAs(reimbursement)
-        assertThat(lines[1].action).isEqualTo(ImportAction.CREATE)
-        assertThat(lines[2].action).isEqualTo(ImportAction.CREATE)
-        assertThat(lines[3].action).isEqualTo(ImportAction.CREATE)
-
-        val ambiguous = suggester.suggest(
-            walletImport,
             listOf(transaction("1", "120.00", "Friend")),
-            context(
-                movements = listOf(
-                    reimbursement,
-                    movement(63, "Another reimbursement", "120.00", recurringId = null, type = Movement.Type.INCOME, reimbursement = true)
-                )
-            )
+            context(movements = listOf(reimbursement))
         )
 
-        assertThat(ambiguous[0].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[0].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[0].link).isNull()
     }
 
     @Test
