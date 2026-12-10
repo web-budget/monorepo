@@ -638,6 +638,7 @@ onMounted(async () => {
             :status="item.status"
             :type="item.type"
             :period-open="item.financialPeriod.status === 'OPEN'"
+            :editable="!item.importReimbursement"
             @details="changeToDetail({ data: item, index: 0 })"
             @pay="actions.openPayWithSuggestion(item)"
             @edit="changeToUpdate(item.id)"

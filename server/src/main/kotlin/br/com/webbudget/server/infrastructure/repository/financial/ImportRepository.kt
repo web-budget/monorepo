@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
 import br.com.webbudget.server.domain.entities.financial.Import
+import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.OfxStatementType
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
@@ -9,6 +10,8 @@ import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
+import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIONS
+import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
 import org.jooq.Condition
@@ -31,6 +34,8 @@ class ImportRepository(
     private val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
     private val cards = CARDS.`as`("cards")
     private val wallets = WALLETS.`as`("wallets")
+    private val reimbursementCostCenters = COST_CENTERS.`as`("reimbursement_cost_centers")
+    private val reimbursementClassifications = CLASSIFICATIONS.`as`("reimbursement_classifications")
 
     fun findByExternalId(externalId: UUID): Import? = selectJoined()
         .where(imports.EXTERNAL_ID.eq(externalId))
@@ -89,6 +94,16 @@ class ImportRepository(
             .and(cardId?.let { IMPORTS.ID_CARD.eq(it) } ?: IMPORTS.ID_WALLET.eq(walletId))
     )
 
+    fun findLastReimbursement(cardId: Long): ImportReimbursement? = selectJoined()
+        .where(imports.ID_CARD.eq(cardId))
+        .and(imports.STATUS.eq(Import.Status.SAVED.name))
+        .and(imports.REIMBURSEMENT_NAME.isNotNull)
+        .orderBy(imports.SAVED_ON.desc(), imports.ID.desc())
+        .limit(1)
+        .fetchOne()
+        ?.toImport()
+        ?.reimbursement
+
     fun insert(import: Import): Import {
 
         val record = dsl.insertInto(IMPORTS)
@@ -120,6 +135,11 @@ class ImportRepository(
             .set(IMPORTS.ERROR, import.error)
             .set(IMPORTS.SAVED_ON, import.savedOn)
             .set(IMPORTS.UNDONE_ON, import.undoneOn)
+            .set(IMPORTS.REIMBURSEMENT_NAME, import.reimbursement?.name)
+            .set(IMPORTS.REIMBURSEMENT_VALUE, import.reimbursement?.value)
+            .set(IMPORTS.ID_REIMBURSEMENT_COST_CENTER, import.reimbursement?.costCenter?.id)
+            .set(IMPORTS.ID_REIMBURSEMENT_CLASSIFICATION, import.reimbursement?.classification?.id)
+            .set(IMPORTS.ID_REIMBURSEMENT_MOVEMENT, import.reimbursement?.movementId)
             .set(IMPORTS.VERSION, IMPORTS.VERSION.plus(1))
             .set(IMPORTS.LAST_UPDATE, LocalDateTime.now())
             .where(IMPORTS.ID.eq(import.id))
@@ -168,12 +188,16 @@ class ImportRepository(
         .join(financialPeriods).on(financialPeriods.ID.eq(imports.ID_FINANCIAL_PERIOD))
         .leftJoin(cards).on(cards.ID.eq(imports.ID_CARD))
         .leftJoin(wallets).on(wallets.ID.eq(imports.ID_WALLET))
+        .leftJoin(reimbursementCostCenters).on(reimbursementCostCenters.ID.eq(imports.ID_REIMBURSEMENT_COST_CENTER))
+        .leftJoin(reimbursementClassifications).on(reimbursementClassifications.ID.eq(imports.ID_REIMBURSEMENT_CLASSIFICATION))
 
     private fun Record.toImport(): Import {
 
         val importRecord = into(imports)
         val cardRecord = into(cards)
         val walletRecord = into(wallets)
+        val reimbursementCostCenterRecord = into(reimbursementCostCenters)
+        val reimbursementClassificationRecord = into(reimbursementClassifications)
 
         return Import(
             financialPeriod = into(financialPeriods).toFinancialPeriodReference(),
@@ -188,7 +212,16 @@ class ImportRepository(
             status = Import.Status.valueOf(importRecord.status!!),
             error = importRecord.error,
             savedOn = importRecord.savedOn,
-            undoneOn = importRecord.undoneOn
+            undoneOn = importRecord.undoneOn,
+            reimbursement = importRecord.reimbursementName?.let {
+                ImportReimbursement(
+                    name = it,
+                    value = importRecord.reimbursementValue!!,
+                    costCenter = reimbursementCostCenterRecord.toCostCenterReference(),
+                    classification = reimbursementClassificationRecord.toClassificationReference(),
+                    movementId = importRecord.idReimbursementMovement
+                )
+            }
         ).also { import ->
             import.restore(importRecord.id, importRecord.externalId, importRecord.version, importRecord.createdOn, importRecord.lastUpdate)
         }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ApiError } from '@/api/client'
 import {
   destinationName,
   destinationValue,
@@ -6,6 +7,7 @@ import {
   importErrorCode,
   importStatusesOf,
   importStatusText,
+  reimbursementRefusalOf,
   retryQuery,
   sanitizeImportStatus,
 } from '@/utils/imports'
@@ -79,5 +81,34 @@ describe('imports utils', () => {
   it('writes the size of a file in KB, at least 1', () => {
     expect(fileSize(18432)).toBe('18 KB')
     expect(fileSize(10)).toBe('1 KB')
+  })
+})
+
+describe('reimbursementRefusalOf', () => {
+  it('reads the value and the invoice after saving from the refusal of the server', () => {
+    const error = new ApiError(
+      {
+        error: 'import-reimbursement-exceeds-invoice',
+        parameters: { value: 1386.4, invoiceAfterSave: 1204.15 },
+      } as never,
+      422,
+    )
+
+    expect(reimbursementRefusalOf(error)).toEqual({ value: 1386.4, invoiceAfterSave: 1204.15 })
+  })
+
+  it('answers nothing for another error or for something that is not an error of the server', () => {
+    expect(
+      reimbursementRefusalOf(new ApiError({ error: 'concurrent-update' } as never, 409)),
+    ).toBeNull()
+    expect(reimbursementRefusalOf(new Error('boom'))).toBeNull()
+  })
+
+  it('reads nothing but the numbers when the parameters are missing', () => {
+    const refusal = reimbursementRefusalOf(
+      new ApiError({ error: 'import-reimbursement-exceeds-invoice' } as never, 422),
+    )
+
+    expect(refusal).toEqual({ value: Number.NaN, invoiceAfterSave: Number.NaN })
   })
 })

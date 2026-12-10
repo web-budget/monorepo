@@ -12,6 +12,7 @@ import type {
   ImportLineUpdateView,
   ImportLineView,
   ImportQuery,
+  ImportReimbursementForm,
   ImportResultFilter,
   ImportStatusFilter,
   ImportView,
@@ -212,6 +213,20 @@ export const useImportsStore = defineStore('imports', () => {
     })
   }
 
+  function saveReimbursement(id: string, form: ImportReimbursementForm): Promise<ImportView> {
+    return track(async () => {
+      current.value = await importsApi.saveReimbursement(id, form)
+      return current.value
+    })
+  }
+
+  function removeReimbursement(id: string): Promise<ImportView> {
+    return track(async () => {
+      current.value = await importsApi.removeReimbursement(id)
+      return current.value
+    })
+  }
+
   function create(form: FormData): Promise<string> {
     return track(async () => (await importsApi.create(form)).id)
   }
@@ -251,6 +266,8 @@ export const useImportsStore = defineStore('imports', () => {
     updateLines,
     candidates,
     save,
+    saveReimbursement,
+    removeReimbursement,
     loadCounts,
     findOne,
     create,

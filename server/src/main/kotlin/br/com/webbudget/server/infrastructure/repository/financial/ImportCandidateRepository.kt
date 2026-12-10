@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
+import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
@@ -43,6 +44,7 @@ class ImportCandidateRepository(
     private val fromWallets = WALLETS.`as`("from_wallets")
     private val toWallets = WALLETS.`as`("to_wallets")
     private val compartments = COMPARTMENTS.`as`("compartments")
+    private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
     fun findOpenMovements(financialPeriodId: Long?, type: Movement.Type): List<ImportCandidate> = selectMovements(
         DSL.and(
@@ -136,6 +138,7 @@ class ImportCandidateRepository(
         .leftJoin(costCenters).on(costCenters.ID.eq(movements.ID_COST_CENTER))
         .leftJoin(recurringLaunches).on(recurringLaunches.ID_MOVEMENT.eq(movements.ID))
         .leftJoin(recurringMovements).on(recurringMovements.ID.eq(recurringLaunches.ID_RECURRING_MOVEMENT))
+        .leftJoin(reimbursementImports).on(reimbursementImports.ID_REIMBURSEMENT_MOVEMENT.eq(movements.ID))
         .where(condition)
         .orderBy(movements.DUE_DATE, movements.NAME, movements.ID)
         .fetch { record -> record.toMovementCandidate() }
@@ -163,6 +166,7 @@ class ImportCandidateRepository(
         val costCenterRecord = into(costCenters)
         val launchRecord = into(recurringLaunches)
         val recurringRecord = into(recurringMovements)
+        val reimbursementRecord = into(reimbursementImports)
 
         return ImportCandidate(
             kind = ImportCandidateKind.MOVEMENT,
@@ -176,6 +180,7 @@ class ImportCandidateRepository(
             classification = classificationRecord.id?.let { classificationRecord.toClassificationReference() },
             movementType = Movement.Type.valueOf(movementRecord.type!!),
             invoicePayment = movementRecord.idInvoice != null,
+            reimbursement = reimbursementRecord.id != null,
             recurringId = recurringRecord.id,
             recurringCardId = recurringRecord.idCard,
             installment = launchRecord.installment,

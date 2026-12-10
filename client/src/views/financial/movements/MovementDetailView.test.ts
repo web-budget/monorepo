@@ -72,6 +72,7 @@ const extraRoutes = [
     component: { render: () => h('div') },
   })),
   { path: '/invoices/:id', name: 'invoices.detail', component: { render: () => h('div') } },
+  { path: '/imports/:id', name: 'imports.detail', component: { render: () => h('div') } },
 ]
 
 async function mountDetail(id: string) {
@@ -245,6 +246,25 @@ describe('MovementDetailView', () => {
     expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({
       invoicePayment: true,
     })
+  })
+
+  it('shows the import of a reimbursement income with a link and no Editar', async () => {
+    const { wrapper } = await render({
+      ...open,
+      type: 'INCOME',
+      importReimbursement: { id: 'i-1', fileName: 'fatura-visa-novembro.ofx' },
+    })
+
+    expect(wrapper.find('a[href="/imports/i-1"]').text()).toBe('fatura-visa-novembro.ofx')
+    expect(wrapper.findAll('dt').map((label) => label.text())).toContain('Importação')
+    expect(buttons(wrapper)).toEqual(['Excluir', 'Receber'])
+  })
+
+  it('shows no import field in a movement that did not come from an import', async () => {
+    const { wrapper } = await render({ ...open, importReimbursement: null })
+
+    expect(wrapper.findAll('dt').map((label) => label.text())).not.toContain('Importação')
+    expect(buttons(wrapper)).toContain('Editar')
   })
 
   it('links the recurring movement and pays on the card it suggests', async () => {

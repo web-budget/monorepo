@@ -18,7 +18,8 @@ class Movement(
     var description: String? = null,
     var payment: Payment? = null,
     val invoice: Invoice? = null,
-    val recurringMovement: RecurringMovementReference? = null
+    val recurringMovement: RecurringMovementReference? = null,
+    val importReimbursement: MovementImportReference? = null
 ) : PersistentEntity() {
 
     fun isPaid(): Boolean = status == Status.PAID
@@ -27,8 +28,7 @@ class Movement(
 
     fun statementName(): String {
         val paidInvoice = invoice ?: return name
-        val month = financialPeriod.startingAt.month.getDisplayName(TextStyle.FULL, STATEMENT_LOCALE)
-        return "Fatura ${paidInvoice.card.name}, $month"
+        return "Fatura ${paidInvoice.card.name}, ${statementMonth(financialPeriod)}"
     }
 
     fun isOverdue(today: LocalDate): Boolean = status == Status.OPEN && dueDate.isBefore(today)
@@ -38,6 +38,10 @@ class Movement(
     enum class Status { OPEN, PAID }
 
     companion object {
+
         private val STATEMENT_LOCALE = Locale.forLanguageTag("pt-BR")
+
+        fun statementMonth(period: FinancialPeriodReference): String =
+            period.startingAt.month.getDisplayName(TextStyle.FULL, STATEMENT_LOCALE)
     }
 }

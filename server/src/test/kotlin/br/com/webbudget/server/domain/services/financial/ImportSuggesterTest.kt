@@ -294,6 +294,21 @@ class ImportSuggesterTest {
     }
 
     @Test
+    fun `should never link a credit to the open reimbursement, even with the same value`() {
+
+        val reimbursement = movement(60, "Reimbursement", "120.00", recurringId = null, type = Movement.Type.INCOME, reimbursement = true)
+
+        val lines = suggester.suggest(
+            walletImport,
+            listOf(transaction("1", "120.00", "Friend")),
+            context(movements = listOf(reimbursement))
+        )
+
+        assertThat(lines[0].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[0].link).isNull()
+    }
+
+    @Test
     fun `should link an outgoing registered transfer and ignore an incoming one, both marked as registered`() {
 
         val outgoing = transfer(60, "200.00", from = 1, to = 2, date = LocalDate.of(2026, 11, 20))
@@ -887,7 +902,8 @@ class ImportSuggesterTest {
         recurringCardId: Long? = null,
         installment: Int? = null,
         installments: Int? = null,
-        type: Movement.Type = Movement.Type.EXPENSE
+        type: Movement.Type = Movement.Type.EXPENSE,
+        reimbursement: Boolean = false
     ) = ImportCandidate(
         kind = ImportCandidateKind.MOVEMENT,
         id = id,
@@ -895,6 +911,7 @@ class ImportSuggesterTest {
         name = name,
         value = BigDecimal(value),
         movementType = type,
+        reimbursement = reimbursement,
         recurringId = recurringId,
         recurringCardId = recurringCardId,
         installment = installment,

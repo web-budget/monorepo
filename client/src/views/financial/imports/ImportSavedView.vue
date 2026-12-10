@@ -8,6 +8,7 @@ import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ImportDestination from '@/components/imports/ImportDestination.vue'
+import ImportReimbursementBand from '@/components/imports/ImportReimbursementBand.vue'
 import ImportLineResult from '@/components/imports/ImportLineResult.vue'
 import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
@@ -249,6 +250,7 @@ function openable(line: ImportLineView) {
       <template #value>{{ summary.value }}</template>
     </SummaryCard>
   </div>
+  <ImportReimbursementBand v-if="item.reimbursement" :reimbursement="item.reimbursement" />
   <SearchControls
     filter=""
     :searchable="false"

@@ -57,3 +57,8 @@ class RecurringMovementReference(
     val name: String,
     val card: CardReference?
 )
+
+class MovementImportReference(
+    val externalId: UUID,
+    val fileName: String
+)

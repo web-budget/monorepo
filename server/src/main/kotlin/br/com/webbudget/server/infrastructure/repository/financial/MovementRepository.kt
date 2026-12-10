@@ -4,12 +4,14 @@ import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.DueMovement
 import br.com.webbudget.server.domain.entities.financial.ClosingSummary
 import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.domain.entities.financial.MovementImportReference
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.RecurringMovementReference
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.PAYMENTS
@@ -50,6 +52,7 @@ class MovementRepository(
     private val recurringLaunches = RECURRING_LAUNCHES.`as`("recurring_launches")
     private val recurringMovements = RECURRING_MOVEMENTS.`as`("recurring_movements")
     private val recurringCards = CARDS.`as`("recurring_cards")
+    private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
     fun findByExternalId(externalId: UUID): Movement? = selectJoined()
         .where(movements.EXTERNAL_ID.eq(externalId))
@@ -250,6 +253,7 @@ class MovementRepository(
         .leftJoin(recurringLaunches).on(recurringLaunches.ID_MOVEMENT.eq(movements.ID))
         .leftJoin(recurringMovements).on(recurringMovements.ID.eq(recurringLaunches.ID_RECURRING_MOVEMENT))
         .leftJoin(recurringCards).on(recurringCards.ID.eq(recurringMovements.ID_CARD))
+        .leftJoin(reimbursementImports).on(reimbursementImports.ID_REIMBURSEMENT_MOVEMENT.eq(movements.ID))
 
     private fun Record.toMovement(): Movement {
 
@@ -269,6 +273,7 @@ class MovementRepository(
         val invoiceRecord = into(invoices)
         val recurringRecord = into(recurringMovements)
         val recurringCardRecord = into(recurringCards)
+        val reimbursementImportRecord = into(reimbursementImports)
 
         val recurringReference = recurringRecord.id?.let {
             RecurringMovementReference(
@@ -289,7 +294,10 @@ class MovementRepository(
             financialPeriod = financialPeriod,
             payment = payment,
             invoice = invoice,
-            recurringMovement = recurringReference
+            recurringMovement = recurringReference,
+            importReimbursement = reimbursementImportRecord.id?.let {
+                MovementImportReference(reimbursementImportRecord.externalId!!, reimbursementImportRecord.fileName!!)
+            }
         )
     }
 }
