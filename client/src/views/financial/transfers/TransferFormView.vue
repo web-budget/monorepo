@@ -13,7 +13,11 @@ import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { toTransferForm, transferFormSchema } from '@/schemas/transferSchema'
+import {
+  toTransferForm,
+  transferFormSchema,
+  type TransferFormValues,
+} from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
 import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
@@ -73,14 +77,19 @@ function initialValues() {
   return { fromWallet: active ? origin : undefined }
 }
 
-async function resetToInitialState() {
-  const initial = initialValues()
-  const sameOrigin = form.values.fromWallet === initial.fromWallet
-  balances.value = {}
-  form.resetForm({ values: initial })
-  if (sameOrigin) {
-    await loadBalance(initial.fromWallet)
+async function resetToInitialState(kept: Partial<TransferFormValues> = {}) {
+  const previousOrigin = form.values.fromWallet
+  form.resetForm({ values: initialValues() })
+  form.setValues(kept)
+  if (form.values.fromWallet === previousOrigin) {
+    await loadBalance(form.values.fromWallet)
   }
+}
+
+function typedValues() {
+  return Object.fromEntries(
+    Object.entries(form.values).filter(([, value]) => value !== undefined),
+  ) as Partial<TransferFormValues>
 }
 
 const onSubmit = form.handleSubmit(async (values) => {
@@ -90,6 +99,7 @@ const onSubmit = form.handleSubmit(async (values) => {
     created = await run(() => store.create(toTransferForm(values)))
     if (created) {
       showSuccess('transfer.toast.created', 'transfer.toast.created-detail')
+      balances.value = {}
       await resetToInitialState()
     }
   } finally {
@@ -102,7 +112,7 @@ const onSubmit = form.handleSubmit(async (values) => {
 
 onMounted(async () => {
   await run(() => activeWallets.load())
-  await resetToInitialState()
+  await resetToInitialState(typedValues())
 })
 </script>
 

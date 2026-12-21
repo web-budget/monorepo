@@ -264,6 +264,49 @@ describe('TransferFormView', () => {
     expect(wrapper.find('[data-side="from"]').text()).toContain('Poupança')
   })
 
+  it('keeps what was typed while the wallets load and clears it after transferring', async () => {
+    vi.mocked(transfersApi.create).mockResolvedValue('t-9')
+    serve()
+    let finishLoading: (page: ReturnType<typeof pageOf>) => void = () => undefined
+    vi.mocked(walletBalancesApi.findAll).mockReturnValue(
+      new Promise((resolve) => (finishLoading = resolve as typeof finishLoading)),
+    )
+    const { wrapper } = await mountView(
+      TransferFormView,
+      'transfers',
+      {},
+      {},
+      '/transfers/create?from=w-2',
+    )
+
+    await wrapper.find('[name="value"]').setValue('50000')
+    await wrapper.find('[name="description"]').setValue('Aluguel')
+    finishLoading(pageOf(wallets))
+    await flushPromises()
+
+    expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).toBe('500,00')
+    expect((wrapper.find('[name="description"]').element as HTMLTextAreaElement).value).toBe(
+      'Aluguel',
+    )
+    expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-2')
+    expect(wrapper.text()).toContain('Alterações não salvas')
+
+    await choose(wrapper, 1, 'w-1')
+    await submit(wrapper)
+
+    expect(transfersApi.create).toHaveBeenCalledWith({
+      fromWallet: 'w-2',
+      toWallet: 'w-1',
+      value: 500,
+      description: 'Aluguel',
+    })
+    expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.find('[name="description"]').element as HTMLTextAreaElement).value).toBe('')
+    expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-2')
+    expect(selects(wrapper)[1]!.props('modelValue')).toBeFalsy()
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+  })
+
   it('offers the wallets with their bank on both sides', async () => {
     const { wrapper } = await render()
 
