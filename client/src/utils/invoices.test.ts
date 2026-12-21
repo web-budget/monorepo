@@ -5,6 +5,7 @@ import {
   periodMonth,
   purchaseDisplayName,
 } from '@/utils/invoices'
+import type { PurchaseRecurringView } from '@/types'
 
 describe('invoicePaymentDueDate', () => {
   it('uses the payment day of the month the period ends in when it is still ahead', () => {
@@ -60,6 +61,12 @@ describe('purchaseDisplayName', () => {
       purchaseDisplayName({
         name: 'Videoflix 4/12',
         recurringMovement: { installment: 4, installments: null },
+      }),
+    ).toBe('Videoflix 4/12')
+    expect(
+      purchaseDisplayName({
+        name: 'Videoflix 4/12',
+        recurringMovement: { installment: 4 } as PurchaseRecurringView,
       }),
     ).toBe('Videoflix 4/12')
     expect(purchaseDisplayName({ name: 'Mercado' })).toBe('Mercado')
