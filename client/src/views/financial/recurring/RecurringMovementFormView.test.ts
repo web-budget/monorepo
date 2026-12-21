@@ -8,6 +8,7 @@ import {
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { pickComboboxValue } from '@/test/combobox'
 import { mountView, pageOf, problem, settle } from '@/test/crud'
 import type {
@@ -341,6 +342,23 @@ describe('RecurringMovementFormView', () => {
       duration: 4000,
     })
     expect(router.currentRoute.value.name).toBe('recurring-movements.detail')
+  })
+
+  it('opens a recurring movement with no deadline without pending changes', async () => {
+    serve()
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue({ ...existing, installments: null })
+    const { wrapper, router } = await mountView(RecurringMovementFormView, 'recurring-movements', {
+      id: 'r-1',
+    })
+
+    expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+
+    await router.push('/recurring-movements')
+    await settle()
+
+    expect(useConfirmDialog().state.open).toBe(false)
+    expect(router.currentRoute.value.name).toBe('recurring-movements')
   })
 
   it('edits an income that has no deadline', async () => {
