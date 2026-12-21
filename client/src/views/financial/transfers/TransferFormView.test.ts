@@ -129,11 +129,55 @@ describe('TransferFormView', () => {
     await wrapper.find('[name="value"]').setValue('100')
     await submit(wrapper)
 
+    expect(router.currentRoute.value.name).toBe('transfers.create')
     await router.push('/transfers')
     await flushPromises()
 
     expect(useConfirmDialog().state.open).toBe(false)
     expect(router.currentRoute.value.name).toBe('transfers')
+  })
+
+  it('does not bring back old balances from a read that finishes after transferring', async () => {
+    vi.mocked(transfersApi.create).mockResolvedValue('t-9')
+    const { wrapper } = await render()
+    await choose(wrapper, 0, 'w-1')
+    let finishDestinationRead: (balance: WalletBalanceView) => void = () => undefined
+    vi.mocked(walletBalancesApi.findById).mockImplementation((id) =>
+      id === 'w-2'
+        ? new Promise((resolve) => (finishDestinationRead = resolve))
+        : Promise.resolve({ currentBalance: balances[id] } as WalletBalanceView),
+    )
+    await choose(wrapper, 1, 'w-2')
+    await wrapper.find('[name="value"]').setValue('50000')
+    await submit(wrapper)
+    balances['w-1'] = 500
+
+    finishDestinationRead({ currentBalance: 50 } as WalletBalanceView)
+    await flushPromises()
+    await choose(wrapper, 0, 'w-1')
+
+    expect(wrapper.find('[data-side="from"]').text()).toMatch(
+      /Conta corrente[\s\S]*Saldo anterior\s*R\$\s500,00/,
+    )
+  })
+
+  it('reads the balance of the wallet of the link again when the origin was changed', async () => {
+    vi.mocked(transfersApi.create).mockResolvedValue('t-9')
+    const { wrapper } = await render('/transfers/create?from=w-1')
+    await choose(wrapper, 0, 'w-2')
+    await choose(wrapper, 1, 'w-1')
+    await wrapper.find('[name="value"]').setValue('1000')
+    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(2)
+    balances['w-1'] = 1000
+
+    await submit(wrapper)
+
+    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(3)
+    expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-1')
+    expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-1')
+    expect(wrapper.find('[data-side="from"]').text()).toMatch(
+      /Conta corrente[\s\S]*Saldo anterior\s*R\$\s1\.000,00/,
+    )
   })
 
   it('opens without changes when it starts from the wallet of the link', async () => {
@@ -246,12 +290,17 @@ describe('TransferFormView', () => {
     await choose(wrapper, 0, 'w-1')
     await choose(wrapper, 1, 'w-2')
     await wrapper.find('[name="value"]').setValue('100')
+    await wrapper.find('[name="description"]').setValue('Aluguel')
     await submit(wrapper)
 
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain('inativa')
     expect(router.currentRoute.value.name).not.toBe('transfers.detail')
     expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-1')
-    expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).not.toBe('')
+    expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-2')
+    expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).toBe('1,00')
+    expect((wrapper.find('[name="description"]').element as HTMLTextAreaElement).value).toBe(
+      'Aluguel',
+    )
   })
 
   it('shows the server error when the wallets cannot be loaded', async () => {

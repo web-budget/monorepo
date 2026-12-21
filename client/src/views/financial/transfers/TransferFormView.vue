@@ -52,8 +52,9 @@ const to = computed(() => side(form.values.toWallet))
 
 async function loadBalance(walletId: string | undefined) {
   if (walletId && balances.value[walletId] === undefined) {
+    const current = balances.value
     await run(async () => {
-      balances.value = { ...balances.value, [walletId]: await activeWallets.balanceOf(walletId) }
+      current[walletId] = await activeWallets.balanceOf(walletId)
     })
   }
 }
