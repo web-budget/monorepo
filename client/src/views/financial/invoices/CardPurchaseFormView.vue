@@ -14,6 +14,7 @@ import InstallmentPurchaseSection from '@/components/invoices/InstallmentPurchas
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useActiveCards } from '@/composables/useActiveCards'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
@@ -44,6 +45,7 @@ const openInvoice = useOpenInvoice()
 const form = useForm({
   validationSchema: cardPurchaseFormSchema,
   initialValues: cardPurchaseFormDefaults(),
+  keepValuesOnUnmount: true,
 })
 
 const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubmit, run } =
@@ -141,6 +143,13 @@ watch(
 const optionsReady = run(async () => {
   await Promise.all([activeCards.load(), options.load()])
 })
+
+useConditionalFields(form, [
+  {
+    fields: ['installments', 'installmentValue'],
+    visible: () => Boolean(form.values.installmentPurchase),
+  },
+])
 </script>
 
 <template>

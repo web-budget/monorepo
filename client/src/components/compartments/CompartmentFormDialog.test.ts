@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Dialog } from '@/components/ui/dialog'
+import { Select } from '@/components/ui/select'
 import CompartmentFormDialog from '@/components/compartments/CompartmentFormDialog.vue'
 import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { settle } from '@/test/crud'
@@ -127,6 +128,26 @@ describe('CompartmentFormDialog', () => {
 
     expect(input('description')!.value).toBe('')
     expect(input('targetDate')!.value).toBe('')
+  })
+
+  it('shows empty goal fields again after switching the type away from goal and back', async () => {
+    const wrapper = await render()
+    const select = wrapper.findComponent(Select)
+
+    select.vm.$emit('update:modelValue', 'GOAL')
+    await flushPromises()
+    await type('description', 'Beach')
+    await type('targetValue', '180000')
+    await type('targetDate', '10022027')
+    select.vm.$emit('update:modelValue', 'RESERVE')
+    await flushPromises()
+    select.vm.$emit('update:modelValue', 'GOAL')
+    await flushPromises()
+
+    expect(input('description')!.value).toBe('')
+    expect(input('targetValue')!.value).toBe('')
+    expect(input('targetDate')!.value).toBe('')
+    expect(document.body.textContent).toContain('0/150')
   })
 
   it('shows the errors the server gave for the fields and the ones of the dialog', async () => {
