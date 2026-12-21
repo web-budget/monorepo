@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import FormCard from '@/components/forms/FormCard.vue'
@@ -15,6 +15,7 @@ import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { toTransferForm, transferFormSchema } from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
+import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -32,7 +33,7 @@ const submitting = ref(false)
 const balances = ref<Record<string, number>>({})
 
 const dirty = computed(() => form.meta.value.dirty)
-const { saved } = useDiscardGuard(
+useDiscardGuard(
   () => dirty.value,
   () => t('transfer.form.new'),
 )
@@ -65,26 +66,42 @@ function cancel() {
   return router.push({ name: 'transfers' })
 }
 
+function initialValues() {
+  const origin = queryValue(route.query.from)
+  const active = activeWallets.wallets.value.some((wallet) => wallet.id === origin)
+  return { fromWallet: active ? origin : undefined }
+}
+
+async function resetToInitialState() {
+  const initial = initialValues()
+  const sameOrigin = form.values.fromWallet === initial.fromWallet
+  balances.value = {}
+  form.resetForm({ values: initial })
+  if (sameOrigin) {
+    await loadBalance(initial.fromWallet)
+  }
+}
+
 const onSubmit = form.handleSubmit(async (values) => {
   submitting.value = true
+  let created = false
   try {
-    let createdId = ''
-    if (await run(async () => (createdId = await store.create(toTransferForm(values))))) {
-      saved.value = true
+    created = await run(() => store.create(toTransferForm(values)))
+    if (created) {
       showSuccess('transfer.toast.created', 'transfer.toast.created-detail')
-      await router.push({ name: 'transfers.detail', params: { id: createdId } })
+      await resetToInitialState()
     }
   } finally {
     submitting.value = false
+  }
+  if (created) {
+    await nextTick(focusFirstControl)
   }
 })
 
 onMounted(async () => {
   await run(() => activeWallets.load())
-  const origin = queryValue(route.query.from)
-  if (activeWallets.wallets.value.some((wallet) => wallet.id === origin)) {
-    form.setFieldValue('fromWallet', origin)
-  }
+  await resetToInitialState()
 })
 </script>
 
