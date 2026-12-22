@@ -324,4 +324,32 @@ describe('RecurringMovementFormView', () => {
     expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true'])
     expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
   })
+
+  it('opens a recurring the server sent without installments as no deadline and saves it so', async () => {
+    serve()
+    const withoutDeadline = { ...existing, card: null }
+    delete withoutDeadline.installments
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue(withoutDeadline)
+    vi.mocked(recurringMovementsApi.update).mockResolvedValue(withoutDeadline)
+    const { wrapper } = await mountView(RecurringMovementFormView, 'recurring-movements', {
+      id: 'r-1',
+    })
+
+    expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
+    expect(radio(wrapper, 'Número de parcelas').attributes('aria-checked')).toBe('false')
+    expect(field(wrapper, 'installments').exists()).toBe(false)
+
+    await field(wrapper, 'name').setValue('Celular antigo')
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.update).toHaveBeenCalledWith('r-1', {
+      name: 'Celular antigo',
+      active: true,
+      installments: null,
+      autoLaunch: false,
+      classification: 'cl-1',
+      costCenter: 'cc-1',
+      card: null,
+    })
+  })
 })
