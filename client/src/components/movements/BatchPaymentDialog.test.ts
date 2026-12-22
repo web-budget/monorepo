@@ -311,6 +311,39 @@ describe('BatchPaymentDialog', () => {
     )
   })
 
+  it('brings the default wallet back after going to the card and returning', async () => {
+    const wrapper = await render([water])
+    lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
+    await flushPromises()
+
+    document.body.querySelector<HTMLButtonElement>('[aria-pressed="false"]')!.click()
+    await flushPromises()
+    buttonWithText('Carteira')!.click()
+    await flushPromises()
+
+    expect(lastSelect(wrapper).props('modelValue')).toBe('w-1')
+  })
+
+  it('brings the default card back after going to the wallet and returning', async () => {
+    const wrapper = await render([water], {
+      cards: [
+        { id: 'k-1', name: 'Cartão Azul', lastFourDigits: '4821' },
+        { id: 'k-2', name: 'Cartão Verde', lastFourDigits: '1177' },
+      ] as never[],
+    })
+    document.body.querySelector<HTMLButtonElement>('[aria-pressed="false"]')!.click()
+    await flushPromises()
+    lastSelect(wrapper).vm.$emit('update:modelValue', 'k-2')
+    await flushPromises()
+
+    buttonWithText('Carteira')!.click()
+    await flushPromises()
+    buttonWithText('Cartão de crédito')!.click()
+    await flushPromises()
+
+    expect(lastSelect(wrapper).props('modelValue')).toBe('k-1')
+  })
+
   it('emits a card payment', async () => {
     const wrapper = await render([water])
     document.body.querySelector<HTMLButtonElement>('[aria-pressed="false"]')!.click()

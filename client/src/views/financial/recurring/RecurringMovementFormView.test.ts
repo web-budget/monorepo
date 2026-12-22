@@ -8,6 +8,7 @@ import {
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { pickComboboxValue } from '@/test/combobox'
 import { mountView, pageOf, problem, settle } from '@/test/crud'
 import type {
@@ -197,6 +198,48 @@ describe('RecurringMovementFormView', () => {
     )
   })
 
+  it('creates one with no deadline after an invalid number of installments was typed', async () => {
+    const { wrapper } = await render()
+    vi.mocked(recurringMovementsApi.create).mockResolvedValue('r-9')
+    await fillBasics(wrapper)
+    await field(wrapper, 'installments').setValue('0')
+    await field(wrapper, 'installments').trigger('blur')
+
+    await radio(wrapper, 'Prazo indeterminado').trigger('click')
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ installments: null, firstInstallment: null }),
+    )
+  })
+
+  it('brings the default installments back when the deadline is shown again', async () => {
+    const { wrapper } = await render()
+    await field(wrapper, 'installments').setValue('3')
+    await field(wrapper, 'firstInstallment').setValue('2')
+
+    await radio(wrapper, 'Prazo indeterminado').trigger('click')
+    await radio(wrapper, 'Número de parcelas').trigger('click')
+
+    expect((field(wrapper, 'installments').element as HTMLInputElement).value).toBe('12')
+    expect((field(wrapper, 'firstInstallment').element as HTMLInputElement).value).toBe('1')
+  })
+
+  it('shows twelve installments from the first one again after creating one with no deadline', async () => {
+    const { wrapper } = await render()
+    vi.mocked(recurringMovementsApi.create).mockResolvedValue('r-9')
+    await fillBasics(wrapper)
+    await radio(wrapper, 'Prazo indeterminado').trigger('click')
+    await submit(wrapper)
+
+    await radio(wrapper, 'Prazo indeterminado').trigger('click')
+    await radio(wrapper, 'Número de parcelas').trigger('click')
+
+    expect((field(wrapper, 'installments').element as HTMLInputElement).value).toBe('12')
+    expect((field(wrapper, 'firstInstallment').element as HTMLInputElement).value).toBe('1')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+  })
+
   it('does not accept a current installment past the last one', async () => {
     const { wrapper } = await render()
     await fillBasics(wrapper)
@@ -301,6 +344,23 @@ describe('RecurringMovementFormView', () => {
     expect(router.currentRoute.value.name).toBe('recurring-movements.detail')
   })
 
+  it('opens a recurring movement with no deadline without pending changes', async () => {
+    serve()
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue({ ...existing, installments: null })
+    const { wrapper, router } = await mountView(RecurringMovementFormView, 'recurring-movements', {
+      id: 'r-1',
+    })
+
+    expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+
+    await router.push('/recurring-movements')
+    await settle()
+
+    expect(useConfirmDialog().state.open).toBe(false)
+    expect(router.currentRoute.value.name).toBe('recurring-movements')
+  })
+
   it('edits an income that has no deadline', async () => {
     serve()
     vi.mocked(recurringMovementsApi.findById).mockResolvedValue({
@@ -323,5 +383,33 @@ describe('RecurringMovementFormView', () => {
     expect(buttons.map((button) => button.text())).toEqual(['Despesa', 'Receita'])
     expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true'])
     expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+  })
+
+  it('opens a recurring the server sent without installments as no deadline and saves it so', async () => {
+    serve()
+    const withoutDeadline = { ...existing, card: null }
+    delete withoutDeadline.installments
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue(withoutDeadline)
+    vi.mocked(recurringMovementsApi.update).mockResolvedValue(withoutDeadline)
+    const { wrapper } = await mountView(RecurringMovementFormView, 'recurring-movements', {
+      id: 'r-1',
+    })
+
+    expect(radio(wrapper, 'Prazo indeterminado').attributes('aria-checked')).toBe('true')
+    expect(radio(wrapper, 'Número de parcelas').attributes('aria-checked')).toBe('false')
+    expect(field(wrapper, 'installments').exists()).toBe(false)
+
+    await field(wrapper, 'name').setValue('Celular antigo')
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.update).toHaveBeenCalledWith('r-1', {
+      name: 'Celular antigo',
+      active: true,
+      installments: null,
+      autoLaunch: false,
+      classification: 'cl-1',
+      costCenter: 'cc-1',
+      card: null,
+    })
   })
 })

@@ -32,6 +32,10 @@ const wallets = [
   { id: 'w-2', name: 'Poupança' },
 ] as never[]
 const cards = [{ id: 'k-1', name: 'Visa Platinum' }] as never[]
+const twoCards = [
+  { id: 'k-1', name: 'Visa Platinum' },
+  { id: 'k-2', name: 'Master Gold' },
+] as never[]
 
 async function render(
   movement: Payable | null,
@@ -91,6 +95,11 @@ async function submit() {
 
 async function payByCard() {
   buttonWithText('Cartão de crédito')!.click()
+  await flushPromises()
+}
+
+async function payByWallet() {
+  buttonWithText('Carteira')!.click()
   await flushPromises()
 }
 
@@ -166,6 +175,22 @@ describe('PayMovementDialog', () => {
     expect(summary()).toMatch(/Saldo da carteira\s*R\$\s1\.000,00/)
     expect(summary()).toMatch(/Valor pago\s*R\$\s85,00/)
     expect(summary()).toMatch(/Saldo depois\s*R\$\s915,00/)
+  })
+
+  it('reads the balance of the default wallet again when the dialog opens for another movement', async () => {
+    const balanceOf = vi.fn<(id: string) => Promise<number>>()
+    balanceOf.mockResolvedValueOnce(1000).mockResolvedValueOnce(900)
+    const { wrapper } = await render(null, balanceOf)
+
+    await wrapper.setProps({ movement: expense })
+    await flushPromises()
+    await wrapper.setProps({ movement: null })
+    await flushPromises()
+    await wrapper.setProps({ movement: { ...expense, id: 'm-9' } })
+    await flushPromises()
+
+    expect(balanceOf.mock.calls.map(([walletId]) => walletId)).toEqual(['w-1', 'w-1'])
+    expect(summary()).toMatch(/Saldo da carteira\s*R\$\s900,00/)
   })
 
   it('counts a cleared discount as zero', async () => {
@@ -400,6 +425,29 @@ describe('PayMovementDialog', () => {
     ])
   })
 
+  it('brings the default wallet back after going to the card and returning', async () => {
+    const { wrapper } = await render(expense)
+    lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
+    await flushPromises()
+
+    await payByCard()
+    await payByWallet()
+
+    expect(lastSelect(wrapper).props('modelValue')).toBe('w-1')
+  })
+
+  it('brings the default card back after going to the wallet and returning', async () => {
+    const { wrapper } = await render(expense, vi.fn(), { cards: twoCards })
+    await payByCard()
+    lastSelect(wrapper).vm.$emit('update:modelValue', 'k-2')
+    await flushPromises()
+
+    await payByWallet()
+    await payByCard()
+
+    expect(lastSelect(wrapper).props('modelValue')).toBe('k-1')
+  })
+
   it('offers the method for an expense', async () => {
     const { wrapper } = await render(expense)
 
@@ -561,6 +609,20 @@ describe('PayMovementDialog with a suggested card', () => {
     await submit()
 
     expect(wrapper.emitted('pay')![0]![1]).toMatchObject({ card: 'k-1' })
+  })
+
+  it('keeps the suggested card as the default after going to the wallet and returning', async () => {
+    const { wrapper } = await render({ ...expense, suggestedCard: 'k-2' }, vi.fn(), {
+      cards: twoCards,
+    })
+    lastSelect(wrapper).vm.$emit('update:modelValue', 'k-1')
+    await flushPromises()
+
+    await payByWallet()
+    expect(lastSelect(wrapper).props('modelValue')).toBe('w-1')
+    await payByCard()
+
+    expect(lastSelect(wrapper).props('modelValue')).toBe('k-2')
   })
 
   it('opens on the wallet when nothing is suggested', async () => {

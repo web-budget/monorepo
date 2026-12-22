@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
-import { useForm } from 'vee-validate'
+import { useForm, type GenericObject } from 'vee-validate'
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FormCard from '@/components/forms/FormCard.vue'
@@ -14,6 +14,7 @@ import StatusToggle from '@/components/forms/StatusToggle.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
@@ -45,6 +46,7 @@ const openInvoice = useOpenInvoice()
 const form = useForm({
   validationSchema: movementFormSchema,
   initialValues: movementFormDefaults(),
+  keepValuesOnUnmount: true,
 })
 
 const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubmit, run } =
@@ -58,6 +60,7 @@ const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubm
     create: (values) => store.create(toMovementCreateForm(values)),
     update: (id, values) => store.update(id, toMovementUpdateForm(values)),
     detailAfterUpdate: true,
+    createDefaults,
     successDetail: (updating, values) => {
       if (updating) {
         return undefined
@@ -163,23 +166,62 @@ watch(
     openInvoice.check(cardSelected ? card : null, financialPeriod),
 )
 
-onMounted(async () => {
-  await run(async () => {
+let optionsLoaded = false
+
+function loadOptions() {
+  return run(async () => {
     await Promise.all([options.load(), activeWallets.load(), activeCards.load()])
   })
-  if (updating.value) {
-    return
-  }
+}
+
+function typedValues() {
+  return Object.fromEntries(Object.entries(form.values).filter(([, value]) => value !== undefined))
+}
+
+function blankValues() {
+  return Object.fromEntries(
+    Object.keys(form.meta.value.initialValues as GenericObject).map((field) => [field, undefined]),
+  )
+}
+
+function loadedDefaults() {
   const period = defaultPeriod(
     options.periods.value.filter((candidate) => candidate.status === 'OPEN'),
   )
-  const defaults = {
-    ...form.values,
-    financialPeriod: form.values.financialPeriod ?? period?.id,
-    wallet: form.values.wallet ?? activeWallets.wallets.value[0]?.id,
-    card: form.values.card ?? activeCards.cards.value[0]?.id,
+  return {
+    ...movementFormDefaults(),
+    financialPeriod: period?.id,
+    wallet: activeWallets.wallets.value[0]?.id,
+    card: activeCards.cards.value[0]?.id,
   }
-  form.resetForm({ values: defaults })
+}
+
+async function firstDefaults() {
+  await loadOptions()
+  optionsLoaded = true
+  return { ...loadedDefaults(), ...typedValues() }
+}
+
+async function defaultsAfterCreating() {
+  await run(() => activeWallets.load())
+  return { ...blankValues(), ...loadedDefaults() }
+}
+
+function createDefaults() {
+  return optionsLoaded ? defaultsAfterCreating() : firstDefaults()
+}
+
+useConditionalFields(form, [
+  { fields: ['paidOn', 'amountToPay', 'discount'], visible: () => Boolean(form.values.paid) },
+  { fields: ['via'], visible: () => Boolean(form.values.paid) && !income.value },
+  { fields: ['wallet'], visible: () => Boolean(form.values.paid) && !onCard.value },
+  { fields: ['card'], visible: () => Boolean(form.values.paid) && onCard.value },
+])
+
+onMounted(() => {
+  if (updating.value) {
+    return loadOptions()
+  }
 })
 </script>
 

@@ -128,10 +128,27 @@ describe('authGuard', () => {
     expect(auth.restoreSession).toHaveBeenCalledTimes(1)
   })
 
-  it('sends a visitor without a session from the root to the login, keeping the root as the redirect', async () => {
+  it('sends a visitor without a session from the root to the login with no redirect', async () => {
     vi.mocked(auth.restoreSession).mockResolvedValue(false)
 
-    expect(await runGuard('/')).toEqual({ name: 'login', query: { redirect: '/' } })
+    expect(await runGuard('/')).toEqual({ name: 'login' })
+  })
+
+  it('sends a visitor without a session from the profile to the login with no redirect', async () => {
+    vi.mocked(auth.restoreSession).mockResolvedValue(false)
+
+    await router.push('/profile')
+
+    expect(router.currentRoute.value.fullPath).toBe('/login')
+  })
+
+  it('sends a user whose session is unavailable from the root to the retry screen with no redirect', async () => {
+    vi.mocked(auth.restoreSession).mockImplementation(() => {
+      auth.sessionUnavailable = true
+      return Promise.resolve(false)
+    })
+
+    expect(await runGuard('/')).toEqual({ name: 'session-unavailable' })
   })
 
   it.each([
