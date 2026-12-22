@@ -2,6 +2,7 @@
 import { Check, Plus } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, nextTick, watch } from 'vue'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import ActionDialog from '@/components/common/ActionDialog.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
@@ -38,7 +39,7 @@ const BLANK_VALUES = {
 
 const { t } = useI18n()
 
-const form = useForm({ validationSchema: compartmentFormSchema })
+const form = useForm({ validationSchema: compartmentFormSchema, keepValuesOnUnmount: true })
 
 const editing = computed(() => props.compartment !== null)
 const goal = computed(() => isGoal((form.values as Partial<CompartmentFormValues>).type))
@@ -63,6 +64,10 @@ watch(
   () => props.fieldErrors,
   (errors) => form.setErrors(errors),
 )
+
+useConditionalFields(form, [
+  { fields: ['description', 'targetValue', 'targetDate'], visible: () => goal.value },
+])
 
 const submit = form.handleSubmit((values) => {
   emit('submit', values as CompartmentFormValues)

@@ -12,6 +12,7 @@ import SegmentedField from '@/components/forms/SegmentedField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -66,6 +67,7 @@ const form = useForm({
     () => props.movement?.type === 'INCOME',
   ),
   initialValues: initialValues(),
+  keepValuesOnUnmount: true,
 })
 
 const balance = ref<number | null>(null)
@@ -109,11 +111,17 @@ watch(
 
 usePaymentAmounts(form, () => movementValue.value)
 
+useConditionalFields(form, [
+  { fields: ['wallet'], visible: () => !onCard.value },
+  { fields: ['card'], visible: () => onCard.value },
+])
+
 watch(
-  () => form.values.wallet,
-  async (walletId) => {
+  () => [form.values.wallet, props.movement] as const,
+  async ([walletId, movement]) => {
     balance.value = null
-    if (walletId) {
+    balanceErrors.clear()
+    if (movement && walletId) {
       await balanceErrors.run(async () => {
         balance.value = await props.balanceOf(walletId)
       })

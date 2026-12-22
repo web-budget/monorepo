@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoices } from '@/composables/useOpenInvoices'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { PAYMENT_METHODS } from '@/schemas/movementSchema'
@@ -85,7 +86,11 @@ function initialValues() {
   }
 }
 
-const form = useForm({ validationSchema: batchPaymentSchema, initialValues: initialValues() })
+const form = useForm({
+  validationSchema: batchPaymentSchema,
+  initialValues: initialValues(),
+  keepValuesOnUnmount: true,
+})
 
 const receiving = computed(
   () => lines.value.length > 0 && lines.value.every((line) => line.movement.type === 'INCOME'),
@@ -207,6 +212,11 @@ watch(
   ([cardSelected, card]) => openInvoices.check(cardSelected ? card : null, periodIds.value),
   { immediate: true },
 )
+
+useConditionalFields(form, [
+  { fields: ['wallet'], visible: () => !onCard.value },
+  { fields: ['card'], visible: () => onCard.value },
+])
 
 const submit = form.handleSubmit((values) => {
   if (blocked.value) {

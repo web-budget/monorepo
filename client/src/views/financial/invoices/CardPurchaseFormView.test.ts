@@ -12,6 +12,7 @@ import { recurringMovementsApi } from '@/api/recurringMovements'
 import { invoicesApi } from '@/api/invoices'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Select } from '@/components/ui/select'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { pickComboboxValue } from '@/test/combobox'
 import { mountView, namedTestRoutes, pageOf, problem, settle } from '@/test/crud'
 import type {
@@ -270,6 +271,43 @@ describe('CardPurchaseFormView', () => {
     })
     expect(router.currentRoute.value.name).not.toBe('purchases.detail')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('opens the installments with 12 again after creating an installment purchase', async () => {
+    vi.mocked(recurringMovementsApi.create).mockResolvedValue('r-9')
+    const { wrapper, router } = await render()
+    await field(wrapper, 'name').setValue('Notebook')
+    pickComboboxValue(wrapper, 'costCenter', 'cc-1')
+    pickComboboxValue(wrapper, 'classification', 'cl-1')
+    await wrapper.find('button[role="switch"]').trigger('click')
+    await field(wrapper, 'installments').setValue('6')
+    await field(wrapper, 'installmentValue').setValue('24990')
+    await submit(wrapper)
+
+    await wrapper.find('button[role="switch"]').trigger('click')
+
+    expect((field(wrapper, 'installments').element as HTMLInputElement).value).toBe('12')
+    expect((field(wrapper, 'installmentValue').element as HTMLInputElement).value).toBe('')
+
+    await wrapper.find('button[role="switch"]').trigger('click')
+
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+    await router.push('/purchases')
+    await settle()
+    expect(useConfirmDialog().state.open).toBe(false)
+  })
+
+  it('brings the default installments back when the installment fields are hidden and shown again', async () => {
+    const { wrapper } = await render()
+
+    await wrapper.find('button[role="switch"]').trigger('click')
+    await field(wrapper, 'installments').setValue('6')
+    await field(wrapper, 'installmentValue').setValue('24990')
+    await wrapper.find('button[role="switch"]').trigger('click')
+    await wrapper.find('button[role="switch"]').trigger('click')
+
+    expect((field(wrapper, 'installments').element as HTMLInputElement).value).toBe('12')
+    expect((field(wrapper, 'installmentValue').element as HTMLInputElement).value).toBe('')
   })
 
   it('asks for the installments and the value of each one', async () => {

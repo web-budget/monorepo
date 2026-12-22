@@ -13,6 +13,7 @@ import SegmentedField from '@/components/forms/SegmentedField.vue'
 import ComboboxField from '@/components/forms/ComboboxField.vue'
 import StatusSection from '@/components/forms/StatusSection.vue'
 import StatusToggle from '@/components/forms/StatusToggle.vue'
+import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import {
@@ -35,6 +36,7 @@ const options = useMovementFilterOptions()
 const form = useForm({
   validationSchema: recurringMovementFormSchema,
   initialValues: recurringMovementFormDefaults(),
+  keepValuesOnUnmount: true,
 })
 
 const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubmit, run } =
@@ -80,6 +82,10 @@ const classificationChoices = computed(() =>
     .filter((classification) => classification.type === form.values.type)
     .map((classification) => ({ value: classification.id, label: classification.name })),
 )
+
+useConditionalFields(form, [
+  { fields: ['installments', 'firstInstallment'], visible: () => !form.values.indefinite },
+])
 
 onMounted(() => run(options.load))
 </script>
