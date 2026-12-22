@@ -137,6 +137,22 @@ describe('payloads', () => {
       }),
     ).toMatchObject({ indefinite: false, installments: 6, card: 'k-1' })
   })
+
+  it('reads a view the server sent without installments as no deadline', () => {
+    const view = {
+      type: 'EXPENSE',
+      name: 'Academia',
+      valueKind: 'FIXED',
+      value: 130,
+      firstInstallment: 1,
+      costCenter: { id: 'cc-1', name: 'Casa', fullName: 'Casa' },
+      classification: { id: 'cl-1', name: 'Moradia', type: 'EXPENSE' },
+      autoLaunch: true,
+      active: true,
+    } as RecurringMovementView
+
+    expect(toRecurringMovementFormValues(view)).toMatchObject({ indefinite: true })
+  })
 })
 
 describe('readjust', () => {

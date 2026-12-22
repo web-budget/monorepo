@@ -114,7 +114,7 @@ export function toRecurringMovementFormValues(
     value: recurringMovement.value,
     costCenter: recurringMovement.costCenter.id,
     classification: recurringMovement.classification.id,
-    indefinite: recurringMovement.installments === null,
+    indefinite: recurringMovement.installments == null,
     installments: recurringMovement.installments,
     firstInstallment: recurringMovement.firstInstallment,
     card: recurringMovement.card?.id ?? NO_CARD,

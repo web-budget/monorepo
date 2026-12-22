@@ -21,7 +21,7 @@ export function purchaseDisplayName(purchase: {
   recurringMovement?: Pick<PurchaseRecurringView, 'installment' | 'installments'> | null
 }): string {
   const { name, recurringMovement } = purchase
-  if (!recurringMovement || recurringMovement.installments === null) {
+  if (!recurringMovement || recurringMovement.installments == null) {
     return name
   }
   const suffix = ` ${recurringMovement.installment}/${recurringMovement.installments}`

@@ -20,6 +20,8 @@ import type {
   CostCenterListView,
   FinancialPeriodListView,
   MovementView,
+  PagedResponse,
+  WalletBalanceView,
 } from '@/types'
 import MovementFormView from '@/views/financial/movements/MovementFormView.vue'
 
@@ -472,6 +474,132 @@ describe('MovementFormView', () => {
         payment: { card: 'k-1', paidOn: '2026-11-21', discount: 0 },
       }),
     )
+  })
+
+  it('opens the paid fields with the defaults again after creating a paid movement', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper, router } = await render()
+
+    await turnOnPaid(wrapper)
+    await fillBasics(wrapper)
+    vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+      pageOf([
+        { id: 'w-1', name: 'Conta corrente', bank: 'Banco Alfa', currentBalance: 1138.38 },
+        { id: 'w-2', name: 'Poupança', currentBalance: -10 },
+      ] as never[]),
+    )
+    await submit(wrapper)
+    await turnOnPaid(wrapper)
+
+    expect(segmented(wrapper, 'via').find('[aria-pressed="true"]').text()).toBe('Carteira')
+    expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-1')
+    expect(optionsOf(wrapper, 1)[0]!.label).toMatch(/saldo R\$\s1\.138,38$/)
+    expect((field(wrapper, 'paidOn').element as HTMLInputElement).value).toBe('21/11/2026')
+
+    await turnOnPaid(wrapper)
+
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+
+    await router.push('/movements')
+    await settle()
+
+    expect(useConfirmDialog().state.open).toBe(false)
+    expect(router.currentRoute.value.name).toBe('movements')
+  })
+
+  it('opens the card default again after creating a movement paid on the card', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper } = await render()
+
+    await turnOnPaid(wrapper)
+    await choose(wrapper, 'via', 'Cartão de crédito')
+    await fillBasics(wrapper)
+    await submit(wrapper)
+    await turnOnPaid(wrapper)
+
+    expect(segmented(wrapper, 'via').find('[aria-pressed="true"]').text()).toBe('Carteira')
+    await choose(wrapper, 'via', 'Cartão de crédito')
+
+    expect(selects(wrapper)[1]!.props('modelValue')).toBe('k-1')
+
+    await choose(wrapper, 'via', 'Carteira')
+    await turnOnPaid(wrapper)
+
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+  })
+
+  it('brings the defaults back when the paid fields are hidden and shown again', async () => {
+    const { wrapper } = await render()
+
+    await turnOnPaid(wrapper)
+    await choose(wrapper, 'via', 'Cartão de crédito')
+    await field(wrapper, 'paidOn').setValue('01012026')
+    await field(wrapper, 'paidOn').trigger('blur')
+    await field(wrapper, 'discount').setValue('1000')
+    await turnOnPaid(wrapper)
+    await turnOnPaid(wrapper)
+
+    expect(segmented(wrapper, 'via').find('[aria-pressed="true"]').text()).toBe('Carteira')
+    expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-1')
+    expect((field(wrapper, 'paidOn').element as HTMLInputElement).value).toBe('21/11/2026')
+    expect((field(wrapper, 'discount').element as HTMLInputElement).value).not.toContain('10,00')
+  })
+
+  it('keeps the wallet default when the type changes between expense and income', async () => {
+    const { wrapper } = await render()
+
+    await turnOnPaid(wrapper)
+    await choose(wrapper, 'via', 'Cartão de crédito')
+    await choose(wrapper, 'type', 'Receita')
+    await choose(wrapper, 'type', 'Despesa')
+
+    expect(segmented(wrapper, 'via').find('[aria-pressed="true"]').text()).toBe('Carteira')
+    expect(selects(wrapper)[1]!.props('modelValue')).toBe('w-1')
+  })
+
+  it('keeps what was typed while the options were loading and clears it after creating', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    serve()
+    let release!: (page: PagedResponse<WalletBalanceView>) => void
+    vi.mocked(walletBalancesApi.findAll).mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    const { wrapper } = await mountView(MovementFormView, 'movements')
+
+    await field(wrapper, 'name').setValue('Salário')
+    await choose(wrapper, 'type', 'Receita')
+    release(
+      pageOf([{ id: 'w-1', name: 'Conta corrente', currentBalance: 10 }] as WalletBalanceView[]),
+    )
+    await settle()
+
+    expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Salário')
+    expect(segmented(wrapper, 'type').find('[aria-pressed="true"]').text()).toBe('Receita')
+
+    await field(wrapper, 'value').setValue('840000')
+    pickComboboxValue(wrapper, 'costCenter', 'cc-1')
+    pickComboboxValue(wrapper, 'classification', 'cl-2')
+    await submit(wrapper)
+
+    expect(movementsApi.create).toHaveBeenCalledTimes(1)
+    expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('')
+    expect(segmented(wrapper, 'type').find('[aria-pressed="true"]').text()).toBe('Despesa')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+  })
+
+  it('creates the movement even when the wallets cannot be read again', async () => {
+    vi.mocked(movementsApi.create).mockResolvedValue('m-9')
+    const { wrapper } = await render()
+
+    await fillBasics(wrapper)
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+    await submit(wrapper)
+
+    expect(movementsApi.create).toHaveBeenCalledTimes(1)
+    expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
   })
 
   it('warns when there is no open invoice of the card in the period', async () => {

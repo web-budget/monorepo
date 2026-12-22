@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { focusFirstControl } from '@/utils/focusFirstControl'
 
 type Resettable<Values extends GenericObject, Output extends GenericObject> = NonNullable<
   Parameters<FormContext<Values, Output>['resetForm']>[0]
@@ -26,14 +27,8 @@ interface CrudFormOptions<Values extends GenericObject, Output extends GenericOb
   toastParams?: () => Record<string, unknown>
 }
 
-const FIRST_CONTROL = 'form fieldset :is(input, textarea, button[role="combobox"]):not([disabled])'
-
 function focusFirstInvalidControl() {
   document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
-}
-
-function focusFirstControl() {
-  document.querySelector<HTMLElement>(FIRST_CONTROL)?.focus()
 }
 
 export function useCrudForm<Values extends GenericObject, Output extends GenericObject, Entity>(
