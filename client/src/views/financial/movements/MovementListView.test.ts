@@ -17,6 +17,7 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
   chooseRowAction,
+  listingCalls,
   mountView,
   pageOf,
   problem,
@@ -1762,7 +1763,7 @@ describe('MovementListView', () => {
       expect(countQueries()).toEqual([
         expect.objectContaining({ financialPeriods: ['p-11'], statuses: undefined }),
       ])
-      expect(movementsApi.findAll).toHaveBeenCalledTimes(1)
+      expect(listingCalls(vi.mocked(movementsApi.findAll))).toHaveLength(1)
     })
 
     it.each([
