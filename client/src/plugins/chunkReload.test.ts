@@ -13,6 +13,7 @@ vi.mock('@/composables/useNotification', () => ({
 const Screen = defineComponent({ render: () => null })
 const assign = vi.fn<(url: string) => void>()
 const logError = vi.fn<(error: unknown) => void>()
+const origin = 'https://budget.test'
 
 function failedLoad() {
   const error = new TypeError('Failed to fetch dynamically imported module')
@@ -29,6 +30,7 @@ function setUp(errorScreen = () => Promise.resolve(Screen)) {
       { path: '/cards', component: failedLoad },
       { path: '/broken', component: () => Promise.reject(new Error('broken guard')) },
       { path: '/error/server-error', name: '500', component: errorScreen },
+      { path: '/:pathMatch(.*)*', component: failedLoad },
     ],
   })
   installChunkReload(router)
@@ -42,7 +44,7 @@ async function visit(router: ReturnType<typeof setUp>, path: string) {
 
 beforeEach(() => {
   sessionStorage.clear()
-  vi.stubGlobal('location', { assign })
+  vi.stubGlobal('location', { assign, origin })
   vi.spyOn(console, 'error').mockImplementation(logError)
 })
 
@@ -59,8 +61,14 @@ describe('installChunkReload', () => {
 
     await visit(router, '/cards?page=2')
 
-    expect(assign).toHaveBeenCalledExactlyOnceWith('/cards?page=2')
+    expect(assign).toHaveBeenCalledExactlyOnceWith(`${origin}/cards?page=2`)
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('keeps the reload on the same origin for a path that starts with two slashes', async () => {
+    await visit(setUp(), '//evil.example/page')
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith(`${origin}//evil.example/page`)
   })
 
   it('ignores further failures while the reload is under way', async () => {

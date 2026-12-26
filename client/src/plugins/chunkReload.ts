@@ -17,7 +17,7 @@ export function installChunkReload(router: Router) {
     if (sessionStorage.getItem(RELOAD_KEY) === null) {
       reloading = true
       sessionStorage.setItem(RELOAD_KEY, to.fullPath)
-      window.location.assign(router.resolve(to.fullPath).href)
+      window.location.assign(window.location.origin + router.resolve(to.fullPath).href)
       return
     }
     if (to.name === '500') {
