@@ -90,6 +90,24 @@ function listCalls() {
   return vi.mocked(invoicesApi.findAll).mock.calls.filter(([query]) => query.size !== 1)
 }
 
+function countCalls() {
+  return vi.mocked(invoicesApi.findAll).mock.calls.filter(([query]) => query.size === 1)
+}
+
+function serveCounts() {
+  vi.mocked(invoicesApi.findAll).mockImplementation((query) => {
+    if (query.size !== 1) {
+      return Promise.resolve(pageOf(invoices))
+    }
+    const total = query.card ? 1 : query.financialPeriod ? 2 : 16
+    return Promise.resolve(pageOf([], total))
+  })
+}
+
+function tabCounts(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+  return wrapper.findAll('[data-slot="status-count"]').map((count) => count.text())
+}
+
 function lastQuery(): InvoiceQuery {
   return listCalls().slice(-1)[0]![0]
 }
@@ -240,6 +258,73 @@ describe('InvoiceListView', () => {
     await flushPromises()
     expect(lastQuery().statuses).toEqual(['CLOSED'])
     expect(listCalls()).toHaveLength(5)
+  })
+
+  it('recounts the tabs when the period or the card change, and on Limpar', async () => {
+    const { wrapper } = await render()
+    serveCounts()
+
+    await chooseBarOption(wrapper, 'Período', 'Outubro')
+    expect(tabCounts(wrapper)).toEqual(['2', '2', '2', '2'])
+
+    await chooseBarOption(wrapper, 'Cartão', 'Visa Platinum')
+    expect(tabCounts(wrapper)).toEqual(['1', '1', '1', '1'])
+
+    await buttonWithText(wrapper, 'Limpar').trigger('click')
+    await flushPromises()
+    expect(tabCounts(wrapper)).toEqual(['16', '16', '16', '16'])
+  })
+
+  it('recounts the tabs when the browser goes back and forward', async () => {
+    const { wrapper, router } = await render('/invoices?period=all')
+    serveCounts()
+
+    await router.push('/invoices?period=p-10')
+    await flushPromises()
+    expect(tabCounts(wrapper)).toEqual(['2', '2', '2', '2'])
+
+    router.back()
+    await flushPromises()
+    expect(tabCounts(wrapper)).toEqual(['16', '16', '16', '16'])
+
+    router.forward()
+    await flushPromises()
+    expect(tabCounts(wrapper)).toEqual(['2', '2', '2', '2'])
+  })
+
+  it('does not recount when paging, sorting or changing the tab', async () => {
+    const { wrapper } = await render(undefined, invoices, 40)
+    const countsBefore = countCalls().length
+
+    await buttonWithText(wrapper, 'Total (R$)').trigger('click')
+    await flushPromises()
+    await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+    await flushPromises()
+    await buttonWithText(wrapper, 'Fechadas').trigger('click')
+    await flushPromises()
+
+    expect(countCalls()).toHaveLength(countsBefore)
+  })
+
+  it('keeps the counts of the latest filter when an older answer arrives late', async () => {
+    const { wrapper } = await render()
+    const late: (() => void)[] = []
+    vi.mocked(invoicesApi.findAll).mockImplementation((query) => {
+      if (query.size !== 1) {
+        return Promise.resolve(pageOf(invoices))
+      }
+      if (query.financialPeriod === 'p-10') {
+        return new Promise((resolve) => late.push(() => resolve(pageOf([], 2))))
+      }
+      return Promise.resolve(pageOf([], 16))
+    })
+
+    await chooseBarOption(wrapper, 'Período', 'Outubro')
+    await chooseBarOption(wrapper, 'Período', 'Todos')
+    late.forEach((answer) => answer())
+    await flushPromises()
+
+    expect(tabCounts(wrapper)).toEqual(['16', '16', '16', '16'])
   })
 
   it('turns Limpar on with a period, a card or a tab other than Todas, and clears them all', async () => {
