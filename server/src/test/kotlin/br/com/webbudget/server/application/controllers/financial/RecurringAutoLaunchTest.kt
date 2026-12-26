@@ -44,6 +44,7 @@ class RecurringAutoLaunchTest : BaseIntegrationTest() {
 
         assertThat(movements.map { it.name }).containsExactly("Streaming", "Electricity")
         assertThat(movements.map { it.status }).containsOnly("OPEN")
+        assertThat(movements.map { it.estimated }).containsExactly(false, true)
         assertThat(movements.map { it.dueDate }).containsOnly(LocalDate.of(2024, 9, 30))
         assertThat(dsl.fetchCount(RECURRING_LAUNCHES)).isEqualTo(2)
     }

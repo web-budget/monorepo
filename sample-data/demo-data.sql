@@ -417,7 +417,8 @@ BEGIN
             instruments.id_card,
             cost_centers.id AS id_cost_center,
             classifications.id AS id_classification,
-            recurring.id AS id_recurring_movement
+            recurring.id AS id_recurring_movement,
+            recurring.value_kind AS recurring_value_kind
         FROM demo_plan AS plan
         JOIN demo_periods AS periods ON periods.period_offset = plan.period_offset
         JOIN demo_instruments AS instruments ON instruments.code = plan.instrument
@@ -439,7 +440,7 @@ BEGIN
 
         INSERT INTO financial.movements (
             external_id, version, created_on, last_update, name, type, value, due_date, status,
-            id_financial_period, id_classification, id_cost_center
+            id_financial_period, id_classification, id_cost_center, estimated
         )
         VALUES (
             gen_random_uuid(),
@@ -456,7 +457,8 @@ BEGIN
             CASE WHEN plan_row.paid_on IS NULL THEN 'OPEN' ELSE 'PAID' END,
             plan_row.id_financial_period,
             plan_row.id_classification,
-            plan_row.id_cost_center
+            plan_row.id_cost_center,
+            plan_row.paid_on IS NULL AND COALESCE(plan_row.recurring_value_kind = 'VARIABLE', FALSE)
         )
         RETURNING id INTO movement_id;
 

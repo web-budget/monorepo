@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-0100-1" author="${claude}">
+        <sql>
+            ALTER TABLE financial.movements
+                ADD COLUMN estimated boolean NOT NULL DEFAULT false,
+                ADD CONSTRAINT ck_movements_on_estimated CHECK (NOT estimated OR status = 'OPEN');
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE financial.movements
+                    DROP CONSTRAINT ck_movements_on_estimated,
+                    DROP COLUMN estimated;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-0100-2" author="${claude}">
+        <sql>
+            UPDATE financial.movements AS movements
+            SET estimated = true
+            FROM financial.recurring_launches AS recurring_launches
+            JOIN financial.recurring_movements AS recurring_movements
+                ON recurring_movements.id = recurring_launches.id_recurring_movement
+            WHERE recurring_launches.id_movement = movements.id
+                AND movements.status = 'OPEN'
+                AND recurring_movements.value_kind = 'VARIABLE';
+        </sql>
+        <rollback>
+            <sql>
+                UPDATE financial.movements SET estimated = false;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

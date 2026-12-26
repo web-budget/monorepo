@@ -50,6 +50,7 @@ class MovementMapper(
             name = movement.name,
             type = movement.type.name,
             value = movement.value,
+            estimated = movement.estimated,
             dueDate = movement.dueDate,
             status = movement.status.name,
             overdue = movement.isOverdue(today),
@@ -80,6 +81,7 @@ class MovementMapper(
             dueDate = movement.dueDate,
             status = movement.status.name,
             overdue = movement.isOverdue(today),
+            estimated = movement.estimated,
             paymentMethod = movement.payment?.method?.name,
             classification = mapToClassificationView(movement),
             costCenter = mapToCostCenterView(movement),
@@ -105,7 +107,10 @@ class MovementMapper(
 
     fun mapToDomain(form: MovementUpdateForm, movement: Movement): Movement = movement.apply {
         this.name = form.name!!
-        this.value = form.value!!
+        if (form.value!!.compareTo(this.value) != 0) {
+            this.estimated = false
+        }
+        this.value = form.value
         this.dueDate = form.dueDate ?: this.dueDate
         this.classification = movementReferenceRepository.findClassification(form.classification!!)
             ?: throw ResourceNotFoundException()
@@ -118,7 +123,8 @@ class MovementMapper(
         wallet = form.wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() },
         paidOn = form.paidOn ?: LocalDate.now(),
         discount = form.discount ?: BigDecimal.ZERO,
-        card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+        card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() },
+        informedValue = form.value
     )
 
     fun mapToPayments(form: BatchPaymentForm): List<Payment> {
@@ -128,7 +134,13 @@ class MovementMapper(
         val paidOn = form.paidOn ?: LocalDate.now()
 
         return form.movements!!.map { line ->
-            Payment(wallet = wallet, paidOn = paidOn, discount = line.discount ?: BigDecimal.ZERO, card = card)
+            Payment(
+                wallet = wallet,
+                paidOn = paidOn,
+                discount = line.discount ?: BigDecimal.ZERO,
+                card = card,
+                informedValue = line.value
+            )
         }
     }
 

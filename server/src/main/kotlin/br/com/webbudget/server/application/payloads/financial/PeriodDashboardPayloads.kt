@@ -65,6 +65,7 @@ data class UpcomingItemView(
     val name: String,
     val type: Movement.Type,
     val value: BigDecimal,
+    val estimated: Boolean,
     val dueDate: LocalDate,
     val financialPeriod: UpcomingPeriodView,
     val invoicePayment: Boolean,

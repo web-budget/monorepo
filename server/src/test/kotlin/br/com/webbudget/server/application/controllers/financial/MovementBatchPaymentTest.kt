@@ -76,6 +76,51 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should apply the rule of each line in a batch with an estimated movement`() {
+
+        estimate(WATER_ID)
+
+        batchPay(
+            """{"wallet": "$WALLET", "movements": [
+                {"id": "$WATER_ID", "value": 150.00, "discount": 10.00},
+                {"id": "$GYM_ID", "discount": 20.00}]}"""
+        )
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$[0].value").isEqualTo(150.0)
+            .jsonPath("$[0].estimated").isEqualTo(false)
+            .jsonPath("$[0].payment.discount").isEqualTo(10.0)
+            .jsonPath("$[0].payment.valuePaid").isEqualTo(140.0)
+            .jsonPath("$[1].value").isEqualTo(320.0)
+            .jsonPath("$[1].payment.valuePaid").isEqualTo(300.0)
+
+        assertThat(walletBalance()).isEqualByComparingTo("-440.00")
+    }
+
+    @Test
+    fun `should refuse the whole batch when a line that is not estimated informs a value`() {
+
+        estimate(WATER_ID)
+
+        batchPay(
+            """{"wallet": "$WALLET", "movements": [{"id": "$WATER_ID", "value": 150.00}, {"id": "$GYM_ID", "value": 330.00}]}"""
+        )
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("batch-payment-refused")
+            .jsonPath("$.parameters.lines.length()").isEqualTo(1)
+            .jsonPath("$.parameters.lines[0].id").isEqualTo(GYM_ID)
+            .jsonPath("$.parameters.lines[0].error").isEqualTo("movement-not-estimated")
+
+        assertThat(dsl.fetchCount(PAYMENTS)).isZero()
+
+        val water = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(WATER_ID))).fetchSingle()
+
+        assertThat(water.value).isEqualByComparingTo("120.00")
+        assertThat(water.estimated).isTrue()
+    }
+
+    @Test
     fun `should receive two revenues into the wallet`() {
 
         batchPay(
@@ -368,6 +413,10 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
         .exchange()
 
     private fun walletBalance() = dsl.select(WALLETS.CURRENT_BALANCE).from(WALLETS).where(WALLETS.ID.eq(9101L)).fetchSingle().value1()
+
+    private fun estimate(id: String) {
+        dsl.update(MOVEMENTS).set(MOVEMENTS.ESTIMATED, true).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(id))).execute()
+    }
 
     companion object {
         private const val MOVEMENTS_URL = "/private/v1/financial/movements"

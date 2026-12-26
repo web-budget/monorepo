@@ -9,7 +9,8 @@ class Payment(
     var paidOn: LocalDate,
     var discount: BigDecimal = BigDecimal.ZERO,
     var value: BigDecimal = BigDecimal.ZERO,
-    var card: CardReference? = null
+    var card: CardReference? = null,
+    val informedValue: BigDecimal? = null
 ) : PersistentEntity() {
 
     val valuePaid: BigDecimal
