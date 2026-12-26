@@ -25,7 +25,7 @@ data class UserCreateForm(
     @field:NotNull(message = IS_NULL)
     var defaultLanguage: Language?,
     @field:NotEmpty(message = IS_EMPTY)
-    val roles: List<String>,
+    val roles: List<String?>?,
     val sendActivationEmail: Boolean = false
 )
 
@@ -36,10 +36,11 @@ data class UserUpdateForm(
     @field:NotNull(message = IS_NULL)
     var defaultLanguage: Language?,
     @field:NotEmpty(message = IS_EMPTY)
-    var roles: List<String>?
+    var roles: List<String?>?
 )
 
 data class UserApproveForm(
+    @field:NotEmpty(message = IS_EMPTY)
     val roles: List<String?>?
 )
 
@@ -47,7 +48,7 @@ data class PasswordChangeForm(
     @field:NotNull(message = IS_NULL)
     val temporary: Boolean,
     @field:NotBlank(message = IS_NULL_OR_BLANK)
-    val password: String
+    val password: String?
 )
 
 data class UserView(

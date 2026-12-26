@@ -78,13 +78,15 @@ class UserApprovalTest : BaseIntegrationTest() {
 
         val user = createUser(EMAIL, UserStatus.PENDING)
 
-        listOf(null, "{}", """{"roles": null}""", """{"roles": []}""").forEach { body ->
+        listOf("{}", """{"roles": null}""", """{"roles": []}""").forEach { body ->
             approveWithBody(user, body)
-                .expectStatus().isBadRequest
+                .expectStatus().isEqualTo(422)
                 .expectBody()
                 .jsonPath("$.error").isEqualTo("field-validation-failed")
                 .jsonPath("$.parameters.roles").isEqualTo("is-empty")
         }
+
+        approveWithBody(user, null).expectStatus().isBadRequest
 
         assertNothingChanged()
     }

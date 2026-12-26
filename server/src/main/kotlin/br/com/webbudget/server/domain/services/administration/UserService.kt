@@ -7,6 +7,7 @@ import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.domain.exceptions.AccountWithoutPasswordException
 import br.com.webbudget.server.domain.exceptions.InvalidUserStatusTransitionException
+import br.com.webbudget.server.domain.exceptions.MainAdminDeletionException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.administration.UserValidator
@@ -51,11 +52,13 @@ class UserService(
 
         creationValidators.forEach { it.validate(user) }
 
-        user.password = passwordEncoder.encode(requireNotNull(user.password) { "user.errors.null-password" })!!
+        val granted = resolveRoles(roles)
+
+        user.password = passwordEncoder.encode(requireNotNull(user.password) { "A local account needs a password" })!!
 
         val saved = userRepository.insert(user)
 
-        grantRoles(saved, roles)
+        grantRoles(saved, granted)
 
         if (notifyAccountCreated) {
             accountActivationService.requestActivation(saved.email)
@@ -85,6 +88,8 @@ class UserService(
 
         selfActionGuard.assertRolesAndActivationUnchanged(user, roles)
 
+        val granted = resolveRoles(roles)
+
         val wasActive = requireNotNull(userRepository.findByExternalId(user.externalId!!)).active
 
         val saved = userRepository.update(user, revokeSessions = wasActive && !user.active)
@@ -94,7 +99,7 @@ class UserService(
         }
 
         grantRepository.deleteByUserId(saved.id!!)
-        grantRoles(saved, roles)
+        grantRoles(saved, granted)
 
         return saved.apply {
             this.grants = grantRepository.findByUserIds(listOf(saved.id!!))[saved.id].orEmpty().toMutableList()
@@ -135,7 +140,7 @@ class UserService(
         val roles = resolveRoles(roleNames)
 
         grantRepository.deleteByUserId(user.id!!)
-        roles.forEach { role -> grantRepository.insert(user.id!!, role) }
+        grantRoles(user, roles)
 
         val approved = userRepository.updateStatus(user, UserStatus.PENDING, UserStatus.APPROVED, activate = true)
 
@@ -181,7 +186,7 @@ class UserService(
 
         selfActionGuard.assertNotSelf(user)
 
-        val userId = requireNotNull(user.id) { "user.errors.null-id" }
+        val userId = requireNotNull(user.id) { "Cannot reset the TOTP of an unsaved user" }
 
         trustedDeviceRepository.deleteByUserId(userId)
         userRepository.resetTotp(userId)
@@ -195,11 +200,13 @@ class UserService(
 
         demoModeGuard.assertNotProtectedAccount(user.email)
 
-        require(!user.isMainAdmin()) { "user.errors.cannot-delete-admin" }
+        if (user.isMainAdmin()) {
+            throw MainAdminDeletionException()
+        }
 
         selfActionGuard.assertNotSelf(user)
 
-        val userId = requireNotNull(user.id) { "user.errors.null-id" }
+        val userId = requireNotNull(user.id) { "Cannot delete an unsaved user" }
 
         grantRepository.deleteByUserId(userId)
         passwordRecoverAttemptRepository.deleteByUserId(userId)
@@ -227,9 +234,7 @@ class UserService(
         return found.values.filterNotNull()
     }
 
-    private fun grantRoles(user: User, roles: List<String>) {
-        roles.forEach { roleName ->
-            roleRepository.findByName(roleName)?.let { role -> grantRepository.insert(user.id!!, role) }
-        }
+    private fun grantRoles(user: User, roles: List<Role>) {
+        roles.forEach { role -> grantRepository.insert(user.id!!, role) }
     }
 }
