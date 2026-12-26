@@ -12,15 +12,13 @@ function boxesOf(wrapper: { findAll: (selector: string) => DOMWrapper<Element>[]
 function render(props: Record<string, unknown> = {}) {
   const { plugins } = createTestPlugins()
   const code = ref('')
-  const completed: string[] = []
   const Host = defineComponent({
     components: { TotpCodeInput },
-    setup: () => ({ code, props, completed }),
-    template:
-      '<TotpCodeInput ref="input" v-model="code" label="Dígito" v-bind="props" @complete="completed.push($event)" />',
+    setup: () => ({ code, props }),
+    template: '<TotpCodeInput ref="input" v-model="code" label="Dígito" v-bind="props" />',
   })
   const wrapper = mount(Host, { attachTo: document.body, global: { plugins } })
-  return { wrapper, code, completed }
+  return { wrapper, code }
 }
 
 async function typeInto(
@@ -44,15 +42,14 @@ describe('TotpCodeInput', () => {
     expect(wrapper.findAll('span[aria-hidden="true"]')).toHaveLength(1)
   })
 
-  it('builds the code digit by digit and reports it when complete', async () => {
-    const { wrapper, code, completed } = render()
+  it('builds the code digit by digit', async () => {
+    const { wrapper, code } = render()
 
     for (const [index, digit] of [...'482015'].entries()) {
       await typeInto(wrapper, index, digit)
     }
 
     expect(code.value).toBe('482015')
-    expect(completed).toEqual(['482015'])
   })
 
   it('shows the digits it was given', () => {

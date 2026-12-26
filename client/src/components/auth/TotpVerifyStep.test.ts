@@ -37,15 +37,38 @@ describe('TotpVerifyStep', () => {
     const wrapper = render()
 
     await typeCode(wrapper, '482015')
+    await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')).toEqual([[{ code: '482015', trustDevice: false }]])
   })
 
-  it('sends that the device is trusted when the box is ticked', async () => {
+  it('never sends on its own when the code is typed', async () => {
     const wrapper = render()
 
-    await wrapper.find('button[role="checkbox"]').trigger('click')
     await typeCode(wrapper, '482015')
+
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('never sends on its own when the code is pasted', async () => {
+    const wrapper = render()
+
+    await wrapper
+      .find('input[autocomplete="one-time-code"]')
+      .trigger('paste', { clipboardData: { getData: () => '482015' } })
+    await settle()
+
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('sends that the device is trusted when the box is ticked after the code', async () => {
+    const wrapper = render()
+
+    await typeCode(wrapper, '482015')
+    await wrapper.find('button[role="checkbox"]').trigger('click')
+    await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')).toEqual([[{ code: '482015', trustDevice: true }]])
   })
@@ -81,6 +104,19 @@ describe('TotpVerifyStep', () => {
     expect(boxes.every((box) => (box.element as HTMLInputElement).value === '')).toBe(true)
     expect(boxes[0]!.attributes('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(boxes[0]!.element)
+  })
+
+  it('focuses the first box only after the wrong code is done being checked', async () => {
+    const wrapper = render()
+    await typeCode(wrapper, '482015')
+    await wrapper.setProps({ loading: true })
+    ;(document.activeElement as HTMLElement).blur()
+
+    await wrapper.setProps({ failure: 'invalid-code' })
+    await wrapper.setProps({ loading: false })
+    await settle()
+
+    expect(document.activeElement).toBe(wrapper.find('input[autocomplete="one-time-code"]').element)
   })
 
   it('leaves the boxes alone when the failure goes away', async () => {

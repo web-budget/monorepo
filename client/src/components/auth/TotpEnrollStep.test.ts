@@ -59,10 +59,12 @@ describe('TotpEnrollStep', () => {
     expect(toast.success).toHaveBeenCalledWith('Chave copiada', expect.anything())
   })
 
-  it('sends the code on its own at the sixth digit, once', async () => {
+  it('sends the code only when the form is submitted, once', async () => {
     const wrapper = render()
 
     await typeCode(wrapper, '482015')
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')).toEqual([['482015']])
   })
@@ -99,6 +101,19 @@ describe('TotpEnrollStep', () => {
       .findAll('input[autocomplete="one-time-code"]')
       .map((input) => (input.element as HTMLInputElement).value)
     expect(values.every((value) => value === '')).toBe(true)
+    expect(document.activeElement).toBe(wrapper.find('input[autocomplete="one-time-code"]').element)
+  })
+
+  it('focuses the first box only after the wrong code is done being checked', async () => {
+    const wrapper = render()
+    await typeCode(wrapper, '482015')
+    await wrapper.setProps({ loading: true })
+    ;(document.activeElement as HTMLElement).blur()
+
+    await wrapper.setProps({ failure: 'invalid-code' })
+    await wrapper.setProps({ loading: false })
+    await settle()
+
     expect(document.activeElement).toBe(wrapper.find('input[autocomplete="one-time-code"]').element)
   })
 
