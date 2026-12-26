@@ -96,6 +96,19 @@ describe('ImportDetailView', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 
+  it('takes the reading card away at once on an error it does not try again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockResolvedValueOnce(entry({ status: 'PROCESSING' }))
+      .mockRejectedValue(problem(404))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  })
+
   it('opens the draft to review when the import is ready', async () => {
     vi.mocked(importsApi.findById).mockResolvedValue(entry({ status: 'READY' }))
     const { router } = await mountView(
