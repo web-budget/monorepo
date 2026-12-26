@@ -17,7 +17,8 @@ import { purchaseDisplayName } from '@/utils/invoices'
 const props = defineProps<{ id: string }>()
 
 const store = useCardPurchasesStore()
-const { purchase } = storeToRefs(store)
+const { purchase: stored } = storeToRefs(store)
+const purchase = computed(() => (stored.value?.id === props.id ? stored.value : null))
 
 const { messages, changeToUpdate, remove } = useCrudDetail({
   routeName: 'purchases',
@@ -36,6 +37,8 @@ const editable = computed(
 <template>
   <DetailCard
     :title="purchase ? purchaseDisplayName(purchase) : $t('card-purchase.form.detailing')"
+    :loaded="Boolean(purchase)"
+    :back="{ name: 'invoices' }"
     :messages="messages"
     readonly
   >

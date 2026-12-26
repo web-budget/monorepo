@@ -138,6 +138,8 @@ watch(
 <template>
   <DetailCard
     :title="title"
+    :loaded="Boolean(recurringMovement)"
+    :back="{ name: 'recurring-movements' }"
     :messages="[...messages, ...historyErrors.messages.value]"
     @edit="changeToUpdate"
     @delete="remove"

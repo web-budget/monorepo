@@ -252,11 +252,9 @@ describe('FinancialPeriodDetailView', () => {
       id: 'p-1',
     })
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
     expect(wrapper.find('[data-slot="detail-footer"]').exists()).toBe(false)
-    expect(
-      wrapper.find('[data-slot="page-title"]').element.parentElement!.textContent,
-    ).not.toContain('Encerrado')
+    expect(wrapper.text()).not.toContain('Encerrado')
   })
 
   it('shows the server error when the period cannot be loaded', async () => {

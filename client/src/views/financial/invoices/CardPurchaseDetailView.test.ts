@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { cardPurchasesApi } from '@/api/cardPurchases'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useCardPurchasesStore } from '@/stores/cardPurchases'
 import { buttonWithText, mountView, namedTestRoutes, problem } from '@/test/crud'
 import type { CardPurchaseView } from '@/types'
 import CardPurchaseDetailView from '@/views/financial/invoices/CardPurchaseDetailView.vue'
@@ -148,10 +149,31 @@ describe('CardPurchaseDetailView', () => {
   it('shows the server error when the purchase cannot be loaded', async () => {
     vi.mocked(cardPurchasesApi.findById).mockRejectedValue(problem(404))
 
-    const { wrapper } = await mountView(CardPurchaseDetailView, 'purchases', { id: 'cp-1' })
+    const { wrapper } = await mountView(
+      CardPurchaseDetailView,
+      'purchases',
+      { id: 'cp-1' },
+      {},
+      undefined,
+      namedTestRoutes('invoices'),
+    )
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('[data-slot="detail-footer"]').exists()).toBe(false)
+    expect(wrapper.find('a').text()).toBe('Voltar')
+  })
+
+  it('shows nothing of the purchase opened before while the next one loads', async () => {
+    await render()
+    vi.mocked(cardPurchasesApi.findById).mockReturnValue(new Promise(() => undefined))
+
+    const { wrapper } = await mountView(CardPurchaseDetailView, 'purchases', { id: 'cp-2' })
+    useCardPurchasesStore().purchase = purchase
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Mercado')
   })
 })

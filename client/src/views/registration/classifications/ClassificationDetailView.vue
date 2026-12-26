@@ -25,6 +25,8 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 <template>
   <DetailCard
     :title="classification?.name ?? $t('classification.form.detailing')"
+    :loaded="Boolean(classification)"
+    :back="{ name: 'classifications' }"
     :active="classification?.active"
     feminine-status
     :messages="messages"

@@ -354,7 +354,8 @@ describe('RecurringMovementDetailView', () => {
       id: 'r-1',
     })
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
     expect(recurringMovementsApi.findValues).not.toHaveBeenCalled()
     expect(recurringMovementsApi.findLaunches).not.toHaveBeenCalled()

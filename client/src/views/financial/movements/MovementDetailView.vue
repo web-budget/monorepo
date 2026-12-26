@@ -102,6 +102,8 @@ const viewTarget = computed(() => {
 <template>
   <DetailCard
     :title="movement?.name ?? $t('movement.form.detailing')"
+    :loaded="Boolean(movement)"
+    :back="{ name: 'movements' }"
     :messages="[...messages, ...actions.messages.value, ...walletErrors.messages.value]"
     :readonly="locked"
     :hide-edit="Boolean(movement?.invoice || movement?.importReimbursement)"

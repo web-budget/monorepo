@@ -65,6 +65,8 @@ onMounted(loadExtras)
 <template>
   <DetailCard
     :title="financialPeriod?.name ?? $t('financial-period.form.detailing')"
+    :loaded="Boolean(financialPeriod)"
+    :back="{ name: 'financial-periods' }"
     :messages="[...messages, ...extraErrors.messages.value]"
     readonly
     @edit="changeToUpdate"
@@ -167,12 +169,12 @@ onMounted(loadExtras)
         />
       </DetailSection>
     </template>
-    <ReopenPeriodDialog
-      :period="reopening.target.value"
-      :loading="reopening.loading.value"
-      :messages="reopening.messages.value"
-      @close="reopening.close()"
-      @confirm="reopening.confirm()"
-    />
   </DetailCard>
+  <ReopenPeriodDialog
+    :period="reopening.target.value"
+    :loading="reopening.loading.value"
+    :messages="reopening.messages.value"
+    @close="reopening.close()"
+    @confirm="reopening.confirm()"
+  />
 </template>

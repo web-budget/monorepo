@@ -328,12 +328,13 @@ describe('MovementDetailView', () => {
     expect(wrapper.find('[data-slot="detail-footer"] a').text()).toBe('Ver no extrato')
   })
 
-  it('shows the title while the movement is loading', async () => {
+  it('shows the skeleton and no actions while the movement is loading', async () => {
     vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
 
     const { wrapper } = await mountDetail('m-1')
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('button').exists()).toBe(false)
   })
 
   it('goes to the edit form', async () => {
@@ -516,5 +517,8 @@ describe('MovementDetailView', () => {
     const { wrapper } = await mountDetail('x')
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('a').text()).toBe('Voltar')
+    expect(wrapper.find('a').attributes('href')).toBe('/movements')
   })
 })
