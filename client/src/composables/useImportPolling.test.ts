@@ -10,6 +10,7 @@ import {
 } from '@/composables/useImportPolling'
 import { useImportsStore } from '@/stores/imports'
 import { problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
 import type { ImportStatus, ImportView } from '@/types'
 import { isHandled } from '@/utils/handledErrors'
@@ -18,16 +19,6 @@ vi.mock('@/api/imports')
 
 function importWith(status: ImportStatus) {
   return { id: 'i-1', status } as ImportView
-}
-
-function deferred() {
-  let resolve: (value: ImportView) => void = () => undefined
-  let reject: (error: unknown) => void = () => undefined
-  const promise = new Promise<ImportView>((done, fail) => {
-    resolve = done
-    reject = fail
-  })
-  return { promise, resolve, reject }
 }
 
 function messagesOf(wrapper: ReturnType<typeof mountPolling>) {
@@ -85,7 +76,7 @@ describe('useImportPolling', () => {
   })
 
   it('neither asks again nor keeps the answer that arrives after the screen is left', async () => {
-    const late = deferred()
+    const late = deferred<ImportView>()
     vi.mocked(importsApi.findById)
       .mockResolvedValueOnce(importWith('PROCESSING'))
       .mockReturnValueOnce(late.promise)
@@ -94,15 +85,15 @@ describe('useImportPolling', () => {
     await flushPromises()
     await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
     wrapper.unmount()
-    late.resolve(importWith('READY'))
+    late.resolve({ ...importWith('PROCESSING'), fileName: 'late.ofx' })
     await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL * 3)
 
     expect(importsApi.findById).toHaveBeenCalledTimes(2)
-    expect(useImportsStore().current?.status).toBe('PROCESSING')
+    expect(useImportsStore().current?.fileName).toBeUndefined()
   })
 
   it('does not ask again nor warn about the failure that arrives after the screen is left', async () => {
-    const late = deferred()
+    const late = deferred<ImportView>()
     const failure = problem(500)
     vi.mocked(importsApi.findById)
       .mockResolvedValueOnce(importWith('PROCESSING'))
@@ -120,8 +111,8 @@ describe('useImportPolling', () => {
   })
 
   it.each([
-    ['the network fails', problem(503)],
-    ['the server does not answer', new ApiError(null, null)],
+    ['the server is unavailable', problem(503)],
+    ['the network fails', new ApiError(null, null)],
   ])('asks again in silence when %s', async (_situation, failure) => {
     vi.mocked(importsApi.findById)
       .mockResolvedValueOnce(importWith('PROCESSING'))

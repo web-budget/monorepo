@@ -65,5 +65,5 @@ export function useImportPolling(id: () => string) {
     stop()
   })
 
-  return { messages: errors.messages, reload: load }
+  return { messages: errors.messages }
 }

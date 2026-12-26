@@ -9,6 +9,7 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, namedTestRoutes, pageOf, problem, settle } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import type {
   CardListView,
   FinancialPeriodListView,
@@ -98,14 +99,6 @@ async function chooseFile(wrapper: Awaited<ReturnType<typeof render>>['wrapper']
   Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
   await input.trigger('change')
   await flushPromises()
-}
-
-function deferred<T>() {
-  let resolve: (value: T) => void = () => undefined
-  const promise = new Promise<T>((done) => {
-    resolve = done
-  })
-  return { promise, resolve }
 }
 
 const ofx = new File([new Uint8Array(18432)], 'fatura-visa-novembro.ofx')
