@@ -3,10 +3,10 @@ package br.com.webbudget.server.infrastructure.repository.financial
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Overview
 import br.com.webbudget.server.domain.entities.financial.SuggestedGoals
+import br.com.webbudget.server.infrastructure.repository.inYear
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_FLOW
-import br.com.webbudget.server.infrastructure.repository.inYear
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.DSLContext
 import org.jooq.DatePart

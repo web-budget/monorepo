@@ -13,7 +13,6 @@ import org.jooq.DatePart
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
-import java.time.LocalDate
 import java.util.UUID
 
 @Repository
@@ -83,7 +82,7 @@ class CompositionRepository(
         .select(classifications.EXTERNAL_ID, classifications.NAME, occurredYear, occurredMonth, DSL.sum(lines.VALUE))
         .from(lines)
         .join(classifications).on(classifications.ID.eq(lines.ID_CLASSIFICATION))
-        .where(isOfType(Movement.Type.EXPENSE).and(occurredIn(year)))
+        .where(isOfType(Movement.Type.EXPENSE).and(lines.OCCURRED_ON.inYear(year)))
         .groupBy(classifications.EXTERNAL_ID, classifications.NAME, occurredYear, occurredMonth)
         .fetch { record ->
             MonthValue(record.value1()!!, record.value2()!!, record.value3()!!, record.value4()!!, record.value5()!!)
@@ -92,12 +91,9 @@ class CompositionRepository(
     fun findMonthsWithMovement(year: Int?): List<Month> = dsl
         .selectDistinct(occurredYear, occurredMonth)
         .from(lines)
-        .where(occurredIn(year))
+        .where(lines.OCCURRED_ON.inYear(year))
         .fetch { record -> Month(record.value1()!!, record.value2()!!) }
 
     private fun isOfType(type: Movement.Type): Condition = lines.TYPE.eq(type.name)
 
-    private fun occurredIn(year: Int?): Condition = year
-        ?.let { lines.OCCURRED_ON.between(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) }
-        ?: DSL.noCondition()
 }
