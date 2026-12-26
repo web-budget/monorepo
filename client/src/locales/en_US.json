@@ -598,6 +598,9 @@
       "inactive": "Inactive"
     }
   },
+  "configuration": {
+    "title": "Configuration"
+  },
   "settings": {
     "title": "Settings",
     "menu": "Settings",

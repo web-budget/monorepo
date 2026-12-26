@@ -10,6 +10,7 @@ export const configurationRoutes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'configuration',
+        meta: { title: 'configuration.title' },
         component: () => import('@/views/configuration/ConfigurationHomeView.vue'),
       },
       {

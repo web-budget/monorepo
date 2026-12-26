@@ -12,7 +12,7 @@ const catalogs = { 'pt-BR': ptBR, 'en-US': enUS }
 
 const acceptedDuplicates = {
   'pt-BR': ['404 = not-found'],
-  'en-US': ['404 = not-found', 'configuration = settings'],
+  'en-US': ['404 = not-found'],
 }
 
 function samplePath(record: RouteRecordNormalized): string {
@@ -80,6 +80,10 @@ describe('title of every route', () => {
   it.each([
     ['/registration', 'Cadastros · webBudget'],
     ['/registration/wallets', 'Carteiras · webBudget'],
+    ['/configuration', 'Configurações · webBudget'],
+    ['/configuration/settings', 'Parâmetros · webBudget'],
+    ['/financial/invoices/purchases/create', 'Nova compra no cartão · webBudget'],
+    ['/financial/invoices/purchases/abc/update', 'Editar compra · webBudget'],
     ['/registration/wallets/abc/update', 'Carteiras › Editando · webBudget'],
     ['/financial/closing', 'Fechamento · webBudget'],
     ['/financial/invoices/purchases/abc/detail', 'Compras no cartão · webBudget'],
@@ -87,6 +91,19 @@ describe('title of every route', () => {
     ['/login', 'Entrar · webBudget'],
     ['/error/forbidden', 'Não autorizado · webBudget'],
   ])('titles %s as "%s"', (path, title) => {
+    i18n.global.locale.value = 'pt-BR'
+
+    expect(documentTitle(router.resolve(path).matched)).toBe(title)
+  })
+
+  it.each([
+    ['/configuration', 'Configuration · webBudget'],
+    ['/configuration/settings', 'Settings · webBudget'],
+    ['/financial/invoices/purchases/create', 'New card purchase · webBudget'],
+    ['/financial/invoices/purchases/abc/update', 'Edit purchase · webBudget'],
+  ])('titles %s as "%s" in English', (path, title) => {
+    i18n.global.locale.value = 'en-US'
+
     expect(documentTitle(router.resolve(path).matched)).toBe(title)
   })
 })

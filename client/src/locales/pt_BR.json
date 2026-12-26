@@ -598,6 +598,9 @@
       "inactive": "Inativa"
     }
   },
+  "configuration": {
+    "title": "Configurações"
+  },
   "settings": {
     "title": "Parâmetros",
     "menu": "Parâmetros",

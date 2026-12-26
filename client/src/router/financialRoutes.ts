@@ -113,14 +113,14 @@ export const financialRoutes: RouteRecordRaw[] = [
           {
             path: 'purchases/create',
             name: 'purchases.create',
-            meta: { breadcrumb: 'card-purchase.form.new' },
+            meta: { breadcrumb: 'card-purchase.form.new', title: 'card-purchase.form.title-new' },
             component: () => import('@/views/financial/invoices/CardPurchaseFormView.vue'),
           },
           {
             path: 'purchases/:id/update',
             name: 'purchases.update',
             props: true,
-            meta: { breadcrumb: 'card-purchase.form.editing' },
+            meta: { breadcrumb: 'card-purchase.form.editing', title: 'card-purchase.form.title-edit' },
             component: () => import('@/views/financial/invoices/CardPurchaseFormView.vue'),
           },
           {
