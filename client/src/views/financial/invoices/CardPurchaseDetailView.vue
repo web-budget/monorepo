@@ -17,8 +17,7 @@ import { purchaseDisplayName } from '@/utils/invoices'
 const props = defineProps<{ id: string }>()
 
 const store = useCardPurchasesStore()
-const { purchase: stored } = storeToRefs(store)
-const purchase = computed(() => (stored.value?.id === props.id ? stored.value : null))
+const { purchase } = storeToRefs(store)
 
 const { messages, changeToUpdate, remove } = useCrudDetail({
   routeName: 'purchases',

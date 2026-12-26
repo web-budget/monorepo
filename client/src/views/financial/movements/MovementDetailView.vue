@@ -47,7 +47,8 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(() => store.findOne(props.id))
+const reloadErrors = useServerErrors()
+const actions = useMovementActions(() => reloadErrors.run(() => store.findOne(props.id)))
 
 onMounted(() =>
   walletErrors.run(async () => {
@@ -104,7 +105,11 @@ const viewTarget = computed(() => {
     :title="movement?.name ?? $t('movement.form.detailing')"
     :loaded="Boolean(movement)"
     :back="{ name: 'movements' }"
-    :messages="[...messages, ...actions.messages.value, ...walletErrors.messages.value]"
+    :messages="[
+      ...messages,
+      ...reloadErrors.messages.value,
+      ...(movement ? [...actions.messages.value, ...walletErrors.messages.value] : []),
+    ]"
     :readonly="locked"
     :hide-edit="Boolean(movement?.invoice || movement?.importReimbursement)"
     :edit-variant="canPay ? 'outline' : 'default'"

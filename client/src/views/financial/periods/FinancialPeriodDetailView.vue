@@ -32,6 +32,7 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 })
 
 const extraErrors = useServerErrors()
+const reloadErrors = useServerErrors()
 const periodResult = ref<FinancialPeriodResultView>()
 const movementCounts = ref<{ launched: number; open: number; paid: number }>()
 
@@ -49,7 +50,7 @@ async function loadExtras() {
 }
 
 async function reload() {
-  await extraErrors.run(() => store.findOne(props.id))
+  await reloadErrors.run(() => store.findOne(props.id))
   await loadExtras()
 }
 
@@ -67,7 +68,11 @@ onMounted(loadExtras)
     :title="financialPeriod?.name ?? $t('financial-period.form.detailing')"
     :loaded="Boolean(financialPeriod)"
     :back="{ name: 'financial-periods' }"
-    :messages="[...messages, ...extraErrors.messages.value]"
+    :messages="[
+      ...messages,
+      ...reloadErrors.messages.value,
+      ...(financialPeriod ? extraErrors.messages.value : []),
+    ]"
     readonly
     @edit="changeToUpdate"
     @delete="remove"

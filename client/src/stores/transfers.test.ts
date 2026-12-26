@@ -139,6 +139,17 @@ describe('useTransfersStore', () => {
     expect(isHandled(failure)).toBe(true)
   })
 
+  it('forgets the transfer it had when the next load fails', async () => {
+    vi.mocked(transfersApi.findById).mockResolvedValueOnce(transfer)
+    const store = useTransfersStore()
+    await store.findOne('t-1')
+    vi.mocked(transfersApi.findById).mockRejectedValueOnce(new Error('boom'))
+
+    await expect(store.findOne('t-1')).rejects.toThrow('boom')
+
+    expect(store.transfer).toBeNull()
+  })
+
   it('forgets the transfer when it is reset', async () => {
     vi.mocked(transfersApi.findById).mockResolvedValue(transfer)
     const store = useTransfersStore()

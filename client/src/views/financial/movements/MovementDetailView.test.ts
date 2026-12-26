@@ -337,6 +337,33 @@ describe('MovementDetailView', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
+  it('keeps the skeleton when the wallets fail before the movement arrives', async () => {
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
+
+    const { wrapper } = await mountDetail('m-1')
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it('shows the error and the way back when the reload after an undo fails', async () => {
+    vi.mocked(movementsApi.undoPayment).mockResolvedValue({ ...paid, status: 'OPEN' })
+    const { wrapper } = await render(paid)
+
+    await buttonWithText(wrapper, 'Desfazer pagamento').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.getComponent(UndoPaymentDialog)
+    vi.mocked(movementsApi.findById).mockRejectedValue(problem(404))
+    dialog.vm.$emit('confirm', dialog.props('movement'))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'O recurso solicitado não existe',
+    )
+    expect(wrapper.find('a').text()).toBe('Voltar')
+  })
+
   it('goes to the edit form', async () => {
     const { wrapper, router } = await render(open)
 

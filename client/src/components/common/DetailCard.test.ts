@@ -44,11 +44,9 @@ describe('DetailCard', () => {
   })
 
   it('shows only the error and the way back when the record cannot be loaded', async () => {
-    const { wrapper, router } = render({ loaded: false, messages: ['Não existe', 'Não existe'] })
+    const { wrapper, router } = render({ loaded: false, messages: ['Não existe'] })
 
-    expect(wrapper.findAll('[data-slot="server-error"] li').map((item) => item.text())).toEqual([
-      'Não existe',
-    ])
+    expect(wrapper.find('[data-slot="server-error"]').text()).toBe('Não existe')
     expect(wrapper.find('h1').exists()).toBe(false)
     expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('[data-slot="content"]').exists()).toBe(false)

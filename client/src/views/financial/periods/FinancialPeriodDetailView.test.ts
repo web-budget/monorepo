@@ -257,6 +257,19 @@ describe('FinancialPeriodDetailView', () => {
     expect(wrapper.text()).not.toContain('Encerrado')
   })
 
+  it('keeps the skeleton when the result fails before the period arrives', async () => {
+    vi.mocked(financialPeriodsApi.findById).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(financialPeriodsApi.findResult).mockRejectedValue(problem(500))
+    serveMovementTotals()
+
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
   it('shows the server error when the period cannot be loaded', async () => {
     vi.mocked(financialPeriodsApi.findById).mockRejectedValue(problem(404))
     vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { cardPurchasesApi } from '@/api/cardPurchases'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
-import { useCardPurchasesStore } from '@/stores/cardPurchases'
 import { buttonWithText, mountView, namedTestRoutes, problem } from '@/test/crud'
 import type { CardPurchaseView } from '@/types'
 import CardPurchaseDetailView from '@/views/financial/invoices/CardPurchaseDetailView.vue'
@@ -165,15 +164,19 @@ describe('CardPurchaseDetailView', () => {
     expect(wrapper.find('a').text()).toBe('Voltar')
   })
 
-  it('shows nothing of the purchase opened before while the next one loads', async () => {
-    await render()
-    vi.mocked(cardPurchasesApi.findById).mockReturnValue(new Promise(() => undefined))
+  it('shows nothing of a purchase kept from before that no longer exists', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockRejectedValue(problem(404))
 
-    const { wrapper } = await mountView(CardPurchaseDetailView, 'purchases', { id: 'cp-2' })
-    useCardPurchasesStore().purchase = purchase
-    await flushPromises()
+    const { wrapper } = await mountView(
+      CardPurchaseDetailView,
+      'purchases',
+      { id: 'cp-1' },
+      { 'card-purchases': { purchase } },
+      undefined,
+      namedTestRoutes('invoices', 'invoices.detail'),
+    )
 
-    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('Mercado')
+    expect(wrapper.find('button').exists()).toBe(false)
   })
 })

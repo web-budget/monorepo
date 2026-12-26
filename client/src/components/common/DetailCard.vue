@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-vue-next'
-import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -27,8 +26,6 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ edit: []; delete: [] }>()
-
-const errors = computed(() => [...new Set(props.messages)])
 </script>
 
 <template>
@@ -61,7 +58,7 @@ const errors = computed(() => [...new Set(props.messages)])
         <slot name="extra-actions" />
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="errors" />
+    <ServerErrorAlert :messages="messages" />
     <slot name="notice" />
     <Card class="gap-0 py-0">
       <slot />
@@ -75,8 +72,8 @@ const errors = computed(() => [...new Set(props.messages)])
     </Card>
     <slot name="after" />
   </PageContainer>
-  <PageContainer v-else-if="errors.length > 0">
-    <ServerErrorAlert :messages="errors" />
+  <PageContainer v-else-if="messages.length > 0">
+    <ServerErrorAlert :messages="messages" />
     <Button as-child variant="outline" class="justify-self-start">
       <RouterLink :to="back"><ArrowLeft />{{ $t('form.back') }}</RouterLink>
     </Button>
