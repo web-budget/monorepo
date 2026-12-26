@@ -47,6 +47,9 @@ describe('batchPayment utils', () => {
 
   it('keeps the known refusal codes and falls back to the generic text', () => {
     expect(refusalKey('movement-already-paid')).toBe('movement.batch.refusal.movement-already-paid')
+    expect(refusalKey('movement-not-estimated')).toBe(
+      'movement.batch.refusal.movement-not-estimated',
+    )
     expect(refusalKey('inactive-wallet')).toBe('movement.batch.refusal.unknown')
   })
 

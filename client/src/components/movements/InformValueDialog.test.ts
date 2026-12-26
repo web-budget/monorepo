@@ -47,6 +47,14 @@ describe('InformValueDialog', () => {
     expect(input().value).toBe('100,00')
   })
 
+  it('opens with the value focused and selected, so that typing replaces it', async () => {
+    await render()
+    await settle()
+
+    expect(document.activeElement).toBe(input())
+    expect([input().selectionStart, input().selectionEnd]).toEqual([0, 6])
+  })
+
   it('confirms the typed value', async () => {
     const wrapper = await render()
 
