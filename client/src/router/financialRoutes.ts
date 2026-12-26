@@ -120,7 +120,10 @@ export const financialRoutes: RouteRecordRaw[] = [
             path: 'purchases/:id/update',
             name: 'purchases.update',
             props: true,
-            meta: { breadcrumb: 'card-purchase.form.editing', title: 'card-purchase.form.title-edit' },
+            meta: {
+              breadcrumb: 'card-purchase.form.editing',
+              title: 'card-purchase.form.title-edit',
+            },
             component: () => import('@/views/financial/invoices/CardPurchaseFormView.vue'),
           },
           {

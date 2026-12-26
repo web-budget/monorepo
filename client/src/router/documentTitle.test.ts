@@ -10,10 +10,7 @@ import { documentTitle, installDocumentTitle, titleKeys } from '@/router/documen
 
 const catalogs = { 'pt-BR': ptBR, 'en-US': enUS }
 
-const acceptedDuplicates = {
-  'pt-BR': ['404 = not-found'],
-  'en-US': ['404 = not-found'],
-}
+const acceptedDuplicates = ['404 = not-found']
 
 function samplePath(record: RouteRecordNormalized): string {
   return record.path.replace(/:pathMatch\(\.\*\)\*/, 'does/not/exist').replace(/:\w+/g, 'abc')
@@ -74,7 +71,7 @@ describe('title of every route', () => {
       .filter((names) => names.length > 1)
       .map((names) => names.sort().join(' = '))
 
-    expect(duplicates.sort()).toEqual(acceptedDuplicates[locale])
+    expect(duplicates.sort()).toEqual(acceptedDuplicates)
   })
 
   it.each([
