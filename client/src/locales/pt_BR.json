@@ -402,6 +402,7 @@
     }
   },
   "account-activation": {
+    "title": "Ativação de conta",
     "activating": "Ativando conta, aguarde...",
     "success": {
       "title": "Conta ativada",

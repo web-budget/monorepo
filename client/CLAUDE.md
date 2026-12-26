@@ -161,10 +161,11 @@ As seções do menu ficam num registro só, `components/layout/sections.ts`, lid
 
 **Capas dos módulos** (`ModuleHome`): a capa mostra o que a tela de destino mostra ao ser aberta por ela, e uma chamada que falha some em silêncio (`markHandled`). Um item novo no `sections.ts` ganha a frase `module-home.items.*` no i18n.
 
-As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Três chaves de `meta` valem (`router/routeMeta.ts`):
+As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Quatro chaves de `meta` valem (`router/routeMeta.ts`):
 
 - `public: true` no registro do layout marca a rota como pública.
 - `breadcrumb` é a chave do i18n que o `PageBreadcrumb` mostra; ele é o primeiro filho da área de conteúdo, e as views não somam margem de topo por cima; no celular a trilha aparece inteira.
+- `title` é a chave do i18n do título da aba, só para a rota cujo breadcrumb não a distingue ou que não tem breadcrumb (as telas públicas); sem ela o `router/documentTitle.ts` compõe o título com o breadcrumb, sem o da seção. Toda tela precisa de um título próprio, e o `documentTitle.test.ts` percorre as rotas e confere.
 - `role` no registro do layout de uma seção exige essa role em toda rota dela. Uma seção nova ganha a `role` e uma entrada em `sections.ts`.
 
 **O guard (`router/guard.ts`) é UX, não controle de acesso:** o server confere a role em cada requisição. O `redirect` é entrada do usuário: quem o usa passa por `safeRedirect`.

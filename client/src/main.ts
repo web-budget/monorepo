@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import { apiClient } from './api/client'
 import router from './router'
+import { installDocumentTitle } from './router/documentTitle'
 import i18n from './locales'
 import { installApiErrorHandler } from './plugins/apiErrorHandler'
 import { installZodErrorMap } from './schemas/zodErrorMap'
@@ -27,6 +28,7 @@ app.use(i18n)
 
 useAppearanceStore(pinia)
 useLanguageStore(pinia)
+installDocumentTitle(router)
 installZodErrorMap()
 installApiErrorHandler(apiClient, router)
 
