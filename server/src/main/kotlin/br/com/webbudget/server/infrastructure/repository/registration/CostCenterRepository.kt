@@ -7,7 +7,9 @@ import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.jooq.registration.tables.CostCenters
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -112,15 +114,7 @@ class CostCenterRepository(
 
         val costCenters = COST_CENTERS.`as`("cost_centers")
 
-        val textCondition = filter?.let { text ->
-            DSL.or(
-                costCenters.NAME.containsIgnoringAccents(text),
-                costCenters.FULL_NAME.containsIgnoringAccents(text),
-                costCenters.DESCRIPTION.containsIgnoringAccents(text)
-            )
-        }
-
-        val condition = DSL.and(listOfNotNull(active?.let { costCenters.ACTIVE.eq(it) }, textCondition))
+        val condition = filterCondition(costCenters, filter, active)
 
         val sortable = mapOf(
             "name" to costCenters.NAME,
@@ -142,6 +136,31 @@ class CostCenterRepository(
         val total = dsl.fetchCount(costCenters, condition)
 
         return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    fun countByActive(filter: String?): Map<Boolean, Int> {
+
+        val costCenters = COST_CENTERS.`as`("cost_centers")
+
+        return dsl.select(costCenters.ACTIVE, DSL.count())
+            .from(costCenters)
+            .where(filterCondition(costCenters, filter, null))
+            .groupBy(costCenters.ACTIVE)
+            .fetch()
+            .associate { record -> record.value1()!! to record.value2()!! }
+    }
+
+    private fun filterCondition(costCenters: CostCenters, filter: String?, active: Boolean?): Condition {
+
+        val textCondition = filter?.let { text ->
+            DSL.or(
+                costCenters.NAME.containsIgnoringAccents(text),
+                costCenters.FULL_NAME.containsIgnoringAccents(text),
+                costCenters.DESCRIPTION.containsIgnoringAccents(text)
+            )
+        }
+
+        return DSL.and(listOfNotNull(active?.let { costCenters.ACTIVE.eq(it) }, textCondition))
     }
 
     fun existsByName(name: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(

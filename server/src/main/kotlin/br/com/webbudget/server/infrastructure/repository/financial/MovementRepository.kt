@@ -22,6 +22,7 @@ import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIO
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.SelectJoinStep
@@ -66,23 +67,7 @@ class MovementRepository(
 
     fun findAll(filter: MovementCriteria, today: LocalDate, pageable: Pageable): PagedModel<Movement> {
 
-        val overdue = movements.STATUS.eq(Movement.Status.OPEN.name).and(movements.DUE_DATE.lt(today))
-
-        val condition = DSL.and(
-            listOfNotNull(
-                filter.text?.let { text -> movements.NAME.containsIgnoringAccents(text) },
-                filter.type?.let { type -> movements.TYPE.eq(type.name) },
-                filter.statuses?.takeIf { it.isNotEmpty() }
-                    ?.let { statuses -> movements.STATUS.`in`(statuses.map(Movement.Status::name)) },
-                filter.overdue?.let { requested -> if (requested) overdue else DSL.not(overdue) },
-                filter.classification?.let { classifications.EXTERNAL_ID.eq(it) },
-                filter.costCenter?.let { costCenters.EXTERNAL_ID.eq(it) },
-                filter.financialPeriods?.takeIf { it.isNotEmpty() }?.let { financialPeriods.EXTERNAL_ID.`in`(it) },
-                filter.dueFrom?.let { movements.DUE_DATE.ge(it) },
-                filter.dueTo?.let { movements.DUE_DATE.le(it) },
-                filter.invoicePayments?.let { requested -> if (requested) movements.ID_INVOICE.isNotNull else movements.ID_INVOICE.isNull }
-            )
-        )
+        val condition = filter.toCondition(today)
 
         val sortable = mapOf(
             "name" to movements.NAME,
@@ -104,6 +89,36 @@ class MovementRepository(
         val total = dsl.fetchCount(dsl.selectOne().from(movements).joinReferences().where(condition))
 
         return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    fun countByStatus(filter: MovementCriteria, today: LocalDate): Map<Movement.Status, Int> = dsl
+        .select(movements.STATUS, DSL.count())
+        .from(movements)
+        .joinReferences()
+        .where(filter.copy(statuses = null).toCondition(today))
+        .groupBy(movements.STATUS)
+        .fetch()
+        .associate { record -> Movement.Status.valueOf(record.value1()!!) to record.value2()!! }
+
+    private fun MovementCriteria.toCondition(today: LocalDate): Condition {
+
+        val pastDue = movements.STATUS.eq(Movement.Status.OPEN.name).and(movements.DUE_DATE.lt(today))
+
+        return DSL.and(
+            listOfNotNull(
+                text?.let { text -> movements.NAME.containsIgnoringAccents(text) },
+                type?.let { type -> movements.TYPE.eq(type.name) },
+                statuses?.takeIf { it.isNotEmpty() }
+                    ?.let { statuses -> movements.STATUS.`in`(statuses.map(Movement.Status::name)) },
+                overdue?.let { requested -> if (requested) pastDue else DSL.not(pastDue) },
+                classification?.let { classifications.EXTERNAL_ID.eq(it) },
+                costCenter?.let { costCenters.EXTERNAL_ID.eq(it) },
+                financialPeriods?.takeIf { it.isNotEmpty() }?.let { this@MovementRepository.financialPeriods.EXTERNAL_ID.`in`(it) },
+                dueFrom?.let { movements.DUE_DATE.ge(it) },
+                dueTo?.let { movements.DUE_DATE.le(it) },
+                invoicePayments?.let { requested -> if (requested) movements.ID_INVOICE.isNotNull else movements.ID_INVOICE.isNull }
+            )
+        )
     }
 
     fun existsOpenInFinancialPeriod(financialPeriodId: Long): Boolean = dsl.fetchExists(

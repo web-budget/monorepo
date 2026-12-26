@@ -6,8 +6,11 @@ import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.jooq.registration.tables.Cards
+import br.com.webbudget.server.jooq.registration.tables.Wallets
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -42,16 +45,7 @@ class CardRepository(
         val cards = CARDS.`as`("cards")
         val wallets = WALLETS.`as`("wallets")
 
-        val textCondition = filter?.let { text ->
-            DSL.or(
-                cards.NAME.containsIgnoringAccents(text),
-                cards.LAST_FOUR_DIGITS.containsIgnoringAccents(text),
-                cards.FLAG.containsIgnoringAccents(text),
-                wallets.NAME.containsIgnoringAccents(text)
-            )
-        }
-
-        val condition = DSL.and(listOfNotNull(active?.let { cards.ACTIVE.eq(it) }, textCondition))
+        val condition = filterCondition(cards, wallets, filter, active)
 
         val sortable = mapOf(
             "name" to cards.NAME,
@@ -79,6 +73,34 @@ class CardRepository(
         )
 
         return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    fun countByActive(filter: String?): Map<Boolean, Int> {
+
+        val cards = CARDS.`as`("cards")
+        val wallets = WALLETS.`as`("wallets")
+
+        return dsl.select(cards.ACTIVE, DSL.count())
+            .from(cards)
+            .leftJoin(wallets).on(wallets.ID.eq(cards.ID_WALLET))
+            .where(filterCondition(cards, wallets, filter, null))
+            .groupBy(cards.ACTIVE)
+            .fetch()
+            .associate { record -> record.value1()!! to record.value2()!! }
+    }
+
+    private fun filterCondition(cards: Cards, wallets: Wallets, filter: String?, active: Boolean?): Condition {
+
+        val textCondition = filter?.let { text ->
+            DSL.or(
+                cards.NAME.containsIgnoringAccents(text),
+                cards.LAST_FOUR_DIGITS.containsIgnoringAccents(text),
+                cards.FLAG.containsIgnoringAccents(text),
+                wallets.NAME.containsIgnoringAccents(text)
+            )
+        }
+
+        return DSL.and(listOfNotNull(active?.let { cards.ACTIVE.eq(it) }, textCondition))
     }
 
     fun existsByLastFourDigits(lastFourDigits: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(

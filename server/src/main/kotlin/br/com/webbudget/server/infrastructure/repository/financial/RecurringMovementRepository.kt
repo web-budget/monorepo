@@ -23,6 +23,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Record
+import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -88,25 +89,7 @@ class RecurringMovementRepository(
         pageable: Pageable
     ): PagedModel<RecurringMovement> {
 
-        val finished = finishedCondition()
-
-        val condition = DSL.and(
-            listOfNotNull(
-                criteria.text?.let { text ->
-                    recurringMovements.NAME.containsIgnoringAccents(text)
-                        .or(classifications.NAME.containsIgnoringAccents(text))
-                        .or(costCenters.NAME.containsIgnoringAccents(text))
-                },
-                criteria.type?.let { recurringMovements.TYPE.eq(it.name) },
-                criteria.valueKinds
-                    ?.let { kinds -> recurringMovements.VALUE_KIND.`in`(kinds.map(RecurringMovement.ValueKind::name)) },
-                criteria.active?.let { recurringMovements.ACTIVE.eq(it) },
-                criteria.cards?.let { cards.EXTERNAL_ID.`in`(it) },
-                criteria.cardOrNone?.let { cards.EXTERNAL_ID.eq(it).or(recurringMovements.ID_CARD.isNull) },
-                criteria.finished?.let { requested -> if (requested) finished else DSL.not(finished) },
-                criteria.ended?.let { requested -> if (requested) ended() else DSL.not(ended()) }
-            )
-        )
+        val condition = criteria.toCondition()
 
         val sortable = mapOf(
             "name" to recurringMovements.NAME,
@@ -123,16 +106,44 @@ class RecurringMovementRepository(
             .fetch()
             .map { record -> record.toRecurringMovement() }
 
-        val total = dsl.fetchCount(
-            dsl.selectOne().from(recurringMovements)
-                .join(classifications).on(classifications.ID.eq(recurringMovements.ID_CLASSIFICATION))
-                .join(costCenters).on(costCenters.ID.eq(recurringMovements.ID_COST_CENTER))
-                .leftJoin(cards).on(cards.ID.eq(recurringMovements.ID_CARD))
-                .where(condition)
-        )
+        val total = dsl.fetchCount(dsl.selectOne().from(recurringMovements).joinReferences().where(condition))
 
         return pagedModelOf(content, pageable, total.toLong())
     }
+
+    fun countByEnded(criteria: RecurringMovementCriteria): RecurringMovementCounts {
+
+        val record = dsl
+            .select(DSL.count().filterWhere(DSL.not(ended())), DSL.count().filterWhere(ended()))
+            .from(recurringMovements)
+            .joinReferences()
+            .where(criteria.copy(ended = null).toCondition())
+            .fetchSingle()
+
+        return RecurringMovementCounts(active = record.value1()!!, finished = record.value2()!!)
+    }
+
+    private fun RecurringMovementCriteria.toCondition(): Condition = DSL.and(
+        listOfNotNull(
+            text?.let { text ->
+                recurringMovements.NAME.containsIgnoringAccents(text)
+                    .or(classifications.NAME.containsIgnoringAccents(text))
+                    .or(costCenters.NAME.containsIgnoringAccents(text))
+            },
+            type?.let { recurringMovements.TYPE.eq(it.name) },
+            valueKinds?.let { kinds -> recurringMovements.VALUE_KIND.`in`(kinds.map(RecurringMovement.ValueKind::name)) },
+            active?.let { recurringMovements.ACTIVE.eq(it) },
+            this.cards?.let { this@RecurringMovementRepository.cards.EXTERNAL_ID.`in`(it) },
+            cardOrNone?.let { this@RecurringMovementRepository.cards.EXTERNAL_ID.eq(it).or(recurringMovements.ID_CARD.isNull) },
+            finished?.let { requested -> if (requested) finishedCondition() else DSL.not(finishedCondition()) },
+            ended?.let { requested -> if (requested) ended() else DSL.not(ended()) }
+        )
+    )
+
+    private fun <R : Record> SelectJoinStep<R>.joinReferences(): SelectJoinStep<R> = this
+        .join(classifications).on(classifications.ID.eq(recurringMovements.ID_CLASSIFICATION))
+        .join(costCenters).on(costCenters.ID.eq(recurringMovements.ID_COST_CENTER))
+        .leftJoin(cards).on(cards.ID.eq(recurringMovements.ID_CARD))
 
     fun findAutoLaunchable(): List<UUID> = dsl.select(recurringMovements.EXTERNAL_ID)
         .from(recurringMovements)
@@ -382,6 +393,8 @@ class RecurringMovementRepository(
 }
 
 private const val INITIAL_VALUE_REASON = "Valor inicial"
+
+data class RecurringMovementCounts(val active: Int, val finished: Int)
 
 data class RecurringMovementCriteria(
     val text: String? = null,
