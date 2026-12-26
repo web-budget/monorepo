@@ -10,6 +10,7 @@ export function installChunkReload(router: Router) {
   window.addEventListener('vite:preloadError', (event) => loadFailures.add(event.payload))
 
   router.onError((error, to) => {
+    console.error(error)
     if (reloading || !loadFailures.has(error)) {
       return
     }
@@ -31,6 +32,7 @@ export function installChunkReload(router: Router) {
 
   router.afterEach((_to, _from, failure) => {
     if (!failure) {
+      reloading = false
       sessionStorage.removeItem(RELOAD_KEY)
     }
   })

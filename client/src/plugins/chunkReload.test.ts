@@ -12,6 +12,7 @@ vi.mock('@/composables/useNotification', () => ({
 
 const Screen = defineComponent({ render: () => null })
 const assign = vi.fn<(url: string) => void>()
+const logError = vi.fn<(error: unknown) => void>()
 
 function failedLoad() {
   const error = new TypeError('Failed to fetch dynamically imported module')
@@ -42,10 +43,12 @@ async function visit(router: ReturnType<typeof setUp>, path: string) {
 beforeEach(() => {
   sessionStorage.clear()
   vi.stubGlobal('location', { assign })
+  vi.spyOn(console, 'error').mockImplementation(logError)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
 })
 
@@ -92,11 +95,12 @@ describe('installChunkReload', () => {
     )
   })
 
-  it('leaves other navigation errors alone', async () => {
+  it('only logs navigation errors that are not about loading a screen', async () => {
     const router = setUp()
 
     await visit(router, '/broken')
 
+    expect(logError).toHaveBeenCalledExactlyOnceWith(new Error('broken guard'))
     expect(assign).not.toHaveBeenCalled()
     expect(showError).not.toHaveBeenCalled()
   })
@@ -107,6 +111,16 @@ describe('installChunkReload', () => {
     await visit(reloaded, '/wallets')
 
     await visit(reloaded, '/cards')
+
+    expect(assign).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads again when a screen opens instead of the pending reload', async () => {
+    const router = setUp()
+    await visit(router, '/cards')
+    await visit(router, '/wallets')
+
+    await visit(router, '/cards')
 
     expect(assign).toHaveBeenCalledTimes(2)
   })
