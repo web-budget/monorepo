@@ -840,8 +840,10 @@ describe('ItemsTable header options', () => {
       { actions: () => h('button', 'Editar') },
     )
 
-    const header = wrapper.findAll('thead th').at(-1)!
-    const [plain, picked] = wrapper.findAll('tbody tr').map((row) => row.findAll('td').at(-1)!)
+    const header = wrapper.findAll('thead th').slice(-1)[0]!
+    const [plain, picked] = wrapper
+      .findAll('tbody tr')
+      .map((row) => row.findAll('td').slice(-1)[0]!)
     for (const cell of [header, plain!, picked!]) {
       expect(cell.classes()).toEqual(expect.arrayContaining(['sticky', 'right-0']))
     }

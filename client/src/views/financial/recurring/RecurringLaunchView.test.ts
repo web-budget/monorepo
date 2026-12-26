@@ -243,6 +243,7 @@ describe('RecurringLaunchView', () => {
     expect(rows[0]!.text()).toContain('Disponível')
     expect(checkbox(wrapper, 'Aluguel').attributes('disabled')).toBeUndefined()
     expect(rows[1]!.text()).toContain('4/12')
+    expect(rows[1]!.get('[data-slot="truncated-text"]').text()).not.toContain('4/12')
     expect(rows[2]!.text()).toContain('Variável')
     expect(
       (rows[2]!.find('input[aria-label="Valor de Energia"]').element as HTMLInputElement).value,

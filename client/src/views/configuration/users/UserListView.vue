@@ -186,7 +186,7 @@ onMounted(() => store.findRoles().catch(() => undefined))
             <UserAvatar :name="item.name" />
             <span class="grid min-w-0">
               <span class="font-medium">
-                <TruncatedText>
+                <TruncatedText primary>
                   {{ item.name }}
                   <span v-if="isOwnAccount(item)" class="text-muted-foreground text-xs font-normal">
                     {{ $t('users.you') }}
