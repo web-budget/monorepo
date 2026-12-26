@@ -7,6 +7,7 @@ object ErrorCodes {
     const val CONFLICTING_PROPERTIES = "conflicting-properties"
     const val CONCURRENT_UPDATE = "concurrent-update"
     const val BAD_REQUEST = "bad-request"
+    const val FILE_TOO_LARGE = "file-too-large"
     const val DATA_INTEGRITY_VIOLATION = "data-integrity-violation"
     const val DUPLICATED_RECORD = "duplicated-record"
     const val INTERNAL_ERROR = "internal-error"
