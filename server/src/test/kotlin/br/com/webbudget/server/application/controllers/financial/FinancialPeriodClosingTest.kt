@@ -214,6 +214,7 @@ class FinancialPeriodClosingTest : BaseIntegrationTest() {
 
         assertThat(listedResults(DECEMBER)).containsExactly(600.0)
         assertThat(listedResults(AUGUST)).containsExactly(null)
+        assertThat(listedResults(JULY)).containsExactly(null)
 
         reopen(DECEMBER).expectStatus().isOk
 
