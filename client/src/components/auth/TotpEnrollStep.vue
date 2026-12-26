@@ -30,9 +30,18 @@ watch(
   (failure) => {
     if (failure !== null) {
       code.value = ''
+    }
+  },
+)
+
+watch(
+  () => props.failure !== null && !props.loading,
+  (rejected) => {
+    if (rejected) {
       input.value?.focus()
     }
   },
+  { flush: 'post' },
 )
 
 function submit() {
@@ -101,7 +110,6 @@ async function copyKey() {
             :label="$t('totp.code-label')"
             :invalid="failure === 'invalid-code'"
             :disabled="loading"
-            @complete="submit"
           />
           <span v-if="failure === 'invalid-code'" class="text-destructive text-xs">
             {{ $t('totp.invalid-code') }}

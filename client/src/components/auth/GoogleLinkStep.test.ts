@@ -89,10 +89,12 @@ describe('GoogleLinkStep', () => {
       expect(wrapper.findAll('input[autocomplete="one-time-code"]')).toHaveLength(6)
     })
 
-    it('sends the code on its own at the sixth digit', async () => {
+    it('sends the code only when the form is submitted, once', async () => {
       const wrapper = render({ mode: 'totp' })
 
       await typeCode(wrapper, '482015')
+      expect(wrapper.emitted('submitCode')).toBeUndefined()
+      await wrapper.find('form').trigger('submit')
 
       expect(wrapper.emitted('submitCode')).toEqual([['482015']])
     })
@@ -105,6 +107,7 @@ describe('GoogleLinkStep', () => {
 
       const sending = render({ mode: 'totp', loading: true })
       await typeCode(sending, '482015')
+      await sending.find('form').trigger('submit')
       expect(sending.emitted('submitCode')).toBeUndefined()
       expect(sending.find('button[type="submit"]').text()).toBe('Vinculando…')
     })
