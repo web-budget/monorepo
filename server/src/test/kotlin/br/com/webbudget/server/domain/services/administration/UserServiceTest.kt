@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language.EN_US
 import br.com.webbudget.server.domain.entities.administration.Language.PT_BR
 import br.com.webbudget.server.domain.entities.administration.User
@@ -18,7 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.context.jdbc.Sql
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-authorities.sql")
-class UserServiceTest : BaseIntegrationTest() {
+class UserServiceTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var userService: UserService

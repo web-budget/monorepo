@@ -13,6 +13,8 @@ import java.util.UUID
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
 class UserControllerTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var userRepository: UserRepository
 

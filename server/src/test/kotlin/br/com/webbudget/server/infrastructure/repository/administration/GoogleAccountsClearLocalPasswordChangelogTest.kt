@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.repository.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
@@ -11,7 +11,7 @@ import org.springframework.test.context.jdbc.Sql
 import javax.xml.parsers.DocumentBuilderFactory
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
-class GoogleAccountsClearLocalPasswordChangelogTest : BaseIntegrationTest() {
+class GoogleAccountsClearLocalPasswordChangelogTest : BaseContextTest() {
 
     @Autowired
     private lateinit var dsl: DSLContext

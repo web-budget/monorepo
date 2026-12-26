@@ -19,6 +19,8 @@ import java.util.UUID
 
 class UserApprovalTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 

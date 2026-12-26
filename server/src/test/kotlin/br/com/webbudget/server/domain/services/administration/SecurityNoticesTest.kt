@@ -18,6 +18,8 @@ import java.util.UUID
 
 class SecurityNoticesTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 

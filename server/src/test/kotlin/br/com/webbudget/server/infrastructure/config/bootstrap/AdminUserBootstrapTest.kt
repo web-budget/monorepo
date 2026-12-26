@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.config.bootstrap
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -14,7 +14,7 @@ import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.data.domain.PageRequest
 import org.springframework.security.crypto.password.PasswordEncoder
 
-class AdminUserBootstrapTest : BaseIntegrationTest() {
+class AdminUserBootstrapTest : BaseContextTest() {
 
     @Autowired
     private lateinit var adminUserBootstrap: AdminUserBootstrap

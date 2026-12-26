@@ -1,12 +1,12 @@
 package br.com.webbudget.server.infrastructure.repository
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
-class FinancialSchemaTest : BaseIntegrationTest() {
+class FinancialSchemaTest : BaseContextTest() {
 
     @Autowired
     private lateinit var dsl: DSLContext

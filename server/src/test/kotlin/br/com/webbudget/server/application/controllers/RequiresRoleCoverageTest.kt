@@ -1,6 +1,6 @@
 package br.com.webbudget.server.application.controllers
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import org.assertj.core.api.Assertions.assertThat
@@ -16,7 +16,7 @@ import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 
-class RequiresRoleCoverageTest : BaseIntegrationTest() {
+class RequiresRoleCoverageTest : BaseContextTest() {
 
     @Autowired
     private lateinit var requestMappingHandlerMapping: RequestMappingHandlerMapping

@@ -20,6 +20,8 @@ import java.time.ZoneId
 @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
 class DueDateNoticeTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dueDateNoticeService: DueDateNoticeService
 
