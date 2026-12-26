@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.registration
 
 import br.com.webbudget.server.application.mappers.registration.ClassificationMapper
+import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.ClassificationCreateForm
 import br.com.webbudget.server.application.payloads.registration.ClassificationFilter
 import br.com.webbudget.server.application.payloads.registration.ClassificationListView
@@ -41,6 +42,10 @@ class ClassificationController(
         classificationRepository.findAll(filter.filter, filter.status?.value, pageable)
             .map { classificationMapper.mapToListView(it) }
             .let { ResponseEntity.ok(it) }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: ClassificationFilter): ResponseEntity<ActiveCountsView> =
+        ResponseEntity.ok(ActiveCountsView.of(classificationRepository.countByActive(filter.filter)))
 
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<ClassificationView> =

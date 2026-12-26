@@ -106,11 +106,7 @@ class UserRepository(
 
         val users = USERS.`as`("users")
 
-        val condition = listOfNotNull(
-            active?.let { users.ACTIVE.eq(it) },
-            status?.let { users.STATUS.eq(it.name) },
-            filter?.let { text -> users.NAME.containsIgnoringAccents(text).or(users.EMAIL.containsIgnoringAccents(text)) }
-        ).fold(DSL.noCondition()) { accumulated, current -> accumulated.and(current) }
+        val condition = filterCondition(users, filter, active, status)
 
         val sortable = mapOf(
             "name" to users.NAME,
@@ -133,6 +129,24 @@ class UserRepository(
 
         return pagedModelOf(content, pageable, total.toLong())
     }
+
+    fun countByStatus(filter: String?, active: Boolean?): Map<UserStatus, Int> {
+
+        val users = USERS.`as`("users")
+
+        return dsl.select(users.STATUS, DSL.count())
+            .from(users)
+            .where(filterCondition(users, filter, active, null))
+            .groupBy(users.STATUS)
+            .fetch()
+            .associate { record -> UserStatus.valueOf(record.value1()!!) to record.value2()!! }
+    }
+
+    private fun filterCondition(users: Users, filter: String?, active: Boolean?, status: UserStatus?): Condition = listOfNotNull(
+        active?.let { users.ACTIVE.eq(it) },
+        status?.let { users.STATUS.eq(it.name) },
+        filter?.let { text -> users.NAME.containsIgnoringAccents(text).or(users.EMAIL.containsIgnoringAccents(text)) }
+    ).fold(DSL.noCondition()) { accumulated, current -> accumulated.and(current) }
 
     fun insert(user: User): User {
         val record = dsl.insertInto(USERS)

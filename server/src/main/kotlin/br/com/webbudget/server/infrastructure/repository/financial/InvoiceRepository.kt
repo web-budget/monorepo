@@ -12,6 +12,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Record
@@ -88,14 +89,7 @@ class InvoiceRepository(
 
     fun findAll(criteria: InvoiceCriteria, pageable: Pageable): PagedModel<Invoice> {
 
-        val condition = DSL.and(
-            listOfNotNull(
-                criteria.card?.let { cards.EXTERNAL_ID.eq(it) },
-                criteria.financialPeriod?.let { financialPeriods.EXTERNAL_ID.eq(it) },
-                criteria.statuses?.takeIf { it.isNotEmpty() }
-                    ?.let { statuses -> invoices.STATUS.`in`(statuses.map(Invoice.Status::name)) }
-            )
-        )
+        val condition = criteria.toCondition()
 
         val sortable = mapOf(
             "name" to cards.NAME,
@@ -117,6 +111,24 @@ class InvoiceRepository(
 
         return pagedModelOf(content, pageable, total.toLong())
     }
+
+    fun countByStatus(criteria: InvoiceCriteria): Map<Invoice.Status, Int> = dsl
+        .select(invoices.STATUS, DSL.count())
+        .from(invoices)
+        .joinReferences()
+        .where(criteria.copy(statuses = null).toCondition())
+        .groupBy(invoices.STATUS)
+        .fetch()
+        .associate { record -> Invoice.Status.valueOf(record.value1()!!) to record.value2()!! }
+
+    private fun InvoiceCriteria.toCondition(): Condition = DSL.and(
+        listOfNotNull(
+            card?.let { cards.EXTERNAL_ID.eq(it) },
+            financialPeriod?.let { financialPeriods.EXTERNAL_ID.eq(it) },
+            statuses?.takeIf { it.isNotEmpty() }
+                ?.let { statuses -> invoices.STATUS.`in`(statuses.map(Invoice.Status::name)) }
+        )
+    )
 
     fun existsByCardAndFinancialPeriod(cardId: Long, financialPeriodId: Long): Boolean = dsl.fetchExists(
         dsl.selectOne().from(INVOICES)

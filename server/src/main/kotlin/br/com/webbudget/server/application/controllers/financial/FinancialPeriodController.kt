@@ -2,6 +2,7 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.financial.RecurringMovementMapper
 import br.com.webbudget.server.application.mappers.registration.FinancialPeriodMapper
+import br.com.webbudget.server.application.payloads.registration.FinancialPeriodCountsView
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodCreateForm
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodCreatedView
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodFilter
@@ -51,6 +52,20 @@ class FinancialPeriodController(
         return financialPeriodRepository.findAll(filter.filter, statuses, pageable)
             .map { financialPeriodMapper.mapToListView(it, lastClosed) }
             .let { ResponseEntity.ok(it) }
+    }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: FinancialPeriodFilter): ResponseEntity<FinancialPeriodCountsView> {
+
+        val counts = financialPeriodRepository.countByStatus(filter.filter)
+
+        return ResponseEntity.ok(
+            FinancialPeriodCountsView(
+                open = counts[FinancialPeriod.Status.OPEN] ?: 0,
+                closed = counts[FinancialPeriod.Status.CLOSED] ?: 0,
+                total = counts.values.sum()
+            )
+        )
     }
 
     @GetMapping("/{id}")

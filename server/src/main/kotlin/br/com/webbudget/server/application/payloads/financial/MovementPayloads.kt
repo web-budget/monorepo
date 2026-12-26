@@ -234,3 +234,9 @@ data class ClosingSummaryView(
     val targetPeriods: List<ClosingPeriodView>,
     val canClose: Boolean
 )
+
+data class MovementCountsView(
+    val open: Int,
+    val paid: Int,
+    val total: Int
+)

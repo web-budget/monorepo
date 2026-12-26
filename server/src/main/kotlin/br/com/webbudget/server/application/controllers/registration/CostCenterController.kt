@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.registration
 
 import br.com.webbudget.server.application.mappers.registration.CostCenterMapper
+import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.CostCenterCreateForm
 import br.com.webbudget.server.application.payloads.registration.CostCenterFilter
 import br.com.webbudget.server.application.payloads.registration.CostCenterListView
@@ -41,6 +42,10 @@ class CostCenterController(
         costCenterRepository.findAll(filter.filter, filter.status?.value, pageable)
             .map { costCenterMapper.mapToListView(it) }
             .let { ResponseEntity.ok(it) }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: CostCenterFilter): ResponseEntity<ActiveCountsView> =
+        ResponseEntity.ok(ActiveCountsView.of(costCenterRepository.countByActive(filter.filter)))
 
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<CostCenterView> = costCenterRepository.findByExternalId(id)
