@@ -268,6 +268,8 @@ class UserApprovalTest : BaseIntegrationTest() {
         listOf("approve", "block", "unblock").forEach { action ->
             restTestClient.patch()
                 .uri("$ENDPOINT_URL/${UUID.randomUUID()}/$action")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"roles": ["FINANCIAL"]}""")
                 .exchange()
                 .expectStatus().isNotFound
         }
