@@ -37,25 +37,29 @@ function lookup(messages: object, key: string): unknown {
 
 describe('title of every route', () => {
   it('walks every screen of the router by its name', () => {
+    const unreachable = screens()
+      .filter(({ record, resolved }) => !record.name || resolved.name !== record.name)
+      .map(({ record }) => record.path)
+
     expect(screens().length).toBeGreaterThan(60)
-    for (const { record, resolved } of screens()) {
-      expect(record.name, record.path).toBeDefined()
-      expect(resolved.name, record.path).toBe(record.name)
-    }
+    expect(unreachable).toEqual([])
   })
 
   it.each(['pt-BR', 'en-US'] as const)('gives every screen a title in %s', (locale) => {
     i18n.global.locale.value = locale
 
-    for (const { record, resolved } of screens()) {
-      const keys = titleKeys(resolved.matched)
+    const untitled = screens()
+      .filter(({ resolved }) => {
+        const keys = titleKeys(resolved.matched)
+        return !keys.length || keys.some((key) => typeof lookup(catalogs[locale], key) !== 'string')
+      })
+      .map(({ record }) => record.path)
+    const badlyFormed = screens()
+      .map(({ resolved }) => documentTitle(resolved.matched))
+      .filter((title) => !/^.+ · webBudget$/.test(title))
 
-      expect(keys, record.path).not.toHaveLength(0)
-      for (const key of keys) {
-        expect(lookup(catalogs[locale], key), `${record.path}: ${key}`).toBeTypeOf('string')
-      }
-      expect(documentTitle(resolved.matched), record.path).toMatch(/^.+ · webBudget$/)
-    }
+    expect(untitled).toEqual([])
+    expect(badlyFormed).toEqual([])
   })
 
   it.each(['pt-BR', 'en-US'] as const)('tells the screens apart in %s', (locale) => {
