@@ -5,6 +5,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_RESULTS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -203,6 +204,50 @@ class FinancialPeriodClosingTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest
             .expectBody().jsonPath("$.error").isEqualTo("financial-period-not-closed")
     }
+
+    @Test
+    fun `should list the recorded result of a closed period and none once it is reopened`() {
+
+        createMovement("Salary", "INCOME", "1000.00", DECEMBER, paid = true).expectStatus().isCreated
+        createMovement("Rent", "EXPENSE", "400.00", DECEMBER, paid = true).expectStatus().isCreated
+        close(DECEMBER).expectStatus().isOk
+
+        assertThat(listedResults(DECEMBER)).containsExactly(600.0)
+        assertThat(listedResults(AUGUST)).containsExactly(null)
+
+        reopen(DECEMBER).expectStatus().isOk
+
+        assertThat(listedResults(DECEMBER)).containsExactly(null)
+    }
+
+    @Test
+    fun `should list the periods without a query per period`() {
+
+        close(AUGUST).expectStatus().isOk
+        close(DECEMBER).expectStatus().isOk
+
+        assertThat(selectsToList(size = 3)).isEqualTo(selectsToList(size = 1))
+    }
+
+    private fun selectsToList(size: Int): Int {
+
+        queryCounter.reset()
+        listPeriods("status=ALL&size=$size")
+
+        return queryCounter.selects()
+    }
+
+    private fun listedResults(period: String): List<Double?> =
+        JsonPath.read<List<Number?>>(listPeriods("status=ALL"), "$.content[?(@.id == '$period')].result")
+            .map { result -> result?.toDouble() }
+
+    private fun listPeriods(query: String): String = restTestClient.get()
+        .uri("$PERIODS?$query")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(String::class.java)
+        .returnResult()
+        .responseBody!!
 
     private fun statusOf(financialPeriodId: Long): String =
         dsl.select(FINANCIAL_PERIODS.STATUS).from(FINANCIAL_PERIODS).where(FINANCIAL_PERIODS.ID.eq(financialPeriodId))
