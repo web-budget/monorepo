@@ -31,7 +31,7 @@ class MovementEstimatedTest : BaseIntegrationTest() {
     @Test
     fun `should tell in the list and in the detail whether a movement is estimated`() {
 
-        restTestClient.get().uri(MOVEMENTS_URL + "?sort=name").exchange()
+        restTestClient.get().uri("$MOVEMENTS_URL?sort=name").exchange()
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.content[0].name").isEqualTo("Groceries")

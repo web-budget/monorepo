@@ -120,10 +120,6 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
         assertThat(water.estimated).isTrue()
     }
 
-    private fun estimate(id: String) {
-        dsl.update(MOVEMENTS).set(MOVEMENTS.ESTIMATED, true).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(id))).execute()
-    }
-
     @Test
     fun `should receive two revenues into the wallet`() {
 
@@ -417,6 +413,10 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
         .exchange()
 
     private fun walletBalance() = dsl.select(WALLETS.CURRENT_BALANCE).from(WALLETS).where(WALLETS.ID.eq(9101L)).fetchSingle().value1()
+
+    private fun estimate(id: String) {
+        dsl.update(MOVEMENTS).set(MOVEMENTS.ESTIMATED, true).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(id))).execute()
+    }
 
     companion object {
         private const val MOVEMENTS_URL = "/private/v1/financial/movements"
