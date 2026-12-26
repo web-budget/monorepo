@@ -235,7 +235,9 @@ const submit = form.handleSubmit((values) => {
 
 <template>
   <Dialog :open="open" @update:open="emit('close')">
-    <DialogContent class="flex max-h-[90vh] flex-col gap-4 overflow-y-auto sm:max-w-[720px]">
+    <DialogContent
+      class="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto sm:max-w-[720px]"
+    >
       <form class="flex min-h-0 flex-col gap-4 *:shrink-0" novalidate @submit.prevent="submit">
         <DialogHeader>
           <DialogTitle>
@@ -344,7 +346,7 @@ const submit = form.handleSubmit((values) => {
                   data-slot="batch-line"
                 >
                   <td class="px-3 py-2">
-                    <div class="flex flex-wrap items-center gap-2 font-medium">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                       {{ line.movement.name }}
                       <EstimatedBadge v-if="line.movement.estimated" />
                     </div>
@@ -421,7 +423,7 @@ const submit = form.handleSubmit((values) => {
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2 font-medium">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                   {{ line.movement.name }}
                   <EstimatedBadge v-if="line.movement.estimated" />
                 </div>
