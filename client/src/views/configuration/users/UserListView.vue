@@ -185,16 +185,14 @@ onMounted(() => store.findRoles().catch(() => undefined))
           <span class="flex items-center gap-3">
             <UserAvatar :name="item.name" />
             <span class="grid min-w-0">
-              <TruncatedText>
-                <span class="font-medium">
-                  {{ item.name }}
-                  <span v-if="isOwnAccount(item)" class="text-muted-foreground text-xs font-normal">
-                    {{ $t('users.you') }}
-                  </span>
+              <TruncatedText class="font-medium">
+                {{ item.name }}
+                <span v-if="isOwnAccount(item)" class="text-muted-foreground text-xs font-normal">
+                  {{ $t('users.you') }}
                 </span>
               </TruncatedText>
-              <TruncatedText>
-                <span class="text-muted-foreground text-xs font-normal">{{ item.email }}</span>
+              <TruncatedText class="text-muted-foreground text-xs font-normal">
+                {{ item.email }}
               </TruncatedText>
             </span>
           </span>

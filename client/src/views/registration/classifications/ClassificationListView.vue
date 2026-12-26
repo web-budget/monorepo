@@ -114,9 +114,10 @@ const columns = computed(() => [
         @row-selected="changeToDetail"
       >
         <template #cell-name="{ item }">
-          <span class="inline-flex items-center gap-2 md:flex">
+          <span class="md:flex md:items-center md:gap-2">
             <TruncatedText>{{ item.name }}</TruncatedText>
-            <Badge v-if="item.generic" variant="outline">
+            {{ ' ' }}
+            <Badge v-if="item.generic" variant="outline" class="ml-1 md:ml-0">
               {{ $t('classification.badge.generic') }}
             </Badge>
           </span>
