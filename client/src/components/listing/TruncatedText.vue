@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const props = defineProps<{
   disabled?: boolean
+  primary?: boolean
 }>()
 
 function showFullText(event: MouseEvent) {
@@ -11,7 +12,11 @@ function showFullText(event: MouseEvent) {
 
 <template>
   <slot v-if="props.disabled" />
-  <span v-else class="md:grid md:min-w-24 md:grid-cols-1" data-slot="truncated-text">
+  <span
+    v-else
+    :class="['md:grid md:grid-cols-1', props.primary ? 'md:min-w-36' : 'md:min-w-24']"
+    data-slot="truncated-text"
+  >
     <span class="md:truncate" @mouseenter="showFullText">
       <slot />
     </span>

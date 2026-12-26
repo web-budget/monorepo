@@ -314,7 +314,7 @@ function toggleSort(field: string) {
                 :key="column.field"
                 :class="cellClass(column)"
               >
-                <TruncatedText :disabled="!column.truncate">
+                <TruncatedText :disabled="!column.truncate" :primary="column.mobile === 'title'">
                   <RouterLink
                     v-if="isLink(column)"
                     :to="detailTarget(item)"
