@@ -233,7 +233,7 @@ Os parâmetros são `filter`, `status`, `page` (**começando em 1**; o `pageRequ
 
 ## Regras de tela
 
-Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o comportamento; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
+Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o óbvio; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
 
 Uma divergência do mock é decisão do usuário, nunca da implementação.
 
