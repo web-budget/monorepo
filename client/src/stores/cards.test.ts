@@ -78,4 +78,16 @@ describe('useCardsStore', () => {
     expect(store.card).toBeNull()
     expect(store.pageResponse.content).toEqual([])
   })
+
+  it('counts every registered card, or only those of the search when asked', async () => {
+    vi.mocked(cardsApi.counts).mockResolvedValue({ active: 2, inactive: 1, total: 3 })
+    const store = useCardsStore()
+    store.pageRequest.filterText = 'gold'
+
+    await expect(store.counts()).resolves.toEqual({ ACTIVE: 2, INACTIVE: 1, ALL: 3 })
+    expect(cardsApi.counts).toHaveBeenLastCalledWith({ filter: '', status: 'ALL' })
+
+    await store.counts(true)
+    expect(cardsApi.counts).toHaveBeenLastCalledWith({ filter: 'gold', status: 'ALL' })
+  })
 })

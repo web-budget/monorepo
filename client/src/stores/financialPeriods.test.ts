@@ -18,6 +18,7 @@ const row: FinancialPeriodListView = {
   status: 'OPEN',
   expired: false,
   reopenable: false,
+  result: null,
 }
 const view: FinancialPeriodView = { ...row, revenuesGoal: 1000, expensesGoal: 800 }
 const report = { launched: [{ recurringMovement: 'r-1' }], skipped: [] } as never
@@ -259,5 +260,15 @@ describe('useFinancialPeriodsStore', () => {
       statuses: ['PAID'],
       size: 1,
     })
+  })
+
+  it('counts the periods that match the search', async () => {
+    vi.mocked(financialPeriodsApi.counts).mockResolvedValue({ open: 2, closed: 1, total: 3 })
+    const store = useFinancialPeriodsStore()
+    store.pageRequest.filterText = 'jan'
+
+    await expect(store.counts()).resolves.toEqual({ OPEN: 2, CLOSED: 1, ALL: 3 })
+
+    expect(financialPeriodsApi.counts).toHaveBeenCalledWith({ filter: 'jan', status: 'ALL' })
   })
 })

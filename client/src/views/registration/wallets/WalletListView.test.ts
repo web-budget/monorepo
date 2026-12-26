@@ -12,9 +12,11 @@ import {
   mountView,
   pageOf,
   problem,
+  serveListing,
+  settle,
   useCompactViewport,
 } from '@/test/crud'
-import type { PageQuery, WalletListView } from '@/types'
+import type { WalletListView } from '@/types'
 import WalletListView_ from '@/views/registration/wallets/WalletListView.vue'
 
 vi.mock('@/api/wallets')
@@ -49,14 +51,10 @@ const wallets: WalletListView[] = [
   },
 ]
 
-const COUNTS: Record<string, number> = { ACTIVE: 4, INACTIVE: 1, ALL: 5 }
+const COUNTS = { active: 4, inactive: 1, total: 5 }
 
 function serve(content = wallets, total = content.length, counts = COUNTS) {
-  vi.mocked(walletsApi.findAll).mockImplementation((query: PageQuery) =>
-    Promise.resolve(
-      query.size === 1 ? pageOf([], counts[query.status ?? 'ALL']) : pageOf(content, total),
-    ),
-  )
+  serveListing(walletsApi, content, total, counts)
 }
 
 async function render(content = wallets, total = content.length, counts = COUNTS) {
@@ -71,7 +69,7 @@ function stateOf(wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) {
 }
 
 function listing() {
-  return vi.mocked(walletsApi.findAll).mock.calls.filter(([query]) => query.size !== 1)
+  return vi.mocked(walletsApi.findAll).mock.calls
 }
 
 describe('WalletListView', () => {
@@ -133,9 +131,8 @@ describe('WalletListView', () => {
       'Todas 5',
     ])
     expect(buttonWithText(wrapper, 'Ativas').attributes('aria-pressed')).toBe('true')
-    expect(walletsApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'INACTIVE', size: 1, filter: '' }),
-    )
+    expect(walletsApi.counts).toHaveBeenCalledExactlyOnceWith({ filter: '', status: 'ALL' })
+    expect(walletsApi.findAll).toHaveBeenCalledTimes(1)
   })
 
   it('shows a skeleton while the first load is under way', async () => {
@@ -519,7 +516,9 @@ describe('WalletListView', () => {
     it('refreshes the counts of the statuses after removing', async () => {
       const { wrapper } = await render()
       vi.mocked(walletsApi.remove).mockResolvedValue(undefined)
-      serve(wallets.slice(1), 1, { ACTIVE: 3, INACTIVE: 1, ALL: 4 })
+      serve(wallets.slice(1), 1, { active: 3, inactive: 1, total: 4 })
+      vi.mocked(walletsApi.counts).mockClear()
+      vi.mocked(walletsApi.findAll).mockClear()
       const dialog = useConfirmDialog()
 
       await chooseRowAction(wrapper, 0, 'Excluir')
@@ -527,6 +526,8 @@ describe('WalletListView', () => {
       await flushPromises()
 
       expect(buttonWithText(wrapper, 'Ativas').text()).toBe('Ativas 3')
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+      expect(walletsApi.findAll).not.toHaveBeenCalled()
     })
 
     it('keeps the wallet when the removal is not confirmed', async () => {
@@ -562,7 +563,7 @@ describe('WalletListView', () => {
 
   describe('states', () => {
     it('invites the user to create the first wallet when none exists', async () => {
-      const { wrapper, router } = await render([], 0, { ACTIVE: 0, INACTIVE: 0, ALL: 0 })
+      const { wrapper, router } = await render([], 0, { active: 0, inactive: 0, total: 0 })
 
       const state = wrapper.find('[data-state="empty"]')
       expect(state.text()).toContain('Nenhuma carteira cadastrada')
@@ -592,9 +593,8 @@ describe('WalletListView', () => {
     })
 
     it('still treats an unregistered list as empty when the counts cannot be had', async () => {
-      vi.mocked(walletsApi.findAll).mockImplementation((query: PageQuery) =>
-        query.size === 1 ? Promise.reject(problem(500)) : Promise.resolve(pageOf([], 0)),
-      )
+      vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([], 0))
+      vi.mocked(walletsApi.counts).mockRejectedValue(problem(500))
 
       const { wrapper } = await mountView(WalletListView_, 'wallets')
 
@@ -603,9 +603,8 @@ describe('WalletListView', () => {
     })
 
     it('says nothing matched, not that nothing exists, when counts are unknown and a status is picked', async () => {
-      vi.mocked(walletsApi.findAll).mockImplementation((query: PageQuery) =>
-        query.size === 1 ? Promise.reject(problem(500)) : Promise.resolve(pageOf([], 0)),
-      )
+      vi.mocked(walletsApi.findAll).mockResolvedValue(pageOf([], 0))
+      vi.mocked(walletsApi.counts).mockRejectedValue(problem(500))
       const { wrapper } = await mountView(WalletListView_, 'wallets')
 
       await buttonWithText(wrapper, 'Inativas').trigger('click')
@@ -615,7 +614,7 @@ describe('WalletListView', () => {
     })
 
     it('offers to show every wallet when the status alone found none', async () => {
-      const { wrapper } = await render([], 0, { ACTIVE: 0, INACTIVE: 0, ALL: 2 })
+      const { wrapper } = await render([], 0, { active: 0, inactive: 0, total: 2 })
 
       const state = wrapper.find('[data-state="no-result"]')
       expect(state.text()).toContain('Nenhuma carteira com esses filtros')
@@ -641,6 +640,118 @@ describe('WalletListView', () => {
 
       expect(stateOf(wrapper)).toBeUndefined()
       expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    })
+  })
+
+  describe('the counts of the tabs', () => {
+    async function opened(total = wallets.length) {
+      const rendered = await render(wallets, total)
+      await settle()
+      vi.mocked(walletsApi.findAll).mockClear()
+      vi.mocked(walletsApi.counts).mockClear()
+      return rendered
+    }
+
+    it('asks for them once when the list opens, without waiting for the listing', async () => {
+      serve()
+      vi.mocked(walletsApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+      const { wrapper } = await mountView(WalletListView_, 'wallets')
+
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+      expect(walletsApi.findAll).toHaveBeenCalledTimes(1)
+      expect(buttonWithText(wrapper, 'Ativas').text()).toBe('Ativas 4')
+    })
+
+    it.each([
+      ['switching tabs', 'Todas', { status: 'ALL' }],
+      ['turning the page', '2', { page: 1 }],
+      ['sorting', 'Nome', { sort: 'name,desc' }],
+    ])('does not ask for them again when %s', async (_, button, query) => {
+      const { wrapper } = await opened(40)
+
+      await buttonWithText(wrapper, button).trigger('click')
+      await settle()
+
+      expect(walletsApi.findAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(query))
+      expect(walletsApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('asks for them again when a page turns with a text that was typed and not searched', async () => {
+      const { wrapper } = await opened(40)
+
+      await wrapper.find('input').setValue('Mai')
+      await buttonWithText(wrapper, '2').trigger('click')
+      await settle()
+
+      expect(walletsApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 'ALL' }),
+      )
+    })
+
+    it('asks for them once on a search', async () => {
+      const { wrapper } = await opened()
+
+      await wrapper.find('input').setValue('Mai')
+      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await settle()
+
+      expect(walletsApi.findAll).toHaveBeenCalledTimes(1)
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks for them once when the URL changes from outside', async () => {
+      serve()
+      const { router } = await mountView(WalletListView_, 'wallets', {}, {}, '/wallets')
+      await settle()
+      vi.mocked(walletsApi.findAll).mockClear()
+      vi.mocked(walletsApi.counts).mockClear()
+
+      await router.push('/wallets?filter=Cash')
+      await settle()
+
+      expect(walletsApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ filter: 'Cash' }),
+      )
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks for them when the listing picks up a text that was typed and not searched', async () => {
+      const { wrapper } = await opened()
+
+      await wrapper.find('input').setValue('Mai')
+      await buttonWithText(wrapper, 'Nome').trigger('click')
+      await settle()
+
+      expect(walletsApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ filter: 'Mai', sort: 'name,desc' }),
+      )
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks for them once on a retry of the listing', async () => {
+      vi.mocked(walletsApi.findAll).mockRejectedValue(problem(500))
+      const { wrapper } = await mountView(WalletListView_, 'wallets')
+      serve()
+      vi.mocked(walletsApi.counts).mockClear()
+
+      await wrapper.find('[data-state="error"] button').trigger('click')
+      await settle()
+
+      expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves the tabs without a number, and says nothing, when they cannot be had', async () => {
+      serve()
+      vi.mocked(walletsApi.counts).mockRejectedValue(problem(500))
+
+      const { wrapper } = await mountView(WalletListView_, 'wallets')
+      await settle()
+
+      expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+      expect(wrapper.findAll('[data-slot="status-count"]')).toHaveLength(0)
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+      expect(toast.error).not.toHaveBeenCalled()
     })
   })
 

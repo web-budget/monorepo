@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   WalletListView,
   WalletView,
   WalletCreateForm,
@@ -14,6 +15,12 @@ const PATH = '/registration/wallets'
 export const walletsApi = {
   findAll(query: PageQuery): Promise<PagedResponse<WalletListView>> {
     return apiClient.get<PagedResponse<WalletListView>>(PATH, { params: query }).then((r) => r.data)
+  },
+
+  counts(query: PageQuery): Promise<ListCounts<'active' | 'inactive'>> {
+    return apiClient
+      .get<ListCounts<'active' | 'inactive'>>(`${PATH}/counts`, { params: query })
+      .then((response) => response.data)
   },
 
   findById(id: string): Promise<WalletView> {

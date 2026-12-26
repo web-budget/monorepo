@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   FinancialPeriodCreation,
   FinancialPeriodCreationPreview,
   FinancialPeriodListView,
@@ -20,6 +21,12 @@ export const financialPeriodsApi = {
     return apiClient
       .get<PagedResponse<FinancialPeriodListView>>(PATH, { params: query })
       .then((r) => r.data)
+  },
+
+  counts(query: PageQuery): Promise<ListCounts<'open' | 'closed'>> {
+    return apiClient
+      .get<ListCounts<'open' | 'closed'>>(`${PATH}/counts`, { params: query })
+      .then((response) => response.data)
   },
 
   findById(id: string): Promise<FinancialPeriodView> {

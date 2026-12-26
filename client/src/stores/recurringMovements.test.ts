@@ -157,4 +157,17 @@ describe('useRecurringMovementsStore', () => {
     expect(store.pageResponse.content).toEqual([])
     expect(store.values.content).toEqual([])
   })
+
+  it('counts the situations for the search and the filters of the store', async () => {
+    vi.mocked(recurringMovementsApi.counts).mockResolvedValue({ active: 4, finished: 1, total: 5 })
+    const store = useRecurringMovementsStore()
+    store.filters = { type: 'EXPENSE' }
+    store.pageRequest.filterText = 'cel'
+
+    await expect(store.counts()).resolves.toEqual({ ACTIVE: 4, FINISHED: 1, ALL: 5 })
+
+    expect(recurringMovementsApi.counts).toHaveBeenCalledWith(
+      expect.objectContaining({ filter: 'cel', ended: undefined, type: 'EXPENSE' }),
+    )
+  })
 })

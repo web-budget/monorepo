@@ -32,6 +32,7 @@ function listed(id: string, name: string): FinancialPeriodListView {
     status: 'OPEN',
     expired: false,
     reopenable: false,
+    result: null,
   }
 }
 

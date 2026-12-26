@@ -34,7 +34,7 @@ export const useCostCentersStore = defineStore('costCenters', () => {
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: resource.count,
+    counts: () => resource.counts(),
     findByName,
     findOne: resource.findOne,
     create: resource.create,

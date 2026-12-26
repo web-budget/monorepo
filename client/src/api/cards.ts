@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   CardListView,
   CardView,
   CardCreateForm,
@@ -14,6 +15,12 @@ const PATH = '/registration/cards'
 export const cardsApi = {
   findAll(query: PageQuery): Promise<PagedResponse<CardListView>> {
     return apiClient.get<PagedResponse<CardListView>>(PATH, { params: query }).then((r) => r.data)
+  },
+
+  counts(query: PageQuery): Promise<ListCounts<'active' | 'inactive'>> {
+    return apiClient
+      .get<ListCounts<'active' | 'inactive'>>(`${PATH}/counts`, { params: query })
+      .then((response) => response.data)
   },
 
   findById(id: string): Promise<CardView> {

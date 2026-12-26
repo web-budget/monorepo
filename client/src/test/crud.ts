@@ -1,11 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, type Mock } from 'vitest'
+import { expect, vi, type Mock } from 'vitest'
 import { h, type Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { createTestPlugins } from '@/test/mounting'
-import type { PagedResponse, PageQuery, ProblemDetail } from '@/types'
+import type { ListCounts, PagedResponse, PageQuery, ProblemDetail } from '@/types'
 
 const leaf: Component = { render: () => h('div') }
 
@@ -98,19 +98,19 @@ export function useCompactViewport(compact: boolean) {
     }) as MediaQueryList
 }
 
-export const FULL_COUNTS: Record<string, number> = { ACTIVE: 4, INACTIVE: 1, ALL: 5 }
+export const FULL_COUNTS = { active: 4, inactive: 1, total: 5 }
 
-export function serveListing<T>(
-  findAll: Mock<(query: PageQuery) => Promise<PagedResponse<T>>>,
+export function serveListing<T, K extends string>(
+  api: {
+    findAll: (query: PageQuery) => Promise<PagedResponse<T>>
+    counts: (query: PageQuery) => Promise<ListCounts<K>>
+  },
   content: T[],
   total = content.length,
   counts: Record<string, number> = FULL_COUNTS,
 ) {
-  findAll.mockImplementation((query) =>
-    Promise.resolve(
-      query.size === 1 ? pageOf<T>([], counts[query.status ?? 'ALL']) : pageOf(content, total),
-    ),
-  )
+  vi.mocked(api.findAll).mockResolvedValue(pageOf(content, total))
+  vi.mocked(api.counts).mockResolvedValue(counts as Awaited<ListCounts<K>>)
 }
 
 export function listingCalls(findAll: Mock<(query: PageQuery) => Promise<unknown>>) {
