@@ -4,12 +4,19 @@ import i18n from '@/locales'
 
 const APPLICATION_NAME = 'webBudget'
 
+function metaKeys(matched: RouteLocationMatched[], field: 'title' | 'breadcrumb'): string[] {
+  return matched.flatMap((record) => {
+    const key = record.meta[field]
+    return typeof key === 'string' ? [key] : []
+  })
+}
+
 export function titleKeys(matched: RouteLocationMatched[]): string[] {
-  const explicit = matched.flatMap((record) => record.meta.title ?? []).pop()
+  const explicit = metaKeys(matched, 'title').pop()
   if (explicit !== undefined) {
     return [explicit]
   }
-  const crumbs = [...new Set(matched.flatMap((record) => record.meta.breadcrumb ?? []))]
+  const crumbs = [...new Set(metaKeys(matched, 'breadcrumb'))]
   return crumbs.length > 1 ? crumbs.slice(1) : crumbs
 }
 
