@@ -159,6 +159,14 @@ class ImportRepository(
             .execute()
     }
 
+    fun failProcessing(error: String): Int = dsl.update(IMPORTS)
+        .set(IMPORTS.STATUS, Import.Status.FAILED.name)
+        .set(IMPORTS.ERROR, error)
+        .set(IMPORTS.VERSION, IMPORTS.VERSION.plus(1))
+        .set(IMPORTS.LAST_UPDATE, LocalDateTime.now())
+        .where(IMPORTS.STATUS.eq(Import.Status.PROCESSING.name))
+        .execute()
+
     fun delete(import: Import) {
         dsl.deleteFrom(IMPORTS)
             .where(IMPORTS.ID.eq(import.id))
