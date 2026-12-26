@@ -86,7 +86,11 @@ export function movementFormDefaults() {
   }
 }
 
-export function createPaymentSchema(movementValue: () => number, receiving: () => boolean) {
+export function createPaymentSchema(
+  movementValue: () => number,
+  receiving: () => boolean,
+  estimated: () => boolean = () => false,
+) {
   return toTypedSchema(
     z
       .object({
@@ -104,6 +108,16 @@ export function createPaymentSchema(movementValue: () => number, receiving: () =
         const chosen = values.via === 'CARD' ? 'card' : 'wallet'
         if (!values[chosen]) {
           context.addIssue({ code: 'custom', path: [chosen], params: { i18n: 'required' } })
+        }
+        if (estimated()) {
+          if (toCents(values.amountToPay) === 0) {
+            context.addIssue({
+              code: 'custom',
+              path: ['amountToPay'],
+              params: { i18n: 'required' },
+            })
+          }
+          return
         }
         if (toCents(values.amountToPay) > toCents(movementValue())) {
           context.addIssue({
@@ -127,11 +141,14 @@ export type PaymentFormValues = {
   discount: number | null
 }
 
-export function toPaymentForm(values: PaymentFormValues): PaymentForm {
-  const onCard = values.via === 'CARD'
-  return onCard
-    ? { card: values.card, paidOn: values.paidOn, discount: values.discount }
-    : { wallet: values.wallet, paidOn: values.paidOn, discount: values.discount }
+export function toPaymentForm(values: PaymentFormValues, value?: number): PaymentForm {
+  const destination = values.via === 'CARD' ? { card: values.card } : { wallet: values.wallet }
+  return {
+    ...destination,
+    paidOn: values.paidOn,
+    discount: values.discount,
+    ...(value === undefined ? {} : { value }),
+  }
 }
 
 export function toMovementCreateForm(values: MovementFormValues): MovementCreateForm {

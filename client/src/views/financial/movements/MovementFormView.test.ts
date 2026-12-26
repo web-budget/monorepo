@@ -73,6 +73,7 @@ const existing: MovementView = {
   name: 'Conta de água',
   type: 'EXPENSE',
   value: 96.12,
+  estimated: false,
   dueDate: '2026-11-20',
   status: 'OPEN',
   overdue: false,

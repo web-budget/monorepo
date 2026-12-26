@@ -20,6 +20,7 @@ import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/m
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
 import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
+import { movementValueForPayment } from '@/utils/paymentAmounts'
 import { walletLabel } from '@/utils/walletLabel'
 
 interface PayableMovement {
@@ -27,6 +28,7 @@ interface PayableMovement {
   name: string
   type: MovementType
   value: number
+  estimated?: boolean
   invoicePayment?: boolean
   suggestedCard?: string | null
   financialPeriod?: { id: string; name: string }
@@ -48,6 +50,7 @@ const balanceErrors = useServerErrors()
 const openInvoice = useOpenInvoice()
 
 const movementValue = computed(() => props.movement?.value ?? 0)
+const estimated = computed(() => props.movement?.estimated ?? false)
 
 function initialValues() {
   const suggestedCard = props.movement?.suggestedCard
@@ -65,6 +68,7 @@ const form = useForm({
   validationSchema: createPaymentSchema(
     () => movementValue.value,
     () => props.movement?.type === 'INCOME',
+    () => estimated.value,
   ),
   initialValues: initialValues(),
   keepValuesOnUnmount: true,
@@ -96,7 +100,14 @@ const walletOptions = computed(() =>
   props.wallets.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
 )
 const discount = computed(() => Number(form.values.discount))
-const amount = computed(() => Math.max(0, movementValue.value - discount.value))
+const amount = computed(() =>
+  estimated.value
+    ? Number(form.values.amountToPay ?? 0)
+    : Math.max(0, movementValue.value - discount.value),
+)
+const paidMovementValue = computed(() =>
+  estimated.value ? movementValueForPayment(amount.value, discount.value) : movementValue.value,
+)
 const balanceAfter = computed(() =>
   balance.value === null ? null : balance.value + (receiving.value ? amount.value : -amount.value),
 )
@@ -109,7 +120,11 @@ watch(
     }),
 )
 
-usePaymentAmounts(form, () => movementValue.value)
+usePaymentAmounts(
+  form,
+  () => movementValue.value,
+  () => !estimated.value,
+)
 
 useConditionalFields(form, [
   { fields: ['wallet'], visible: () => !onCard.value },
@@ -137,7 +152,11 @@ watch(
 )
 
 const submit = form.handleSubmit((values) => {
-  emit('pay', props.movement as PayableMovement, toPaymentForm(values as never))
+  emit(
+    'pay',
+    props.movement as PayableMovement,
+    toPaymentForm(values as never, estimated.value ? paidMovementValue.value : undefined),
+  )
 })
 </script>
 
@@ -213,8 +232,15 @@ const submit = form.handleSubmit((values) => {
       <StatementRow v-else-if="balance !== null" :label="t('movement.pay.wallet-balance')">
         <CurrencyDisplay :value="balance" :signed="balance < 0" glued />
       </StatementRow>
-      <StatementRow :label="t('movement.pay.movement-value')">
-        <CurrencyDisplay :value="movement?.value ?? 0" />
+      <StatementRow
+        v-if="estimated"
+        :label="t('movement.pay.expected-value')"
+        data-slot="expected-value"
+      >
+        <CurrencyDisplay :value="movementValue" />
+      </StatementRow>
+      <StatementRow :label="t('movement.pay.movement-value')" data-slot="movement-value">
+        <CurrencyDisplay :value="paidMovementValue" />
       </StatementRow>
       <StatementRow :label="t('movement.pay.discount-value')">
         <CurrencyDisplay :value="discount" />

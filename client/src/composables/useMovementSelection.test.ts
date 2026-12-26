@@ -9,6 +9,7 @@ function movement(overrides: Partial<MovementListView> = {}): MovementListView {
     name: 'Conta de água',
     type: 'EXPENSE',
     value: 100,
+    estimated: false,
     dueDate: '2026-11-10',
     status: 'OPEN',
     overdue: false,

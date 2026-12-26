@@ -47,6 +47,12 @@ export const movementsApi = {
       .then((response) => response.data)
   },
 
+  informValue(id: string, value: number): Promise<MovementView> {
+    return apiClient
+      .patch<MovementView>(`${PATH}/${id}/value`, { value })
+      .then((response) => response.data)
+  },
+
   payAll(form: BatchPaymentForm): Promise<MovementView[]> {
     return apiClient.patch<MovementView[]>(`${PATH}/pay`, form).then((response) => response.data)
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Banknote, Eye, Pencil, Trash2, Undo2 } from 'lucide-vue-next'
+import { Banknote, CircleDollarSign, Eye, Pencil, Trash2, Undo2 } from 'lucide-vue-next'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { MovementStatus, MovementType } from '@/types'
@@ -10,13 +10,15 @@ withDefaults(
     type: MovementType
     periodOpen: boolean
     editable?: boolean
+    estimated?: boolean
   }>(),
-  { editable: true },
+  { editable: true, estimated: false },
 )
 
 const emit = defineEmits<{
   details: []
   pay: []
+  informValue: []
   edit: []
   undo: []
   remove: []
@@ -33,6 +35,9 @@ const emit = defineEmits<{
         <Banknote />{{
           $t(type === 'INCOME' ? 'movement.actions.receive' : 'movement.actions.pay')
         }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="estimated" @select="emit('informValue')">
+        <CircleDollarSign />{{ $t('movement.actions.inform-value') }}
       </DropdownMenuItem>
       <DropdownMenuItem v-if="editable" @select="emit('edit')">
         <Pencil />{{ $t('movement.actions.edit') }}
