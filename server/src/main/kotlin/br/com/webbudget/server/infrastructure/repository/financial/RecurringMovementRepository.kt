@@ -343,9 +343,7 @@ class RecurringMovementRepository(
             launchedInPeriod(financialPeriod)
         )
         .from(recurringMovements)
-        .join(classifications).on(classifications.ID.eq(recurringMovements.ID_CLASSIFICATION))
-        .join(costCenters).on(costCenters.ID.eq(recurringMovements.ID_COST_CENTER))
-        .leftJoin(cards).on(cards.ID.eq(recurringMovements.ID_CARD))
+        .joinReferences()
 
     private fun launchedInPeriod(financialPeriod: UUID?): Field<UUID?> {
 

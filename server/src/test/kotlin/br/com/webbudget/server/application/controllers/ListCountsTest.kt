@@ -5,6 +5,7 @@ import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
+import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_MOVEMENTS
 import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
@@ -42,7 +43,8 @@ class ListCountsTest : BaseIntegrationTest() {
                 "dueFrom=2024-08-01&dueTo=2099-12-31",
                 "overdue=true",
                 "overdue=false",
-                "invoicePayments=false"
+                "invoicePayments=false",
+                "invoicePayments=true"
             ),
             ignoredSituation = "statuses=PAID"
         )
@@ -72,10 +74,16 @@ class ListCountsTest : BaseIntegrationTest() {
         "/sql/financial/clear-tables.sql",
         "/sql/financial/create-registration-data.sql",
         "/sql/financial/create-movements.sql",
+        "/sql/financial/create-invoices.sql",
         "/sql/financial/create-recurring-movements.sql"
     )
     @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
     fun `should count the recurring movements of each tab as the listing does`() {
+
+        dsl.update(RECURRING_MOVEMENTS)
+            .set(RECURRING_MOVEMENTS.ID_CARD, 9101)
+            .where(RECURRING_MOVEMENTS.ID.eq(9101))
+            .execute()
 
         dsl.insertInto(RECURRING_LAUNCHES)
             .set(RECURRING_LAUNCHES.EXTERNAL_ID, UUID.randomUUID())
@@ -90,7 +98,17 @@ class ListCountsTest : BaseIntegrationTest() {
         assertCounts(
             path = "/financial/recurring-movements",
             tabs = mapOf("active" to "ended=false", "finished" to "ended=true", "total" to ""),
-            filters = listOf("", "type=EXPENSE", "filter=Phone", "valueKinds=FIXED", "active=true", "finished=false"),
+            filters = listOf(
+                "",
+                "type=EXPENSE",
+                "filter=Phone",
+                "valueKinds=FIXED",
+                "active=true",
+                "active=false",
+                "finished=true",
+                "finished=false",
+                "cards=3c9a7e52-1f4b-4d0a-8e6c-2b7d9f1a0b01"
+            ),
             ignoredSituation = "ended=true"
         )
     }
