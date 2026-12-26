@@ -30,6 +30,8 @@ export interface ProblemDetail {
 
 export type StatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE'
 
+export type ListCounts<K extends string> = Record<K | 'total', number>
+
 export type Role = 'ADMINISTRATION' | 'DASHBOARDS' | 'FINANCIAL' | 'REGISTRATION'
 
 export type UserStatus = 'PENDING' | 'APPROVED' | 'BLOCKED'
@@ -400,6 +402,7 @@ export interface FinancialPeriodListView {
   reopenable: boolean
   revenuesGoal?: number | null
   expensesGoal?: number | null
+  result: number | null
 }
 
 export interface FinancialPeriodResultView {

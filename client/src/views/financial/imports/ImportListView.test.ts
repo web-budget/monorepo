@@ -13,6 +13,7 @@ import {
   pageOf,
   propsOf,
   problem,
+  settle,
 } from '@/test/crud'
 import type {
   CardListView,
@@ -479,5 +480,87 @@ describe('ImportListView', () => {
 
     expect(document.body.querySelector('[data-slot="bar-filter-option"]')).not.toBeNull()
     expect(document.body.querySelector('[data-slot="bar-filter-count"]')).toBeNull()
+  })
+
+  describe('the counts of the statuses', () => {
+    async function opened(location?: string) {
+      const rendered = await render(location, items, 40)
+      await settle()
+      vi.mocked(importsApi.findAll).mockClear()
+      vi.mocked(importsApi.counts).mockClear()
+      return rendered
+    }
+
+    it('asks for them once when the list opens, without waiting for the listing', async () => {
+      serve()
+      vi.mocked(importsApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+      await mountView(ImportListScreen, 'imports')
+      await settle()
+
+      expect(importsApi.counts).toHaveBeenCalledTimes(1)
+      expect(importsApi.findAll).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not ask for them again when another status is checked', async () => {
+      const { wrapper } = await opened()
+
+      await chooseBarOption(wrapper, 'Situação', 'Com erro')
+      await settle()
+
+      expect(importsApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ statuses: ['READY', 'FAILED'] }),
+      )
+      expect(importsApi.counts).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['sorting', 'Arquivo', { sort: 'name,asc' }],
+      ['turning the page', '2', { page: 1 }],
+    ])('does not ask for them again when %s', async (_, button, query) => {
+      const { wrapper } = await opened()
+
+      await buttonWithText(wrapper, button).trigger('click')
+      await settle()
+
+      expect(importsApi.findAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(query))
+      expect(importsApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('asks for them once when a filter changes', async () => {
+      const { wrapper } = await opened()
+
+      await chooseBarOption(wrapper, 'Destino', 'Visa Platinum')
+      await settle()
+
+      expect(importsApi.findAll).toHaveBeenCalledTimes(1)
+      expect(importsApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ card: 'c-1' }),
+      )
+    })
+
+    it('asks for them once when the URL changes from outside', async () => {
+      const { router } = await opened('/imports?period=p-11')
+
+      await router.push('/imports?period=p-9')
+      await settle()
+
+      expect(importsApi.findAll).toHaveBeenCalledTimes(1)
+      expect(importsApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ financialPeriod: 'p-9' }),
+      )
+    })
+
+    it('keeps them on the filter when the table is sorted before its listing arrives', async () => {
+      const { wrapper } = await opened()
+      vi.mocked(importsApi.findAll).mockReturnValueOnce(new Promise(() => undefined))
+
+      await chooseBarOption(wrapper, 'Destino', 'Visa Platinum')
+      await settle()
+      await buttonWithText(wrapper, 'Arquivo').trigger('click')
+      await settle()
+
+      expect(importsApi.counts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'c-1' }))
+    })
   })
 })

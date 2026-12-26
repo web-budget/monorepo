@@ -15,7 +15,7 @@ function period(
   status: 'OPEN' | 'CLOSED',
   expired: boolean,
 ): FinancialPeriodListView {
-  return { id, name: id, startingAt, endingAt, status, expired, reopenable: false }
+  return { id, name: id, startingAt, endingAt, status, expired, reopenable: false, result: null }
 }
 
 const october = period('october', '2026-10-01', '2026-10-31', 'OPEN', true)

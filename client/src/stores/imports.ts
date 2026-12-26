@@ -18,6 +18,7 @@ import type {
   ImportView,
   PageQuery,
 } from '@/types'
+import { latestOnly } from '@/utils/latestOnly'
 import { markHandled } from '@/utils/handledErrors'
 import { importStatusesOf, sanitizeImportStatus } from '@/utils/imports'
 import type { ExtraQuery } from '@/utils/listQuery'
@@ -145,15 +146,21 @@ export const useImportsStore = defineStore('imports', () => {
     })
   }
 
-  async function loadCounts(): Promise<void> {
+  const applyLatestCounts = latestOnly()
+
+  async function fetchCounts() {
     try {
-      counts.value = await importsApi.counts(
-        toImportQuery(toPageQuery(pageRequest.value), filters.value),
-      )
+      return await importsApi.counts(toImportQuery(toPageQuery(pageRequest.value), filters.value))
     } catch (error) {
       markHandled(error)
-      counts.value = null
+      return null
     }
+  }
+
+  async function loadCounts(): Promise<void> {
+    await applyLatestCounts(fetchCounts, (loaded) => {
+      counts.value = loaded
+    })
   }
 
   function findOne(id: string, silent = false): Promise<ImportView> {

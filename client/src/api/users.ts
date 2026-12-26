@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   PagedResponse,
   PageQuery,
   UserCreateForm,
@@ -29,6 +30,14 @@ export const usersApi = {
     return apiClient
       .get<PagedResponse<UserView>>(PATH, { params: toUserQuery(query) })
       .then((r) => r.data)
+  },
+
+  counts(query: PageQuery): Promise<ListCounts<'pending' | 'approved' | 'blocked'>> {
+    return apiClient
+      .get<ListCounts<'pending' | 'approved' | 'blocked'>>(`${PATH}/counts`, {
+        params: toUserQuery(query),
+      })
+      .then((response) => response.data)
   },
 
   findById(id: string): Promise<UserView> {

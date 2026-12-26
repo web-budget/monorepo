@@ -6,6 +6,7 @@ import { useCardsStore } from '@/stores/cards'
 import { useClassificationsStore } from '@/stores/classifications'
 import { useCostCentersStore } from '@/stores/costCenters'
 import { useWalletsStore } from '@/stores/wallets'
+import { totalCountOf } from '@/utils/statusCounts'
 
 const wallets = useWalletsStore()
 const cards = useCardsStore()
@@ -13,10 +14,10 @@ const classifications = useClassificationsStore()
 const costCenters = useCostCentersStore()
 
 const { counts } = useModuleCounts({
-  '/registration/wallets': () => wallets.count('ALL'),
-  '/registration/cards': () => cards.count('ALL'),
-  '/registration/classifications': () => classifications.count('ALL'),
-  '/registration/cost-centers': () => costCenters.count('ALL'),
+  '/registration/wallets': () => totalCountOf(wallets.counts()),
+  '/registration/cards': () => totalCountOf(cards.counts()),
+  '/registration/classifications': () => totalCountOf(classifications.counts()),
+  '/registration/cost-centers': () => totalCountOf(costCenters.counts()),
 })
 </script>
 

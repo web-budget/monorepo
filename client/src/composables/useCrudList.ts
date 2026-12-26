@@ -12,8 +12,11 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useNotification } from '@/composables/useNotification'
 import { useListFilters, type ExtraFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useTabChange } from '@/composables/useTabChange'
+import { latestOnly } from '@/utils/latestOnly'
 import type { DefaultSort } from '@/utils/listQuery'
 import type { PageRequest } from '@/utils/pageRequest'
+import type { StatusCounts } from '@/utils/statusCounts'
 
 interface ListedRow {
   id: string
@@ -31,11 +34,11 @@ interface CrudListOptions<S extends string> {
   loading: Ref<boolean>
   findAll: () => Promise<void>
   remove: (id: string) => Promise<void>
-  count: (status: S) => Promise<number | null>
+  counts: () => Promise<StatusCounts<S> | null>
+  ready?: Promise<unknown>
   statuses: S[]
   sortFields: string[]
   defaultSort?: DefaultSort
-  countsFollowFilters?: boolean
   allStatus?: S
   extra?: ExtraFilters
 }
@@ -62,8 +65,9 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   const loadFailed = ref(false)
   const initializing = ref(true)
   const busy = computed(() => options.loading.value || initializing.value)
-  const counts = ref<Partial<Record<S, number | null>>>({})
+  const counts = ref({}) as Ref<StatusCounts<S>>
   const searchedText = ref('')
+  const applyLatestCounts = latestOnly()
   const searchSummary = computed(() => {
     if (searchedText.value === '') {
       return undefined
@@ -83,44 +87,63 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     const request = options.pageRequest.value
     const registered = counts.value[allStatus]
     const nothingRegistered =
-      registered === undefined || registered === null
+      registered === undefined
         ? request.status === options.initialStatus || request.status === allStatus
         : registered === 0
     return request.filterText === '' && nothingRegistered ? 'empty' : 'no-result'
   })
 
-  async function reload() {
+  const listed = useTabChange(
+    () => options.pageRequest.value.status,
+    () => [
+      options.pageRequest.value.filterText,
+      ...(options.extra?.keys ?? []).map((key) => options.extra?.values.value[key] ?? ''),
+    ],
+  )
+
+  async function list() {
+    listed.markListed()
     filters.writeRoute()
     searchedText.value = options.pageRequest.value.filterText
     loadFailed.value = !(await loadErrors.run(options.findAll))
     initializing.value = false
-    if (options.countsFollowFilters) {
+  }
+
+  function reload() {
+    void loadCounts()
+    return list()
+  }
+
+  function turnPage() {
+    if (listed.narrowingChanged()) {
       void loadCounts()
     }
+    return list()
   }
 
   async function loadCounts() {
-    const entries = await Promise.all(
-      options.statuses.map(async (status) => [status, await options.count(status)] as const),
-    )
-    counts.value = Object.fromEntries(entries)
+    await options.ready
+    listed.markCounted()
+    await applyLatestCounts(options.counts, (loaded) => {
+      counts.value = loaded ?? {}
+    })
   }
 
   function search() {
     options.pageRequest.value.current = 0
-    return reload()
+    return listed.onlyTabChanged() ? list() : reload()
   }
 
   function onPageChange(event: ItemsTablePageEvent) {
     options.pageRequest.value.size = event.pageSize
     options.pageRequest.value.current = event.currentPage
-    return reload()
+    return turnPage()
   }
 
   function onTableSorted(event: ItemsTableSortEvent) {
     options.pageRequest.value.sortField = event.sortField
     options.pageRequest.value.direction = event.sortOrder
-    return reload()
+    return turnPage()
   }
 
   function clearSearch() {
@@ -159,12 +182,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     }
   }
 
-  onMounted(async () => {
-    await reload()
-    if (!options.countsFollowFilters) {
-      void loadCounts()
-    }
-  })
+  onMounted(reload)
 
   return {
     messages: actionErrors.messages,
@@ -173,7 +191,6 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     busy,
     counts,
     searchSummary,
-    loadCounts,
     reload,
     search,
     clearSearch,

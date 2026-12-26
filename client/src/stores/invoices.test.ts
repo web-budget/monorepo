@@ -4,6 +4,7 @@ import { cardPurchasesApi } from '@/api/cardPurchases'
 import { invoicesApi } from '@/api/invoices'
 import { toInvoiceQuery, useInvoicesStore } from '@/stores/invoices'
 import type { CardPurchaseListView, InvoiceView } from '@/types'
+import { isHandled } from '@/utils/handledErrors'
 import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
 
 vi.mock('@/api/invoices')
@@ -57,20 +58,22 @@ describe('useInvoicesStore', () => {
     expect(store.loading).toBe(false)
   })
 
-  it('counts the invoices of a status with a page of one, and gives up quietly on failure', async () => {
-    vi.mocked(invoicesApi.findAll).mockResolvedValueOnce({
-      ...page,
-      page: { ...page.page, totalElements: 7 },
-    })
+  it('counts every situation at once with the filters, and gives up quietly on failure', async () => {
+    vi.mocked(invoicesApi.counts).mockResolvedValueOnce({ open: 2, closed: 1, paid: 4, total: 7 })
     const store = useInvoicesStore()
+    store.filters = { card: 'c-1', period: 'p-1' }
+    store.pageRequest.status = 'PAID'
 
-    await expect(store.count('OPEN')).resolves.toBe(7)
-    expect(invoicesApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ statuses: ['OPEN'], size: 1, page: 0 }),
+    await expect(store.counts()).resolves.toEqual({ OPEN: 2, CLOSED: 1, PAID: 4, ALL: 7 })
+    expect(invoicesApi.counts).toHaveBeenCalledWith(
+      expect.objectContaining({ card: 'c-1', financialPeriod: 'p-1', statuses: undefined }),
     )
+    expect(invoicesApi.findAll).not.toHaveBeenCalled()
 
-    vi.mocked(invoicesApi.findAll).mockRejectedValueOnce(new Error('boom'))
-    await expect(store.count('OPEN')).resolves.toBeNull()
+    const failure = new Error('boom')
+    vi.mocked(invoicesApi.counts).mockRejectedValueOnce(failure)
+    await expect(store.counts()).resolves.toBeNull()
+    expect(isHandled(failure)).toBe(true)
   })
 
   it('loads one invoice, its purchases and closes it', async () => {

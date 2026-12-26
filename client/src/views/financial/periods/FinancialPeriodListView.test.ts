@@ -12,6 +12,7 @@ import {
   problem,
   serveListing,
   stateOf,
+  settle,
 } from '@/test/crud'
 import type { FinancialPeriodListView as FinancialPeriodRow } from '@/types'
 import FinancialPeriodListView from '@/views/financial/periods/FinancialPeriodListView.vue'
@@ -36,6 +37,7 @@ const periods: FinancialPeriodRow[] = [
     status: 'OPEN',
     expired: false,
     reopenable: false,
+    result: null,
     revenuesGoal: 5000,
     expensesGoal: 3000,
   },
@@ -47,6 +49,7 @@ const periods: FinancialPeriodRow[] = [
     status: 'OPEN',
     expired: true,
     reopenable: false,
+    result: null,
   },
   {
     id: 'p-3',
@@ -56,6 +59,7 @@ const periods: FinancialPeriodRow[] = [
     status: 'CLOSED',
     expired: false,
     reopenable: true,
+    result: 1500,
   },
   {
     id: 'p-0',
@@ -65,26 +69,14 @@ const periods: FinancialPeriodRow[] = [
     status: 'CLOSED',
     expired: false,
     reopenable: false,
+    result: null,
   },
 ]
 
-const COUNTS = { OPEN: 2, CLOSED: 2, ALL: 4 }
-
-function serveResults() {
-  vi.mocked(financialPeriodsApi.findResult).mockResolvedValue({
-    revenues: 4000,
-    expenses: 2500,
-    result: 1500,
-    toPay: 0,
-    overdueExpenses: 0,
-    paidOnCard: 0,
-    recorded: false,
-  })
-}
+const COUNTS = { open: 2, closed: 2, total: 4 }
 
 async function render(content = periods, counts: Record<string, number> = COUNTS) {
-  serveListing(vi.mocked(financialPeriodsApi.findAll), content, content.length, counts)
-  serveResults()
+  serveListing(financialPeriodsApi, content, content.length, counts)
   return mountView(FinancialPeriodListView, 'financial-periods')
 }
 
@@ -140,8 +132,8 @@ describe('FinancialPeriodListView', () => {
     expect(rows[2]!.text()).toContain('1.500,00')
     expect(rows[2]!.text()).not.toMatch(/[+−]/)
     expect(rows[2]!.text()).not.toContain('provisório')
-    expect(financialPeriodsApi.findResult).toHaveBeenCalledTimes(2)
-    expect(financialPeriodsApi.findResult).toHaveBeenCalledWith('p-3')
+    expect(rows[3]!.findAll('td')[6]!.text()).toBe('')
+    expect(financialPeriodsApi.findResult).not.toHaveBeenCalled()
     expect(rows[1]!.attributes('data-state')).toBe('selected')
     expect(rows[0]!.attributes('data-state')).toBeUndefined()
     expect(rows[0]!.find('button[aria-label="Mais ações"]').exists()).toBe(true)
@@ -185,7 +177,6 @@ describe('FinancialPeriodListView', () => {
             page: { size: 25, number: 0, totalElements: 3, totalPages: 1 },
           }),
     )
-    serveResults()
 
     const { wrapper } = await mountView(FinancialPeriodListView, 'financial-periods')
 
@@ -316,6 +307,7 @@ describe('FinancialPeriodListView', () => {
     expect(document.body.textContent).toContain('Reabrir November?')
     expect(document.body.textContent).toContain('Faturas vazias voltam a ficar abertas.')
     const listings = listingCalls(vi.mocked(financialPeriodsApi.findAll)).length
+    vi.mocked(financialPeriodsApi.counts).mockClear()
     ;[...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
       .find((button) => button.textContent?.trim() === 'Reabrir período')!
       .click()
@@ -328,6 +320,7 @@ describe('FinancialPeriodListView', () => {
       duration: 4000,
     })
     expect(listingCalls(vi.mocked(financialPeriodsApi.findAll)).length).toBeGreaterThan(listings)
+    expect(financialPeriodsApi.counts).toHaveBeenCalledTimes(1)
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
   })
 
@@ -359,25 +352,22 @@ describe('FinancialPeriodListView', () => {
     expect(document.body.querySelector('[role="dialog"] [data-slot="server-error"]')).toBeNull()
   })
 
-  it('signs a closed result only when it is negative', async () => {
-    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue({
-      revenues: 100,
-      expenses: 400,
-      result: -300,
-      toPay: 0,
-      overdueExpenses: 0,
-      paidOnCard: 0,
-      recorded: true,
-    })
-    serveListing(vi.mocked(financialPeriodsApi.findAll), periods, periods.length, COUNTS)
-    const { wrapper } = await mountView(FinancialPeriodListView, 'financial-periods')
+  it('signs a closed result only when it is negative, as recorded in the listing', async () => {
+    const { wrapper } = await render([
+      { ...periods[2]!, result: -300 },
+      { ...periods[3]!, result: 200 },
+    ])
 
-    const closed = wrapper.findAll('tbody tr')[2]!
-    expect(closed.text().split(String.fromCharCode(160)).join(' ')).toContain('−300,00')
+    const results = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[6]!)
+    expect(results[0]!.text().split(String.fromCharCode(160)).join(' ')).toBe('−300,00')
+    expect(results[0]!.find('[data-slot="currency"]').attributes('data-direction')).toBe('expense')
+    expect(results[1]!.text()).toBe('200,00')
+    expect(results[1]!.find('[data-slot="currency"]').attributes('data-direction')).toBeUndefined()
+    expect(financialPeriodsApi.findResult).not.toHaveBeenCalled()
   })
 
   it('invites the user to create the first period when none exists', async () => {
-    const { wrapper, router } = await render([], { OPEN: 0, CLOSED: 0, ALL: 0 })
+    const { wrapper, router } = await render([], { open: 0, closed: 0, total: 0 })
 
     expect(wrapper.find('[data-state="empty"]').text()).toContain('Nenhum período criado')
 
@@ -400,11 +390,7 @@ describe('FinancialPeriodListView', () => {
     )
     expect(router.currentRoute.value.query.filter).toBe('jan')
     expect(wrapper.text()).toContain('4 períodos financeiros encontrados para “jan”')
-    const counted = vi
-      .mocked(financialPeriodsApi.findAll)
-      .mock.calls.filter(([query]) => query.size === 1)
-      .slice(-3)
-    expect(counted.map(([query]) => query.filter)).toEqual(['jan', 'jan', 'jan'])
+    expect(financialPeriodsApi.counts).toHaveBeenLastCalledWith({ filter: 'jan', status: 'ALL' })
 
     await wrapper.find('button[aria-label="Limpar filtro"]').trigger('click')
     await flushPromises()
@@ -412,7 +398,7 @@ describe('FinancialPeriodListView', () => {
   })
 
   it('says nothing matched the search, and shows the error state with a retry', async () => {
-    serveListing(vi.mocked(financialPeriodsApi.findAll), [], 0, COUNTS)
+    serveListing(financialPeriodsApi, [], 0, COUNTS)
     const { wrapper } = await mountView(
       FinancialPeriodListView,
       'financial-periods',
@@ -435,7 +421,7 @@ describe('FinancialPeriodListView', () => {
       'Não foi possível carregar os períodos financeiros',
     )
 
-    serveListing(vi.mocked(financialPeriodsApi.findAll), periods, periods.length, COUNTS)
+    serveListing(financialPeriodsApi, periods, periods.length, COUNTS)
     await wrapper.find('[data-state="error"] button').trigger('click')
     await flushPromises()
     expect(stateOf(wrapper)).toBeUndefined()
@@ -444,8 +430,7 @@ describe('FinancialPeriodListView', () => {
 
   it('opens with the state of the URL, which stays there', async () => {
     const location = '/financial-periods?filter=Ab&status=CLOSED&page=2&size=50&sort=status,asc'
-    serveListing(vi.mocked(financialPeriodsApi.findAll), periods, 70)
-    serveResults()
+    serveListing(financialPeriodsApi, periods, 70)
 
     const { router } = await mountView(
       FinancialPeriodListView,
@@ -489,5 +474,23 @@ describe('FinancialPeriodListView', () => {
       },
     )
     expect(query.status).toBe('OPEN')
+  })
+
+  it('keeps the counts it has when the table changes tab or order', async () => {
+    const { wrapper } = await render()
+    await settle()
+    vi.mocked(financialPeriodsApi.counts).mockClear()
+    vi.mocked(financialPeriodsApi.findAll).mockClear()
+
+    await buttonWithText(wrapper, 'Encerrados').trigger('click')
+    await settle()
+    await buttonWithText(wrapper, 'Fim').trigger('click')
+    await settle()
+
+    expect(financialPeriodsApi.findAll).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'CLOSED', sort: 'endingAt,asc' }),
+    )
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledTimes(2)
+    expect(financialPeriodsApi.counts).not.toHaveBeenCalled()
   })
 })

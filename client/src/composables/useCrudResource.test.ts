@@ -20,6 +20,7 @@ function pageOf(content: Row[]) {
 function setup() {
   const api = {
     findAll: vi.fn<CrudApi<Row, View, object, object>['findAll']>(),
+    counts: vi.fn<CrudApi<Row, View, object, object>['counts']>(),
     findById: vi.fn<CrudApi<Row, View, object, object>['findById']>(),
     create: vi.fn<CrudApi<Row, View, object, object>['create']>(),
     update: vi.fn<CrudApi<Row, View, object, object>['update']>(),
@@ -127,35 +128,37 @@ describe('useCrudResource', () => {
     expect(resource.current.value).toBeNull()
   })
 
-  it('counts the records of a status without touching the page, the filter or the loading flag', async () => {
+  it('counts every status without the search, the page or the loading flag', async () => {
     const { api, resource } = setup()
     resource.pageRequest.value.filterText = 'abc'
     resource.pageRequest.value.current = 3
-    api.findAll.mockResolvedValue({
-      content: [],
-      page: { size: 1, number: 0, totalElements: 7, totalPages: 7 },
-    })
+    api.counts.mockResolvedValue({ active: 4, inactive: 1, total: 5 })
 
-    await expect(resource.count('INACTIVE')).resolves.toBe(7)
+    await expect(resource.counts()).resolves.toEqual({ ACTIVE: 4, INACTIVE: 1, ALL: 5 })
 
-    expect(api.findAll).toHaveBeenCalledWith({
-      filter: '',
-      status: 'INACTIVE',
-      page: 0,
-      size: 1,
-      sort: 'name,desc',
-    })
+    expect(api.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
+    expect(api.findAll).not.toHaveBeenCalled()
     expect(resource.pageRequest.value.filterText).toBe('abc')
     expect(resource.pageRequest.value.current).toBe(3)
     expect(resource.loading.value).toBe(false)
   })
 
-  it('gives no count, and no toast, when counting fails', async () => {
+  it('counts what matches the search when asked to keep it', async () => {
+    const { api, resource } = setup()
+    resource.pageRequest.value.filterText = 'abc'
+    api.counts.mockResolvedValue({ total: 2 })
+
+    await expect(resource.counts(true)).resolves.toEqual({ ALL: 2 })
+
+    expect(api.counts).toHaveBeenCalledWith({ filter: 'abc', status: 'ALL' })
+  })
+
+  it('gives no counts, and no toast, when counting fails', async () => {
     const { api, resource } = setup()
     const failure = new ApiError(null, 500)
-    api.findAll.mockRejectedValue(failure)
+    api.counts.mockRejectedValue(failure)
 
-    await expect(resource.count('ALL')).resolves.toBeNull()
+    await expect(resource.counts()).resolves.toBeNull()
 
     expect(isHandled(failure)).toBe(true)
   })

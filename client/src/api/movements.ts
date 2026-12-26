@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   BatchPaymentForm,
   MovementCreateForm,
   MovementListView,
@@ -13,15 +14,24 @@ import type {
 
 const PATH = '/financial/movements'
 
+function toParams(query: MovementQuery) {
+  return {
+    ...query,
+    statuses: query.statuses?.join(','),
+    financialPeriods: query.financialPeriods?.join(','),
+  }
+}
+
 export const movementsApi = {
   findAll(query: MovementQuery): Promise<PagedResponse<MovementListView>> {
-    const params = {
-      ...query,
-      statuses: query.statuses?.join(','),
-      financialPeriods: query.financialPeriods?.join(','),
-    }
     return apiClient
-      .get<PagedResponse<MovementListView>>(PATH, { params })
+      .get<PagedResponse<MovementListView>>(PATH, { params: toParams(query) })
+      .then((response) => response.data)
+  },
+
+  counts(query: MovementQuery): Promise<ListCounts<'open' | 'paid'>> {
+    return apiClient
+      .get<ListCounts<'open' | 'paid'>>(`${PATH}/counts`, { params: toParams(query) })
       .then((response) => response.data)
   },
 

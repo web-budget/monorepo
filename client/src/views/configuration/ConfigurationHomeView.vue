@@ -6,6 +6,7 @@ import { useModuleCounts } from '@/composables/useModuleCounts'
 import { useMailSettingsStore } from '@/stores/mailSettings'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
 import { markHandled } from '@/utils/handledErrors'
+import { totalCountOf } from '@/utils/statusCounts'
 
 const MAIL = '/configuration/mail'
 
@@ -25,7 +26,7 @@ async function safely<T>(operation: () => Promise<T>): Promise<T | null> {
 const mailSettings = safely(() => mail.find())
 
 const { counts } = useModuleCounts<number | string>({
-  '/configuration/users': () => users.count('ALL'),
+  '/configuration/users': () => totalCountOf(users.counts()),
   [MAIL]: async () => {
     const settings = await mailSettings
     if (settings === null || !settings.configured) {

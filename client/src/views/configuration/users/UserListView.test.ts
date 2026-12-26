@@ -56,12 +56,12 @@ const users: UserView[] = [
   },
 ]
 
-const USER_COUNTS = { APPROVED: 1, PENDING: 1, BLOCKED: 0, ALL: 2 }
+const USER_COUNTS = { approved: 1, pending: 1, blocked: 0, total: 2 }
 
 const session = { name: 'Admin Silva', email: 'admin@example.com', status: 'APPROVED', roles: [] }
 
 async function render(content = users, location?: string) {
-  serveListing(vi.mocked(usersApi.findAll), content, content.length, USER_COUNTS)
+  serveListing(usersApi, content, content.length, USER_COUNTS)
   return mountView(UserListView, 'users', {}, { auth: { session } }, location)
 }
 
@@ -398,7 +398,7 @@ describe('UserListView', () => {
     expect(stateOf(wrapper)).toBe('error')
     expect(wrapper.find('[data-state="error"]').text()).toContain('Tente novamente mais tarde')
 
-    serveListing(vi.mocked(usersApi.findAll), users)
+    serveListing(usersApi, users)
     await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
     await flushPromises()
 
@@ -407,12 +407,7 @@ describe('UserListView', () => {
   })
 
   it('invites to the first user when there is none, and offers to clear a search without result', async () => {
-    serveListing(vi.mocked(usersApi.findAll), [], 0, {
-      APPROVED: 0,
-      PENDING: 0,
-      BLOCKED: 0,
-      ALL: 0,
-    })
+    serveListing(usersApi, [], 0, { approved: 0, pending: 0, blocked: 0, total: 0 })
     const { wrapper, router } = await mountView(UserListView, 'users')
 
     expect(stateOf(wrapper)).toBe('empty')
@@ -420,7 +415,7 @@ describe('UserListView', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('users.create')
 
-    serveListing(vi.mocked(usersApi.findAll), [], 0)
+    serveListing(usersApi, [], 0)
     await wrapper.find('input').setValue('zzz')
     await wrapper.find('input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -453,7 +448,7 @@ describe('UserListView', () => {
     })
 
     it('says how many accounts wait when there are several', async () => {
-      serveListing(vi.mocked(usersApi.findAll), users, 2, { ...USER_COUNTS, PENDING: 3 })
+      serveListing(usersApi, users, 2, { ...USER_COUNTS, pending: 3 })
       const { wrapper } = await mountView(UserListView, 'users', {}, { auth: { session } })
 
       expect(wrapper.find('[data-slot="pending-notice"]').text()).toContain(
@@ -462,7 +457,7 @@ describe('UserListView', () => {
     })
 
     it('does not warn when nobody is waiting', async () => {
-      serveListing(vi.mocked(usersApi.findAll), users, 2, { ...USER_COUNTS, PENDING: 0 })
+      serveListing(usersApi, users, 2, { ...USER_COUNTS, pending: 0 })
       const { wrapper } = await mountView(UserListView, 'users', {}, { auth: { session } })
 
       expect(wrapper.find('[data-slot="pending-notice"]').exists()).toBe(false)
@@ -470,6 +465,8 @@ describe('UserListView', () => {
 
     it('approves a pending account choosing the areas, and reloads the list', async () => {
       const { wrapper } = await render()
+      vi.mocked(usersApi.counts).mockClear()
+      vi.mocked(usersApi.findAll).mockClear()
       vi.mocked(usersApi.approve).mockResolvedValue()
 
       await rowOf(wrapper, 'Bruno').find('[data-slot="approve-shortcut"]').trigger('click')
@@ -482,6 +479,8 @@ describe('UserListView', () => {
       await settle()
 
       expect(usersApi.approve).toHaveBeenCalledExactlyOnceWith('u-2', ['FINANCIAL', 'DASHBOARDS'])
+      expect(usersApi.counts).toHaveBeenCalledTimes(1)
+      expect(usersApi.findAll).toHaveBeenCalledTimes(1)
       expect(usersApi.update).not.toHaveBeenCalled()
       expect(toast.success).toHaveBeenCalledWith('Conta aprovada', {
         description: 'Bruno já pode entrar.',
@@ -523,7 +522,7 @@ describe('UserListView', () => {
 
     it('says nobody is waiting on an empty pending tab, instead of the generic no result', async () => {
       const { wrapper } = await render()
-      serveListing(vi.mocked(usersApi.findAll), [], 0, { ...USER_COUNTS, PENDING: 0 })
+      serveListing(usersApi, [], 0, { ...USER_COUNTS, pending: 0 })
 
       await buttonWithText(wrapper, 'Pendentes').trigger('click')
       await flushPromises()
@@ -539,7 +538,7 @@ describe('UserListView', () => {
 
     it('keeps the generic no result for a search on the pending tab', async () => {
       const { wrapper } = await render()
-      serveListing(vi.mocked(usersApi.findAll), [], 0, { ...USER_COUNTS, PENDING: 0 })
+      serveListing(usersApi, [], 0, { ...USER_COUNTS, pending: 0 })
 
       await buttonWithText(wrapper, 'Pendentes').trigger('click')
       await flushPromises()
@@ -645,6 +644,8 @@ describe('UserListView', () => {
 
     it('blocks an account only after confirming, and reloads the list', async () => {
       const { wrapper } = await render([approved])
+      vi.mocked(usersApi.counts).mockClear()
+      vi.mocked(usersApi.findAll).mockClear()
       vi.mocked(usersApi.block).mockResolvedValue()
       const dialog = useConfirmDialog()
 
@@ -656,6 +657,8 @@ describe('UserListView', () => {
       await settle()
 
       expect(usersApi.block).toHaveBeenCalledWith('u-2')
+      expect(usersApi.counts).toHaveBeenCalledTimes(1)
+      expect(usersApi.findAll).toHaveBeenCalledTimes(1)
       expect(toast.success).toHaveBeenCalledWith('Conta bloqueada', {
         description: 'Bruno não consegue mais entrar.',
         duration: 4000,
@@ -664,6 +667,8 @@ describe('UserListView', () => {
 
     it('unblocks an account only after confirming', async () => {
       const { wrapper } = await render([blocked])
+      vi.mocked(usersApi.counts).mockClear()
+      vi.mocked(usersApi.findAll).mockClear()
       vi.mocked(usersApi.unblock).mockResolvedValue()
       const dialog = useConfirmDialog()
 
@@ -673,6 +678,8 @@ describe('UserListView', () => {
       await settle()
 
       expect(usersApi.unblock).toHaveBeenCalledWith('u-2')
+      expect(usersApi.counts).toHaveBeenCalledTimes(1)
+      expect(usersApi.findAll).toHaveBeenCalledTimes(1)
       expect(toast.success).toHaveBeenCalledWith('Conta desbloqueada', {
         description: 'Bruno volta a entrar.',
         duration: 4000,
@@ -681,6 +688,8 @@ describe('UserListView', () => {
 
     it('resets the TOTP only after confirming', async () => {
       const { wrapper } = await render([approved])
+      vi.mocked(usersApi.counts).mockClear()
+      vi.mocked(usersApi.findAll).mockClear()
       vi.mocked(usersApi.resetTotp).mockResolvedValue()
       const dialog = useConfirmDialog()
 
@@ -690,6 +699,8 @@ describe('UserListView', () => {
       await settle()
 
       expect(usersApi.resetTotp).toHaveBeenCalledWith('u-2')
+      expect(usersApi.counts).toHaveBeenCalledTimes(1)
+      expect(usersApi.findAll).toHaveBeenCalledTimes(1)
       expect(toast.success).toHaveBeenCalledWith('TOTP resetado', {
         description: 'Bruno cadastra o autenticador de novo no próximo login.',
         duration: 4000,
@@ -993,5 +1004,54 @@ describe('UserListView', () => {
       initial: 'Aprovados',
     })
     expect(query.status).toBe('APPROVED')
+  })
+
+  describe('the counts of the tabs', () => {
+    async function opened() {
+      const rendered = await render()
+      await settle()
+      vi.mocked(usersApi.findAll).mockClear()
+      vi.mocked(usersApi.counts).mockClear()
+      return rendered
+    }
+
+    it('does not ask for them again when switching tabs', async () => {
+      const { wrapper } = await opened()
+
+      await buttonWithText(wrapper, 'Todos').trigger('click')
+      await settle()
+
+      expect(usersApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 'ALL' }),
+      )
+      expect(usersApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('asks for them once after removing a user', async () => {
+      const { wrapper } = await opened()
+      vi.mocked(usersApi.remove).mockResolvedValue()
+
+      await chooseRowAction(wrapper, 1, 'Excluir')
+      useConfirmDialog().accept()
+      await settle()
+
+      expect(usersApi.remove).toHaveBeenCalledWith('u-2')
+      expect(usersApi.counts).toHaveBeenCalledTimes(1)
+      expect(usersApi.findAll).not.toHaveBeenCalled()
+    })
+
+    it('leaves the tabs without a number, and says nothing, when they cannot be had', async () => {
+      serveListing(usersApi, users)
+      vi.mocked(usersApi.counts).mockRejectedValue(problem(500))
+
+      const { wrapper } = await mountView(UserListView, 'users', {}, { auth: { session } })
+      await settle()
+
+      expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+      expect(wrapper.findAll('[data-slot="status-count"]')).toHaveLength(0)
+      expect(wrapper.find('[data-slot="pending-notice"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+      expect(toast.error).not.toHaveBeenCalled()
+    })
   })
 })

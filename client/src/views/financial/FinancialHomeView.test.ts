@@ -60,7 +60,7 @@ const balances = {
 function render() {
   const { plugins } = createTestPlugins()
   const financialPeriods = useFinancialPeriodsStore()
-  vi.mocked(financialPeriods.count).mockResolvedValue(7)
+  vi.mocked(financialPeriods.counts).mockResolvedValue({ ALL: 7 })
   return { financialPeriods, wrapper: mount(FinancialHomeView, { global: { plugins } }) }
 }
 
@@ -269,6 +269,6 @@ describe('FinancialHomeView', () => {
     const { financialPeriods } = render()
     await flushPromises()
 
-    expect(financialPeriods.count).toHaveBeenCalledWith('ALL')
+    expect(financialPeriods.counts).toHaveBeenCalledTimes(1)
   })
 })

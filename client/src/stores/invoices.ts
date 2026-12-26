@@ -20,6 +20,7 @@ import {
   type PageResponse,
 } from '@/utils/pageRequest'
 import { markHandled } from '@/utils/handledErrors'
+import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
 
 export const INVOICE_FILTER_KEYS = ['period', 'card']
 
@@ -68,13 +69,10 @@ export const useInvoicesStore = defineStore('invoices', () => {
     })
   }
 
-  async function count(status: InvoiceStatusFilter): Promise<number | null> {
+  async function counts(): Promise<StatusCounts<InvoiceStatusFilter> | null> {
     try {
-      const query = toInvoiceQuery(
-        toPageQuery({ ...pageRequest.value, status, current: 0, size: 1 }),
-        filters.value,
-      )
-      return (await invoicesApi.findAll(query)).page.totalElements
+      const query = toInvoiceQuery({ status: 'ALL' }, filters.value)
+      return toStatusCounts(await invoicesApi.counts(query))
     } catch (error) {
       markHandled(error)
       return null
@@ -120,7 +118,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
     purchases,
     loading,
     findAll,
-    count,
+    counts,
     findOne,
     findPurchases,
     close,

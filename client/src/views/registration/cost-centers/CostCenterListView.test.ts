@@ -48,7 +48,7 @@ const costCenters: CostCenterRow[] = [
 ]
 
 async function render(content = costCenters, counts?: Record<string, number>) {
-  serveListing(vi.mocked(costCentersApi.findAll), content, content.length, counts)
+  serveListing(costCentersApi, content, content.length, counts)
   return mountView(CostCenterListView, 'cost-centers')
 }
 
@@ -270,7 +270,7 @@ describe('CostCenterListView', () => {
       'Não foi possível carregar os centros de custo',
     )
 
-    serveListing(vi.mocked(costCentersApi.findAll), costCenters)
+    serveListing(costCentersApi, costCenters)
     await wrapper.find('[data-state="error"] button').trigger('click')
     await flushPromises()
     expect(stateOf(wrapper)).toBeUndefined()
@@ -279,7 +279,7 @@ describe('CostCenterListView', () => {
 
   it('opens with the state of the URL, which stays there', async () => {
     const location = '/cost-centers?filter=Ab&status=INACTIVE&page=2&size=50&sort=fullName,desc'
-    serveListing(vi.mocked(costCentersApi.findAll), costCenters, 70)
+    serveListing(costCentersApi, costCenters, 70)
 
     const { router } = await mountView(CostCenterListView, 'cost-centers', {}, {}, location)
 

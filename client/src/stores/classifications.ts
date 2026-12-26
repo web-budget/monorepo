@@ -15,7 +15,7 @@ export const useClassificationsStore = defineStore('classifications', () => {
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: resource.count,
+    counts: () => resource.counts(),
     findOne: resource.findOne,
     create: resource.create,
     update: resource.update,

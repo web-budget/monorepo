@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   PagedResponse,
   PageQuery,
   RecurringExtraLaunchForm,
@@ -17,15 +18,24 @@ import type {
 
 const PATH = '/financial/recurring-movements'
 
+function toParams(query: RecurringMovementQuery) {
+  return {
+    ...query,
+    valueKinds: query.valueKinds?.join(','),
+    cards: query.cards?.join(','),
+  }
+}
+
 export const recurringMovementsApi = {
   findAll(query: RecurringMovementQuery): Promise<PagedResponse<RecurringMovementView>> {
-    const params = {
-      ...query,
-      valueKinds: query.valueKinds?.join(','),
-      cards: query.cards?.join(','),
-    }
     return apiClient
-      .get<PagedResponse<RecurringMovementView>>(PATH, { params })
+      .get<PagedResponse<RecurringMovementView>>(PATH, { params: toParams(query) })
+      .then((response) => response.data)
+  },
+
+  counts(query: RecurringMovementQuery): Promise<ListCounts<'active' | 'finished'>> {
+    return apiClient
+      .get<ListCounts<'active' | 'finished'>>(`${PATH}/counts`, { params: toParams(query) })
       .then((response) => response.data)
   },
 
