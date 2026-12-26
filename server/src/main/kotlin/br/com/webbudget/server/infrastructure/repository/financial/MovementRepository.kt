@@ -64,6 +64,10 @@ class MovementRepository(
         .fetchOne()
         ?.toMovement()
 
+    fun findByIds(ids: Collection<Long>): List<Movement> = selectJoined()
+        .where(movements.ID.`in`(ids))
+        .fetch { record -> record.toMovement() }
+
     fun findAll(filter: MovementCriteria, today: LocalDate, pageable: Pageable): PagedModel<Movement> {
 
         val overdue = movements.STATUS.eq(Movement.Status.OPEN.name).and(movements.DUE_DATE.lt(today))
@@ -232,9 +236,9 @@ class MovementRepository(
         return movement
     }
 
-    fun delete(movement: Movement) {
+    fun deleteAll(movements: List<Movement>) {
         dsl.deleteFrom(MOVEMENTS)
-            .where(MOVEMENTS.ID.eq(movement.id))
+            .where(MOVEMENTS.ID.`in`(movements.map { it.id }))
             .execute()
     }
 

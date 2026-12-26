@@ -2,6 +2,7 @@ package br.com.webbudget.server.infrastructure.repository.financial
 
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.UUID
@@ -17,10 +18,13 @@ class RecurringLaunchRepository(
             .and(RECURRING_LAUNCHES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
     )
 
-    fun countByRecurringMovement(recurringMovementId: Long): Int = dsl.fetchCount(
-        RECURRING_LAUNCHES,
-        RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT.eq(recurringMovementId)
-    )
+    fun countByRecurringMovements(recurringMovementIds: Collection<Long>): Map<Long, Int> = dsl
+        .select(RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT, DSL.count())
+        .from(RECURRING_LAUNCHES)
+        .where(RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT.`in`(recurringMovementIds))
+        .groupBy(RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT)
+        .fetch()
+        .associate { record -> record.value1()!! to record.value2()!! }
 
     fun insert(recurringMovementId: Long, financialPeriodId: Long, installment: Int, movementId: Long) {
         dsl.insertInto(RECURRING_LAUNCHES)

@@ -42,9 +42,9 @@ class CompartmentMovementRepository(
         .fetchOne()
         ?.balance
 
-    fun delete(movementId: Long) {
+    fun deleteAll(movementIds: Collection<Long>) {
         dsl.deleteFrom(COMPARTMENT_MOVEMENTS)
-            .where(COMPARTMENT_MOVEMENTS.ID.eq(movementId))
+            .where(COMPARTMENT_MOVEMENTS.ID.`in`(movementIds))
             .execute()
     }
 

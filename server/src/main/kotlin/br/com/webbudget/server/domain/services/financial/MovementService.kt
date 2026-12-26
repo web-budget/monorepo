@@ -88,13 +88,17 @@ class MovementService(
     }
 
     @Transactional
-    fun delete(movement: Movement) {
+    fun delete(movement: Movement) = deleteAll(listOf(movement))
 
-        deletionValidators.forEach { it.validate(movement) }
+    @Transactional
+    fun deleteAll(movements: List<Movement>) {
 
-        movementRepository.delete(movement)
+        movements.forEach { movement -> deletionValidators.forEach { it.validate(movement) } }
 
-        movement.invoice?.let { invoiceRepository.updateStatus(it.id!!, Invoice.Status.CLOSED, Invoice.Status.OPEN) }
+        movementRepository.deleteAll(movements)
+
+        movements.mapNotNull { it.invoice }
+            .forEach { invoiceRepository.updateStatus(it.id!!, Invoice.Status.CLOSED, Invoice.Status.OPEN) }
     }
 
     @Transactional
