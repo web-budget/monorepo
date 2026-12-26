@@ -153,16 +153,6 @@ class MovementRepository(
         }
         .mapValues { entry -> entry.value.toMap() }
 
-    fun sumPaidValueByType(financialPeriodId: Long): Map<Movement.Type, BigDecimal> = dsl
-        .select(movements.TYPE, DSL.sum(payments.VALUE_PAID))
-        .from(movements)
-        .join(payments).on(payments.ID_MOVEMENT.eq(movements.ID))
-        .where(movements.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
-        .and(payments.METHOD.eq(Payment.Method.WALLET.name))
-        .groupBy(movements.TYPE)
-        .fetch()
-        .associate { record -> Movement.Type.valueOf(record.value1()!!) to (record.value2() ?: BigDecimal.ZERO) }
-
     fun sumPaidOnCard(financialPeriodId: Long): BigDecimal = dsl
         .select(DSL.coalesce(DSL.sum(payments.VALUE_PAID), BigDecimal.ZERO))
         .from(movements)

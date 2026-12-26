@@ -2,11 +2,11 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.payloads.financial.FinancialPeriodResultView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
+import br.com.webbudget.server.infrastructure.repository.financial.PeriodFlowRepository
 import br.com.webbudget.server.infrastructure.repository.financial.PeriodResultRepository
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -22,6 +22,7 @@ import java.util.UUID
 @RequestMapping("/financial/financial-periods")
 class FinancialPeriodResultController(
     private val movementRepository: MovementRepository,
+    private val periodFlowRepository: PeriodFlowRepository,
     private val periodResultRepository: PeriodResultRepository,
     private val movementReferenceRepository: MovementReferenceRepository
 ) {
@@ -38,17 +39,15 @@ class FinancialPeriodResultController(
             return ResponseEntity.ok(FinancialPeriodResultView(recorded.revenues, recorded.expenses, recorded.result, true, BigDecimal.ZERO, 0, BigDecimal.ZERO))
         }
 
-        val paid = movementRepository.sumPaidValueByType(financialPeriod.id)
-        val revenues = paid[Movement.Type.INCOME] ?: BigDecimal.ZERO
-        val expenses = paid[Movement.Type.EXPENSE] ?: BigDecimal.ZERO
+        val periodFlow = periodFlowRepository.findByFinancialPeriod(financialPeriod.id)
 
         val open = movementRepository.sumOpenExpenses(financialPeriod.id, LocalDate.now())
 
         return ResponseEntity.ok(
             FinancialPeriodResultView(
-                revenues = revenues,
-                expenses = expenses,
-                result = revenues.subtract(expenses),
+                revenues = periodFlow.revenues,
+                expenses = periodFlow.expenses,
+                result = periodFlow.result,
                 toPay = open.total,
                 overdueExpenses = open.overdueCount,
                 paidOnCard = movementRepository.sumPaidOnCard(financialPeriod.id),
