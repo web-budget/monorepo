@@ -4,6 +4,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringLaunchVie
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod.Status
+import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
@@ -49,7 +50,9 @@ data class FinancialPeriodListView(
     val expired: Boolean,
     val reopenable: Boolean,
     val revenuesGoal: BigDecimal?,
-    val expensesGoal: BigDecimal?
+    val expensesGoal: BigDecimal?,
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    val result: BigDecimal?
 )
 
 enum class FinancialPeriodStatusFilter(val statuses: List<Status>) {

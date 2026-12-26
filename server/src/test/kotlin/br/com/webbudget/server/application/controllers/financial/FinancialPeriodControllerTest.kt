@@ -238,7 +238,7 @@ class FinancialPeriodControllerTest : BaseIntegrationTest() {
                     .matches("http://localhost:[0-9]+/private/v1/financial/financial-periods/[0-9a-f-]{36}")
             }
 
-        val created = financialPeriodRepository.findAll("09/2024", FinancialPeriod.Status.entries, PageRequest.of(0, 1)).content.single()
+        val created = financialPeriodRepository.findAll("09/2024", FinancialPeriod.Status.entries, PageRequest.of(0, 1)).content.single().financialPeriod
 
         assertThat(created.status).isEqualTo(FinancialPeriod.Status.OPEN)
         assertThat(created.startingAt).isEqualTo(LocalDate.of(2024, 9, 1))
