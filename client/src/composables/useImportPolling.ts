@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { importsApi } from '@/api/imports'
 import { useImportsStore } from '@/stores/imports'
@@ -12,7 +12,8 @@ export function useImportPolling(id: () => string) {
   const store = useImportsStore()
   const errors = useServerErrors()
   let timer: ReturnType<typeof setTimeout> | undefined
-  let failures = 0
+  const failures = ref(0)
+  const gaveUp = computed(() => failures.value >= IMPORT_POLLING_MAX_FAILURES)
   let left = false
 
   function stop() {
@@ -24,12 +25,7 @@ export function useImportPolling(id: () => string) {
   }
 
   function canTryAgain(error: unknown) {
-    return (
-      error instanceof ApiError &&
-      error.isUnavailable &&
-      isProcessing() &&
-      failures < IMPORT_POLLING_MAX_FAILURES
-    )
+    return error instanceof ApiError && error.isUnavailable && isProcessing() && !gaveUp.value
   }
 
   async function fetchImport() {
@@ -37,14 +33,14 @@ export function useImportPolling(id: () => string) {
       const found = await importsApi.findById(id())
       if (!left) {
         store.current = found
-        failures = 0
+        failures.value = 0
       }
     } catch (error) {
       markHandled(error)
       if (left) {
         return
       }
-      failures++
+      failures.value++
       if (!canTryAgain(error)) {
         throw error
       }
@@ -65,5 +61,5 @@ export function useImportPolling(id: () => string) {
     stop()
   })
 
-  return { messages: errors.messages }
+  return { messages: errors.messages, gaveUp }
 }
