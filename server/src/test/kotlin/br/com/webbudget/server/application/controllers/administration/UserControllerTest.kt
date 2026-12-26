@@ -103,6 +103,62 @@ class UserControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should point at the absent fields`() {
+
+        restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "Created", "email": "created@webbudget.com.br", "defaultLanguage": "PT_BR"}""")
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.password").isEqualTo("is-null-or-blank")
+            .jsonPath("$.parameters.roles").isEqualTo("is-empty")
+
+        val user = userRepository.findByEmail("user@webbudget.com.br")!!
+
+        restTestClient.patch()
+            .uri("$ENDPOINT_URL/${user.externalId}/update-password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"temporary": true}""")
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.parameters.password").isEqualTo("is-null-or-blank")
+    }
+
+    @Test
+    fun `should refuse unknown roles on creation and on update`() {
+
+        listOf("""["NADA"]""", """[null]""").forEach { roles ->
+            restTestClient.post()
+                .uri(ENDPOINT_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(CREATE_PAYLOAD.replace("""["REGISTRATION"]""", roles))
+                .exchange()
+                .expectStatus().isBadRequest
+                .expectBody()
+                .jsonPath("$.error").isEqualTo("field-validation-failed")
+                .jsonPath("$.parameters.roles").isEqualTo("unknown-role")
+        }
+
+        assertThat(userRepository.findByEmail("created@webbudget.com.br")).isNull()
+
+        val user = userRepository.findByEmail("user@webbudget.com.br")!!
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/${user.externalId}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"active": true, "name": "Updated", "defaultLanguage": "PT_BR", "roles": ["NADA"]}""")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.parameters.roles").isEqualTo("unknown-role")
+
+        assertThat(userRepository.findByExternalId(user.externalId!!)!!.name).isEqualTo("User")
+    }
+
+    @Test
     fun `should answer conflict when the e-mail is already taken`() {
 
         restTestClient.post()
@@ -247,7 +303,7 @@ class UserControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should answer bad request when deleting the main admin`() {
+    fun `should refuse to delete the main admin with its own error code`() {
 
         val admin = userRepository.findByEmail("admin@webbudget.com.br")!!
 
@@ -256,7 +312,7 @@ class UserControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isBadRequest
             .expectBody()
-            .jsonPath("$.error").isEqualTo("bad-request")
+            .jsonPath("$.error").isEqualTo("main-admin-cannot-be-deleted")
     }
 
     @Test

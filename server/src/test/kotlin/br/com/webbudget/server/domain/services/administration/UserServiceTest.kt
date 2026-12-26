@@ -5,6 +5,7 @@ import br.com.webbudget.server.domain.entities.administration.Language.EN_US
 import br.com.webbudget.server.domain.entities.administration.Language.PT_BR
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.exceptions.DomainException
+import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.utilities.fixtures.createUser
@@ -78,15 +79,39 @@ class UserServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should grant every known role and ignore the unknown ones`() {
+    fun `should grant every requested role once`() {
 
-        val roles = listOf("SOME_ROLE", "ANY_ROLE", "ANY_OTHER_ROLE", "UNKNOWN_ROLE")
+        val roles = listOf("SOME_ROLE", "ANY_ROLE", "ANY_OTHER_ROLE", "ANY_ROLE")
 
         val externalId = userService.createAccount(createUser(), roles)
         val saved = userRepository.findByExternalId(externalId) ?: fail(OBJECT_NOT_FOUND_ERROR)
 
         assertThat(saved.grants.map { it.role.name })
             .containsExactlyInAnyOrder("SOME_ROLE", "ANY_ROLE", "ANY_OTHER_ROLE")
+    }
+
+    @Test
+    fun `should not create an account with an unknown role`() {
+
+        assertThatThrownBy { userService.createAccount(createUser(), listOf("ANY_ROLE", "UNKNOWN_ROLE")) }
+            .isInstanceOf(UnknownRolesException::class.java)
+
+        assertThat(userRepository.findByEmail("user@test.com")).isNull()
+    }
+
+    @Test
+    fun `should not update an account with an unknown role`() {
+
+        val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))
+        val toUpdate = userRepository.findByExternalId(externalId) ?: fail(OBJECT_NOT_FOUND_ERROR)
+
+        assertThatThrownBy { userService.updateAccount(toUpdate.apply { name = "Updated" }, listOf("UNKNOWN_ROLE")) }
+            .isInstanceOf(UnknownRolesException::class.java)
+
+        val reloaded = userRepository.findByExternalId(externalId) ?: fail(OBJECT_NOT_FOUND_ERROR)
+
+        assertThat(reloaded.name).isNotEqualTo("Updated")
+        assertThat(reloaded.grants.map { it.role.name }).containsExactly("ANY_ROLE")
     }
 
     @Test
@@ -191,7 +216,10 @@ class UserServiceTest : BaseIntegrationTest() {
         val admin = userRepository.findByEmail(User.ADMIN_USERNAME) ?: fail(OBJECT_NOT_FOUND_ERROR)
 
         assertThatThrownBy { userService.deleteAccount(admin) }
-            .isInstanceOf(IllegalArgumentException::class.java)
+            .isInstanceOfSatisfying(DomainException::class.java) { exception ->
+                assertThat(exception.status).isEqualTo(HttpStatus.BAD_REQUEST)
+                assertThat(exception.error).isEqualTo("main-admin-cannot-be-deleted")
+            }
     }
 
     @Test
