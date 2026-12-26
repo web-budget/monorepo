@@ -67,6 +67,7 @@ const current: PeriodDashboardResponse = {
         name: 'Conta de luz',
         type: 'EXPENSE',
         value: 190,
+        estimated: false,
         dueDate: '2026-11-30',
         financialPeriod: { id: 'p-nov', name: 'Novembro de 2026' },
         invoicePayment: false,

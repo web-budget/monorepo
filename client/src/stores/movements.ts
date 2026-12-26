@@ -100,6 +100,11 @@ export const useMovementsStore = defineStore('movements', () => {
         resource.current.value = await movementsApi.pay(id, form)
         return resource.current.value
       }),
+    informValue: (id: string, value: number) =>
+      resource.track(async () => {
+        resource.current.value = await movementsApi.informValue(id, value)
+        return resource.current.value
+      }),
     payAll: (form: BatchPaymentForm) => resource.track(() => movementsApi.payAll(form)),
     undoPayment: (id: string) =>
       resource.track(async () => {

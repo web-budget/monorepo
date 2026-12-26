@@ -63,6 +63,7 @@
       "self-action-not-allowed": "Esta ação não vale para a sua própria conta",
       "movement-already-paid": "O movimento já foi pago e não pode ser alterado",
       "movement-not-paid": "O movimento não tem pagamento",
+      "movement-not-estimated": "O movimento não é mais estimado. Atualize a tela e confira o valor.",
       "classification-type-mismatch": "A classificação não é do mesmo tipo do movimento",
       "inactive-classification": "A classificação está inativa. Se ela é de um recorrente, corrija ou desative o recorrente.",
       "inactive-cost-center": "O centro de custo está inativo",
@@ -2317,6 +2318,7 @@
       "receive": "Receber",
       "edit": "Editar",
       "undo": "Desfazer pagamento",
+      "inform-value": "Informar valor",
       "view-statement": "Ver no extrato",
       "view-invoice": "Ver na fatura",
       "view-the-invoice": "Ver a fatura"
@@ -2399,6 +2401,7 @@
     "toast": {
       "removed": "Movimento excluído",
       "removed-detail": "“{name}” saiu da lista.",
+      "value-informed": "Valor informado",
       "created": "Movimento lançado",
       "created-detail": "Ele aparece em aberto no período.",
       "updated": "Alterações salvas",
@@ -2508,6 +2511,7 @@
       "discount": "Desconto",
       "wallet-balance": "Saldo da carteira",
       "movement-value": "Valor do movimento",
+      "expected-value": "Valor estimado",
       "discount-value": "Desconto",
       "amount-paid": "Valor pago",
       "amount-received": "Valor recebido",
@@ -2529,8 +2533,13 @@
       "description-card": "A compra sai da fatura de {card}. O movimento volta para “Em aberto”.",
       "reversal": "Estorno de {amount}"
     },
+    "inform-value": {
+      "title": "Informar o valor de “{name}”",
+      "value": "Valor"
+    },
     "badge": {
-      "invoice": "fatura"
+      "invoice": "fatura",
+      "estimated": "estimado"
     },
     "selection": {
       "selected": "{count} selecionado | {count} selecionados",
@@ -2559,6 +2568,7 @@
       "due": "Vence {date}",
       "remove-line": "Tirar {name} do lote",
       "expected-total": "Valor previsto",
+      "movements-total": "Valor dos movimentos",
       "discount-total": "Descontos",
       "paid-total": "Total pago",
       "received-total": "Total recebido",
@@ -2571,6 +2581,7 @@
         "no-open-invoice": "Não há fatura aberta para este movimento.",
         "invalid-discount": "O desconto precisa estar entre zero e o valor, sem chegar nele.",
         "financial-period-not-open": "O período deste movimento não está aberto.",
+        "movement-not-estimated": "O movimento não é mais estimado. Atualize a tela e confira o valor.",
         "unknown": "Este movimento não pôde ser pago."
       }
     }

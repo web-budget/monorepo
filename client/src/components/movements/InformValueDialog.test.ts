@@ -1,0 +1,91 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it } from 'vitest'
+import InformValueDialog from '@/components/movements/InformValueDialog.vue'
+import { installZodErrorMap } from '@/schemas/zodErrorMap'
+import { settle } from '@/test/crud'
+import { createTestPlugins } from '@/test/mounting'
+
+const energy = { id: 'm-1', name: 'Conta de energia', value: 100 }
+
+async function render(loading = false, messages: string[] = []) {
+  installZodErrorMap()
+  const { plugins } = createTestPlugins()
+  const wrapper = mount(InformValueDialog, {
+    props: { movement: null, loading, messages },
+    attachTo: document.body,
+    global: { plugins },
+  })
+  await wrapper.setProps({ movement: energy })
+  await flushPromises()
+  return wrapper
+}
+
+function input() {
+  return document.body.querySelector<HTMLInputElement>('[name="value"]')!
+}
+
+async function type(value: string) {
+  input().value = value
+  input().dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+}
+
+async function submit() {
+  document.body.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+  await settle()
+}
+
+describe('InformValueDialog', () => {
+  beforeEach(() => {
+    document.body.replaceChildren()
+  })
+
+  it('opens with the estimate under the name of the movement', async () => {
+    await render()
+
+    expect(document.body.textContent).toContain('Informar o valor de “Conta de energia”')
+    expect(input().value).toBe('100,00')
+  })
+
+  it('confirms the typed value', async () => {
+    const wrapper = await render()
+
+    await type('12000')
+    await submit()
+
+    expect(wrapper.emitted('confirm')).toEqual([[energy, 120]])
+  })
+
+  it.each(['', '0'])('requires a value when it is "%s"', async (digits) => {
+    const wrapper = await render()
+
+    await type(digits)
+    await submit()
+
+    expect(document.body.textContent).toContain('Campo obrigatório')
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  it('does not confirm again while saving', async () => {
+    const wrapper = await render(true)
+
+    await submit()
+
+    const confirm = document.body.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    expect(confirm.disabled).toBe(true)
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  it('shows the refusal of the server and closes on cancel', async () => {
+    const wrapper = await render(false, ['O movimento já foi pago'])
+
+    expect(document.body.querySelector('[data-slot="server-error"]')!.textContent).toContain(
+      'O movimento já foi pago',
+    )
+    ;[...document.body.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Cancelar')!
+      .click()
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+})

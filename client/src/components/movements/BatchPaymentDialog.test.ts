@@ -18,6 +18,7 @@ const water: BatchMovement = {
   name: 'Conta de água',
   type: 'EXPENSE',
   value: 100,
+  estimated: false,
   dueDate: '2026-11-20',
   financialPeriod: november,
 }
@@ -26,6 +27,7 @@ const power: BatchMovement = {
   name: 'Conta de luz',
   type: 'EXPENSE',
   value: 50,
+  estimated: false,
   dueDate: '2026-12-05',
   financialPeriod: december,
 }
@@ -34,6 +36,7 @@ const salary: BatchMovement = {
   name: 'Salário',
   type: 'INCOME',
   value: 8400,
+  estimated: false,
   dueDate: '2026-11-05',
   financialPeriod: november,
 }
@@ -499,5 +502,56 @@ describe('BatchPaymentDialog', () => {
       .click()
     await flushPromises()
     expect(document.body.querySelectorAll('[data-slot="batch-line"]')).toHaveLength(1)
+  })
+
+  describe('estimated lines', () => {
+    const energy: BatchMovement = { ...water, name: 'Conta de energia', estimated: true }
+
+    function movementsTotal() {
+      return document.body.querySelector('[data-slot="movements-total"]')?.textContent
+    }
+
+    it('badges the estimated line and shows the value of the movements', async () => {
+      await render([energy, power])
+
+      const lines = [...document.body.querySelectorAll('[data-slot="batch-line"]')]
+      expect(lines.map((line) => line.querySelector('[data-slot="estimated"]') !== null)).toEqual([
+        true,
+        false,
+      ])
+      expect(movementsTotal()).toMatch(/Valor dos movimentos\s*R\$\s150,00/)
+    })
+
+    it('has no value of the movements without an estimated line', async () => {
+      await render([water, power])
+
+      expect(movementsTotal()).toBeUndefined()
+    })
+
+    it('takes a value above the estimate and sends it', async () => {
+      const wrapper = await render([energy, power])
+
+      await type('Valor pago: Conta de energia', '12000')
+      expect(document.body.querySelector('[data-slot="line-issue"]')).toBeNull()
+      expect(field('Desconto: Conta de energia').value).toBe('0,00')
+      expect(movementsTotal()).toMatch(/R\$\s170,00/)
+      expect(summary()).toMatch(/Total pago\s*R\$\s170,00/)
+      await submit()
+
+      expect(wrapper.emitted('pay')![0]![0]).toMatchObject({
+        movements: [
+          { id: 'm-1', discount: 0, value: 120 },
+          { id: 'm-2', discount: 0 },
+        ],
+      })
+    })
+
+    it('badges the estimated card on the phone', async () => {
+      useCompactViewport(true)
+
+      await render([energy, power])
+
+      expect(document.body.querySelectorAll('[data-slot="estimated"]')).toHaveLength(1)
+    })
   })
 })

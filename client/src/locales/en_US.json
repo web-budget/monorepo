@@ -63,6 +63,7 @@
       "self-action-not-allowed": "This action does not apply to your own account",
       "movement-already-paid": "The movement is already paid and cannot be changed",
       "movement-not-paid": "The movement has no payment",
+      "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
       "classification-type-mismatch": "The classification is not of the same type as the movement",
       "inactive-classification": "The classification is inactive. If it belongs to a recurring movement, fix or deactivate the recurring movement.",
       "inactive-cost-center": "The cost center is inactive",
@@ -2317,6 +2318,7 @@
       "receive": "Receive",
       "edit": "Edit",
       "undo": "Undo payment",
+      "inform-value": "Enter value",
       "view-statement": "View on statement",
       "view-invoice": "View on invoice",
       "view-the-invoice": "View the invoice"
@@ -2399,6 +2401,7 @@
     "toast": {
       "removed": "Movement deleted",
       "removed-detail": "“{name}” left the list.",
+      "value-informed": "Value entered",
       "created": "Movement posted",
       "created-detail": "It shows up as open in the period.",
       "updated": "Changes saved",
@@ -2508,6 +2511,7 @@
       "discount": "Discount",
       "wallet-balance": "Wallet balance",
       "movement-value": "Movement value",
+      "expected-value": "Estimated value",
       "discount-value": "Discount",
       "amount-paid": "Amount paid",
       "amount-received": "Amount received",
@@ -2529,8 +2533,13 @@
       "description-card": "The purchase leaves the invoice of {card}. The movement goes back to “Open”.",
       "reversal": "Reversal of {amount}"
     },
+    "inform-value": {
+      "title": "Enter the value of “{name}”",
+      "value": "Value"
+    },
     "badge": {
-      "invoice": "invoice"
+      "invoice": "invoice",
+      "estimated": "estimated"
     },
     "selection": {
       "selected": "{count} selected | {count} selected",
@@ -2559,6 +2568,7 @@
       "due": "Due {date}",
       "remove-line": "Take {name} out of the batch",
       "expected-total": "Expected value",
+      "movements-total": "Value of the movements",
       "discount-total": "Discounts",
       "paid-total": "Total paid",
       "received-total": "Total received",
@@ -2571,6 +2581,7 @@
         "no-open-invoice": "There is no open invoice for this movement.",
         "invalid-discount": "The discount must be between zero and the value, never reaching it.",
         "financial-period-not-open": "The period of this movement is not open.",
+        "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
         "unknown": "This movement could not be paid."
       }
     }

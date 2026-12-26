@@ -25,6 +25,7 @@ function movement(overrides: Partial<BatchMovement> = {}): BatchMovement {
     name: 'Conta de água',
     type: 'EXPENSE',
     value: 100,
+    estimated: false,
     dueDate: '2026-11-10',
     financialPeriod: { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false },
     ...overrides,
@@ -100,10 +101,21 @@ describe('batchPayment utils', () => {
       withAmount(startLine(movement({ value: 100.1 })), 90.1),
       startLine(movement({ id: 'm-2', value: 50 })),
     ]
-    expect(batchTotals(lines)).toEqual({ value: 150.1, discount: 10, paid: 140.1 })
-    expect(batchTotals([])).toEqual({ value: 0, discount: 0, paid: 0 })
+    expect(batchTotals(lines)).toEqual({
+      value: 150.1,
+      movements: 150.1,
+      discount: 10,
+      paid: 140.1,
+    })
+    expect(batchTotals([])).toEqual({
+      value: 0,
+      movements: 0,
+      discount: 0,
+      paid: 0,
+    })
     expect(batchTotals([{ ...startLine(movement()), discount: null }])).toEqual({
       value: 100,
+      movements: 100,
       discount: 0,
       paid: 100,
     })
@@ -149,5 +161,56 @@ describe('batchPayment utils', () => {
         { id: 'm-2', discount: 0 },
       ],
     })
+  })
+
+  it('keeps the amount and the discount of an estimated line independent', () => {
+    const line = startLine(movement({ estimated: true }))
+    expect(withAmount(line, 120)).toMatchObject({ amountToPay: 120, discount: 0 })
+    expect(withAmount(line, 80)).toMatchObject({ amountToPay: 80, discount: 0 })
+    expect(withDiscount(line, 5)).toMatchObject({ amountToPay: 100, discount: 5 })
+  })
+
+  it('only requires an amount on an estimated line', () => {
+    const line = startLine(movement({ estimated: true }))
+    expect(lineIssue(withAmount(line, 150))).toBeNull()
+    expect(lineIssue(withDiscount(line, 500))).toBeNull()
+    expect(lineIssue(withAmount(line, 0))).toBe('required')
+    expect(lineIssue(withAmount(line, null))).toBe('required')
+  })
+
+  it('totals a mixed batch by the rule of each line', () => {
+    const lines = [
+      withDiscount(withAmount(startLine(movement({ estimated: true })), 95), 5),
+      withAmount(startLine(movement({ id: 'm-2', value: 50 })), 40),
+    ]
+    expect(batchTotals(lines)).toEqual({ value: 150, movements: 150, discount: 15, paid: 135 })
+    expect(batchTotals([withAmount(lines[0]!, null)])).toEqual({
+      value: 100,
+      movements: 5,
+      discount: 5,
+      paid: 0,
+    })
+    expect(batchTotals([{ ...lines[0]!, discount: null }])).toEqual({
+      value: 100,
+      movements: 95,
+      discount: 0,
+      paid: 95,
+    })
+  })
+
+  it('sends the whole value only for the estimated lines', () => {
+    const estimated = startLine(movement({ estimated: true }))
+    const lines = [
+      withDiscount(withAmount(estimated, 0.2), 0.1),
+      { ...startLine(movement({ id: 'm-2', estimated: true })), discount: null },
+      { ...estimated, amountToPay: null },
+      startLine(movement({ id: 'm-3' })),
+    ]
+    expect(toBatchPaymentForm({ wallet: 'w-1' }, lines).movements).toEqual([
+      { id: 'm-1', discount: 0.1, value: 0.3 },
+      { id: 'm-2', discount: 0, value: 100 },
+      { id: 'm-1', discount: 0, value: 0 },
+      { id: 'm-3', discount: 0 },
+    ])
   })
 })

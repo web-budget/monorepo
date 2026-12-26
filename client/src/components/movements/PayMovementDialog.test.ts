@@ -14,6 +14,7 @@ interface Payable {
   name: string
   type: 'INCOME' | 'EXPENSE'
   value: number
+  estimated?: boolean
   invoicePayment?: boolean
   suggestedCard?: string | null
   financialPeriod?: { id: string; name: string }
@@ -593,6 +594,76 @@ describe('PayMovementDialog', () => {
     expect(document.body.textContent).toContain('Receber “Salário”')
     expect(input('discount').value).toBe('0,00')
     expect(input('amountToPay').value).toBe('8.400,00')
+  })
+
+  describe('estimated movement', () => {
+    const estimate: Payable = { ...expense, estimated: true }
+
+    function row(slot: string) {
+      return document.body.querySelector(`[data-slot="${slot}"]`)!.textContent!
+    }
+
+    it('keeps the amount and the discount independent and totals them', async () => {
+      const { wrapper } = await render(
+        null,
+        vi.fn<(id: string) => Promise<number>>().mockResolvedValue(1000),
+      )
+      await wrapper.setProps({ movement: estimate })
+      await flushPromises()
+
+      await type('amountToPay', '9500')
+      expect(input('discount').value).toBe('0,00')
+      await type('discount', '500')
+
+      expect(input('amountToPay').value).toBe('95,00')
+      expect(row('expected-value')).toMatch(/Valor estimado\s*R\$\s100,00/)
+      expect(row('movement-value')).toMatch(/Valor do movimento\s*R\$\s100,00/)
+      expect(summary()).toMatch(/Valor pago\s*R\$\s95,00/)
+      expect(summary()).toMatch(/Saldo depois\s*R\$\s905,00/)
+    })
+
+    it('pays above the estimate, sending the whole value', async () => {
+      const { wrapper } = await render(estimate)
+
+      await type('amountToPay', '12000')
+      await submit()
+
+      expect(wrapper.emitted('pay')![0]![1]).toEqual({
+        wallet: 'w-1',
+        paidOn: '2026-11-21',
+        discount: 0,
+        value: 120,
+      })
+    })
+
+    it('accepts a discount above the estimate', async () => {
+      const { wrapper } = await render(estimate)
+
+      await type('discount', '15000')
+      await submit()
+
+      expect(wrapper.emitted('pay')![0]![1]).toMatchObject({ discount: 150, value: 250 })
+    })
+
+    it.each(['', '0'])('requires the amount when it is "%s"', async (digits) => {
+      const { wrapper } = await render(estimate)
+
+      await type('amountToPay', digits)
+      await submit()
+
+      expect(document.body.textContent).toContain('Campo obrigatório')
+      expect(summary()).toMatch(/Valor pago\s*R\$\s0,00/)
+      expect(wrapper.emitted('pay')).toBeUndefined()
+    })
+
+    it('shows no estimate and sends no value for the other movements', async () => {
+      const { wrapper } = await render(expense)
+
+      await submit()
+
+      expect(document.body.querySelector('[data-slot="expected-value"]')).toBeNull()
+      expect(wrapper.emitted('pay')![0]![1]).not.toHaveProperty('value')
+    })
   })
 })
 
