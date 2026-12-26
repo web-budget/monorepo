@@ -111,7 +111,8 @@ class RecurringLaunchService(
             dueDate = financialPeriod.endingAt,
             classification = recurringMovement.classification,
             costCenter = recurringMovement.costCenter,
-            financialPeriod = financialPeriod
+            financialPeriod = financialPeriod,
+            estimated = value == null && recurringMovement.valueKind == RecurringMovement.ValueKind.VARIABLE
         )
 
         movementService.create(movement)

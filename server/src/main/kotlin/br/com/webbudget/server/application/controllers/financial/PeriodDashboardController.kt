@@ -74,6 +74,7 @@ class PeriodDashboardController(
                         name = item.name,
                         type = item.type,
                         value = item.value,
+                        estimated = item.estimated,
                         dueDate = item.dueDate,
                         financialPeriod = UpcomingPeriodView(item.financialPeriodId, item.financialPeriodName),
                         invoicePayment = item.invoicePayment,

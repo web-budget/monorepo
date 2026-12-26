@@ -91,6 +91,7 @@ class PeriodDashboardRepository(
                 name = movement.name!!,
                 type = Movement.Type.valueOf(movement.type!!),
                 value = movement.value!!,
+                estimated = movement.estimated!!,
                 dueDate = movement.dueDate!!,
                 financialPeriodId = period.externalId!!,
                 financialPeriodName = period.name!!,
