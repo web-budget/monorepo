@@ -4,6 +4,7 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
@@ -88,8 +89,8 @@ function tone(item: PeriodUpcomingItem) {
       }}</span>
     </template>
     <template #cell-name="{ item }">
-      <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
-        {{ item.name }}
+      <span class="inline-flex min-w-0 flex-wrap items-center gap-2 md:flex md:flex-nowrap">
+        <TruncatedText>{{ item.name }}</TruncatedText>
         <InvoicePaymentBadge v-if="item.invoicePayment" />
       </span>
     </template>

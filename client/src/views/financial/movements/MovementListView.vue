@@ -17,6 +17,7 @@ import ContextSelect from '@/components/listing/ContextSelect.vue'
 import DateRangeField from '@/components/listing/DateRangeField.vue'
 import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import SegmentedFilter from '@/components/listing/SegmentedFilter.vue'
@@ -310,6 +311,7 @@ const columns = computed(() => [
   },
   {
     field: 'costCenter',
+    truncate: true,
     header: t('movement.table-columns.cost-center'),
     sortable: true,
     mobile: 'line' as const,
@@ -317,6 +319,7 @@ const columns = computed(() => [
   },
   {
     field: 'classification',
+    truncate: true,
     header: t('movement.table-columns.classification'),
     mobile: 'line' as const,
     mobileLabel: false,
@@ -602,8 +605,8 @@ onMounted(async () => {
           />
         </template>
         <template #cell-name="{ item }">
-          <span class="inline-flex flex-wrap items-center gap-2">
-            {{ item.name }}
+          <span class="inline-flex flex-wrap items-center gap-2 md:flex md:flex-nowrap">
+            <TruncatedText>{{ item.name }}</TruncatedText>
             <InvoicePaymentBadge v-if="item.invoicePayment" />
           </span>
         </template>

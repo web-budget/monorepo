@@ -316,7 +316,9 @@ function showsLines(item: ImportListView) {
         <template #cell-name="{ item }">
           <span class="[overflow-wrap:anywhere]">{{ item.fileName }}</span>
         </template>
-        <template #cell-destination="{ item }"><ImportDestination :source="item" /></template>
+        <template #cell-destination="{ item }"
+          ><ImportDestination :source="item" truncate
+        /></template>
         <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>
         <template #cell-lines="{ item }">
           <template v-if="showsLines(item)">

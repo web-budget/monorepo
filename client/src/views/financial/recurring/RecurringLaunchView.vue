@@ -111,6 +111,7 @@ const listState = computed<ListStateKind | 'table'>(() => {
 const columns = computed(() => [
   {
     field: 'name',
+    truncate: true,
     header: t('recurrent-movement.launch.recurring-movement'),
     mobile: 'title' as const,
   },

@@ -248,6 +248,7 @@ const columns = computed(() => [
   },
   {
     field: 'name',
+    truncate: true,
     header: t('statement.table-columns.name'),
     sortable: true,
     class: 'max-w-[24rem]',
@@ -519,9 +520,7 @@ const reconciliation = useReconciliation(async () => {
           <OperationBadge :origin="item.origin" />
         </template>
         <template #cell-name="{ item }">
-          <span class="block md:truncate" :title="entryLabel(item, t)">{{
-            entryLabel(item, t)
-          }}</span>
+          {{ entryLabel(item, t) }}
         </template>
         <template #cell-value="{ item }">
           <span class="inline-flex items-center justify-end gap-1">

@@ -8,6 +8,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ActionButtons from '@/components/listing/ActionButtons.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { FEMININE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
@@ -113,10 +114,12 @@ const columns = computed(() => [
         @row-selected="changeToDetail"
       >
         <template #cell-name="{ item }">
-          {{ item.name }}
-          <Badge v-if="item.generic" variant="outline" class="ml-1">
-            {{ $t('classification.badge.generic') }}
-          </Badge>
+          <span class="inline-flex items-center gap-2 md:flex">
+            <TruncatedText>{{ item.name }}</TruncatedText>
+            <Badge v-if="item.generic" variant="outline">
+              {{ $t('classification.badge.generic') }}
+            </Badge>
+          </span>
         </template>
         <template #cell-type="{ item }">{{ $t(typeKey('classification', item.type)) }}</template>
         <template #actions="{ item }">

@@ -16,6 +16,7 @@ import InvoiceRowActions from '@/components/invoices/InvoiceRowActions.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
@@ -322,10 +323,12 @@ function createPeriod() {
         @row-selected="({ data }) => openDetail(data)"
       >
         <template #cell-name="{ item }">
-          {{ item.card.name }}
-          <span class="text-muted-foreground font-mono text-xs"
-            >••{{ item.card.lastFourDigits }}</span
-          >
+          <span class="inline-flex items-center gap-1 md:flex">
+            <TruncatedText>{{ item.card.name }}</TruncatedText>
+            <span class="text-muted-foreground shrink-0 font-mono text-xs"
+              >••{{ item.card.lastFourDigits }}</span
+            >
+          </span>
         </template>
         <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>
         <template #cell-purchaseCount="{ item }">
