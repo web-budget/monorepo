@@ -6,6 +6,7 @@ import java.time.Duration
 @ConfigurationProperties("web-budget.security")
 data class SecurityProperties(
     val adminDefaultPassword: String = "",
+    val bcryptStrength: Int = 11,
     val login: LockoutProperties = LockoutProperties(maxAttempts = 5, baseDuration = Duration.ofSeconds(60)),
     val passwordChange: LockoutProperties = LockoutProperties(maxAttempts = 5, baseDuration = Duration.ofSeconds(60)),
     val ipLockout: LockoutProperties = LockoutProperties(
