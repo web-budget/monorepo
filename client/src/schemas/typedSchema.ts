@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { TypedSchema, TypedSchemaError } from 'vee-validate'
+import { installZodErrorMap } from '@/schemas/zodErrorMap'
 
 /**
  * vee-validate 4.x does not understand Standard Schema (only 5.x does) and the official
@@ -12,6 +13,8 @@ type DeepPartial<T> = T extends readonly (infer U)[]
     : T
 
 type PlainObject = Record<string, unknown>
+
+installZodErrorMap()
 
 function isPlainObject(value: unknown): value is PlainObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value)

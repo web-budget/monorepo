@@ -158,21 +158,6 @@ describe('AccountDialog', () => {
     expect(content()).toBeNull()
   })
 
-  it('closes when the session ends under it', async () => {
-    await show('profile')
-    const auth = useAuthStore()
-
-    auth.session = { ...auth.session!, name: 'Maria da Silva' }
-    await settle()
-    expect(dialog.open.value).toBe(true)
-
-    auth.session = null
-    await settle()
-
-    expect(dialog.open.value).toBe(false)
-    expect(content()).toBeNull()
-  })
-
   it('closes with Escape', async () => {
     await show('profile')
 

@@ -13,8 +13,12 @@ import { useLanguageStore } from '@/stores/language'
 
 const language = useLanguageStore()
 
-function select(value: unknown) {
-  language.select(value as SupportedLocale)
+async function select(value: unknown) {
+  try {
+    await language.select(value as SupportedLocale)
+  } catch {
+    return
+  }
 }
 </script>
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/api/client'
+import i18n, { type MessageSchema } from '@/locales'
+import ptBR from '@/locales/pt_BR.json'
 import type { ProblemDetail } from '@/types'
 import { describeApiError } from './apiErrorNotice'
 
@@ -8,6 +10,16 @@ function apiError(status: number | null, problem: ProblemDetail | null = null): 
 }
 
 describe('describeApiError', () => {
+  it('knows the messages with only the English catalog downloaded', () => {
+    i18n.global.setLocaleMessage('pt-BR', {} as MessageSchema)
+    i18n.global.locale.value = 'en-US'
+
+    const notice = describeApiError(apiError(400, { error: 'data-integrity-violation' }))
+    i18n.global.setLocaleMessage('pt-BR', ptBR)
+
+    expect(notice?.details[0]?.key).toBe('error.bad-request.data-integrity-violation')
+  })
+
   it('reports a connection failure when the server could not be reached', () => {
     expect(describeApiError(apiError(null))).toEqual({
       severity: 'error',
