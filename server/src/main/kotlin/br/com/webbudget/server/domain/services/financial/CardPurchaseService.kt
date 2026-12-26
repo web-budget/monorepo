@@ -61,11 +61,14 @@ class CardPurchaseService(
     }
 
     @Transactional
-    fun delete(purchase: CardPurchase) {
+    fun delete(purchase: CardPurchase) = deleteAll(listOf(purchase))
 
-        deletionValidators.forEach { it.validate(purchase) }
+    @Transactional
+    fun deleteAll(purchases: List<CardPurchase>) {
 
-        cardPurchaseRepository.delete(purchase)
+        purchases.forEach { purchase -> deletionValidators.forEach { it.validate(purchase) } }
+
+        cardPurchaseRepository.deleteAll(purchases)
     }
 
     @Transactional
@@ -77,6 +80,6 @@ class CardPurchaseService(
             throw DomainException("The invoice of the purchase is not open", INVOICE_NOT_OPEN)
         }
 
-        cardPurchaseRepository.delete(purchase)
+        cardPurchaseRepository.deleteAll(listOf(purchase))
     }
 }
