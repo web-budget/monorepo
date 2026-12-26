@@ -295,6 +295,7 @@ describe('InvoiceListView', () => {
   it('does not recount when paging, sorting or changing the tab', async () => {
     const { wrapper } = await render(undefined, invoices, 40)
     const countsBefore = countCalls().length
+    const listsBefore = listCalls().length
 
     await buttonWithText(wrapper, 'Total (R$)').trigger('click')
     await flushPromises()
@@ -303,6 +304,7 @@ describe('InvoiceListView', () => {
     await buttonWithText(wrapper, 'Fechadas').trigger('click')
     await flushPromises()
 
+    expect(listCalls()).toHaveLength(listsBefore + 3)
     expect(countCalls()).toHaveLength(countsBefore)
   })
 
@@ -540,6 +542,7 @@ describe('InvoiceListView', () => {
     expect(dialog).toContain('10/12/2026')
     expect(dialog).toContain('Conta corrente')
     const reloads = listCalls().length
+    const countsBefore = countCalls().length
 
     ;[...document.body.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Fechar fatura')!
@@ -552,5 +555,6 @@ describe('InvoiceListView', () => {
       duration: 4000,
     })
     expect(listCalls().length).toBeGreaterThan(reloads)
+    expect(countCalls()).toHaveLength(countsBefore + 4)
   })
 })

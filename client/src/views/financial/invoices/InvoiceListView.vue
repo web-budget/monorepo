@@ -97,7 +97,7 @@ async function loadCounts() {
 }
 
 function recountOnScopeChange() {
-  const scope = JSON.stringify([filters.value.period, filters.value.card])
+  const scope = JSON.stringify([filters.value.period ?? '', filters.value.card ?? ''])
   if (scope !== countedScope) {
     countedScope = scope
     void loadCounts()
