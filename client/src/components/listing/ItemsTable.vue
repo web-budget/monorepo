@@ -52,6 +52,7 @@ const props = withDefaults(
     defaultSortField?: string
     activeSortIconOnly?: boolean
     hideFooter?: boolean
+    hideActions?: boolean
     statusSortable?: boolean
     compactStatus?: boolean
     title?: string
@@ -78,6 +79,7 @@ const props = withDefaults(
     defaultSortField: DEFAULT_SORT_FIELD,
     activeSortIconOnly: false,
     hideFooter: false,
+    hideActions: false,
     statusSortable: true,
     compactStatus: false,
     title: undefined,
@@ -138,7 +140,7 @@ watch(
 )
 
 const hasCustomDefaultSort = computed(() => props.defaultSortField !== DEFAULT_SORT_FIELD)
-const hasActions = computed(() => slots.actions !== undefined)
+const hasActions = computed(() => !props.hideActions && slots.actions !== undefined)
 const columnCount = computed(
   () => props.columns.length + (props.showStatus ? 1 : 0) + (hasActions.value ? 1 : 0),
 )

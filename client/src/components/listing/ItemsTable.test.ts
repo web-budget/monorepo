@@ -851,4 +851,16 @@ describe('ItemsTable header options', () => {
     expect(picked!.classes()).toContain('bg-accent')
     expect(picked!.classes()).not.toContain('bg-card')
   })
+
+  it('leaves the actions column out when asked to', async () => {
+    const wrapper = render({ hideActions: true }, { actions: () => h('button', 'Editar') })
+
+    expect(wrapper.findAll('thead th')).toHaveLength(3)
+    expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(3)
+
+    await wrapper.setProps({ hideActions: false })
+
+    expect(wrapper.findAll('thead th')).toHaveLength(4)
+    expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(4)
+  })
 })

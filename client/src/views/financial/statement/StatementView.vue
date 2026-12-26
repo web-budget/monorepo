@@ -319,6 +319,12 @@ function openEntry(entry: WalletEntryView) {
   )
 }
 
+function canGiveBack(entry: WalletEntryView) {
+  return entry.reference?.returnable === true
+}
+
+const hasGiveBack = computed(() => pageResponse.value.content.some(canGiveBack))
+
 function startGiveBack(entry: WalletEntryView) {
   return actionErrors.run(async () => {
     giveBack.open(await transfers.findOne(entry.reference!.id))
@@ -503,6 +509,7 @@ const reconciliation = useReconciliation(async () => {
         :noun="$t('statement.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        :hide-actions="!hasGiveBack"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"
         :current-page="pageRequest.current"
@@ -575,7 +582,7 @@ const reconciliation = useReconciliation(async () => {
         </template>
         <template #actions="{ item }">
           <Button
-            v-if="item.reference?.returnable"
+            v-if="canGiveBack(item)"
             type="button"
             variant="outline"
             size="sm"
