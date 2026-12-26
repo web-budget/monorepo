@@ -606,7 +606,7 @@ onMounted(async () => {
         </template>
         <template #cell-name="{ item }">
           <span class="inline-flex flex-wrap items-center gap-2 md:flex md:flex-nowrap">
-            <TruncatedText primary>{{ item.name }}</TruncatedText>
+            <TruncatedText primary>{{ `${item.name} ` }}</TruncatedText>
             <InvoicePaymentBadge v-if="item.invoicePayment" />
           </span>
         </template>

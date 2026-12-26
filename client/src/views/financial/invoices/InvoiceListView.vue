@@ -324,8 +324,7 @@ function createPeriod() {
       >
         <template #cell-name="{ item }">
           <span class="md:flex md:items-center md:gap-1">
-            <TruncatedText>{{ item.card.name }}</TruncatedText>
-            {{ ' ' }}
+            <TruncatedText>{{ `${item.card.name} ` }}</TruncatedText>
             <span class="text-muted-foreground shrink-0 font-mono text-xs"
               >••{{ item.card.lastFourDigits }}</span
             >
