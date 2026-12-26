@@ -156,6 +156,42 @@ class OfxReaderTest {
     }
 
     @Test
+    fun `should cut the memo at the limit of the description and keep the installment that was cut off`() {
+
+        val memo = "B".repeat(600)
+        val content = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>$memo - Parcela 2/3</STMTTRN>")
+
+        val transaction = reader.read(content.toByteArray()).transactions.single()
+
+        assertThat(transaction.memo).isEqualTo("B".repeat(OfxReader.MEMO_MAX_LENGTH))
+        assertThat(transaction.name).isEqualTo("B".repeat(OfxReader.NAME_MAX_LENGTH))
+        assertThat(transaction.installment).isEqualTo(2)
+        assertThat(transaction.installments).isEqualTo(3)
+    }
+
+    @Test
+    fun `should not split a character in two when cutting the memo`() {
+
+        val memo = "B".repeat(OfxReader.MEMO_MAX_LENGTH - 1) + "\uD83D\uDE00"
+        val content = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>$memo</STMTTRN>")
+
+        assertThat(reader.read(content.toByteArray()).transactions.single().memo).isEqualTo("B".repeat(OfxReader.MEMO_MAX_LENGTH - 1))
+    }
+
+    @Test
+    fun `should accept a fit id of exactly the limit and refuse a longer one`() {
+
+        fun line(fitId: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>$fitId<MEMO>X</STMTTRN>")
+        val atLimit = "1".repeat(OfxReader.FIT_ID_MAX_LENGTH)
+
+        assertThat(reader.read(line(atLimit).toByteArray()).transactions.single().fitId).isEqualTo(atLimit)
+
+        assertThatThrownBy { reader.read(line("${atLimit}1").toByteArray()) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+    }
+
+    @Test
     fun `should use the name field when the memo is missing and a statement without optional blocks`() {
 
         val content = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<NAME>Loja Exemplo</STMTTRN>")

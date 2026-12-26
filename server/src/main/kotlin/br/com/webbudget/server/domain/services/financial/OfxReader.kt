@@ -110,7 +110,7 @@ class OfxReader {
 
         val postedOn = parseDate(fields[POSTED_DATE] ?: throw invalidFile())
         val amount = parseAmount(fields[AMOUNT] ?: throw invalidFile())
-        val fitId = fields[FIT_ID] ?: throw invalidFile()
+        val fitId = fields[FIT_ID]?.takeIf { it.length <= FIT_ID_MAX_LENGTH } ?: throw invalidFile()
         val memo = (fields[MEMO] ?: fields[NAME] ?: throw invalidFile()).replace(WHITESPACE, " ")
 
         val installment = INSTALLMENT.matchEntire(memo)
@@ -124,12 +124,19 @@ class OfxReader {
             postedOn = postedOn,
             amount = amount,
             fitId = fitId,
-            memo = memo,
+            memo = cutMemo(memo),
             name = name.take(NAME_MAX_LENGTH),
             installment = installmentNumber,
             installments = installmentTotal,
             kind = kindOf(memo, type)
         )
+    }
+
+    private fun cutMemo(memo: String): String {
+
+        val cut = memo.take(MEMO_MAX_LENGTH)
+
+        return if (cut.length < memo.length && cut.last().isHighSurrogate()) cut.dropLast(1) else cut
     }
 
     fun deriveName(memo: String, type: OfxStatementType): String = when (type) {
@@ -196,6 +203,8 @@ class OfxReader {
 
         const val NAME_MAX_LENGTH = 150
         const val MAX_TRANSACTIONS = 5000
+        const val MEMO_MAX_LENGTH = 500
+        const val FIT_ID_MAX_LENGTH = 255
         const val AMOUNT_MAX_LENGTH = 32
 
         private const val OFX_ROOT = "<OFX>"
