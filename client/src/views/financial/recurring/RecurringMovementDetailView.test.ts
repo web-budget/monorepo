@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { recurringMovementsApi } from '@/api/recurringMovements'
+import LaunchInPeriodDialog from '@/components/recurring/LaunchInPeriodDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { buttonWithText, mountView, pageOf, problem, settle } from '@/test/crud'
 import type {
@@ -359,6 +360,30 @@ describe('RecurringMovementDetailView', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
     expect(recurringMovementsApi.findValues).not.toHaveBeenCalled()
     expect(recurringMovementsApi.findLaunches).not.toHaveBeenCalled()
+  })
+
+  it('drops the refused removal when a launch reloads the recurring movement', async () => {
+    vi.mocked(recurringMovementsApi.launchExtra).mockResolvedValue({ launched: [] } as never)
+    vi.mocked(recurringMovementsApi.remove).mockRejectedValue(problem(409))
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
+      pageOf([{ id: 'p-12', endingAt: '2026-12-31' } as FinancialPeriodListView]),
+    )
+    const { wrapper } = await render({ valueKind: 'VARIABLE' })
+
+    await buttonWithText(wrapper, 'Excluir').trigger('click')
+    useConfirmDialog().accept()
+    await settle()
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+
+    await buttonWithText(wrapper, 'Lançar no período').trigger('click')
+    await flushPromises()
+    vi.mocked(recurringMovementsApi.findById).mockReturnValue(new Promise(() => undefined))
+    const dialog = wrapper.getComponent(LaunchInPeriodDialog)
+    dialog.vm.$emit('confirm', dialog.props('recurringMovement'), { period: 'p-12' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
   })
 
   describe('launching in the period', () => {

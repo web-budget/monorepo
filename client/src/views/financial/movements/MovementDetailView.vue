@@ -35,7 +35,7 @@ const props = defineProps<{ id: string }>()
 const store = useMovementsStore()
 const { movement, loading } = storeToRefs(store)
 
-const { messages, changeToUpdate, remove } = useCrudDetail({
+const { messages, clearErrors, changeToUpdate, remove } = useCrudDetail({
   routeName: 'movements',
   entity: 'movement',
   id: () => props.id,
@@ -48,7 +48,10 @@ const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
 const reloadErrors = useServerErrors()
-const actions = useMovementActions(() => reloadErrors.run(() => store.findOne(props.id)))
+const actions = useMovementActions(() => {
+  clearErrors()
+  return reloadErrors.run(() => store.findOne(props.id))
+})
 
 onMounted(() =>
   walletErrors.run(async () => {

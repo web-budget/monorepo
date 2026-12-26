@@ -175,6 +175,29 @@ describe('FinancialPeriodDetailView', () => {
     )
   })
 
+  it('shows the error and the way back when the reload after reopening fails', async () => {
+    const { wrapper } = await render({ ...period, status: 'CLOSED', reopenable: true })
+    vi.mocked(financialPeriodsApi.reopen).mockResolvedValue(undefined)
+    vi.mocked(financialPeriodsApi.findById).mockRejectedValue(problem(404))
+
+    await wrapper
+      .find('[data-slot="detail-footer"]')
+      .findAll('button')
+      .find((button) => button.text() === 'Reabrir')!
+      .trigger('click')
+    await flushPromises()
+    ;[...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+      .find((button) => button.textContent?.trim() === 'Reabrir período')!
+      .click()
+    await flushPromises()
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'O recurso solicitado não existe',
+    )
+    expect(wrapper.find('a').text()).toBe('Voltar')
+  })
+
   it('keeps the reopening dialog open and shows the refusal of the server', async () => {
     const { wrapper } = await render({ ...period, status: 'CLOSED', reopenable: true })
     vi.mocked(financialPeriodsApi.reopen).mockRejectedValue(

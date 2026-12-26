@@ -154,5 +154,6 @@ describe('StatementEntryView', () => {
     })
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('a').attributes('href')).toContain('wallet=w-1')
   })
 })

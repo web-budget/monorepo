@@ -364,6 +364,26 @@ describe('MovementDetailView', () => {
     expect(wrapper.find('a').text()).toBe('Voltar')
   })
 
+  it('drops the refused removal when a payment reloads the movement', async () => {
+    vi.mocked(movementsApi.remove).mockRejectedValue(problem(409))
+    vi.mocked(movementsApi.pay).mockResolvedValue({ ...open, status: 'PAID', overdue: false })
+    const { wrapper } = await render(open)
+
+    await buttonWithText(wrapper, 'Excluir').trigger('click')
+    useConfirmDialog().accept()
+    await flushPromises()
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    const dialog = wrapper.getComponent(PayMovementDialog)
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
+    dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
   it('goes to the edit form', async () => {
     const { wrapper, router } = await render(open)
 

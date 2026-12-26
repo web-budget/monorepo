@@ -17,7 +17,7 @@ export function useCrudDetail(options: CrudDetailOptions) {
   const router = useRouter()
   const { confirmRemoval } = useConfirmDialog()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const { messages, clear: clearErrors, run } = useServerErrors()
 
   function changeToList() {
     return router.push({ name: options.routeName })
@@ -47,5 +47,5 @@ export function useCrudDetail(options: CrudDetailOptions) {
 
   onMounted(() => run(() => options.findOne(options.id())))
 
-  return { messages, changeToList, changeToUpdate, remove }
+  return { messages, clearErrors, changeToList, changeToUpdate, remove }
 }
