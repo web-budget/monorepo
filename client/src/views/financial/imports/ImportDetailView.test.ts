@@ -48,7 +48,7 @@ describe('ImportDetailView', () => {
     expect(wrapper.find('[data-slot="import-status"]').text()).toBe('Processando')
     expect(wrapper.text()).toContain('Visa Platinum ••4821')
     expect(wrapper.text()).toContain('Novembro de 2026')
-    expect(importsApi.findById).toHaveBeenCalledWith('i-1', false)
+    expect(importsApi.findById).toHaveBeenCalledWith('i-1')
   })
 
   it('reads the file while it is processing and passes to the next state by itself', async () => {
