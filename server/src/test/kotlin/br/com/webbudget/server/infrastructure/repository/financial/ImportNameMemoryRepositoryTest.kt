@@ -53,6 +53,15 @@ class ImportNameMemoryRepositoryTest : BaseContextTest() {
     }
 
     @Test
+    fun `should keep the last of the memories of the same key saved together`() {
+
+        importNameMemoryRepository.saveAll(listOf(memory("ifood", displayName = "Delivery"), memory("ifood", displayName = "Lanches")))
+
+        assertThat(importNameMemoryRepository.findByNames(Import.Target.CARD, listOf("ifood"))["ifood"]!!.displayName).isEqualTo("Lanches")
+        assertThat(dsl.fetchCount(IMPORT_NAME_MEMORIES)).isEqualTo(1)
+    }
+
+    @Test
     fun `should convert the stored keys to the stronger key keeping the most recent one of each target`() {
 
         val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)

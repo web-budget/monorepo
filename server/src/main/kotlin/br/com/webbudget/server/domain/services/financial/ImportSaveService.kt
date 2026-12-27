@@ -66,7 +66,7 @@ class ImportSaveService(
 
         val lines = importLineRepository.findAll(import)
 
-        val blockers = blockers(import, lines, reimbursementMovementOf(import))
+        val blockers = undoBlockers(import, lines, reimbursementMovementOf(import))
 
         if (blockers.isNotEmpty()) {
             throw DomainException.conflict(
@@ -96,10 +96,7 @@ class ImportSaveService(
         return importRepository.update(import)
     }
 
-    fun undoBlockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> =
-        blockers(import, lines, reimbursementMovement)
-
-    private fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> {
+    fun undoBlockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> {
 
         val periodBlockers = if (import.financialPeriod.isOpen()) emptyList() else listOf(ImportBlocker(FINANCIAL_PERIOD_NOT_OPEN))
 
