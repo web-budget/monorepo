@@ -56,9 +56,14 @@ class InvoiceRepository(
             .fetch { record -> record.toCardReference() }
     }
 
-    fun findOpenFinancialPeriodIds(): List<Long> = dsl.select(FINANCIAL_PERIODS.ID)
+    fun findOpenFinancialPeriodIdsWithoutInvoice(cardId: Long): List<Long> = dsl.select(FINANCIAL_PERIODS.ID)
         .from(FINANCIAL_PERIODS)
         .where(FINANCIAL_PERIODS.STATUS.eq(FinancialPeriodReference.Status.OPEN.name))
+        .andNotExists(
+            DSL.selectOne().from(INVOICES)
+                .where(INVOICES.ID_CARD.eq(cardId))
+                .and(INVOICES.ID_FINANCIAL_PERIOD.eq(FINANCIAL_PERIODS.ID))
+        )
         .orderBy(FINANCIAL_PERIODS.ID)
         .fetch { record -> record.value1()!! }
 
@@ -130,24 +135,27 @@ class InvoiceRepository(
         )
     )
 
-    fun existsByCardAndFinancialPeriod(cardId: Long, financialPeriodId: Long): Boolean = dsl.fetchExists(
-        dsl.selectOne().from(INVOICES)
-            .where(INVOICES.ID_CARD.eq(cardId))
-            .and(INVOICES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
-    )
+    fun insertAll(cardsAndFinancialPeriods: List<Pair<Long, Long>>, status: Invoice.Status) {
 
-    fun insert(cardId: Long, financialPeriodId: Long, status: Invoice.Status): UUID {
-        val record = dsl.insertInto(INVOICES)
-            .set(INVOICES.EXTERNAL_ID, UUID.randomUUID())
-            .set(INVOICES.VERSION, 0)
-            .set(INVOICES.CREATED_ON, LocalDateTime.now())
-            .set(INVOICES.STATUS, status.name)
-            .set(INVOICES.ID_CARD, cardId)
-            .set(INVOICES.ID_FINANCIAL_PERIOD, financialPeriodId)
-            .returning()
-            .fetchSingle()
+        if (cardsAndFinancialPeriods.isEmpty()) {
+            return
+        }
 
-        return record.externalId!!
+        val createdOn = LocalDateTime.now()
+
+        cardsAndFinancialPeriods.fold(
+            dsl.insertInto(
+                INVOICES,
+                INVOICES.EXTERNAL_ID,
+                INVOICES.VERSION,
+                INVOICES.CREATED_ON,
+                INVOICES.STATUS,
+                INVOICES.ID_CARD,
+                INVOICES.ID_FINANCIAL_PERIOD
+            )
+        ) { insert, (cardId, financialPeriodId) ->
+            insert.values(UUID.randomUUID(), 0, createdOn, status.name, cardId, financialPeriodId)
+        }.execute()
     }
 
     fun updateStatus(invoiceId: Long, from: Invoice.Status, to: Invoice.Status) {
