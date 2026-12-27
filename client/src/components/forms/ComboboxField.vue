@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import ComboboxPicker from '@/components/forms/ComboboxPicker.vue'
 import type { ComboboxOption } from '@/utils/comboboxSearch'
 
@@ -22,7 +15,6 @@ withDefaults(
     disabled?: boolean
     loading?: boolean
     required?: boolean
-    hint?: string
     class?: string
   }>(),
   {
@@ -31,7 +23,6 @@ withDefaults(
     disabled: false,
     loading: false,
     required: false,
-    hint: undefined,
     class: undefined,
   },
 )
@@ -58,7 +49,6 @@ withDefaults(
           "
         />
       </FormControl>
-      <FormDescription v-if="hint">{{ hint }}</FormDescription>
       <FormMessage />
     </FormItem>
   </FormField>
