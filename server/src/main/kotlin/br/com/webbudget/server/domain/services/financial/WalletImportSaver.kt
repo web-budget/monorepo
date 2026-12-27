@@ -133,10 +133,12 @@ class WalletImportSaver(
 
         val movement = findMovement(line)
 
-        line.previousEstimated = movement.estimated
+        val differentValue = movement.value.compareTo(line.absoluteValue) != 0
 
-        if (movement.value.compareTo(line.absoluteValue) != 0) {
-            line.previousValue = movement.value
+        line.previousEstimated = movement.estimated
+        line.previousValue = movement.value.takeIf { movement.estimated || differentValue }
+
+        if (differentValue) {
             movement.value = line.absoluteValue
             movementService.update(movement)
         }
@@ -237,23 +239,10 @@ class WalletImportSaver(
             return
         }
 
-        val movement = movementService.undoPayment(findMovement(line))
-
-        restore(line, movement)
+        movementService.undoPaymentRestoring(findMovement(line), line.previousValue, line.previousEstimated)
 
         line.previousValue = null
         line.previousEstimated = false
-    }
-
-    private fun restore(line: ImportLine, movement: Movement) {
-
-        if (line.previousValue == null && !line.previousEstimated) {
-            return
-        }
-
-        line.previousValue?.let { movement.value = it }
-        movement.estimated = line.previousEstimated
-        movementService.update(movement)
     }
 
     private fun createBlocker(import: Import, line: ImportLine, records: WalletImportRecords): String? {

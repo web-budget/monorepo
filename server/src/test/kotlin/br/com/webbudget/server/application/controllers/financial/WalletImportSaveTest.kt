@@ -215,6 +215,74 @@ class WalletImportSaveTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should give the estimates back on undo after the classification was deactivated`() {
+        assertUndoGivesTheEstimatesBack { deactivateExpenseClassification() }
+    }
+
+    @Test
+    fun `should give the estimates back on undo after the cost center was deactivated`() {
+        assertUndoGivesTheEstimatesBack { deactivateHomeCostCenter() }
+    }
+
+    @Test
+    fun `should give the estimate back after the movement was paid again with another value`() {
+
+        val gas = launchEstimate("Gas Exemplo", "100.00")
+
+        rememberLink("gas exemplo ltda", gas)
+
+        val id = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(Entry("again-1", "2024-12-07", "-100.00", "Gas Exemplo Ltda"))
+        )
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        payAgainWithAnotherValue(gas, "135.00", """"wallet": "$WALLET"""")
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        assertOpenEstimate(gas)
+    }
+
+    private fun assertUndoGivesTheEstimatesBack(change: () -> Unit) {
+
+        val water = launchEstimate("Agua Exemplo", "100.00")
+        val gas = launchEstimate("Gas Exemplo", "100.00")
+
+        rememberLink("agua exemplo ltda", water)
+        rememberLink("gas exemplo ltda", gas)
+
+        val id = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(
+                Entry("inactive-1", "2024-12-05", "-120.00", "Agua Exemplo Ltda"),
+                Entry("inactive-2", "2024-12-07", "-100.00", "Gas Exemplo Ltda")
+            )
+        )
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        change()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        assertOpenEstimate(water)
+        assertOpenEstimate(gas)
+    }
+
+    private fun assertOpenEstimate(estimate: LaunchedEstimate) {
+
+        val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+
+        assertThat(movement.status).isEqualTo("OPEN")
+        assertThat(movement.value).isEqualByComparingTo("100.00")
+        assertThat(movement.estimated).isTrue()
+    }
+
+    @Test
     fun `should refuse to save an account statement that is not ready to be saved`() {
 
         val id = upload("account-statement.ofx", wallet = WALLET)
