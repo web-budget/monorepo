@@ -90,5 +90,6 @@ internal fun MovementsRecord.toMovement(
     payment = payment,
     invoice = invoice,
     recurringMovement = recurringMovement,
-    importReimbursement = importReimbursement
+    importReimbursement = importReimbursement,
+    estimated = estimated!!
 ).also { movement -> movement.restore(id, externalId, version, createdOn, lastUpdate) }

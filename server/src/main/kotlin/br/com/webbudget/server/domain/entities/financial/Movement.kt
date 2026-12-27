@@ -19,7 +19,8 @@ class Movement(
     var payment: Payment? = null,
     val invoice: Invoice? = null,
     val recurringMovement: RecurringMovementReference? = null,
-    val importReimbursement: MovementImportReference? = null
+    val importReimbursement: MovementImportReference? = null,
+    var estimated: Boolean = false
 ) : PersistentEntity() {
 
     fun isPaid(): Boolean = status == Status.PAID

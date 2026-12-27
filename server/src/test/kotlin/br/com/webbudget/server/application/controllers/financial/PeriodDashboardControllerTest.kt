@@ -289,9 +289,12 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
         openMovement("Far away", "EXPENSE", "999.00", DECEMBER_ID, today.plusDays(31))
         openMovement("Closed period", "EXPENSE", "111.00", 9102L, today)
         paidMovement(DECEMBER_ID, "EXPENSE", "5.00", EXPENSE_CLASSIFICATION_ID, HEALTH_ID)
+        dsl.execute("UPDATE financial.movements SET estimated = true WHERE name = 'Late bill'")
 
         period().expectBody()
             .jsonPath("$.upcoming.items.length()").isEqualTo(3)
+            .jsonPath("$.upcoming.items[0].estimated").isEqualTo(true)
+            .jsonPath("$.upcoming.items[1].estimated").isEqualTo(false)
             .jsonPath("$.upcoming.items[0].name").isEqualTo("Late bill")
             .jsonPath("$.upcoming.items[0].overdue").isEqualTo(true)
             .jsonPath("$.upcoming.items[0].financialPeriod.id").isEqualTo(AUGUST)

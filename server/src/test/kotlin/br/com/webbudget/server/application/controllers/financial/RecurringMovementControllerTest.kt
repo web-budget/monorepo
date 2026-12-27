@@ -661,12 +661,37 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.launched[0].movement.value").isEqualTo(98.4)
+            .jsonPath("$.launched[0].movement.estimated").isEqualTo(false)
             .jsonPath("$.launched[1].movement.value").isEqualTo(98.4)
+            .jsonPath("$.launched[1].movement.estimated").isEqualTo(false)
 
         launchExtra(electricity, OPEN_PERIOD, 1)
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.launched[0].movement.value").isEqualTo(150.0)
+            .jsonPath("$.launched[0].movement.estimated").isEqualTo(true)
+    }
+
+    @Test
+    fun `should suggest the value paid for an estimated launch in the next one`() {
+
+        create("Electricity", "VARIABLE", "100.00").expectStatus().isCreated
+        val id = lastRecurringId()
+
+        launch(OPEN_PERIOD, id).expectStatus().isOk
+
+        val first = dsl.selectFrom(MOVEMENTS).fetchSingle().externalId
+
+        restTestClient.patch()
+            .uri("/private/v1/financial/movements/$first/pay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"wallet": "$WALLET", "value": 80.00}""")
+            .exchange()
+            .expectStatus().isOk
+
+        launch(OTHER_OPEN_PERIOD, id).expectBody()
+            .jsonPath("$.launched[0].movement.value").isEqualTo(80.0)
+            .jsonPath("$.launched[0].movement.estimated").isEqualTo(true)
     }
 
     @Test
@@ -675,7 +700,9 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
         create("Electricity", "VARIABLE", "100.00").expectStatus().isCreated
         val id = lastRecurringId()
 
-        launch(OPEN_PERIOD, id).expectBody().jsonPath("$.launched[0].movement.value").isEqualTo(100.0)
+        launch(OPEN_PERIOD, id).expectBody()
+            .jsonPath("$.launched[0].movement.value").isEqualTo(100.0)
+            .jsonPath("$.launched[0].movement.estimated").isEqualTo(true)
 
         val first = dsl.selectFrom(MOVEMENTS).fetchSingle().externalId
 
@@ -712,6 +739,7 @@ class RecurringMovementControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk
             .expectBody()
             .jsonPath("$.launched[0].movement.value").isEqualTo(87.3)
+            .jsonPath("$.launched[0].movement.estimated").isEqualTo(false)
     }
 
     @Test

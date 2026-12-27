@@ -39,6 +39,7 @@ object ErrorCodes {
 
     const val MOVEMENT_ALREADY_PAID = "movement-already-paid"
     const val MOVEMENT_NOT_PAID = "movement-not-paid"
+    const val MOVEMENT_NOT_ESTIMATED = "movement-not-estimated"
     const val CLASSIFICATION_TYPE_MISMATCH = "classification-type-mismatch"
     const val INACTIVE_CLASSIFICATION = "inactive-classification"
     const val INACTIVE_COST_CENTER = "inactive-cost-center"

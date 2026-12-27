@@ -7,6 +7,7 @@ import br.com.webbudget.server.application.payloads.financial.MovementFilter
 import br.com.webbudget.server.application.payloads.financial.MovementListView
 import br.com.webbudget.server.application.payloads.financial.MovementMoveForm
 import br.com.webbudget.server.application.payloads.financial.MovementUpdateForm
+import br.com.webbudget.server.application.payloads.financial.MovementValueForm
 import br.com.webbudget.server.application.payloads.financial.MovementView
 import br.com.webbudget.server.application.payloads.financial.PaymentForm
 import br.com.webbudget.server.domain.entities.administration.Role
@@ -93,6 +94,14 @@ class MovementController(
         val movement = movementMapper.mapToDomain(form, findMovement(id))
 
         return ResponseEntity.ok(movementMapper.mapToView(movementService.update(movement, target)))
+    }
+
+    @PatchMapping("/{id}/value")
+    fun informValue(@PathVariable id: UUID, @RequestBody @Valid form: MovementValueForm): ResponseEntity<MovementView> {
+
+        val informed = movementService.informValue(findMovement(id), form.value!!)
+
+        return ResponseEntity.ok(movementMapper.mapToView(informed))
     }
 
     @DeleteMapping("/{id}")

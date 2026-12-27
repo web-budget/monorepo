@@ -24,7 +24,9 @@ data class PaymentForm(
     val card: UUID?,
     val paidOn: LocalDate?,
     @field:PositiveOrZero(message = IS_NEGATIVE)
-    val discount: BigDecimal?
+    val discount: BigDecimal?,
+    @field:Positive(message = IS_NOT_POSITIVE)
+    val value: BigDecimal?
 )
 
 data class BatchPaymentForm(
@@ -40,7 +42,9 @@ data class BatchPaymentLineForm(
     @field:NotNull(message = IS_NULL)
     val id: UUID?,
     @field:PositiveOrZero(message = IS_NEGATIVE)
-    val discount: BigDecimal?
+    val discount: BigDecimal?,
+    @field:Positive(message = IS_NOT_POSITIVE)
+    val value: BigDecimal?
 )
 
 data class MovementCreateForm(
@@ -79,6 +83,12 @@ data class MovementUpdateForm(
     @field:NotNull(message = IS_NULL)
     val costCenter: UUID?,
     val description: String?
+)
+
+data class MovementValueForm(
+    @field:NotNull(message = IS_NULL)
+    @field:Positive(message = IS_NOT_POSITIVE)
+    val value: BigDecimal?
 )
 
 data class MovementClassificationView(
@@ -132,6 +142,7 @@ data class MovementView(
     val name: String,
     val type: String,
     val value: BigDecimal,
+    val estimated: Boolean,
     val dueDate: LocalDate,
     val status: String,
     val overdue: Boolean,
@@ -154,6 +165,7 @@ data class MovementListView(
     val dueDate: LocalDate,
     val status: String,
     val overdue: Boolean,
+    val estimated: Boolean,
     val paymentMethod: String?,
     val classification: MovementClassificationView?,
     val costCenter: MovementCostCenterView?,
