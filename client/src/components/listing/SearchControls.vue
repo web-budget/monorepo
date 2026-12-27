@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { Search, X } from 'lucide-vue-next'
+import { X } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
+import SearchField from '@/components/listing/SearchField.vue'
 import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { MASCULINE_STATUS_OPTIONS, type StatusOption } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 
 const props = withDefaults(
   defineProps<{
@@ -83,12 +83,6 @@ function selectStatus(status: string) {
   emit('onFilterChange')
 }
 
-function resetFilter() {
-  filterValue.value = ''
-  emit('update:filter', '')
-  emit('onFilterReset')
-}
-
 function resetAll() {
   filterValue.value = ''
   emit('update:filter', '')
@@ -117,43 +111,15 @@ function resetAll() {
         <slot />
       </div>
       <div v-if="searchRow" class="flex min-w-0 items-center gap-3 md:contents">
-        <form
+        <SearchField
           v-if="props.searchable"
-          role="search"
-          class="flex min-w-0 flex-1 items-center md:basis-55"
-          @submit.prevent="searchNow()"
-        >
-          <div
-            class="border-input bg-card focus-within:border-ring focus-within:ring-ring/40 flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-150 focus-within:ring-[3px]"
-          >
-            <Input
-              type="search"
-              class="h-full flex-1 rounded-none border-0 bg-transparent text-[15px] focus-visible:ring-0 md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
-              :model-value="filterValue"
-              :placeholder="props.placeholder"
-              :aria-label="$t('search-control.field')"
-              @update:model-value="updateFilter"
-              @keydown.enter.prevent="searchNow()"
-            />
-            <button
-              v-if="filterValue"
-              type="button"
-              class="text-muted-foreground hover:text-foreground mr-1 rounded-sm p-1"
-              :aria-label="$t('search-control.actions.clear')"
-              @click="resetFilter()"
-            >
-              <X class="size-4" />
-            </button>
-            <button
-              type="submit"
-              class="border-input bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground flex h-full items-center border-l px-3.5"
-              :aria-label="$t('search-control.actions.search')"
-              :title="$t('search-control.actions.search')"
-            >
-              <Search class="size-4" />
-            </button>
-          </div>
-        </form>
+          class="min-w-0 flex-1 md:basis-55"
+          :filter="filterValue"
+          :placeholder="props.placeholder"
+          @update:filter="updateFilter"
+          @on-filter-change="searchNow()"
+          @on-filter-reset="emit('onFilterReset')"
+        />
         <slot v-if="compact" name="advanced" />
         <Button
           v-if="resetInSearchRow"
