@@ -154,10 +154,13 @@ const {
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(async () => {
-  await reload()
-  await loadResult()
-})
+const actions = useMovementActions(
+  async () => {
+    await reload()
+    await loadResult()
+  },
+  (movement) => selection.informed(movement),
+)
 
 const selection = useMovementSelection(() => pageResponse.value.content)
 const batch = useBatchPayment(async () => {
