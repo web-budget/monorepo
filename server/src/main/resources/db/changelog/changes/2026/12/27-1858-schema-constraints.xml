@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="27-1858-1" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.wallets unique external_id, fix the rows and restart; repeated external_id: ' || string_agg(external_id::text, ', '), 'ok')
+                FROM (SELECT external_id FROM registration.wallets GROUP BY external_id HAVING count(*) > 1) AS repeated_wallets
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.wallets
+                ADD CONSTRAINT wallets_external_id_key UNIQUE (external_id),
+                DROP CONSTRAINT wallets_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE registration.wallets
+                    ADD CONSTRAINT wallets_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT wallets_external_id_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-2" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.cards unique external_id, fix the rows and restart; repeated external_id: ' || string_agg(external_id::text, ', '), 'ok')
+                FROM (SELECT external_id FROM registration.cards GROUP BY external_id HAVING count(*) > 1) AS repeated_cards
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.cards
+                ADD CONSTRAINT cards_external_id_key UNIQUE (external_id),
+                DROP CONSTRAINT cards_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE registration.cards
+                    ADD CONSTRAINT cards_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT cards_external_id_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-3" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.classifications unique external_id, fix the rows and restart; repeated external_id: ' || string_agg(external_id::text, ', '), 'ok')
+                FROM (SELECT external_id FROM registration.classifications GROUP BY external_id HAVING count(*) > 1) AS repeated_classifications
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.classifications
+                ADD CONSTRAINT classifications_external_id_key UNIQUE (external_id),
+                DROP CONSTRAINT classifications_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE registration.classifications
+                    ADD CONSTRAINT classifications_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT classifications_external_id_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-4" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.financial_periods unique external_id, fix the rows and restart; repeated external_id: ' || string_agg(external_id::text, ', '), 'ok')
+                FROM (SELECT external_id FROM registration.financial_periods GROUP BY external_id HAVING count(*) > 1) AS repeated_periods
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.financial_periods
+                ADD CONSTRAINT financial_periods_external_id_key UNIQUE (external_id),
+                DROP CONSTRAINT financial_periods_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE registration.financial_periods
+                    ADD CONSTRAINT financial_periods_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT financial_periods_external_id_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-5" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping administration.roles unique name, fix the rows and restart; repeated name: ' || string_agg(name, ', '), 'ok')
+                FROM (SELECT name FROM administration.roles GROUP BY name HAVING count(*) > 1) AS repeated_roles
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE administration.roles
+                ADD CONSTRAINT roles_name_key UNIQUE (name),
+                DROP CONSTRAINT roles_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE administration.roles
+                    ADD CONSTRAINT roles_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT roles_name_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <!-- The rollback restores the constraints only: the repeated grants are gone, and they gave nothing extra. -->
+    <changeSet id="27-1858-6" author="${claude}">
+        <sql>
+            DELETE FROM administration.grants AS repeated_grants
+                USING administration.grants AS kept_grants
+                WHERE repeated_grants.id_user = kept_grants.id_user
+                  AND repeated_grants.id_role = kept_grants.id_role
+                  AND repeated_grants.id > kept_grants.id;
+            ALTER TABLE administration.grants
+                ADD CONSTRAINT grants_id_user_id_role_key UNIQUE (id_user, id_role),
+                DROP CONSTRAINT grants_id_external_id_key;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE administration.grants
+                    ADD CONSTRAINT grants_id_external_id_key UNIQUE (id, external_id),
+                    DROP CONSTRAINT grants_id_user_id_role_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-7" author="${claude}">
+        <sql>ALTER TABLE administration.users DROP CONSTRAINT users_id_external_id_key;</sql>
+        <rollback>
+            <sql>ALTER TABLE administration.users ADD CONSTRAINT users_id_external_id_key UNIQUE (id, external_id);</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-8" author="${claude}">
+        <sql>
+            ALTER TABLE administration.password_recover_attempts
+                DROP CONSTRAINT password_recover_attempts_id_external_id_key,
+                DROP CONSTRAINT password_recover_attempts_id_external_id_key1;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE administration.password_recover_attempts
+                    ADD CONSTRAINT password_recover_attempts_id_external_id_key UNIQUE (id, external_id);
+                ALTER TABLE administration.password_recover_attempts
+                    ADD CONSTRAINT password_recover_attempts_id_external_id_key1 UNIQUE (id, external_id);
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-9" author="${claude}">
+        <sql>
+            ALTER TABLE administration.account_activation_attempt
+                DROP CONSTRAINT account_activation_attempt_id_external_id_key,
+                DROP CONSTRAINT account_activation_attempt_id_external_id_key1;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE administration.account_activation_attempt
+                    ADD CONSTRAINT account_activation_attempt_id_external_id_key UNIQUE (id, external_id);
+                ALTER TABLE administration.account_activation_attempt
+                    ADD CONSTRAINT account_activation_attempt_id_external_id_key1 UNIQUE (id, external_id);
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-10" author="${claude}">
+        <sql>ALTER TABLE registration.cost_centers DROP CONSTRAINT cost_centers_id_external_id_key;</sql>
+        <rollback>
+            <sql>ALTER TABLE registration.cost_centers ADD CONSTRAINT cost_centers_id_external_id_key UNIQUE (id, external_id);</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-11" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.wallets type check, fix the rows and restart; unknown type: ' || string_agg(DISTINCT type, ', '), 'ok')
+                FROM registration.wallets WHERE type NOT IN ('BANK_ACCOUNT', 'PERSONAL', 'INVESTMENT')
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.wallets
+                ADD CONSTRAINT ck_wallets_on_type CHECK (type IN ('BANK_ACCOUNT', 'PERSONAL', 'INVESTMENT'));
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE registration.wallets DROP CONSTRAINT ck_wallets_on_type;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-12" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.classifications type check, fix the rows and restart; unknown type: ' || string_agg(DISTINCT type, ', '), 'ok')
+                FROM registration.classifications WHERE type NOT IN ('INCOME', 'EXPENSE')
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.classifications
+                ADD CONSTRAINT ck_classifications_on_type CHECK (type IN ('INCOME', 'EXPENSE'));
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE registration.classifications DROP CONSTRAINT ck_classifications_on_type;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-13" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping financial.import_lines kind check, fix the rows and restart; unknown kind: ' || string_agg(DISTINCT kind, ', '), 'ok')
+                FROM financial.import_lines
+                WHERE kind NOT IN ('REGULAR', 'PAYMENT_RECEIVED', 'INTERNATIONAL_PURCHASE_FEE', 'INTERNATIONAL_PURCHASE_FEE_REFUND', 'INVOICE_PAYMENT')
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE financial.import_lines
+                ADD CONSTRAINT ck_import_lines_on_kind CHECK (
+                    kind IN ('REGULAR', 'PAYMENT_RECEIVED', 'INTERNATIONAL_PURCHASE_FEE', 'INTERNATIONAL_PURCHASE_FEE_REFUND', 'INVOICE_PAYMENT')
+                );
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE financial.import_lines DROP CONSTRAINT ck_import_lines_on_kind;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-14" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping financial.import_lines ignore_reason check, fix the rows and restart; unknown ignore_reason: ' || string_agg(DISTINCT ignore_reason, ', '), 'ok')
+                FROM financial.import_lines
+                WHERE ignore_reason NOT IN ('payment-received', 'iof-pair', 'refund-pair', 'credit', 'already-imported', 'already-registered')
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE financial.import_lines
+                ADD CONSTRAINT ck_import_lines_on_ignore_reason CHECK (
+                    ignore_reason IS NULL
+                    OR ignore_reason IN ('payment-received', 'iof-pair', 'refund-pair', 'credit', 'already-imported', 'already-registered')
+                );
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE financial.import_lines DROP CONSTRAINT ck_import_lines_on_ignore_reason;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-15" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping registration.financial_periods dates check, fix the rows and restart; periods ending before they start: ' || string_agg(external_id::text, ', '), 'ok')
+                FROM registration.financial_periods WHERE ending_at &lt; starting_at
+            </sqlCheck>
+        </preConditions>
+        <sql>
+            ALTER TABLE registration.financial_periods
+                ADD CONSTRAINT ck_financial_periods_on_dates CHECK (starting_at &lt;= ending_at);
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE registration.financial_periods DROP CONSTRAINT ck_financial_periods_on_dates;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1858-16" author="${claude}">
+        <sql>DROP EXTENSION IF EXISTS "uuid-ossp";</sql>
+        <rollback>
+            <sql>CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
