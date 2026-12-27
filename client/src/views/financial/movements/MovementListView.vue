@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ALL_PERIODS } from '@/utils/periods'
 import { ArrowDownLeft, ArrowUpRight, Clock, Lock, Plus, ReceiptText } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -48,12 +49,7 @@ import { useMovementSelection } from '@/composables/useMovementSelection'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
-import {
-  ALL_PERIODS,
-  MOVEMENT_ADVANCED_KEYS,
-  MOVEMENT_FILTER_KEYS,
-  useMovementsStore,
-} from '@/stores/movements'
+import { MOVEMENT_ADVANCED_KEYS, MOVEMENT_FILTER_KEYS, useMovementsStore } from '@/stores/movements'
 import { choicesOfCostCenters, choicesByName, choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodResultView, MovementListView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'

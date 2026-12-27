@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { typedValues } from '@/utils/typedValues'
 import { useForm } from 'vee-validate'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -72,12 +73,6 @@ function resetToInitialState(kept: Partial<TransferFormValues> = {}) {
   form.setValues(kept)
 }
 
-function typedValues() {
-  return Object.fromEntries(
-    Object.entries(form.values).filter(([, value]) => value !== undefined),
-  ) as Partial<TransferFormValues>
-}
-
 const onSubmit = form.handleSubmit(async (values) => {
   submitting.value = true
   let created = false
@@ -102,7 +97,7 @@ const onSubmit = form.handleSubmit(async (values) => {
 
 onMounted(async () => {
   await run(() => activeWallets.load())
-  resetToInitialState(typedValues())
+  resetToInitialState(typedValues(form.values) as Partial<TransferFormValues>)
 })
 </script>
 

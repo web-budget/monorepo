@@ -1,3 +1,4 @@
+import { ALL_PERIODS } from '@/utils/periods'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { movementsApi } from '@/api/movements'
@@ -26,8 +27,6 @@ export const MOVEMENT_ADVANCED_KEYS = [
 ]
 
 export const MOVEMENT_FILTER_KEYS = ['period', ...MOVEMENT_ADVANCED_KEYS]
-
-export const ALL_PERIODS = 'all'
 
 export function toMovementQuery(query: PageQuery, filters: ExtraQuery): MovementQuery {
   const status = query.status as MovementStatusFilter

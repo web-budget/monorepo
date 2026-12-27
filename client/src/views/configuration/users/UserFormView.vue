@@ -18,7 +18,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import ApproveUserDialog from '@/components/users/ApproveUserDialog.vue'
 import ResetPasswordDialog from '@/components/users/ResetPasswordDialog.vue'
 import RoleSelectField from '@/components/users/RoleSelectField.vue'
-import { sortRoles } from '@/components/users/roles'
+import { roleChoices, sortRoles } from '@/components/users/roles'
 import UserStatusBadge from '@/components/users/UserStatusBadge.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useCrudForm } from '@/composables/useCrudForm'
@@ -90,13 +90,7 @@ const languages = computed(() =>
     label: t(`users.language.${language.toLowerCase().replace('_', '-')}`),
   })),
 )
-const roleOptions = computed(() =>
-  sortRoles(roles.value).map((role) => ({
-    value: role,
-    label: t(`users.role.${role.toLowerCase()}`),
-    description: t(`users.role-description.${role.toLowerCase()}`),
-  })),
-)
+const roleOptions = computed(() => roleChoices(t, roles.value))
 
 async function removeUser(target: UserView) {
   if (!(await confirmRemoval('users', target.name))) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { typedValues } from '@/utils/typedValues'
 import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import { useForm, type GenericObject } from 'vee-validate'
 import { computed, onMounted, watch } from 'vue'
@@ -169,10 +170,6 @@ function loadOptions() {
   })
 }
 
-function typedValues() {
-  return Object.fromEntries(Object.entries(form.values).filter(([, value]) => value !== undefined))
-}
-
 function blankValues() {
   return Object.fromEntries(
     Object.keys(form.meta.value.initialValues as GenericObject).map((field) => [field, undefined]),
@@ -194,7 +191,7 @@ function loadedDefaults() {
 async function firstDefaults() {
   await loadOptions()
   optionsLoaded = true
-  return { ...loadedDefaults(), ...typedValues() }
+  return { ...loadedDefaults(), ...typedValues(form.values) }
 }
 
 async function defaultsAfterCreating() {

@@ -1,6 +1,8 @@
 import type { AccumulatedView, FinancialPeriodListView, FinancialPeriodStatus } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 
+export const ALL_PERIODS = 'all'
+
 export function oldestOpen(
   periods: FinancialPeriodListView[],
 ): FinancialPeriodListView | undefined {
