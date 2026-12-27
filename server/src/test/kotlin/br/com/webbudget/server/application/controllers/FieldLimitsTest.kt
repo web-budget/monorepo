@@ -12,8 +12,8 @@ import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHO
 import org.springframework.test.web.servlet.client.RestTestClient
 import java.util.UUID
 
-@Sql("/sql/financial/clear-tables.sql", "/sql/administration/clear-tables.sql")
-@Sql("/sql/financial/clear-tables.sql", "/sql/administration/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
+@Sql("/sql/registration/clear-tables.sql", "/sql/administration/clear-tables.sql")
+@Sql("/sql/registration/clear-tables.sql", "/sql/administration/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
 class FieldLimitsTest : BaseIntegrationTest() {
 
     @ParameterizedTest(name = "{0} {1} {3}")
@@ -89,7 +89,7 @@ class FieldLimitsTest : BaseIntegrationTest() {
 
             val id = UUID.randomUUID()
             val name = "a".repeat(151)
-            val email = "a@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(63)}.${"e".repeat(60)}.com"
+            val email = "${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(63)}.com"
             val flag = "a".repeat(51)
 
             val user = """"defaultLanguage": "PT_BR", "roles": ["ADMINISTRATION"]"""
