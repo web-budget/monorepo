@@ -54,7 +54,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
 import { formatBalance } from '@/utils/money'
-import { accumulatedUntil, monthOf, oldestOpen } from '@/utils/periods'
+import { accumulatedUntil, monthOf, oldestOpen, periodLabel } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
 const { t, n } = useI18n()
@@ -86,9 +86,7 @@ const selected = computed(() => openPeriods.value.find((period) => period.id ===
 const periodChoices = computed(() =>
   openPeriods.value.map((period) => ({
     value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired-short')}`
-      : period.name,
+    label: periodLabel(t, period),
   })),
 )
 

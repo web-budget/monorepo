@@ -589,6 +589,16 @@ describe('RecurringMovementDetailView', () => {
       expect(dialog()!.querySelector('[data-slot="server-error"]')).toBeNull()
     })
 
+    it('does not warn about the missing period while the periods are loading', async () => {
+      vi.mocked(financialPeriodsApi.findAll).mockReturnValue(new Promise(() => undefined))
+      const { wrapper } = await render(installmentBased)
+
+      await buttonWithText(wrapper, 'Lançar no período').trigger('click')
+      await flushPromises()
+
+      expect(dialog()!.textContent).not.toContain('Não há período aberto')
+    })
+
     it('warns when there is no open period and does not let it launch', async () => {
       await openDialog(installmentBased, [])
 

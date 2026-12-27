@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h } from 'vue'
 import PageStructure from '@/components/PageStructure.vue'
 import { useAccountDialog } from '@/composables/useAccountDialog'
 import { useAuthStore } from '@/stores/auth'
@@ -57,6 +57,34 @@ describe('PageStructure', () => {
 
     expect(wrapper.find('header').exists()).toBe(true)
     expect(wrapper.find('main').text()).toContain('root')
+  })
+
+  it('mounts the page again when the route moves to another record', async () => {
+    let mounts = 0
+    const Page = defineComponent({
+      setup() {
+        mounts++
+        return () => h('div')
+      },
+    })
+    const { router, plugins } = createTestPlugins({
+      routes: [
+        { path: '/things/create', component: Page },
+        { path: '/things/:id/update', component: Page },
+      ],
+    })
+    await router.push('/things/create')
+    mount(PageStructure, { global: { plugins } })
+
+    for (const path of ['/things/a/update', '/things/a/update?page=2', '/things/b/update']) {
+      await router.push(path)
+      await flushPromises()
+    }
+    expect(mounts).toBe(3)
+
+    await router.push('/things/create')
+    await flushPromises()
+    expect(mounts).toBe(4)
   })
 
   it('renders the side menu slot inside the sidebar, under the brand and over the version', async () => {

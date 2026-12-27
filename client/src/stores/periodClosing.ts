@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { usePending } from '@/composables/usePending'
+import { findAllPages } from '@/api/allPages'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
@@ -11,8 +12,6 @@ import type {
   FinancialPeriodResultView,
   MovementListView,
 } from '@/types'
-
-const PENDING_PAGE_SIZE = 100
 
 export const usePeriodClosingStore = defineStore('periodClosing', () => {
   const summary = ref<ClosingSummaryView | null>(null)
@@ -30,18 +29,20 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
           financialPeriodsApi.findClosing(financialPeriod),
           financialPeriodsApi.findResult(financialPeriod),
           periodResultsApi.findAccumulated(),
-          movementsApi.findAll({
-            statuses: ['OPEN'],
-            financialPeriods: [financialPeriod],
-            size: PENDING_PAGE_SIZE,
-            sort: 'dueDate,asc',
-          }),
+          findAllPages((query) =>
+            movementsApi.findAll({
+              ...query,
+              statuses: ['OPEN'],
+              financialPeriods: [financialPeriod],
+              sort: 'dueDate,asc',
+            }),
+          ),
         ]),
-      ([loadedSummary, loadedResult, loadedAccumulated, openPage]) => {
+      ([loadedSummary, loadedResult, loadedAccumulated, openMovements]) => {
         summary.value = loadedSummary
         result.value = loadedResult
         accumulated.value = loadedAccumulated
-        pendencies.value = openPage.content
+        pendencies.value = openMovements
       },
     )
   }

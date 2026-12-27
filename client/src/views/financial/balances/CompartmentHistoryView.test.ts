@@ -110,6 +110,14 @@ async function render(
 }
 
 describe('CompartmentHistoryView', () => {
+  it('translates the goal of the piggy bank without vue-i18n warnings', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    await render()
+
+    expect(warn.mock.calls.join()).not.toContain('Not found parent scope')
+    warn.mockRestore()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

@@ -99,6 +99,24 @@ function approveDialogError() {
 }
 
 describe('UserListView', () => {
+  it('asks for the roles again when the approval opens without them, and shows why it cannot', async () => {
+    vi.mocked(rolesApi.findAll).mockRejectedValue(problem(500))
+    const { wrapper } = await render()
+
+    await chooseRowAction(wrapper, 1, 'Aprovar')
+    await settle()
+    expect(approveDialogError()).not.toBe('')
+
+    approveDialogButton('Cancelar').click()
+    await settle()
+    vi.mocked(rolesApi.findAll).mockResolvedValue(['DASHBOARDS', 'FINANCIAL'])
+    await chooseRowAction(wrapper, 1, 'Aprovar')
+    await settle()
+
+    expect(document.body.querySelector('#roles-DASHBOARDS')).not.toBeNull()
+    expect(approveDialogError()).toBe('')
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(rolesApi.findAll).mockResolvedValue([

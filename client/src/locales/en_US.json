@@ -1114,7 +1114,6 @@
       "card": "Card",
       "wallet": "Wallet",
       "period": "Period",
-      "expired": "{name} · expired",
       "file": "File",
       "file-info": "OFX · {size}",
       "drop": "Drop the file or click to choose",
@@ -1610,7 +1609,6 @@
     "move": {
       "title": "Move “{name}”",
       "period": "Period",
-      "expired": "expired",
       "confirm": "Move"
     },
     "close": {
@@ -2008,8 +2006,7 @@
     "status": {
       "open": "Open",
       "closed": "Closed",
-      "expired": "Open · expired",
-      "expired-short": "expired",
+      "expired": "expired",
       "closed-short": "closed"
     },
     "options": {
@@ -2800,7 +2797,6 @@
       "name-example": "E.g.: Neighborhood market",
       "period-hint": "Open periods only.",
       "classification-hint": "Expense classifications only.",
-      "expired-suffix": "expired",
       "title-edit": "Edit purchase"
     },
     "sections": {

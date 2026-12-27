@@ -9,6 +9,7 @@ import { reconciliationsApi } from '@/api/reconciliations'
 import { walletEntriesApi } from '@/api/walletEntries'
 import { walletBalancesApi } from '@/api/walletBalances'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { buttonWithText, mountView, pageOf, problem, useCompactViewport } from '@/test/crud'
@@ -288,6 +289,22 @@ function chipTexts(wrapper: Wrapper) {
 }
 
 describe('StatementView', () => {
+  it('shows the error and drops the totals when the summary fails', async () => {
+    const { wrapper } = await render()
+    vi.mocked(walletEntriesApi.findSummary).mockRejectedValue(problem(500))
+
+    wrapper
+      .getComponent(ItemsTable)
+      .vm.$emit('table-sorted', { sortField: 'value', sortOrder: 'asc' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    for (const card of ['credits', 'debits']) {
+      expect(wrapper.find(`[data-slot="${card}"] [data-slot="currency"]`).exists()).toBe(false)
+      expect(wrapper.find(`[data-slot="${card}"]`).text()).not.toContain('linha')
+    }
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(reconciliationsApi.findBalance).mockResolvedValue({

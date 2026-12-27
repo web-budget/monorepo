@@ -62,9 +62,25 @@ describe('usePeriodClosingStore', () => {
       statuses: ['OPEN'],
       financialPeriods: ['p-1'],
       size: 100,
+      page: 0,
       sort: 'dueDate,asc',
     })
     expect(store.loading).toBe(false)
+  })
+
+  it('brings every pending movement, beyond the first page', async () => {
+    serveLoad()
+    vi.mocked(movementsApi.findAll).mockImplementation((query) =>
+      Promise.resolve({
+        content: [{ id: `m-${query.page}` }],
+        page: { size: 100, number: query.page, totalElements: 101, totalPages: 2 },
+      } as never),
+    )
+    const store = usePeriodClosingStore()
+
+    await store.load('p-1')
+
+    expect(store.pendencies.map((movement) => movement.id)).toEqual(['m-0', 'm-1'])
   })
 
   it('stops loading when the load fails', async () => {

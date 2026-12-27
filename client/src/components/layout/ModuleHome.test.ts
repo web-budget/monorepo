@@ -22,6 +22,15 @@ function render(
 }
 
 describe('ModuleHome', () => {
+  it('keeps the count beside the name, so the description takes the whole width', () => {
+    const wrapper = render(configurationSection, {
+      '/configuration/users': 'Conta corrente, Banco Alfa',
+    })
+
+    const title = wrapper.find('a[data-slot="module-card"] [data-slot="module-card-title"]')
+    expect(title.find('[data-slot="module-card-count"]').text()).toBe('Conta corrente, Banco Alfa')
+  })
+
   it('shows the module title and description', () => {
     const wrapper = render(configurationSection)
 

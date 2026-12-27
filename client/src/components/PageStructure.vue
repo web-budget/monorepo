@@ -19,7 +19,9 @@ const defaultOpen = !document.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`)
       <TopBar />
       <div class="flex-1 px-4 py-4 md:px-8 md:py-6">
         <PageBreadcrumb />
-        <RouterView />
+        <RouterView v-slot="{ Component, route }">
+          <component :is="Component" :key="String(route.params.id ?? '')" />
+        </RouterView>
       </div>
     </SidebarInset>
   </SidebarProvider>

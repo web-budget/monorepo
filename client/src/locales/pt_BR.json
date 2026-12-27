@@ -1114,7 +1114,6 @@
       "card": "Cartão",
       "wallet": "Carteira",
       "period": "Período",
-      "expired": "{name} · expirado",
       "file": "Arquivo",
       "file-info": "OFX · {size}",
       "drop": "Arraste o arquivo ou clique para escolher",
@@ -1610,7 +1609,6 @@
     "move": {
       "title": "Mover “{name}”",
       "period": "Período",
-      "expired": "expirado",
       "confirm": "Mover"
     },
     "close": {
@@ -2008,8 +2006,7 @@
     "status": {
       "open": "Aberto",
       "closed": "Encerrado",
-      "expired": "Aberto · expirado",
-      "expired-short": "expirado",
+      "expired": "expirado",
       "closed-short": "encerrado"
     },
     "options": {
@@ -2800,7 +2797,6 @@
       "name-example": "Ex.: Mercado do bairro",
       "period-hint": "Só períodos abertos.",
       "classification-hint": "Só classificações de despesa.",
-      "expired-suffix": "expirado",
       "title-edit": "Editar compra"
     },
     "sections": {

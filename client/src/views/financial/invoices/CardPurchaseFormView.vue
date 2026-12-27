@@ -31,6 +31,7 @@ import { useRecurringMovementsStore } from '@/stores/recurringMovements'
 import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
+import { periodLabel } from '@/utils/periods'
 
 const props = defineProps<{ id?: string }>()
 
@@ -108,9 +109,7 @@ const periodChoices = computed(() =>
     .filter((period) => period.status === 'OPEN' || period.id === form.values.financialPeriod)
     .map((period) => ({
       value: period.id,
-      label: period.expired
-        ? `${period.name} · ${t('card-purchase.form.expired-suffix')}`
-        : period.name,
+      label: periodLabel(t, { name: period.name, expired: period.expired }),
     })),
 )
 const costCenterChoices = computed(() =>

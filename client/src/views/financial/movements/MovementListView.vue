@@ -59,6 +59,7 @@ import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
+import { periodLabel } from '@/utils/periods'
 
 const APPLIED_FILTER_KEYS = ['filter', 'status', ...MOVEMENT_FILTER_KEYS]
 
@@ -187,20 +188,11 @@ const selectedPeriod = computed(() =>
   filterOptions.periods.value.find((period) => period.id === filters.value.period),
 )
 
-function periodLabel(period: { name: string; expired: boolean; status: string }) {
-  if (period.expired) {
-    return `${period.name} · ${t('financial-period.status.expired-short')}`
-  }
-  return period.status === 'CLOSED'
-    ? `${period.name} · ${t('financial-period.status.closed-short')}`
-    : period.name
-}
-
 const periodChoices = computed(() => [
   { value: ALL_PERIODS, label: t('movement.filters.all-periods') },
   ...filterOptions.periods.value.map((period) => ({
     value: period.id,
-    label: periodLabel(period),
+    label: periodLabel(t, period),
   })),
 ])
 
@@ -482,7 +474,7 @@ onMounted(async () => {
           glued
         >
           <template #note>
-            <span data-slot="paid-note">
+            <span data-slot="paid-note" class="whitespace-normal">
               <i18n-t
                 v-if="periodResult.paidOnCard > 0"
                 keypath="movement.summary.paid-note-on-card"
