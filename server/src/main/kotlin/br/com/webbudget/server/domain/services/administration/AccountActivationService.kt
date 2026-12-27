@@ -3,7 +3,6 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.AccountActivationAttempt
 import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_TOKEN
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -41,15 +40,15 @@ class AccountActivationService(
     fun activate(token: UUID, userEmail: String) {
 
         val attempt = accountActivationAttemptRepository.findPendingByTokenAndUserEmail(token, userEmail)
-            ?: throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            ?: throw DomainException.invalidToken(userEmail)
 
         if (attempt.validity.isBefore(LocalDateTime.now())) {
             logger.debug { "Account activation token has expired on [${attempt.validity}]" }
-            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            throw DomainException.invalidToken(userEmail)
         }
 
         if (attempt.user.active || attempt.user.status == UserStatus.BLOCKED) {
-            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            throw DomainException.invalidToken(userEmail)
         }
 
         attempt.activatedOn = LocalDateTime.now()

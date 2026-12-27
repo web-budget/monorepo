@@ -4,7 +4,6 @@ import br.com.webbudget.server.infrastructure.config.GravatarProperties
 import br.com.webbudget.server.infrastructure.gravatar.GravatarClient
 import br.com.webbudget.server.infrastructure.gravatar.GravatarResult
 import org.springframework.stereotype.Service
-import java.security.MessageDigest
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -58,8 +57,5 @@ class AvatarService(
         private val FAILURE_VALIDITY = Duration.ofMinutes(5)
 
         fun hashOf(email: String): String = sha256Hex(email.trim().lowercase().toByteArray())
-
-        fun sha256Hex(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }
