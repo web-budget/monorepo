@@ -7,8 +7,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
-defineProps<{ label?: string }>()
+defineProps<{ label?: string; contentClass?: string }>()
 </script>
 
 <template>
@@ -18,7 +19,7 @@ defineProps<{ label?: string }>()
         <Ellipsis />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" class="min-w-44">
+    <DropdownMenuContent align="end" :class="cn('min-w-44', contentClass)">
       <slot />
       <template v-if="$slots.danger">
         <DropdownMenuSeparator />

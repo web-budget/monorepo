@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PurchaseInstallmentBadge from '@/components/invoices/PurchaseInstallmentBadge.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableHead, TableRow } from '@/components/ui/table'
 import type { CardPurchaseListView } from '@/types'
@@ -40,24 +41,21 @@ function isOpen(group: PurchaseGroup) {
 </script>
 
 <template>
-  <div
+  <ListStateCompact
     v-if="groups.length === 0"
-    class="grid justify-items-center gap-2 px-6 py-12 text-center"
     data-slot="no-result"
+    :icon="Search"
+    :title="$t('credit-card-invoice.detail.no-result')"
+    :message="
+      searchText
+        ? $t('credit-card-invoice.detail.no-result-query', { query: searchText })
+        : $t('credit-card-invoice.detail.no-result-filters')
+    "
   >
-    <Search class="text-muted-foreground size-6" />
-    <p class="font-medium">{{ $t('credit-card-invoice.detail.no-result') }}</p>
-    <span class="text-muted-foreground text-sm">
-      {{
-        searchText
-          ? $t('credit-card-invoice.detail.no-result-query', { query: searchText })
-          : $t('credit-card-invoice.detail.no-result-filters')
-      }}
-    </span>
     <Button type="button" variant="outline" size="sm" @click="emit('clear')">
       {{ $t('credit-card-invoice.list.no-result-action') }}
     </Button>
-  </div>
+  </ListStateCompact>
   <table v-else-if="!compact" class="w-full border-separate border-spacing-0 text-sm">
     <thead>
       <tr>
