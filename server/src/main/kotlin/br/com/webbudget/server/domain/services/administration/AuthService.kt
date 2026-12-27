@@ -13,7 +13,6 @@ import br.com.webbudget.server.domain.exceptions.InvalidCurrentPasswordException
 import br.com.webbudget.server.domain.exceptions.InvalidGoogleLinkTokenException
 import br.com.webbudget.server.domain.exceptions.InvalidTotpCodeException
 import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
-import br.com.webbudget.server.domain.exceptions.TotpAlreadyEnabledException
 import br.com.webbudget.server.domain.security.CurrentUser
 import br.com.webbudget.server.domain.security.CurrentUserProvider
 import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
@@ -24,8 +23,6 @@ import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.LoginAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.PasswordChangeAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
-import br.com.webbudget.server.infrastructure.config.security.TotpAccountAttemptLimiter
-import br.com.webbudget.server.infrastructure.config.security.TotpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.toAuthorities
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import jakarta.servlet.http.HttpServletRequest
@@ -45,8 +42,6 @@ class AuthService(
     private val passwordEncoder: PasswordEncoder,
     private val ipAttemptLimiter: IpAttemptLimiter,
     private val loginAttemptLimiter: LoginAttemptLimiter,
-    private val totpAttemptLimiter: TotpAttemptLimiter,
-    private val totpAccountAttemptLimiter: TotpAccountAttemptLimiter,
     private val passwordChangeAttemptLimiter: PasswordChangeAttemptLimiter,
     private val totpService: TotpService,
     private val trustedDeviceService: TrustedDeviceService,
@@ -91,7 +86,7 @@ class AuthService(
             return LoginResult.TotpRequired
         }
 
-        verifyTotpCode(user, totpCode, clientIp)
+        totpService.verify(user, totpCode, clientIp)
 
         if (trustDevice) {
             trustedDeviceService.trust(user.id!!, request, response)
@@ -104,17 +99,7 @@ class AuthService(
 
         demoModeGuard.assertNotProtectedAccount(email)
 
-        val user = verifyCredentials(email, password, clientIp)
-
-        if (user.totpEnabled) {
-            throw TotpAlreadyEnabledException()
-        }
-
-        val secret = totpService.generateSecret()
-
-        userRepository.updateTotpSecret(user.id!!, secret)
-
-        return TotpEnrollment(secret, totpService.qrCodeDataUri(user.email, secret))
+        return totpService.enroll(verifyCredentials(email, password, clientIp))
     }
 
     fun confirmTotpEnrollment(
@@ -130,15 +115,7 @@ class AuthService(
 
         val user = verifyCredentials(email, password, clientIp)
 
-        if (user.totpEnabled) {
-            throw TotpAlreadyEnabledException()
-        }
-
-        val secret = verifyTotpCode(user, code, clientIp)
-
-        if (!userRepository.enableTotp(user.id!!, secret)) {
-            throw TotpAlreadyEnabledException()
-        }
+        totpService.confirmEnrollment(user, code, clientIp)
 
         return establishSession(CurrentUser.from(user).copy(totpEnabled = true), request, response)
     }
@@ -205,7 +182,7 @@ class AuthService(
             }
 
             try {
-                verifyTotpCode(user, totpCode, clientIp)
+                totpService.verify(user, totpCode, clientIp)
             } catch (exception: InvalidTotpCodeException) {
                 googleLinkTokenStore.burn(linkToken)
                 throw exception
@@ -227,30 +204,6 @@ class AuthService(
     }
 
     fun currentSession(): CurrentUser = currentUserProvider.getSessionUser()
-
-    @Transactional
-    fun changeDueDateNotices(enabled: Boolean): CurrentUser {
-
-        userRepository.updateDueDateNotices(currentUserProvider.getSessionUser().id, enabled)
-
-        return currentUserProvider.getSessionUser()
-    }
-
-    @Transactional
-    fun changeName(name: String): CurrentUser {
-
-        userRepository.updateName(currentUserProvider.getSessionUser().id, name.trim())
-
-        return currentUserProvider.getSessionUser()
-    }
-
-    @Transactional
-    fun changeLanguage(language: Language): CurrentUser {
-
-        userRepository.updateDefaultLanguage(currentUserProvider.getSessionUser().id, language)
-
-        return currentUserProvider.getSessionUser()
-    }
 
     fun changePassword(
         currentPassword: String,
@@ -321,43 +274,6 @@ class AuthService(
             user
         }
 
-    private fun verifyTotpCode(user: User, code: String, clientIp: String): String {
-
-        val attemptKey = AttemptKeys.of(user.email, clientIp)
-        val accountKey = requireNotNull(user.externalId).toString()
-
-        totpAttemptLimiter.checkNotLocked(attemptKey)
-        totpAccountAttemptLimiter.acquire(accountKey)
-
-        var resolved = false
-
-        try {
-
-            ipAttemptLimiter.reserve(clientIp).use { addressAttempt ->
-
-                val secret = userRepository.findTotpSecret(user.id!!)
-
-                if (secret == null || !totpService.isCodeValid(secret, code)) {
-                    totpAccountAttemptLimiter.recordFailure(accountKey)
-                    resolved = true
-                    totpAttemptLimiter.recordFailure(attemptKey)
-                    addressAttempt.fail()
-                    throw InvalidTotpCodeException()
-                }
-
-                totpAccountAttemptLimiter.recordSuccess(accountKey)
-                resolved = true
-                totpAttemptLimiter.recordSuccess(attemptKey)
-
-                return secret
-            }
-        } finally {
-            if (!resolved) {
-                totpAccountAttemptLimiter.release(accountKey)
-            }
-        }
-    }
-
     private fun authenticated(user: User, request: HttpServletRequest, response: HttpServletResponse): LoginResult =
         LoginResult.Authenticated(establishSession(CurrentUser.from(user), request, response))
 
@@ -416,11 +332,6 @@ class AuthService(
         private const val UNKNOWN_USER_PASSWORD = "unknown-user-password"
     }
 }
-
-data class TotpEnrollment(
-    val secretKey: String,
-    val qrCodeDataUri: String
-)
 
 data class GoogleIdentity(
     val subject: String,

@@ -8,18 +8,4 @@ import java.time.Clock
 class LoginAttemptLimiter(
     securityProperties: SecurityProperties,
     clock: Clock
-) {
-
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.login.maxAttempts,
-        baseDuration = securityProperties.login.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.login.failureWindow
-    )
-
-    fun reserve(attemptKey: String): AttemptReservation = tracker.reserve(attemptKey) ?: throw TooManyLoginAttemptsException()
-
-    fun recordFailure(attemptKey: String) = tracker.recordFailure(attemptKey)
-
-    fun recordSuccess(attemptKey: String) = tracker.recordSuccess(attemptKey)
-}
+) : AttemptLimiter(securityProperties.login, clock, ::TooManyLoginAttemptsException)

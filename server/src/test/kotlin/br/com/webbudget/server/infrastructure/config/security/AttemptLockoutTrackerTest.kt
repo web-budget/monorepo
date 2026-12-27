@@ -203,12 +203,7 @@ class AttemptLockoutTrackerTest {
         maxAttempts: Int,
         failureWindow: Duration? = null,
         baseDuration: Duration = BASE_DURATION
-    ) = AttemptLockoutTracker(
-        maxAttempts = maxAttempts,
-        baseDuration = baseDuration,
-        clock = clock,
-        failureWindow = failureWindow
-    )
+    ) = AttemptLockoutTracker(SecurityProperties.LockoutProperties(maxAttempts, baseDuration, failureWindow), clock)
 
     companion object {
         private const val KEY = "user@webbudget.com.br|203.0.113.1"
