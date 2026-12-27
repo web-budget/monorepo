@@ -209,7 +209,7 @@ class CardImportSaver(
     }
 
     private fun pay(import: Import, line: ImportLine, movement: Movement, invoice: Invoice) {
-        movementService.pay(movement, Payment(wallet = null, paidOn = line.postedOn, card = import.card), invoice)
+        movementService.pay(movement, Payment(wallet = null, paidOn = line.postedOn, card = import.card, invoice = invoice))
     }
 
     private fun adjustValue(movement: Movement, line: ImportLine) {

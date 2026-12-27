@@ -15,6 +15,7 @@ import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.insertRows
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
+import br.com.webbudget.server.infrastructure.repository.typedValue
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.records.ImportLinesRecord
 import br.com.webbudget.server.jooq.financial.tables.references.COMPARTMENT_MOVEMENTS
@@ -303,7 +304,7 @@ class ImportLineRepository(
         importLines.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
 
             val rows = chunk.map { line ->
-                DSL.row(resultValues(line).map { (field, value) -> typed(field, value) })
+                DSL.row(resultValues(line).map { (field, value) -> typedValue(field, value) })
             }
 
             val columns = resultValues(chunk.first()).keys.map { it.name }
@@ -329,9 +330,6 @@ class ImportLineRepository(
         IMPORT_LINES.PREVIOUS_VALUE to line.previousValue,
         IMPORT_LINES.PREVIOUS_ESTIMATED to line.previousEstimated
     )
-
-    private fun <T> typed(field: Field<T>, value: Any?): Field<T> =
-        DSL.value(field.dataType.convert(value), field.dataType).cast(field.dataType)
 
     private fun ImportLineCriteria.toCondition(): Condition = DSL.and(
         listOfNotNull(
