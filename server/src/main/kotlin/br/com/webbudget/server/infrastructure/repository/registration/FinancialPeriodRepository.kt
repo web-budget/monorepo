@@ -7,14 +7,18 @@ import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_RESULTS
 import br.com.webbudget.server.jooq.registration.tables.FinancialPeriods
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Record
+import org.jooq.SelectWhereStep
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -31,8 +35,19 @@ class FinancialPeriodRepository(
             .fetchOne { record -> record.toFinancialPeriod() }
     }
 
-    fun findAll(filter: String?, statuses: Collection<Status>, pageable: Pageable): PagedModel<FinancialPeriod> =
-        page(pageable) { financialPeriods -> filterCondition(financialPeriods, filter, statuses) }
+    fun findAll(filter: String?, statuses: Collection<Status>, pageable: Pageable): PagedModel<FinancialPeriodListing> {
+
+        val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
+        val periodResults = PERIOD_RESULTS.`as`("period_results")
+
+        val select = dsl.select(*financialPeriods.fields(), periodResults.RESULT)
+            .from(financialPeriods)
+            .leftJoin(periodResults).on(periodResults.ID_FINANCIAL_PERIOD.eq(financialPeriods.ID))
+
+        return page(pageable, financialPeriods, filterCondition(financialPeriods, filter, statuses), select) { record ->
+            FinancialPeriodListing(record.into(financialPeriods).toFinancialPeriod(), record.get(periodResults.RESULT))
+        }
+    }
 
     fun countByStatus(filter: String?): Map<Status, Int> {
 
@@ -46,8 +61,15 @@ class FinancialPeriodRepository(
             .associate { record -> Status.valueOf(record.value1()!!) to record.value2()!! }
     }
 
-    fun findByStatus(status: Status, pageable: Pageable): PagedModel<FinancialPeriod> =
-        page(pageable) { financialPeriods -> financialPeriods.STATUS.eq(status.name) }
+    fun findByStatus(status: Status, pageable: Pageable): PagedModel<FinancialPeriod> {
+
+        val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
+        val condition = financialPeriods.STATUS.eq(status.name)
+
+        return page(pageable, financialPeriods, condition, dsl.selectFrom(financialPeriods)) { record ->
+            record.toFinancialPeriod()
+        }
+    }
 
     fun existsByName(name: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(
         dsl.selectOne().from(FINANCIAL_PERIODS)
@@ -148,10 +170,13 @@ class FinancialPeriodRepository(
             )
         )
 
-    private fun page(pageable: Pageable, condition: (FinancialPeriods) -> Condition): PagedModel<FinancialPeriod> {
-
-        val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
-        val filter = condition(financialPeriods)
+    private fun <R : Record, T : Any> page(
+        pageable: Pageable,
+        financialPeriods: FinancialPeriods,
+        condition: Condition,
+        select: SelectWhereStep<R>,
+        mapper: (R) -> T
+    ): PagedModel<T> {
 
         val sortable = mapOf(
             "name" to financialPeriods.NAME,
@@ -163,15 +188,18 @@ class FinancialPeriodRepository(
             "createdOn" to financialPeriods.CREATED_ON
         )
 
-        val content = dsl.selectFrom(financialPeriods)
-            .where(filter)
+        val content = select
+            .where(condition)
             .orderBy(pageable.toOrderBy(sortable, financialPeriods.CREATED_ON, financialPeriods.ID))
             .limit(pageable.pageSize)
             .offset(pageable.offset)
-            .fetch { record -> record.toFinancialPeriod() }
+            .fetch()
+            .map { record -> mapper(record) }
 
-        val total = dsl.fetchCount(financialPeriods, filter)
+        val total = dsl.fetchCount(financialPeriods, condition)
 
         return pagedModelOf(content, pageable, total.toLong())
     }
 }
+
+data class FinancialPeriodListing(val financialPeriod: FinancialPeriod, val result: BigDecimal?)
