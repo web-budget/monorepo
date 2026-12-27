@@ -49,7 +49,7 @@ class WalletEntryMapper(
 
     fun mapToDetailView(line: StatementLine, wallet: WalletReference): WalletEntryView =
         mapToView(line).copy(
-            wallet = NamedReferenceView(wallet.externalId, wallet.name),
+            wallet = wallet.toView(),
             compartment = line.compartment?.let {
                 StatementEntryCompartmentView(it.externalId, it.name, it.movementExternalId, it.movementDirection.name, it.note)
             },
@@ -119,8 +119,8 @@ class WalletEntryMapper(
         createdOn = transfer.createdOn!!,
         value = transfer.value,
         description = transfer.description,
-        fromWallet = NamedReferenceView(transfer.fromWallet.externalId, transfer.fromWallet.name),
-        toWallet = NamedReferenceView(transfer.toWallet.externalId, transfer.toWallet.name),
+        fromWallet = transfer.fromWallet.toView(),
+        toWallet = transfer.toWallet.toView(),
         returnedTransfer = transfer.returnedTransferExternalId,
         returned = transfer.returned,
         returnOf = transfer.returnedTransferExternalId?.let { TransferReferenceView(it, transfer.returnedTransferCreatedOn!!) },

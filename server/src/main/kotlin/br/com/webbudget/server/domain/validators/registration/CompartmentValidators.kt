@@ -75,6 +75,8 @@ class CompartmentTargetValueValidator : CompartmentValidator {
 }
 
 @Component
+@OnCreateValidation
+@OnUpdateValidation
 class CompartmentTargetDateValidator : CompartmentScheduleValidator {
 
     override fun validate(value: CompartmentSchedule) {

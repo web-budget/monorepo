@@ -3,7 +3,6 @@ package br.com.webbudget.server.application.payloads.financial
 import br.com.webbudget.server.application.payloads.NamedReferenceView
 import com.fasterxml.jackson.annotation.JsonInclude
 import java.math.BigDecimal
-import java.util.UUID
 
 data class OverviewTotalsView(
     val revenues: BigDecimal,

@@ -167,7 +167,7 @@ class MovementMapper(
             invoices = summary.invoices.map { mapToInvoiceView(it) },
             openInvoices = summary.openInvoices.map { mapToInvoiceView(it) },
             emptyInvoices = summary.emptyInvoices.map { mapToInvoiceView(it) },
-            nextOpenPeriod = summary.nextOpenPeriod?.let { it.toClosingView() },
+            nextOpenPeriod = summary.nextOpenPeriod?.toClosingView(),
             targetPeriods = summary.targetPeriods.map { it.toClosingView() },
             canClose = summary.canClose
         )

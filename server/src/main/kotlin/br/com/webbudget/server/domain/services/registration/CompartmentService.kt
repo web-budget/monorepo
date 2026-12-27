@@ -26,14 +26,17 @@ class CompartmentService(
     private val updateValidators: List<CompartmentValidator>,
     @OnDeleteValidation
     private val deletionValidators: List<CompartmentValidator>,
-    private val scheduleValidators: List<CompartmentScheduleValidator>
+    @OnCreateValidation
+    private val creationScheduleValidators: List<CompartmentScheduleValidator>,
+    @OnUpdateValidation
+    private val updateScheduleValidators: List<CompartmentScheduleValidator>
 ) {
 
     @Transactional
     fun create(compartment: Compartment, today: LocalDate): UUID {
 
         creationValidators.forEach { it.validate(compartment) }
-        validateSchedule(compartment, today)
+        validateSchedule(creationScheduleValidators, compartment, today)
 
         return compartmentRepository.insert(compartment).externalId!!
     }
@@ -42,7 +45,7 @@ class CompartmentService(
     fun update(compartment: Compartment, today: LocalDate): Compartment {
 
         updateValidators.forEach { it.validate(compartment) }
-        validateSchedule(compartment, today)
+        validateSchedule(updateScheduleValidators, compartment, today)
 
         return compartmentRepository.update(compartment)
     }
@@ -60,10 +63,14 @@ class CompartmentService(
         compartmentRepository.delete(current)
     }
 
-    private fun validateSchedule(compartment: Compartment, today: LocalDate) {
+    private fun validateSchedule(
+        validators: List<CompartmentScheduleValidator>,
+        compartment: Compartment,
+        today: LocalDate
+    ) {
 
         val schedule = CompartmentSchedule(compartment = compartment, today = today)
 
-        scheduleValidators.forEach { it.validate(schedule) }
+        validators.forEach { it.validate(schedule) }
     }
 }
