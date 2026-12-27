@@ -9,7 +9,7 @@ import br.com.webbudget.server.application.payloads.registration.WalletListView
 import br.com.webbudget.server.application.payloads.registration.WalletUpdateForm
 import br.com.webbudget.server.application.payloads.registration.WalletView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.WalletService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -51,7 +51,7 @@ class WalletController(
     fun getById(@PathVariable id: UUID): ResponseEntity<WalletView> = walletRepository.findByExternalId(id)
         ?.let { walletMapper.mapToView(it) }
         ?.let { ResponseEntity.ok(it) }
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: WalletCreateForm): ResponseEntity<Void> {
@@ -66,8 +66,7 @@ class WalletController(
     @PutMapping("/{id}")
     fun update(@PathVariable id: UUID, @RequestBody @Valid form: WalletUpdateForm): ResponseEntity<WalletView> {
 
-        val wallet = walletRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val wallet = findWallet(id)
 
         walletMapper.mapToDomain(form, wallet)
 
@@ -77,11 +76,12 @@ class WalletController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val wallet = walletRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val wallet = findWallet(id)
 
         walletService.delete(wallet)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findWallet(id: UUID) = walletRepository.findByExternalId(id).orNotFound()
 }

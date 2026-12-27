@@ -5,7 +5,7 @@ import br.com.webbudget.server.application.payloads.financial.StatementFilter
 import br.com.webbudget.server.application.payloads.financial.StatementSummaryView
 import br.com.webbudget.server.application.payloads.financial.WalletEntryView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.StatementCriteria
@@ -36,7 +36,7 @@ class WalletEntryController(
         pageable: Pageable
     ): ResponseEntity<PagedModel<WalletEntryView>> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         return walletEntryRepository.findAll(wallet.id, filter.toCriteria(), pageable)
             .map { walletEntryMapper.mapToView(it) }
@@ -46,7 +46,7 @@ class WalletEntryController(
     @GetMapping("/{id}/statement/summary")
     fun getStatementSummary(@PathVariable id: UUID, filter: StatementFilter): ResponseEntity<StatementSummaryView> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         return ResponseEntity.ok(walletEntryMapper.mapToView(walletEntryRepository.summarize(wallet.id, filter.toCriteria())))
     }
@@ -54,9 +54,9 @@ class WalletEntryController(
     @GetMapping("/{id}/statement/{entryId}")
     fun getStatementEntry(@PathVariable id: UUID, @PathVariable entryId: UUID): ResponseEntity<WalletEntryView> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
-        val line = walletEntryRepository.findByExternalId(wallet.id, entryId) ?: throw ResourceNotFoundException()
+        val line = walletEntryRepository.findByExternalId(wallet.id, entryId).orNotFound()
 
         return ResponseEntity.ok(walletEntryMapper.mapToDetailView(line, wallet))
     }

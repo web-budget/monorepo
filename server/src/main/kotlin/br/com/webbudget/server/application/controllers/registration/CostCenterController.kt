@@ -9,7 +9,7 @@ import br.com.webbudget.server.application.payloads.registration.CostCenterListV
 import br.com.webbudget.server.application.payloads.registration.CostCenterUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CostCenterView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.CostCenterService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -51,7 +51,7 @@ class CostCenterController(
     fun getById(@PathVariable id: UUID): ResponseEntity<CostCenterView> = costCenterRepository.findByExternalId(id)
         ?.let { costCenterMapper.mapToView(it) }
         ?.let { ResponseEntity.ok(it) }
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: CostCenterCreateForm): ResponseEntity<Void> {
@@ -66,8 +66,7 @@ class CostCenterController(
     @PutMapping("/{id}")
     fun update(@PathVariable id: UUID, @RequestBody @Valid form: CostCenterUpdateForm): ResponseEntity<CostCenterView> {
 
-        val costCenter = costCenterRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val costCenter = findCostCenter(id)
 
         costCenterMapper.mapToDomain(form, costCenter)
 
@@ -77,11 +76,12 @@ class CostCenterController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val costCenter = costCenterRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val costCenter = findCostCenter(id)
 
         costCenterService.delete(costCenter)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findCostCenter(id: UUID) = costCenterRepository.findByExternalId(id).orNotFound()
 }

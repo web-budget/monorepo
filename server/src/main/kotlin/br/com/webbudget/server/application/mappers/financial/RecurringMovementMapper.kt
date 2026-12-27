@@ -23,7 +23,7 @@ import br.com.webbudget.server.domain.entities.financial.RecurringLaunchEntry
 import br.com.webbudget.server.domain.entities.financial.RecurringLaunchReport
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.entities.financial.RecurringValue
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 
@@ -121,10 +121,10 @@ class RecurringMovementMapper(
         autoLaunch = form.autoLaunch!!,
         active = true,
         classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException(),
-        card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+            .orNotFound(),
+        card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() }
     )
 
     fun mapToDomain(form: RecurringMovementUpdateForm, recurringMovement: RecurringMovement): RecurringMovement =
@@ -134,10 +134,10 @@ class RecurringMovementMapper(
             this.installments = form.installments
             this.autoLaunch = form.autoLaunch!!
             this.classification = movementReferenceRepository.findClassification(form.classification!!)
-                ?: throw ResourceNotFoundException()
+                .orNotFound()
             this.costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-                ?: throw ResourceNotFoundException()
-            this.card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+                .orNotFound()
+            this.card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() }
         }
 
     fun mapToDomain(form: RecurringLaunchForm): List<LaunchRequest> =

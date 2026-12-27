@@ -9,7 +9,7 @@ import br.com.webbudget.server.application.payloads.registration.ClassificationL
 import br.com.webbudget.server.application.payloads.registration.ClassificationUpdateForm
 import br.com.webbudget.server.application.payloads.registration.ClassificationView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.ClassificationService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -52,7 +52,7 @@ class ClassificationController(
         classificationRepository.findByExternalId(id)
             ?.let { classificationMapper.mapToView(it) }
             ?.let { ResponseEntity.ok(it) }
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: ClassificationCreateForm): ResponseEntity<Void> {
@@ -70,8 +70,7 @@ class ClassificationController(
         @RequestBody @Valid form: ClassificationUpdateForm
     ): ResponseEntity<ClassificationView> {
 
-        val classification = classificationRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val classification = findClassification(id)
 
         classificationMapper.mapToDomain(form, classification)
 
@@ -81,11 +80,12 @@ class ClassificationController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val classification = classificationRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val classification = findClassification(id)
 
         classificationService.delete(classification)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findClassification(id: UUID) = classificationRepository.findByExternalId(id).orNotFound()
 }

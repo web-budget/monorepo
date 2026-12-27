@@ -14,7 +14,7 @@ import br.com.webbudget.server.application.payloads.financial.MovementView
 import br.com.webbudget.server.application.payloads.financial.PaymentForm
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Movement
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.MovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementCriteria
@@ -165,12 +165,12 @@ class MovementController(
     )
 
     private fun findMovement(id: UUID) = movementRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     private fun findMovements(ids: List<UUID>): List<Movement> {
 
         val movements = movementRepository.findByExternalIds(ids).associateBy { it.externalId }
 
-        return ids.map { movements[it] ?: throw ResourceNotFoundException() }
+        return ids.map { movements[it].orNotFound() }
     }
 }

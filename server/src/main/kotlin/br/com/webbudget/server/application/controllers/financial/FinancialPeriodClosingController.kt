@@ -5,7 +5,7 @@ import br.com.webbudget.server.application.payloads.financial.ClosingSummaryView
 import br.com.webbudget.server.application.payloads.financial.FinancialPeriodResultView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.ClosingSummaryService
 import br.com.webbudget.server.domain.services.financial.FinancialPeriodClosingService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
@@ -56,5 +56,5 @@ class FinancialPeriodClosingController(
     }
 
     private fun findFinancialPeriod(id: UUID): FinancialPeriodReference =
-        movementReferenceRepository.findFinancialPeriod(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findFinancialPeriod(id).orNotFound()
 }

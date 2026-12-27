@@ -5,7 +5,7 @@ import br.com.webbudget.server.application.payloads.financial.WalletBalanceView
 import br.com.webbudget.server.application.payloads.financial.WalletBalancesView
 import br.com.webbudget.server.application.payloads.registration.WalletFilter
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.WalletBalanceService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -46,7 +46,7 @@ class WalletBalanceController(
     fun getById(@PathVariable id: UUID): ResponseEntity<WalletBalanceView> {
 
         val wallet = walletRepository.findWithBalancesByExternalId(id)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val upcomingInvoices = walletBalanceService.upcomingInvoices(listOf(wallet), LocalDate.now())
 

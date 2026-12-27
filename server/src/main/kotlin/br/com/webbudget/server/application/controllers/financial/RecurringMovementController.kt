@@ -14,7 +14,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringMovementV
 import br.com.webbudget.server.application.payloads.financial.RecurringValueForm
 import br.com.webbudget.server.application.payloads.financial.RecurringValueView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.RecurringLaunchService
 import br.com.webbudget.server.domain.services.financial.RecurringMovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
@@ -130,7 +130,7 @@ class RecurringMovementController(
     fun launch(@RequestBody @Valid form: RecurringLaunchForm): ResponseEntity<RecurringLaunchView> {
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val report = recurringLaunchService.launch(financialPeriod, recurringMovementMapper.mapToDomain(form))
 
@@ -146,7 +146,7 @@ class RecurringMovementController(
         val recurringMovement = findRecurringMovement(id)
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val report = recurringLaunchService.launchExtra(recurringMovement, financialPeriod, form.quantity!!, form.value)
 
@@ -165,5 +165,5 @@ class RecurringMovementController(
     )
 
     private fun findRecurringMovement(id: UUID) = recurringMovementRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

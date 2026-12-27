@@ -9,7 +9,7 @@ import br.com.webbudget.server.application.payloads.financial.CompartmentMovemen
 import br.com.webbudget.server.application.payloads.financial.CompartmentReserveView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.CompartmentReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.CompartmentMovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.CompartmentMovementRepository
@@ -59,7 +59,7 @@ class CompartmentMovementController(
     ): ResponseEntity<CompartmentMovementPositionView> {
 
         val position = compartmentMovementRepository.findPosition(findCompartment(id, compartmentId).id, movementId, pageable)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         return ResponseEntity.ok(CompartmentMovementPositionView(position))
     }
@@ -87,5 +87,5 @@ class CompartmentMovementController(
         ResponseEntity.ok(CompartmentReserveView(compartmentRepository.sumReserveBalance()))
 
     private fun findCompartment(id: UUID, compartmentId: UUID): CompartmentReference =
-        movementReferenceRepository.findCompartment(id, compartmentId) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findCompartment(id, compartmentId).orNotFound()
 }

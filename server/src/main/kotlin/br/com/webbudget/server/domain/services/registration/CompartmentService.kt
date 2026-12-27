@@ -1,7 +1,7 @@
 package br.com.webbudget.server.domain.services.registration
 
 import br.com.webbudget.server.domain.entities.registration.Compartment
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
@@ -47,7 +47,7 @@ class CompartmentService(
         walletEntryRepository.lockWallets(listOf(compartment.wallet.id!!))
 
         val current = compartmentRepository.findByExternalId(compartment.wallet, compartment.externalId!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         deletionValidators.forEach { it.validate(current) }
 

@@ -8,7 +8,7 @@ import br.com.webbudget.server.application.payloads.registration.CompartmentView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.registration.Compartment
 import br.com.webbudget.server.domain.entities.registration.Wallet
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.CompartmentService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
@@ -76,9 +76,9 @@ class CompartmentController(
     }
 
     private fun findWallet(id: UUID): Wallet = walletRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     private fun findCompartment(id: UUID, compartmentId: UUID): Compartment =
         compartmentRepository.findByExternalId(findWallet(id), compartmentId)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 }

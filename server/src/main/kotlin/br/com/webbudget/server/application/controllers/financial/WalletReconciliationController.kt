@@ -7,7 +7,7 @@ import br.com.webbudget.server.application.payloads.financial.ReconciliationPosi
 import br.com.webbudget.server.application.payloads.financial.ReconciliationResultView
 import br.com.webbudget.server.application.payloads.financial.ReconciliationView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.WalletReconciliationService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
@@ -42,7 +42,7 @@ class WalletReconciliationController(
         @RequestBody @Valid form: ReconciliationForm
     ): ResponseEntity<ReconciliationResultView> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         val result = walletReconciliationService.reconcile(walletEntryMapper.mapToDomain(form, wallet))
 
@@ -52,7 +52,7 @@ class WalletReconciliationController(
     @GetMapping("/{id}/reconciliations")
     fun getAll(@PathVariable id: UUID, pageable: Pageable): ResponseEntity<PagedModel<ReconciliationView>> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         return walletReconciliationRepository.findAll(wallet.id, pageable)
             .map { walletEntryMapper.mapToView(it) }
@@ -62,7 +62,7 @@ class WalletReconciliationController(
     @GetMapping("/{id}/reconciliations/balance")
     fun getBalance(@PathVariable id: UUID): ResponseEntity<ReconciliationBalanceView> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         return ResponseEntity.ok(walletEntryMapper.mapToView(movementReferenceRepository.findWalletBalances(wallet.id)))
     }
@@ -73,10 +73,10 @@ class WalletReconciliationController(
         @PathVariable reconciliationId: UUID
     ): ResponseEntity<ReconciliationPositionView> {
 
-        val wallet = movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        val wallet = movementReferenceRepository.findWallet(id).orNotFound()
 
         val position = walletReconciliationRepository.findPosition(wallet.id, reconciliationId)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         return ResponseEntity.ok(ReconciliationPositionView(position))
     }

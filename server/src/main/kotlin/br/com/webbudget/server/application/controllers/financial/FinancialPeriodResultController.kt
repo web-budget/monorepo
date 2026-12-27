@@ -2,7 +2,7 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.payloads.financial.FinancialPeriodResultView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
@@ -31,7 +31,7 @@ class FinancialPeriodResultController(
     fun getResult(@PathVariable id: UUID): ResponseEntity<FinancialPeriodResultView> {
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(id)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val recorded = periodResultRepository.findByFinancialPeriod(financialPeriod.id)
 

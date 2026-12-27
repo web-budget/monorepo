@@ -17,7 +17,7 @@ import br.com.webbudget.server.application.payloads.financial.ImportView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportLine
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.ImportSaveService
 import br.com.webbudget.server.domain.services.financial.ImportService
 import br.com.webbudget.server.domain.services.financial.ImportSummaryService
@@ -70,9 +70,9 @@ class ImportController(
 
         val import = Import(
             financialPeriod = movementReferenceRepository.findFinancialPeriod(financialPeriod)
-                ?: throw ResourceNotFoundException(),
-            card = card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() },
-            wallet = wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() },
+                .orNotFound(),
+            card = card?.let { movementReferenceRepository.findCard(it).orNotFound() },
+            wallet = wallet?.let { movementReferenceRepository.findWallet(it).orNotFound() },
             fileName = file.originalFilename.orEmpty().take(FILE_NAME_MAX_LENGTH)
         )
 
@@ -218,17 +218,17 @@ class ImportController(
         financialPeriod = financialPeriod
     )
 
-    private fun findImport(id: UUID): Import = importRepository.findByExternalId(id) ?: throw ResourceNotFoundException()
+    private fun findImport(id: UUID): Import = importRepository.findByExternalId(id).orNotFound()
 
     private fun findLine(import: Import, id: UUID): ImportLine =
-        importLineRepository.findByExternalId(import, id) ?: throw ResourceNotFoundException()
+        importLineRepository.findByExternalId(import, id).orNotFound()
 
     private fun findLines(import: Import, ids: List<UUID>): List<ImportLine> {
 
         val distinctIds = ids.distinct()
         val found = importLineRepository.findByExternalIds(import, distinctIds).associateBy { it.externalId }
 
-        return distinctIds.map { id -> found[id] ?: throw ResourceNotFoundException() }
+        return distinctIds.map { id -> found[id].orNotFound() }
     }
 
     companion object {

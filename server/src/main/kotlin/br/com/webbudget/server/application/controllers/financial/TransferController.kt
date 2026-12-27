@@ -6,7 +6,7 @@ import br.com.webbudget.server.application.payloads.financial.TransferFilter
 import br.com.webbudget.server.application.payloads.financial.TransferForm
 import br.com.webbudget.server.application.payloads.financial.TransferView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.TransferService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.TransferCriteria
@@ -83,5 +83,5 @@ class TransferController(
     }
 
     private fun findTransfer(id: UUID) = transferRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

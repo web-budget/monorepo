@@ -6,7 +6,7 @@ import br.com.webbudget.server.application.payloads.registration.CardUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CardView
 import br.com.webbudget.server.domain.entities.registration.Card
 import br.com.webbudget.server.domain.entities.registration.Wallet
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.registration.WalletRepository
 import org.springframework.stereotype.Component
 import java.util.UUID
@@ -55,6 +55,6 @@ class CardMapper(
     }
 
     private fun mapWallet(id: UUID?): Wallet? = id?.let {
-        walletRepository.findByExternalId(it) ?: throw ResourceNotFoundException()
+        walletRepository.findByExternalId(it).orNotFound()
     }
 }

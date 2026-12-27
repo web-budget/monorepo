@@ -40,7 +40,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportSummary
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
 import br.com.webbudget.server.domain.entities.financial.WalletReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -222,16 +222,16 @@ class ImportMapper(
     }
 
     private fun findCostCenter(id: UUID): CostCenterReference =
-        movementReferenceRepository.findCostCenter(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findCostCenter(id).orNotFound()
 
     private fun findClassification(id: UUID): ClassificationReference =
-        movementReferenceRepository.findClassification(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findClassification(id).orNotFound()
 
     private fun findWallet(id: UUID): WalletReference =
-        movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findWallet(id).orNotFound()
 
     private fun findCompartment(id: UUID): ImportCompartment =
-        movementReferenceRepository.findImportCompartment(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findImportCompartment(id).orNotFound()
 
     private fun mapToCostCenterView(costCenter: CostCenterReference) =
         MovementCostCenterView(costCenter.externalId, costCenter.name, costCenter.fullName)

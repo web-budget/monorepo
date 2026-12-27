@@ -17,7 +17,7 @@ import br.com.webbudget.server.domain.entities.financial.CardReference
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.PurchaseRecurring
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -85,12 +85,12 @@ class CardPurchaseMapper(
         purchasedOn = form.purchasedOn ?: LocalDate.now(),
         value = form.value!!,
         classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException(),
-        card = movementReferenceRepository.findCard(form.card!!) ?: throw ResourceNotFoundException(),
+            .orNotFound(),
+        card = movementReferenceRepository.findCard(form.card!!).orNotFound(),
         financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
     )
 
     fun mapToDomain(form: CardPurchaseUpdateForm, purchase: CardPurchase): CardPurchase = purchase.apply {
@@ -98,9 +98,9 @@ class CardPurchaseMapper(
         this.purchasedOn = form.purchasedOn ?: this.purchasedOn
         this.value = form.value!!
         this.classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
         this.costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
     }
 
     private fun mapToRecurringView(recurring: PurchaseRecurring) =

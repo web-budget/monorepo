@@ -8,7 +8,7 @@ import br.com.webbudget.server.application.payloads.financial.CardPurchaseListVi
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseUpdateForm
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.CardPurchaseService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseCriteria
@@ -90,5 +90,5 @@ class CardPurchaseController(
     }
 
     private fun findPurchase(id: UUID) = cardPurchaseRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

@@ -28,7 +28,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_PERIOD_AFTER
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
@@ -97,11 +97,11 @@ class MovementMapper(
         value = form.value!!,
         dueDate = form.dueDate ?: LocalDate.now(),
         classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         description = form.description
     )
 
@@ -113,24 +113,24 @@ class MovementMapper(
         this.value = form.value
         this.dueDate = form.dueDate ?: this.dueDate
         this.classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
         this.costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
         this.description = form.description
     }
 
     fun mapToDomain(form: PaymentForm): Payment = Payment(
-        wallet = form.wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() },
+        wallet = form.wallet?.let { movementReferenceRepository.findWallet(it).orNotFound() },
         paidOn = form.paidOn ?: LocalDate.now(),
         discount = form.discount ?: BigDecimal.ZERO,
-        card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() },
+        card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() },
         informedValue = form.value
     )
 
     fun mapToPayments(form: BatchPaymentForm): List<Payment> {
 
-        val wallet = form.wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() }
-        val card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+        val wallet = form.wallet?.let { movementReferenceRepository.findWallet(it).orNotFound() }
+        val card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() }
         val paidOn = form.paidOn ?: LocalDate.now()
 
         return form.movements!!.map { line ->
@@ -145,14 +145,14 @@ class MovementMapper(
     }
 
     fun mapToTarget(form: MovementUpdateForm): FinancialPeriodReference =
-        movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!).orNotFound()
 
     fun mapToTarget(form: MovementMoveForm?, movement: Movement): FinancialPeriodReference {
 
         val requested = form?.financialPeriod
 
         if (requested != null) {
-            return movementReferenceRepository.findFinancialPeriod(requested) ?: throw ResourceNotFoundException()
+            return movementReferenceRepository.findFinancialPeriod(requested).orNotFound()
         }
 
         return movementReferenceRepository.findNextOpenFinancialPeriod(movement.financialPeriod.endingAt)

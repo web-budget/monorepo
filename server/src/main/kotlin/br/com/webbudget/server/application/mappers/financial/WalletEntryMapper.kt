@@ -26,7 +26,7 @@ import br.com.webbudget.server.domain.entities.financial.WalletReconciliation
 import br.com.webbudget.server.domain.entities.financial.WalletBalances
 import br.com.webbudget.server.domain.entities.financial.WalletEntry
 import br.com.webbudget.server.domain.entities.financial.WalletReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 import java.math.RoundingMode
@@ -110,8 +110,8 @@ class WalletEntryMapper(
     )
 
     fun mapToDomain(form: TransferForm): Transfer = Transfer(
-        fromWallet = movementReferenceRepository.findWallet(form.fromWallet!!) ?: throw ResourceNotFoundException(),
-        toWallet = movementReferenceRepository.findWallet(form.toWallet!!) ?: throw ResourceNotFoundException(),
+        fromWallet = movementReferenceRepository.findWallet(form.fromWallet!!).orNotFound(),
+        toWallet = movementReferenceRepository.findWallet(form.toWallet!!).orNotFound(),
         value = form.value!!,
         description = form.description
     )

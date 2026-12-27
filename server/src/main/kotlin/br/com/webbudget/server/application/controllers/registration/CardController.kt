@@ -9,7 +9,7 @@ import br.com.webbudget.server.application.payloads.registration.CardListView
 import br.com.webbudget.server.application.payloads.registration.CardUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CardView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.CardService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -51,7 +51,7 @@ class CardController(
     fun getById(@PathVariable id: UUID): ResponseEntity<CardView> = cardRepository.findByExternalId(id)
         ?.let { cardMapper.mapToView(it) }
         ?.let { ResponseEntity.ok(it) }
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: CardCreateForm): ResponseEntity<Void> {
@@ -66,8 +66,7 @@ class CardController(
     @PutMapping("/{id}")
     fun update(@PathVariable id: UUID, @RequestBody @Valid form: CardUpdateForm): ResponseEntity<CardView> {
 
-        val card = cardRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val card = findCard(id)
 
         cardMapper.mapToDomain(form, card)
 
@@ -77,11 +76,12 @@ class CardController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val card = cardRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val card = findCard(id)
 
         cardService.delete(card)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findCard(id: UUID) = cardRepository.findByExternalId(id).orNotFound()
 }
