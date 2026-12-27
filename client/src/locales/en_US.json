@@ -57,10 +57,13 @@
       "overlapping-start-end-dates": "There is already a financial period that covers the selected start and end dates",
       "start-date-after-end-date": "The start date must be before the end date",
       "invalid-invoice-payment-day": "{payment-day} is not a valid day of the month, use something between 1 and 30",
+      "invalid-parent-cost-center": "The parent cost center cannot be the cost center itself or one below it",
       "financial-period-not-open": "The financial period is not open and cannot be modified",
       "accounted-period-movement": "The movement belongs to an accounted period and cannot be changed",
       "invalid-token": "Invalid or expired token",
       "self-action-not-allowed": "This action does not apply to your own account",
+      "main-admin-cannot-be-deleted": "The main administrator account cannot be deleted",
+      "account_without_password": "The account signs in with Google and has no password to reset",
       "movement-already-paid": "The movement is already paid and cannot be changed",
       "movement-not-paid": "The movement has no payment",
       "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
@@ -88,6 +91,7 @@
       "invoice-payment-moved": "An invoice payment outside the period of its invoice cannot be deleted. Move it back or reopen the period",
       "financial-period-with-open-movements": "The period still has open movements",
       "financial-period-with-open-invoices": "The period still has an open invoice with purchases",
+      "financial-period-with-purchases": "The period has card purchases and cannot be deleted",
       "financial-period-not-closed": "The period is not closed",
       "only-the-last-closed-period-can-be-reopened": "Only the last closed period can be reopened",
       "recurring-movement-with-launches": "The recurring movement already has launches and cannot be deleted. Deactivate it to stop launching.",
@@ -96,6 +100,7 @@
       "launch-value-only-for-variable": "Only a variable recurring movement takes a value when launched",
       "recurring-movement-inactive": "The recurring movement is inactive",
       "recurring-movement-finished": "The recurring movement has already launched every installment",
+      "invalid-installments": "Check the installments: the current one cannot be past the total, which goes up to 600 and cannot be lower than the ones already launched",
       "launch-quantity-out-of-range": "The quantity is above what can be launched",
       "import-target-required": "The import needs a card or a wallet, only one of the two",
       "import-action-not-allowed": "This action is not valid for this destination and line",
@@ -126,6 +131,10 @@
     "demo-mode": {
       "title": "Unavailable in the demo",
       "details": "This action is not available in demonstration mode"
+    },
+    "file-too-large": {
+      "title": "File too large",
+      "details": "The file is over the upload limit. Send a smaller file."
     },
     "invalid-csrf-token": {
       "title": "Request not authorized",
