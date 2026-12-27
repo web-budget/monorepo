@@ -30,5 +30,6 @@ data class RecoverPasswordForm(
     @field:NotBlank(message = IS_NULL_OR_BLANK)
     val email: String?,
     @field:NotBlank(message = IS_NULL_OR_BLANK)
+    @field:MaxUtf8Bytes(max = MAX_REGISTRATION_PASSWORD_BYTES)
     val password: String?
 )

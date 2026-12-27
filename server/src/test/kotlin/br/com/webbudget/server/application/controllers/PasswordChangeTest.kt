@@ -186,6 +186,26 @@ class PasswordChangeTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should count the current passwords still being checked`() {
+
+        val user = createLoginUser(EMAIL, PASSWORD, "REGISTRATION")
+        authenticateAs(EMAIL, PASSWORD)
+
+        val pending = List(securityProperties.passwordChange.maxAttempts) {
+            passwordChangeAttemptLimiter.reserve(user.externalId.toString())
+        }
+
+        patchPassword(PASSWORD, NEW_PASSWORD)
+            .expectStatus().isEqualTo(429)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("too_many_password_change_attempts")
+
+        pending.forEach { it.close() }
+
+        patchPassword(PASSWORD, NEW_PASSWORD).expectStatus().isNoContent
+    }
+
+    @Test
     fun `should clear the failures of the user after a right current password`() {
 
         val user = createLoginUser(EMAIL, PASSWORD, "REGISTRATION")

@@ -201,6 +201,21 @@ class MovementService(
         return movement
     }
 
+    @Transactional
+    fun undoPaymentRestoring(movement: Movement, previousValue: BigDecimal?, previousEstimated: Boolean): Movement {
+
+        val reopened = undoPayment(movement)
+
+        if (previousValue == null) {
+            return reopened
+        }
+
+        reopened.value = previousValue
+        reopened.estimated = previousEstimated
+
+        return movementRepository.update(reopened)
+    }
+
     private fun attach(movement: Movement, payment: Payment) {
         if (movement.estimated) {
             payment.informedValue?.let { movement.value = it }

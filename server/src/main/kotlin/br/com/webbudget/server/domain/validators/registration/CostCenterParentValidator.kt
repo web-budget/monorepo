@@ -17,14 +17,8 @@ class CostCenterParentValidator(
 
         val parentId = value.parent?.id ?: return
 
-        val visited = mutableSetOf<Long>()
-        var ancestorId: Long? = parentId
-
-        while (ancestorId != null && visited.add(ancestorId)) {
-            if (ancestorId == value.id) {
-                throw DomainException("A cost center can not be its own ancestor", INVALID_PARENT_COST_CENTER)
-            }
-            ancestorId = costCenterRepository.findParentId(ancestorId)
+        if (value.id in costCenterRepository.findAncestorIds(parentId)) {
+            throw DomainException("A cost center can not be its own ancestor", INVALID_PARENT_COST_CENTER)
         }
     }
 }
