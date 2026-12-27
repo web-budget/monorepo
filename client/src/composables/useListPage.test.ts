@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { useListPage } from '@/composables/useListPage'
 import type { ListQueryState } from '@/utils/listQuery'
@@ -51,6 +52,21 @@ describe('useListPage', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(alongside).not.toHaveBeenCalled()
     expect(page.busy.value).toBe(false)
+  })
+
+  it('tells the list failed without waiting for what loads alongside', async () => {
+    const { page, fetch } = createPage()
+    fetch.mockRejectedValueOnce(new Error('offline'))
+
+    void page.load(undefined, () => new Promise(() => {}))
+    await flushPromises()
+
+    expect(page.loadFailed.value).toBe(true)
+
+    void page.load(undefined, () => new Promise(() => {}))
+    await flushPromises()
+
+    expect(page.loadFailed.value).toBe(false)
   })
 
   it.each([

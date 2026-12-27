@@ -73,6 +73,7 @@ function reload() {
 }
 
 onMounted(reload)
+
 const listCopy = computed(() => ({
   emptyTitle: t('transfer.list.empty-title'),
   emptyDescription: t('transfer.list.empty-description'),
@@ -98,6 +99,7 @@ const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = u
     filters.value = {}
   },
 })
+
 const advancedChips = computed(() => {
   const valueText = moneyRangeText(
     filters.value.minValue,

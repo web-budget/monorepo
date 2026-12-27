@@ -34,14 +34,17 @@ export function useListPage<S extends string>(options: ListPageOptions<S>) {
     return options.emptyState?.() ?? 'empty'
   })
 
+  async function list(fetch: Fetch) {
+    loadFailed.value = !(await loadErrors.run(fetch))
+  }
+
   async function load(fetch: Fetch = options.fetch, alongside?: Fetch) {
     if (options.ready) {
       await options.ready
     }
     writeRoute()
     if (!options.skip?.()) {
-      const [succeeded] = await Promise.all([loadErrors.run(fetch), alongside?.()])
-      loadFailed.value = !succeeded
+      await Promise.all([list(fetch), alongside?.()])
     }
     initializing.value = false
   }
