@@ -63,5 +63,11 @@ class FinancialSchemaTest : BaseContextTest() {
                 "ix_movements_on_status"
             )
             .doesNotContain("ix_wallet_entries_on_wallet")
+
+        val definition = dsl.fetchValue(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_wallet_entries_on_wallet_and_created_on'"
+        ) as String
+
+        assertThat(definition).endsWith("(id_wallet, created_on, id)")
     }
 }
