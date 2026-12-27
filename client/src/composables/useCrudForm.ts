@@ -1,3 +1,4 @@
+import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 import type { FormContext, GenericObject } from 'vee-validate'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,10 +26,6 @@ interface CrudFormOptions<Values extends GenericObject, Output extends GenericOb
   successDetail?: (updating: boolean, values: Output) => string | undefined
   createDefaults?: () => Promise<Resettable<Values, Output>>
   toastParams?: () => Record<string, unknown>
-}
-
-function focusFirstInvalidControl() {
-  document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
 }
 
 export function useCrudForm<Values extends GenericObject, Output extends GenericObject, Entity>(

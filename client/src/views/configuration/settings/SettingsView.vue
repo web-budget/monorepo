@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { useForm } from 'vee-validate'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import FormCard from '@/components/forms/FormCard.vue'
 import FormSection from '@/components/forms/FormSection.vue'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { useDemoMode } from '@/composables/useDemoMode'
-import { useDiscardGuard } from '@/composables/useDiscardGuard'
+import { useConfigurationForm } from '@/composables/useConfigurationForm'
 import { useNotification } from '@/composables/useNotification'
-import { useServerErrors } from '@/composables/useServerErrors'
 import {
   MAXIMUM_RESERVE_MONTHS,
   MINIMUM_RESERVE_MONTHS,
@@ -21,51 +20,22 @@ import { useSettingsStore } from '@/stores/settings'
 const store = useSettingsStore()
 const { showSuccess } = useNotification()
 const { demoMode } = useDemoMode()
-const { messages, run } = useServerErrors()
 
 const form = useForm({ validationSchema: settingsFormSchema })
 
-const submitting = ref(false)
-const loadingRecord = ref(false)
-const dirty = computed(() => form.meta.value.dirty)
+const { messages, submitting, loadingRecord, dirty, load, onSubmit, discard } =
+  useConfigurationForm({
+    form,
+    find: store.find,
+    update: (values) => store.update(toInstanceSettingsForm(values)),
+    toFormValues: toSettingsFormValues,
+    onSaved: (saved) =>
+      showSuccess('settings.toast.saved', 'settings.toast.saved-detail', true, {
+        count: saved.reserveMonths,
+      }),
+  })
 
-useDiscardGuard(
-  () => dirty.value,
-  () => '',
-)
-
-function focusFirstInvalidControl() {
-  document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
-}
-
-const onSubmit = form.handleSubmit(
-  async (values) => {
-    submitting.value = true
-    try {
-      await run(async () => {
-        const saved = await store.update(toInstanceSettingsForm(values))
-        form.resetForm({ values: toSettingsFormValues(saved) })
-        showSuccess('settings.toast.saved', 'settings.toast.saved-detail', true, {
-          count: saved.reserveMonths,
-        })
-      })
-    } finally {
-      submitting.value = false
-    }
-  },
-  () => nextTick(focusFirstInvalidControl),
-)
-
-onMounted(async () => {
-  loadingRecord.value = true
-  try {
-    await run(async () => {
-      form.resetForm({ values: toSettingsFormValues(await store.find()) })
-    })
-  } finally {
-    loadingRecord.value = false
-  }
-})
+onMounted(load)
 </script>
 
 <template>
@@ -79,7 +49,7 @@ onMounted(async () => {
     :messages="messages"
     :submit-label="$t('form.save')"
     @submit="onSubmit"
-    @back="form.resetForm()"
+    @back="discard"
   >
     <FormSection :title="$t('settings.sections.reserve')">
       <FormField
