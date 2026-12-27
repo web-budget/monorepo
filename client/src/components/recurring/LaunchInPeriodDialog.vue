@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { joinWords } from '@/utils/words'
 import { choicesOfPeriods } from '@/utils/choices'
 import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
@@ -59,12 +60,6 @@ const quantityValid = computed(
   () => Number.isInteger(quantity.value) && quantity.value >= 1 && quantity.value <= maximum.value,
 )
 
-function joinList(items: string[]) {
-  const leading = items.slice(0, -1).join(', ')
-  const last = items.slice(-1).join('')
-  return [leading, last].filter(Boolean).join(` ${t('recurrent-movement.launch-extra.and')} `)
-}
-
 const preview = computed(() => {
   const recurringMovement = props.recurringMovement
   const period = selectedPeriod.value
@@ -78,7 +73,7 @@ const preview = computed(() => {
     )
     return t('recurrent-movement.launch-extra.preview-installments', {
       name: recurringMovement.name,
-      installments: joinList(installments),
+      installments: joinWords(installments, t('recurrent-movement.launch-extra.and')),
       date,
     })
   }

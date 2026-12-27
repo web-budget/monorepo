@@ -4,7 +4,6 @@ import {
   batchTotals,
   distinctPeriods,
   firstIssue,
-  joinWords,
   lineIssue,
   notPickableReason,
   refusalKey,
@@ -136,13 +135,6 @@ describe('batchPayment utils', () => {
       startLine(movement({ id: 'm-3' })),
     ]
     expect(distinctPeriods(lines).map((period) => period.id)).toEqual(['p-11', 'p-12'])
-  })
-
-  it('joins the words with commas and the conjunction before the last', () => {
-    expect(joinWords([], 'e')).toBe('')
-    expect(joinWords(['Novembro'], 'e')).toBe('Novembro')
-    expect(joinWords(['Novembro', 'Dezembro'], 'e')).toBe('Novembro e Dezembro')
-    expect(joinWords(['Outubro', 'Novembro', 'Dezembro'], 'e')).toBe('Outubro, Novembro e Dezembro')
   })
 
   it('builds the request with the common fields and one entry per line', () => {
