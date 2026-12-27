@@ -320,7 +320,7 @@ describe('WalletFormView', () => {
       const sections = wrapper.findAll('form section')
       expect(sections.length).toBeGreaterThan(1)
       expect(sections[0]?.find('h2').text()).toBe('Situação')
-      expect(sections[0]?.text()).toContain('Inativar para remover das listagens')
+      expect(sections[0]?.text()).toContain('Inativar para não aparecer em novos lançamentos')
       expect(sections[0]?.text()).toContain('Ativa')
       expect(sections[0]?.find('button[role="switch"]').attributes('aria-checked')).toBe('true')
       expect(wrapper.findAll('button[role="switch"]')).toHaveLength(1)
@@ -348,7 +348,6 @@ describe('WalletFormView', () => {
       expect((field(wrapper, 'description').element as HTMLTextAreaElement).value).toBe('Daily use')
       expect(wrapper.find('button[role="combobox"]').attributes('disabled')).toBeDefined()
       expect(wrapper.find('button[role="switch"]').attributes('aria-checked')).toBe('true')
-      expect(wrapper.text()).toContain('O tipo não muda depois de criada.')
       expect(buttonWithText(wrapper, 'Salvar')).toBeDefined()
     })
 

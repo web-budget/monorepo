@@ -531,9 +531,7 @@ describe('RecurringMovementDetailView', () => {
 
       const value = document.body.querySelector<HTMLInputElement>('input[name="value"]')!
       expect(value.placeholder).toBe('218,35')
-      expect(dialog()!.textContent).toMatch(
-        /Opcional\. Em branco usa o valor sugerido, R\$\s*218,35\./,
-      )
+      expect(dialog()!.textContent).toMatch(/Em branco usa o valor sugerido, R\$\s*218,35\./)
 
       await type('value', '9840')
       await submit()

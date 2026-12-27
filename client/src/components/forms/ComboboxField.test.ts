@@ -278,10 +278,4 @@ describe('ComboboxField', () => {
     expect(trigger(wrapper).attributes('aria-invalid')).toBe('true')
     expect(wrapper.text()).toContain('Campo obrigatório')
   })
-
-  it('shows the hint', () => {
-    const wrapper = render({ hint: 'Só despesas.' })
-
-    expect(wrapper.text()).toContain('Só despesas.')
-  })
 })

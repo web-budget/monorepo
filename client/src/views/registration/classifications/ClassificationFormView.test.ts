@@ -136,7 +136,7 @@ describe('ClassificationFormView', () => {
     const sections = wrapper.findAll('form section')
     expect(sections.length).toBeGreaterThan(1)
     expect(sections[0]?.find('h2').text()).toBe('Situação')
-    expect(sections[0]?.text()).toContain('Inativar para remover das listagens')
+    expect(sections[0]?.text()).toContain('Inativar para não aparecer em novos lançamentos')
     expect(sections[0]?.text()).toContain('Ativa')
     expect(sections[0]?.find('button[role="switch"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.findAll('button[role="switch"]')).toHaveLength(2)
@@ -159,7 +159,6 @@ describe('ClassificationFormView', () => {
     expect(wrapper.find('h1').text()).toBe('Editar classificação')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Salary')
     expect(wrapper.find('button[role="combobox"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.text()).toContain('O tipo não muda depois de criada.')
   })
 
   it('saves the changes and the status, and goes to the detail', async () => {

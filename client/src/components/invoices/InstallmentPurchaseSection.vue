@@ -12,10 +12,7 @@ const enabled = useFieldValue<boolean>('installmentPurchase')
 </script>
 
 <template>
-  <FormSection
-    :title="$t('card-purchase.sections.installments')"
-    :description="$t('card-purchase.sections.installments-help')"
-  >
+  <FormSection :title="$t('card-purchase.sections.installments')">
     <StatusToggle
       name="installmentPurchase"
       :label="$t('card-purchase.form.installment')"

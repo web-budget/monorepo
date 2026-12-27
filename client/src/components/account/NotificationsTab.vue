@@ -21,18 +21,9 @@ async function toggle(enabled: boolean) {
 <template>
   <div class="min-h-0 overflow-auto p-5 max-md:p-4">
     <div class="grid gap-4">
-      <Label class="flex items-start gap-3 font-normal">
-        <Switch
-          class="mt-0.5"
-          :model-value="auth.session!.dueDateNotices"
-          @update:model-value="toggle"
-        />
-        <span class="grid gap-0.5">
-          <span class="text-sm font-medium">{{ $t('account.notifications.label') }}</span>
-          <span class="text-muted-foreground text-xs">{{
-            $t(`account.notifications.${auth.session!.dueDateNotices ? 'on' : 'off'}`)
-          }}</span>
-        </span>
+      <Label class="flex items-center gap-3 font-normal">
+        <Switch :model-value="auth.session!.dueDateNotices" @update:model-value="toggle" />
+        <span class="text-sm font-medium">{{ $t('account.notifications.label') }}</span>
       </Label>
       <ul class="text-muted-foreground grid gap-2 text-sm">
         <li class="flex gap-2">
