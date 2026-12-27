@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, onMounted } from 'vue'
@@ -26,6 +25,7 @@ import {
   toRecurringMovementUpdateForm,
 } from '@/schemas/recurringMovementSchema'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
+import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 
 const props = defineProps<{ id?: string }>()
 

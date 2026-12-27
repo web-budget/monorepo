@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
-import { joinWords } from '@/utils/words'
-import { monthOf } from '@/utils/periods'
 import { Check, CircleAlert, CreditCard, Wallet, X } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
@@ -23,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useCompact } from '@/composables/useCompact'
 import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoices } from '@/composables/useOpenInvoices'
 import { usePending } from '@/composables/usePending'
@@ -45,7 +43,9 @@ import {
 import type { BatchLine, BatchLineIssue, BatchMovement } from '@/utils/batchPayment'
 import { formatLocalDate, parseLocalDate } from '@/utils/localDate'
 import { formatBalance } from '@/utils/money'
+import { monthOf } from '@/utils/periods'
 import { walletLabel } from '@/utils/walletLabel'
+import { joinWords } from '@/utils/words'
 
 interface BatchSummary {
   receiving: boolean

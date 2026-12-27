@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { Ellipsis } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
@@ -14,6 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { useCompact } from '@/composables/useCompact'
 import { useDemoMode } from '@/composables/useDemoMode'
 import type { UserView } from '@/types'
 import { userActions, type UserActionId } from '@/utils/userActions'

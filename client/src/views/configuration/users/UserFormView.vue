@@ -135,11 +135,7 @@ const asideHandlers: Record<AsideActionId, (target: UserView) => unknown> = {
   remove: removeUser,
 }
 
-const asideActions = computed(() => {
-  const target = loadedUser.value
-  if (!target) {
-    return []
-  }
+function asideActions(target: UserView) {
   const actions = userActions(target, { own: ownAccount.value, restricted: restricted.value })
   return ASIDE_ACTIONS.flatMap((id) =>
     actions
@@ -150,7 +146,7 @@ const asideActions = computed(() => {
         label: id === 'remove' ? 'users.remove.action' : action.label,
       })),
   )
-})
+}
 
 function runAction(id: AsideActionId, target: UserView) {
   return asideHandlers[id](target)
@@ -258,7 +254,7 @@ onMounted(() => run(store.findRoles))
         </div>
         <div class="grid gap-1 p-2">
           <Button
-            v-for="action in asideActions"
+            v-for="action in asideActions(loadedUser)"
             :key="action.id"
             type="button"
             variant="ghost"

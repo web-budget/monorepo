@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useCompact } from '@/composables/useCompact'
 
 type FilterValues = Record<string, string>
 

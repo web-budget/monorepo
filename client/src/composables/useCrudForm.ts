@@ -1,4 +1,3 @@
-import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 import type { FormContext, GenericObject } from 'vee-validate'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -6,6 +5,7 @@ import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { focusFirstControl } from '@/utils/focusFirstControl'
+import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 
 type Resettable<Values extends GenericObject, Output extends GenericObject> = NonNullable<
   Parameters<FormContext<Values, Output>['resetForm']>[0]

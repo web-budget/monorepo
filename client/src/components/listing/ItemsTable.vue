@@ -1,5 +1,4 @@
 <script setup lang="ts" generic="T extends ItemsTableItem">
-import { useCompact } from '@/composables/useCompact'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -28,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import { cn } from '@/lib/utils'
 import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_FIELD } from '@/utils/pageRequest'
 

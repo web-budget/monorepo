@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ALL_PERIODS } from '@/utils/periods'
 import { ArrowDownLeft, ArrowUpRight, Clock, Lock, Plus, ReceiptText } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -57,6 +56,7 @@ import { dateRangeText } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
+import { ALL_PERIODS } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
 const APPLIED_FILTER_KEYS = ['filter', 'status', ...MOVEMENT_FILTER_KEYS]

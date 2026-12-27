@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import {
   ArrowLeft,
   Bell,
@@ -20,6 +19,7 @@ import SecurityTab from '@/components/account/SecurityTab.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAccountDialog, type AccountTab } from '@/composables/useAccountDialog'
+import { useCompact } from '@/composables/useCompact'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()

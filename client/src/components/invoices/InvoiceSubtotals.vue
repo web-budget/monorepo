@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { computed, ref } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useCompact } from '@/composables/useCompact'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
 
 const COMPACT_ROWS = 5

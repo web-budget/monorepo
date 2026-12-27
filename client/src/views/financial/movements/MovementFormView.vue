@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { typedValues } from '@/utils/typedValues'
 import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import { useForm, type GenericObject } from 'vee-validate'
 import { computed, onMounted, watch } from 'vue'
@@ -37,6 +36,7 @@ import {
 } from '@/utils/choices'
 import { defaultPeriod } from '@/utils/movements'
 import { formatBalance } from '@/utils/money'
+import { typedValues } from '@/utils/typedValues'
 import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{ id?: string }>()

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { ArrowDownToLine, ArrowUpFromLine, History, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -9,6 +8,7 @@ import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useCompact } from '@/composables/useCompact'
 import type { CompartmentView } from '@/types'
 
 defineProps<{ compartments: CompartmentView[]; walletActive: boolean }>()

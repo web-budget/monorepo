@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { typedValues } from '@/utils/typedValues'
 import { useForm } from 'vee-validate'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -23,6 +22,7 @@ import { useTransfersStore } from '@/stores/transfers'
 import { choicesOfWallets } from '@/utils/choices'
 import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
+import { typedValues } from '@/utils/typedValues'
 
 const { t } = useI18n()
 const route = useRoute()

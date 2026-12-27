@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { joinWords } from '@/utils/words'
-import { choicesOfPeriods } from '@/utils/choices'
 import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
@@ -20,9 +18,11 @@ import type {
   RecurringExtraLaunchForm,
   RecurringMovementView,
 } from '@/types'
+import { choicesOfPeriods } from '@/utils/choices'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { extraLaunchInstallments, maxExtraLaunches } from '@/utils/recurringMovements'
+import { joinWords } from '@/utils/words'
 
 const props = defineProps<{
   recurringMovement: RecurringMovementView | null

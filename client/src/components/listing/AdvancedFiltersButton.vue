@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { SlidersHorizontal } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
+import { useCompact } from '@/composables/useCompact'
 
 const props = defineProps<{ count: number }>()
 

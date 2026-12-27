@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -12,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import type { CompositionView } from '@/types'
 import { heatColor, longMonth, seasonRows, shortMonth, type SeasonRow } from '@/utils/composition'
 

@@ -1,4 +1,3 @@
-import { ALL_PERIODS } from '@/utils/periods'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { findAllPages } from '@/api/allPages'
@@ -22,6 +21,7 @@ import {
   type PageResponse,
 } from '@/utils/pageRequest'
 import { markHandled } from '@/utils/handledErrors'
+import { ALL_PERIODS } from '@/utils/periods'
 import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
 
 export const INVOICE_FILTER_KEYS = ['period', 'card']

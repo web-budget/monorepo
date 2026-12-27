@@ -1,4 +1,3 @@
-import { ALL_PERIODS } from '@/utils/periods'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { movementsApi } from '@/api/movements'
@@ -16,6 +15,7 @@ import type {
 import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
+import { ALL_PERIODS } from '@/utils/periods'
 
 export const MOVEMENT_ADVANCED_KEYS = [
   'type',

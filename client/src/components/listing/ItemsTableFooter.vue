@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { PAGE_SIZE_OPTIONS, type ItemsTablePageEvent } from '@/components/listing/itemsTable'
@@ -20,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useCompact } from '@/composables/useCompact'
 
 const props = defineProps<{
   totalElements: number

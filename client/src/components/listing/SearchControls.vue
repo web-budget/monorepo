@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { X } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
 import SearchField from '@/components/listing/SearchField.vue'
@@ -7,6 +6,7 @@ import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { MASCULINE_STATUS_OPTIONS, type StatusOption } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useCompact } from '@/composables/useCompact'
 
 const props = withDefaults(
   defineProps<{

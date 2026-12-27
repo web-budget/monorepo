@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCompact } from '@/composables/useCompact'
 import { ChevronDown } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -15,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import type { PeriodBudgetLine } from '@/types'
 import { goalPercentage, goalSignal, meterWidth } from '@/utils/goalSignal'
 import { budgetRows, hasSuggestions, type BudgetRow, type BudgetTab } from '@/utils/periodDashboard'

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { monthOf } from '@/utils/periods'
 import { Check, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
@@ -23,6 +22,7 @@ import { choicesOfCards, choicesOfWallets } from '@/utils/choices'
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
 import { formatLocalDate } from '@/utils/localDate'
 import { movementValueForPayment } from '@/utils/paymentAmounts'
+import { monthOf } from '@/utils/periods'
 
 interface PayableMovement {
   id: string
