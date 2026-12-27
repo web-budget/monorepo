@@ -4,6 +4,7 @@ import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.impl.DSL
 import org.jooq.impl.SQLDataType
+import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -11,6 +12,10 @@ import java.util.UUID
  * Without an id (a record not saved yet) there is nothing to leave out and it matches everything.
  */
 fun Field<UUID?>.excluding(externalId: UUID?): Condition = externalId?.let { ne(it) } ?: DSL.noCondition()
+
+fun Field<LocalDate?>.inYear(year: Int?): Condition = year
+    ?.let { between(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) }
+    ?: DSL.noCondition()
 
 fun Field<*>.withoutAccentsAndCase(): Field<String?> = DSL.lower(unaccented(this))
 
