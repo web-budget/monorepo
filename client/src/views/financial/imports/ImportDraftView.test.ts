@@ -219,6 +219,21 @@ function dialogButton(text: string) {
 }
 
 describe('ImportDraftView', () => {
+  it.each([
+    ['a phone, where the rows have no edit button', true, '0'],
+    ['a wide screen, where they have one', false, undefined],
+  ])('puts the lines in the tab order only on %s', async (_, phone, tabindex) => {
+    useCompactViewport(phone)
+
+    const { wrapper } = await render()
+
+    const row = phone
+      ? wrapper.find('[data-layout="compact"] [class*="border-b"][class*="cursor-pointer"]')
+      : wrapper.find('tbody tr')
+    expect(row.attributes('tabindex')).toBe(tabindex)
+    useCompactViewport(false)
+  })
+
   it('stops loading when the answer is of another import', async () => {
     const { router } = await render(undefined, draft({ id: 'i-2' }))
 

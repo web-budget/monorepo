@@ -78,6 +78,16 @@ async function submit(wrapper: Wrapper) {
 }
 
 describe('MailSettingsView', () => {
+  it('announces the refused test recipient', async () => {
+    const { wrapper } = await render()
+
+    await wrapper.find('#mail-test-recipient').setValue('ana')
+    await wrapper.find('[data-slot="send-test"]').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('Informe um e-mail válido.')
+  })
+
   it('translates the saving note without vue-i18n warnings', async () => {
     const warn = vi.spyOn(console, 'warn')
     await render()

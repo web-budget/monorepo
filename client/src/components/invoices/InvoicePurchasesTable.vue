@@ -114,8 +114,13 @@ function isOpen(group: PurchaseGroup) {
               <DateTimeDisplay fix-time :value="purchase.purchasedOn" />
             </TableCell>
             <TableCell class="border-b whitespace-normal">
-              {{ purchaseDisplayName(purchase) }}
-              <PurchaseInstallmentBadge
+              <button
+                type="button"
+                class="text-left hover:underline"
+                @click.stop="emit('openPurchase', purchase)"
+              >
+                {{ purchaseDisplayName(purchase) }}</button>{{ ' '
+              }}<PurchaseInstallmentBadge
                 :recurring-movement="purchase.recurringMovement"
                 table
                 class="ml-1"
@@ -160,7 +165,13 @@ function isOpen(group: PurchaseGroup) {
           @click="emit('openPurchase', purchase)"
         >
           <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] font-medium">
-            {{ purchaseDisplayName(purchase) }}
+            <button
+              type="button"
+              class="text-left hover:underline"
+              @click.stop="emit('openPurchase', purchase)"
+            >
+              {{ purchaseDisplayName(purchase) }}
+            </button>
             <PurchaseInstallmentBadge :recurring-movement="purchase.recurringMovement" table />
           </span>
           <CurrencyDisplay :value="purchase.value" bare class="text-[15px]" />

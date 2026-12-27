@@ -291,6 +291,8 @@ function create() {
         :noun="$t('transfer.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        detail-route="transfers.detail"
+        link-field="fromWallet"
         :loading="busy"
         :current-page="pageRequest.current"
         :page-size="pageRequest.size"

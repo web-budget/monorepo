@@ -549,6 +549,7 @@
   },
   "advanced-filters": {
     "title": "Advanced filters",
+    "description": "Additional filters for the list.",
     "applied": "Advanced filters ({count} applied) | Advanced filters ({count} applied)",
     "close": "Close",
     "remove": "Remove the {name} filter",

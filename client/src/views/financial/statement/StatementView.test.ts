@@ -289,6 +289,17 @@ function chipTexts(wrapper: Wrapper) {
 }
 
 describe('StatementView', () => {
+  it('opens an entry with the keyboard alone', async () => {
+    const { wrapper, router } = await render()
+    const push = vi.spyOn(router, 'push')
+    const row = wrapper.find('tbody tr')
+
+    expect(row.attributes('tabindex')).toBe('0')
+    await row.trigger('keydown', { key: 'Enter' })
+
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the error and drops the totals when the summary fails', async () => {
     const { wrapper } = await render()
     vi.mocked(walletEntriesApi.findSummary).mockRejectedValue(problem(500))

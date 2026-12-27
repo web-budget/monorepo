@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import {
   Check,
   CircleAlert,
@@ -71,6 +72,7 @@ const { showSuccess } = useNotification()
 const { confirm } = useConfirmDialog()
 
 const store = useImportsStore()
+const compact = useMediaQuery('(max-width: 767px)')
 const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
 const loadErrors = useServerErrors()
@@ -489,6 +491,7 @@ async function discard() {
         :noun="$t('imports.draft.noun', lineResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        :focusable-rows="compact"
         :marked-row="(line: ImportLineView) => line.pending.length > 0 || line.id in rejections"
         :loading="busy"
         :current-page="lineRequest.current"
