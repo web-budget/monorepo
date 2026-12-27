@@ -65,5 +65,15 @@ export function useListPage<S extends string>(options: ListPageOptions<S>) {
     return turnPage()
   }
 
-  return { busy, listState, loadErrors, writeRoute, load, onPageChange, onTableSorted }
+  return {
+    busy,
+    initializing,
+    loadFailed,
+    listState,
+    loadErrors,
+    writeRoute,
+    load,
+    onPageChange,
+    onTableSorted,
+  }
 }
