@@ -316,8 +316,11 @@ function createPeriod() {
       }"
       @create="createPeriod()"
     />
-    <div v-else-if="selected" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div class="grid gap-5">
+    <div
+      v-else-if="selected"
+      class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]"
+    >
+      <div class="grid grid-cols-1 gap-5 *:min-w-0">
         <section v-if="result && accumulated" data-slot="summary">
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 *:min-w-0">
             <SummaryCard
@@ -550,7 +553,7 @@ function createPeriod() {
           </ul>
         </SectionCard>
       </div>
-      <Card class="content-start gap-4 p-4 lg:sticky lg:top-0" data-slot="checklist">
+      <Card class="content-start gap-4 p-4 xl:sticky xl:top-0" data-slot="checklist">
         <p class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
           {{ $t('period-closing.checklist.title') }}
         </p>

@@ -206,24 +206,22 @@ describe('MovementFormView', () => {
     ])
   })
 
-  it('shows examples as placeholders and the help of the value', async () => {
+  it('shows examples as placeholders and the help of the due date only', async () => {
     const { wrapper } = await render()
 
     expect(field(wrapper, 'name').attributes('placeholder')).toBe('Ex.: Conta de água')
-    expect(wrapper.text()).toContain('Maior que zero.')
-    expect(wrapper.text()).toContain('Opcional. Vazio vale hoje.')
-    expect(wrapper.text()).toContain('Só períodos abertos.')
-    expect(wrapper.text()).toContain('Só aparecem classificações de despesa.')
+    expect(wrapper.findAll('[data-slot="form-description"]').map((hint) => hint.text())).toEqual([
+      'Vazio vale hoje.',
+    ])
     expect(field(wrapper, 'description').exists()).toBe(false)
   })
 
-  it('changes the example, the help and the classifications when the type is income', async () => {
+  it('changes the example and the classifications when the type is income', async () => {
     const { wrapper } = await render()
 
     await choose(wrapper, 'type', 'Receita')
 
     expect(field(wrapper, 'name').attributes('placeholder')).toBe('Ex.: Salário de dezembro')
-    expect(wrapper.text()).toContain('Só aparecem classificações de receita.')
     expect(comboboxField(wrapper, 'classification').props('options')).toEqual([
       { value: 'cl-2', label: 'Salário' },
     ])
@@ -659,7 +657,6 @@ describe('MovementFormView', () => {
     expect(buttons.map((button) => button.text())).toEqual(['Despesa', 'Receita'])
     expect(buttons.map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
     expect(buttons.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
-    expect(wrapper.text()).toContain('O tipo não muda depois de lançado.')
     expect(wrapper.findAllComponents(SegmentedField).map((item) => item.props('name'))).toEqual([
       'type',
     ])

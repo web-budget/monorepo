@@ -204,7 +204,6 @@ useConditionalFields(form, [
         name="financialPeriod"
         :label="$t('card-purchase.form.period')"
         :options="periodChoices"
-        :hint="$t('card-purchase.form.period-hint')"
         :disabled="updating"
         required
       />
@@ -241,7 +240,6 @@ useConditionalFields(form, [
         :search-placeholder="$t('classification.combobox.search')"
         :empty-message="$t('classification.combobox.empty')"
         :loading="options.loading.value"
-        :hint="$t('card-purchase.form.classification-hint')"
         required
       />
     </FormSection>

@@ -86,7 +86,8 @@ describe('AccountDialog', () => {
     await show()
 
     expect(title()).toBe('Perfil')
-    expect(description()?.textContent?.trim()).toBe('O e-mail não muda.')
+    expect(description()?.textContent?.trim()).toBe('Perfil')
+    expect(description()?.classList).toContain('sr-only')
     expect(content().querySelector('input')).not.toBeNull()
   })
 

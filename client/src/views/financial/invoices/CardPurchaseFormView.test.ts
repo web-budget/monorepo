@@ -150,7 +150,7 @@ describe('CardPurchaseFormView', () => {
     vi.useRealTimers()
   })
 
-  it('shows the title, the sections, the examples and the helps, and asks for the required fields', async () => {
+  it('shows the title, the sections and the examples, and asks for the required fields', async () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('h1').text()).toBe('Nova compra no cartão')
@@ -159,11 +159,9 @@ describe('CardPurchaseFormView', () => {
       'Compra',
       'Parcelamento',
     ])
-    expect(wrapper.text()).toContain('Compra parcelada vira um recorrente.')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Lançar compra')
     expect(field(wrapper, 'name').attributes('placeholder')).toBe('Ex.: Mercado do bairro')
-    expect(wrapper.text()).toContain('Só períodos abertos.')
-    expect(wrapper.text()).toContain('Só classificações de despesa.')
+    expect(wrapper.findAll('[data-slot="form-description"]')).toHaveLength(0)
     expect(wrapper.findAll('label').filter((label) => label.text().endsWith('*'))).toHaveLength(7)
     expect(wrapper.text()).not.toContain('Alterações não salvas')
 

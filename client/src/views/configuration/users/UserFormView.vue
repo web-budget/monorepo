@@ -151,17 +151,12 @@ onMounted(() => run(store.findRoles))
       :hint="$t('users.form.active-hint')"
     />
 
-    <FormSection
-      :title="$t('users.sections.data')"
-      :description="updating ? undefined : $t('users.sections.data-help')"
-      :stacked="updating"
-    >
+    <FormSection :title="$t('users.sections.data')" :stacked="updating">
       <InputField name="name" :label="$t('users.form.name')" required />
       <InputField
         name="email"
         :label="$t('users.form.email')"
         :disabled="updating"
-        :hint="updating ? $t('users.form.email-hint') : undefined"
         :required="!updating"
       />
       <SelectField name="defaultLanguage" :label="$t('users.form.language')" :options="languages" />
@@ -186,15 +181,10 @@ onMounted(() => run(store.findRoles))
         class="md:col-span-1"
         :heading="$t('users.form.activation-heading')"
         :label="$t('users.form.send-activation-email')"
-        :hint="$t('users.form.activation-hint')"
       />
     </FormSection>
 
-    <FormSection
-      :title="$t('users.sections.roles')"
-      :description="updating ? undefined : $t('users.sections.roles-help')"
-      :stacked="updating"
-    >
+    <FormSection :title="$t('users.sections.roles')" :stacked="updating">
       <RoleSelectField name="roles" :label="$t('users.form.roles')" :options="roleOptions" />
     </FormSection>
 
