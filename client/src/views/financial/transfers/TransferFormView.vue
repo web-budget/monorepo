@@ -19,9 +19,9 @@ import {
   type TransferFormValues,
 } from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
+import { choicesOfWallets } from '@/utils/choices'
 import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
-import { walletLabel } from '@/utils/walletLabel'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -41,9 +41,7 @@ useDiscardGuard(
   () => t('transfer.form.new'),
 )
 
-const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletChoices = computed(() => choicesOfWallets(activeWallets.wallets.value))
 
 const outdatedBalances = ref(false)
 

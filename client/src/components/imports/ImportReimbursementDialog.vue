@@ -15,6 +15,7 @@ import {
   type ImportReimbursementFormValues,
 } from '@/schemas/importReimbursementSchema'
 import { useImportsStore } from '@/stores/imports'
+import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 import type { ClassificationListView, CostCenterListView, ImportView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
 import { reimbursementRefusalOf } from '@/utils/imports'
@@ -35,13 +36,9 @@ const errors = useServerErrors()
 const form = useForm({ validationSchema: importReimbursementFormSchema })
 
 const editing = ref(false)
-const costCenterOptions = computed(() =>
-  props.costCenters.map((costCenter) => ({ value: costCenter.id, label: costCenter.fullName })),
-)
+const costCenterOptions = computed(() => choicesOfCostCenters(props.costCenters))
 const classificationOptions = computed(() =>
-  props.classifications
-    .filter((classification) => classification.type === 'INCOME')
-    .map((classification) => ({ value: classification.id, label: classification.name })),
+  choicesByName(props.classifications.filter((classification) => classification.type === 'INCOME')),
 )
 
 function activeOption(options: { value: string }[], id: string | undefined) {

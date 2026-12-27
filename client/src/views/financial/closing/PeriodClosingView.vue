@@ -52,9 +52,10 @@ import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
+import { choicesOfPeriods } from '@/utils/choices'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
 import { formatBalance } from '@/utils/money'
-import { accumulatedUntil, monthOf, oldestOpen, periodLabel } from '@/utils/periods'
+import { accumulatedUntil, monthOf, oldestOpen } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
 const { t, n } = useI18n()
@@ -83,12 +84,7 @@ const openPeriods = computed(() =>
   options.periods.value.filter((period) => period.status === 'OPEN'),
 )
 const selected = computed(() => openPeriods.value.find((period) => period.id === selectedId.value))
-const periodChoices = computed(() =>
-  openPeriods.value.map((period) => ({
-    value: period.id,
-    label: periodLabel(t, period),
-  })),
-)
+const periodChoices = computed(() => choicesOfPeriods(t, openPeriods.value))
 
 const accumulatedValue = computed(() =>
   accumulatedUntil(accumulated.value, selected.value?.startingAt),

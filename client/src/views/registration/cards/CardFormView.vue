@@ -18,6 +18,7 @@ import {
   toCardUpdateForm,
 } from '@/schemas/cardSchema'
 import { useCardsStore } from '@/stores/cards'
+import { choicesOfWallets } from '@/utils/choices'
 import type { WalletListView } from '@/types'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -51,10 +52,7 @@ const flagOptions = computed(() => {
 })
 
 const walletOptions = computed(() => {
-  const wallets = activeWallets.value.map((wallet) => ({
-    value: wallet.id,
-    label: walletLabel(wallet),
-  }))
+  const wallets = choicesOfWallets(activeWallets.value)
   const current = updating.value ? store.card?.wallet : undefined
   return current && !wallets.some((wallet) => wallet.value === current.id)
     ? [...wallets, { value: current.id, label: walletLabel(current) }]

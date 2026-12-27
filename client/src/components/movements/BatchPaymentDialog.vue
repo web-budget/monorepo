@@ -27,6 +27,7 @@ import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { PAYMENT_METHODS } from '@/schemas/movementSchema'
 import { batchPaymentSchema, toBatchCommonFields } from '@/schemas/batchPaymentSchema'
+import { choicesOfCards } from '@/utils/choices'
 import type { BatchPaymentForm, CardListView, WalletBalanceView } from '@/types'
 import {
   batchTotals,
@@ -42,7 +43,6 @@ import {
   withDiscount,
 } from '@/utils/batchPayment'
 import type { BatchLine, BatchLineIssue, BatchMovement } from '@/utils/batchPayment'
-import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate, parseLocalDate } from '@/utils/localDate'
 import { formatBalance } from '@/utils/money'
 import { walletLabel } from '@/utils/walletLabel'
@@ -115,9 +115,7 @@ const walletOptions = computed(() =>
     }),
   })),
 )
-const cardOptions = computed(() =>
-  props.cards.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardOptions = computed(() => choicesOfCards(props.cards))
 const selectedCard = computed(() => props.cards.find((card) => card.id === form.values.card))
 const selectedWallet = computed(() =>
   props.wallets.find((wallet) => wallet.id === form.values.wallet),

@@ -54,6 +54,7 @@ import {
   MOVEMENT_FILTER_KEYS,
   useMovementsStore,
 } from '@/stores/movements'
+import { choicesOfCostCenters, choicesByName, choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodResultView, MovementListView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
 import { dateRangeText } from '@/utils/filterRanges'
@@ -61,7 +62,6 @@ import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
-import { periodLabel } from '@/utils/periods'
 
 const APPLIED_FILTER_KEYS = ['filter', 'status', ...MOVEMENT_FILTER_KEYS]
 
@@ -200,23 +200,17 @@ const selectedPeriod = computed(() =>
 
 const periodChoices = computed(() => [
   { value: ALL_PERIODS, label: t('movement.filters.all-periods') },
-  ...filterOptions.periods.value.map((period) => ({
-    value: period.id,
-    label: periodLabel(t, period),
-  })),
+  ...choicesOfPeriods(t, filterOptions.periods.value),
 ])
 
-const costCenterChoices = computed(() =>
-  filterOptions.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(filterOptions.costCenters.value))
 
 function classificationChoicesOf(type: string | undefined) {
-  return filterOptions.classifications.value
-    .filter((classification) => !type || classification.type === type)
-    .map((classification) => ({ value: classification.id, label: classification.name }))
+  return choicesByName(
+    filterOptions.classifications.value.filter(
+      (classification) => !type || classification.type === type,
+    ),
+  )
 }
 
 const typeChoices = computed(() => [

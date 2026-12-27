@@ -47,6 +47,7 @@ import {
   WALLET_ENTRY_ORIGINS,
 } from '@/stores/statement'
 import { useTransfersStore } from '@/stores/transfers'
+import { choicesByName } from '@/utils/choices'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
 import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
@@ -170,9 +171,7 @@ const walletChoices = computed(() =>
       : `${walletLabel(candidate)} (${t('statement.inactive')})`,
   })),
 )
-const periodChoices = computed(() =>
-  options.periods.value.map((period) => ({ value: period.id, label: period.name })),
-)
+const periodChoices = computed(() => choicesByName(options.periods.value))
 const originChoices = computed(() =>
   WALLET_ENTRY_ORIGINS.map((origin) => ({ value: origin, label: t(`statement.origin.${origin}`) })),
 )

@@ -29,11 +29,11 @@ import {
   RECURRING_LAUNCH_FILTER_KEYS,
   useRecurringLaunchStore,
 } from '@/stores/recurringLaunch'
+import { choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodListView, RecurringMovementView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
-import { periodLabel } from '@/utils/periods'
 
 const { t, d } = useI18n()
 const compact = useMediaQuery('(max-width: 767px)')
@@ -85,10 +85,7 @@ const selectedPeriod = computed(() =>
 )
 const periodChoices = computed(() => [
   { value: '', label: t('recurrent-movement.launch.period-none') },
-  ...openPeriods.periods.value.map((period) => ({
-    value: period.id,
-    label: periodLabel(t, period),
-  })),
+  ...choicesOfPeriods(t, openPeriods.periods.value),
 ])
 function dueDateOf(period: FinancialPeriodListView) {
   return d(parseLocalDate(period.endingAt), 'short')

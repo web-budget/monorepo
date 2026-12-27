@@ -32,9 +32,9 @@ import {
   TRANSFER_FILTER_KEYS,
   useTransfersStore,
 } from '@/stores/transfers'
+import { choicesOfWallets } from '@/utils/choices'
 import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { formatDayMonth } from '@/utils/localDate'
-import { walletLabel } from '@/utils/walletLabel'
 
 const ADVANCED_CHIP_KEYS = { value: ['minValue', 'maxValue'], date: ['from', 'to'] }
 
@@ -84,9 +84,7 @@ const listCopy = computed(() => ({
   noResultAction: t('transfer.list.no-result-action'),
 }))
 
-const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletChoices = computed(() => choicesOfWallets(activeWallets.wallets.value))
 
 const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
   filters,

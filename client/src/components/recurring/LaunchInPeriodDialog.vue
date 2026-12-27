@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { periodLabel } from '@/utils/periods'
+import { choicesOfPeriods } from '@/utils/choices'
 import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
@@ -48,12 +48,7 @@ const form = useForm({
   validationSchema: computed(() => launchInPeriodFormSchema(maximum.value)),
 })
 
-const periodChoices = computed(() =>
-  props.periods.map((period) => ({
-    value: period.id,
-    label: periodLabel(t, period),
-  })),
-)
+const periodChoices = computed(() => choicesOfPeriods(t, props.periods))
 
 const selectedPeriod = computed(() =>
   props.periods.find((period) => period.id === form.values.financialPeriod),
