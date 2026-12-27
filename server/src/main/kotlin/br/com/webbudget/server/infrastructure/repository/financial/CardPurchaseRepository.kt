@@ -48,10 +48,9 @@ class CardPurchaseRepository(
         .fetchOne()
         ?.toCardPurchase()
 
-    fun findById(id: Long): CardPurchase? = selectJoined()
-        .where(purchases.ID.eq(id))
-        .fetchOne()
-        ?.toCardPurchase()
+    fun findByIds(ids: Collection<Long>): List<CardPurchase> = selectJoined()
+        .where(purchases.ID.`in`(ids))
+        .fetch { record -> record.toCardPurchase() }
 
     fun findByMovement(movementId: Long): CardPurchase? = selectJoined()
         .where(purchases.ID_MOVEMENT.eq(movementId))
@@ -136,9 +135,9 @@ class CardPurchaseRepository(
         return purchase
     }
 
-    fun delete(purchase: CardPurchase) {
+    fun deleteAll(purchases: List<CardPurchase>) {
         dsl.deleteFrom(CARD_PURCHASES)
-            .where(CARD_PURCHASES.ID.eq(purchase.id))
+            .where(CARD_PURCHASES.ID.`in`(purchases.map { it.id }))
             .execute()
     }
 

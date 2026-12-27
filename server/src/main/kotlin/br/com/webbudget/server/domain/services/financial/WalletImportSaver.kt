@@ -47,35 +47,65 @@ class WalletImportSaver(
 
     override fun undo(import: Import, lines: List<ImportLine>) {
 
-        if (lines.any { it.action == ImportAction.COMPARTMENT }) {
+        val compartmentLines = lines.filter { it.action == ImportAction.COMPARTMENT }
+
+        if (compartmentLines.isNotEmpty()) {
             walletEntryRepository.lockWallets(listOf(import.wallet!!.id))
+            compartmentMovementRepository.deleteAll(compartmentLines.map { it.createdCompartmentMovementId!! })
         }
+
+        val records = findRecords(lines)
+
+        val created = mutableListOf<Movement>()
 
         lines.asReversed().forEach { line ->
             when (line.action) {
-                ImportAction.CREATE -> undoCreate(line)
+                ImportAction.CREATE -> created.add(undoCreate(line, records))
                 ImportAction.LINK -> undoLink(line)
                 ImportAction.INVOICE_PAYMENT -> movementService.undoPayment(findMovement(line))
-                ImportAction.TRANSFER -> transferService.returnTransfer(transferRepository.findById(line.createdTransferId!!)!!)
+                ImportAction.TRANSFER -> transferService.returnTransfer(records.transfers.getValue(line.createdTransferId!!))
                 ImportAction.COMPARTMENT -> undoCompartment(import, line)
                 else -> Unit
             }
         }
+
+        movementService.deleteAll(created)
     }
 
     override fun blockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> =
         lineBlockers(import, lines) + compartmentBlockers(import, lines)
 
-    private fun lineBlockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> = lines.mapNotNull { line ->
+    private fun lineBlockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> {
 
-        val reason = when (line.action) {
-            ImportAction.CREATE -> createBlocker(import, line)
-            ImportAction.LINK, ImportAction.INVOICE_PAYMENT -> linkBlocker(import, line)
-            ImportAction.TRANSFER -> transferBlocker(line)
-            else -> null
+        val records = findRecords(lines)
+
+        return lines.mapNotNull { line ->
+
+            val reason = when (line.action) {
+                ImportAction.CREATE -> createBlocker(import, line, records)
+                ImportAction.LINK, ImportAction.INVOICE_PAYMENT -> linkBlocker(import, line, records)
+                ImportAction.TRANSFER -> transferBlocker(line, records)
+                else -> null
+            }
+
+            reason?.let { ImportBlocker(it, line.position, line.name) }
+        }
+    }
+
+    private fun findRecords(lines: List<ImportLine>): WalletImportRecords {
+
+        val movementIds = lines.mapNotNull { line ->
+            when (line.action) {
+                ImportAction.CREATE -> line.createdMovementId
+                ImportAction.LINK, ImportAction.INVOICE_PAYMENT -> line.link?.takeIf { it.kind == ImportCandidateKind.MOVEMENT }?.id
+                else -> null
+            }
         }
 
-        reason?.let { ImportBlocker(it, line.position, line.name) }
+        return WalletImportRecords(
+            movements = movementRepository.findByIds(movementIds).associateBy { it.id!! },
+            transfers = transferRepository.findByIds(lines.mapNotNull { it.createdTransferId }).associateBy { it.id!! }
+        )
     }
 
     private fun create(import: Import, line: ImportLine) {
@@ -148,8 +178,6 @@ class WalletImportSaver(
 
     private fun undoCompartment(import: Import, line: ImportLine) {
 
-        compartmentMovementRepository.delete(line.createdCompartmentMovementId!!)
-
         val compartment = line.targetCompartment!!
 
         compartmentMovementRepository.applyBalanceDelta(compartment.id, line.value)
@@ -192,13 +220,13 @@ class WalletImportSaver(
         return inactiveWallet + deleted + negative
     }
 
-    private fun undoCreate(line: ImportLine) {
+    private fun undoCreate(line: ImportLine, records: WalletImportRecords): Movement {
 
-        val movement = movementService.undoPayment(movementRepository.findById(line.createdMovementId!!)!!)
-
-        movementService.delete(movement)
+        val movement = movementService.undoPayment(records.movements.getValue(line.createdMovementId!!))
 
         line.createdMovementId = null
+
+        return movement
     }
 
     private fun undoLink(line: ImportLine) {
@@ -217,20 +245,20 @@ class WalletImportSaver(
         line.previousValue = null
     }
 
-    private fun createBlocker(import: Import, line: ImportLine): String? {
+    private fun createBlocker(import: Import, line: ImportLine, records: WalletImportRecords): String? {
 
-        val movement = line.createdMovementId?.let { movementRepository.findById(it) }
+        val movement = records.movements[line.createdMovementId]
 
         return CREATED_CHANGED.takeUnless { isPaidByWallet(movement, import) }
     }
 
-    private fun linkBlocker(import: Import, line: ImportLine): String? {
+    private fun linkBlocker(import: Import, line: ImportLine, records: WalletImportRecords): String? {
 
         if (line.link?.kind == ImportCandidateKind.TRANSFER) {
             return null
         }
 
-        val movement = line.link?.let { movementRepository.findByExternalId(it.externalId) }
+        val movement = records.movements[line.link?.id]
 
         return when {
             !isPaidByWallet(movement, import) -> LINK_CHANGED
@@ -239,9 +267,9 @@ class WalletImportSaver(
         }
     }
 
-    private fun transferBlocker(line: ImportLine): String? {
+    private fun transferBlocker(line: ImportLine, records: WalletImportRecords): String? {
 
-        val transfer = line.createdTransferId?.let { transferRepository.findById(it) }
+        val transfer = records.transfers[line.createdTransferId]
 
         return TRANSFER_CHANGED.takeIf { transfer == null || transfer.returned }
     }
@@ -252,6 +280,11 @@ class WalletImportSaver(
     private fun findMovement(line: ImportLine): Movement = movementRepository.findByExternalId(line.link!!.externalId)!!
 
     private fun payment(import: Import, line: ImportLine) = Payment(wallet = import.wallet, paidOn = line.postedOn)
+
+    private class WalletImportRecords(
+        val movements: Map<Long, Movement>,
+        val transfers: Map<Long, Transfer>
+    )
 
     companion object {
         const val CREATED_CHANGED = "created-movement-changed"
