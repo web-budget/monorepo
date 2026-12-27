@@ -145,14 +145,6 @@ class RecurringMovementRepository(
         .join(costCenters).on(costCenters.ID.eq(recurringMovements.ID_COST_CENTER))
         .leftJoin(cards).on(cards.ID.eq(recurringMovements.ID_CARD))
 
-    fun findAutoLaunchable(): List<UUID> = dsl.select(recurringMovements.EXTERNAL_ID)
-        .from(recurringMovements)
-        .where(recurringMovements.ACTIVE.isTrue)
-        .and(recurringMovements.AUTO_LAUNCH.isTrue)
-        .and(DSL.not(finishedCondition()))
-        .orderBy(recurringMovements.ID)
-        .fetch { record -> record.value1()!! }
-
     fun findAutoLaunchableRecurringMovements(): List<RecurringMovement> = selectJoined(null)
         .where(recurringMovements.ACTIVE.isTrue)
         .and(recurringMovements.AUTO_LAUNCH.isTrue)

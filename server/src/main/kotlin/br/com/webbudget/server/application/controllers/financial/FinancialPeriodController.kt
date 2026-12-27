@@ -91,7 +91,7 @@ class FinancialPeriodController(
             .buildAndExpand(created.externalId)
             .toUri()
 
-        val view = FinancialPeriodCreatedView(recurringMovementMapper.mapToView(created.recurringLaunch!!))
+        val view = FinancialPeriodCreatedView(recurringMovementMapper.mapToView(created.recurringLaunch))
 
         return ResponseEntity.created(location).body(view)
     }

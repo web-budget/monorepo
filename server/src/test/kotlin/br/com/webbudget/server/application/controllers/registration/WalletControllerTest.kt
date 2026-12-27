@@ -198,6 +198,20 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should find by id without reading the statement nor the reconciliations`() {
+
+        queryCounter.reset()
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/$BANK_ACCOUNT_ID")
+            .exchange()
+            .expectStatus().isOk
+
+        assertThat(queryCounter.selectsOn("wallet_entries")).isZero()
+        assertThat(queryCounter.selectsOn("wallet_reconciliations")).isZero()
+    }
+
+    @Test
     fun `should find by id`() {
 
         restTestClient.get()

@@ -8,12 +8,10 @@ import br.com.webbudget.server.infrastructure.repository.administration.UserRepo
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 
 private val logger = KotlinLogging.logger {}
 
 @Service
-@Transactional(readOnly = true)
 class AccountRegistrationService(
     private val userService: UserService,
     private val userRepository: UserRepository,
@@ -21,7 +19,6 @@ class AccountRegistrationService(
     private val registrationAttemptLimiter: RegistrationAttemptLimiter
 ) {
 
-    @Transactional
     fun register(name: String, email: String, password: String, language: Language, clientIp: String) {
 
         registrationAttemptLimiter.checkAndRecord(clientIp)

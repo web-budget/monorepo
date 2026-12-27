@@ -162,6 +162,13 @@ describe('UpcomingCard', () => {
       ],
     } as never)
 
-    expect(wrapper.findAll('[data-slot="estimated"]')).toHaveLength(1)
+    const badged = (name: string) =>
+      wrapper
+        .findAll('tbody tr')
+        .find((row) => row.text().includes(name))!
+        .find('[data-slot="estimated"]')
+        .exists()
+    expect(badged('Energia')).toBe(true)
+    expect(badged('Aluguel')).toBe(false)
   })
 })

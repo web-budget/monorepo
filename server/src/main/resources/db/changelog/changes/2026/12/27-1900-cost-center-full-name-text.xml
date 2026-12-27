@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="27-1900-1" author="${claude}">
+        <sql>
+            ALTER TABLE registration.cost_centers ALTER COLUMN full_name TYPE text;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE registration.cost_centers ALTER COLUMN full_name TYPE varchar(300);
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
