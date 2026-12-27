@@ -11,6 +11,7 @@ import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.transaction.annotation.Transactional
@@ -26,17 +27,18 @@ class SchemaConstraintsTest : BaseContextTest() {
     @CsvSource(
         delimiter = '|',
         value = [
-            "wallets_external_id_key|UNIQUE (external_id)",
-            "cards_external_id_key|UNIQUE (external_id)",
-            "classifications_external_id_key|UNIQUE (external_id)",
-            "financial_periods_external_id_key|UNIQUE (external_id)",
-            "roles_name_key|UNIQUE (name)",
-            "grants_id_user_id_role_key|UNIQUE (id_user, id_role)",
-            "ck_financial_periods_on_dates|CHECK ((starting_at <= ending_at))"
+            "wallets_external_id_key|registration.wallets|UNIQUE (external_id)",
+            "cards_external_id_key|registration.cards|UNIQUE (external_id)",
+            "classifications_external_id_key|registration.classifications|UNIQUE (external_id)",
+            "financial_periods_external_id_key|registration.financial_periods|UNIQUE (external_id)",
+            "roles_name_key|administration.roles|UNIQUE (name)",
+            "grants_id_user_id_role_key|administration.grants|UNIQUE (id_user, id_role)",
+            "ck_financial_periods_on_dates|registration.financial_periods|CHECK ((starting_at <= ending_at))"
         ]
     )
-    fun `should declare the constraint`(constraint: String, definition: String) {
+    fun `should declare the constraint`(constraint: String, table: String, definition: String) {
         assertThat(definitionOf(constraint)).isEqualTo(definition)
+        assertThat(dsl.fetchValue("SELECT conrelid::regclass::text FROM pg_constraint WHERE conname = '$constraint'")).isEqualTo(table)
     }
 
     @Test
@@ -76,7 +78,7 @@ class SchemaConstraintsTest : BaseContextTest() {
 
     @Test
     fun `should refuse a financial period that ends before it starts`() {
-        assertThatThrownBy { insertPeriod(startingAt = "2030-02-01", endingAt = "2030-01-01") }
+        assertThatThrownBy { dsl.execute(period("2030-02-01", "2030-01-01", "Refused")) }
             .isInstanceOf(DataIntegrityViolationException::class.java)
             .hasMessageContaining("ck_financial_periods_on_dates")
     }
@@ -116,44 +118,23 @@ class SchemaConstraintsTest : BaseContextTest() {
         assertThat(definitionOf("grants_id_user_id_role_key")).isEqualTo("UNIQUE (id_user, id_role)")
     }
 
-    @Test
+    @ParameterizedTest
+    @MethodSource("violations")
     @Transactional
-    fun `should name the table and the repeated values when a unique cannot be created`() {
+    fun `should name the table and the offending value when a rule cannot be created`(violation: Violation) {
 
-        dsl.execute("ALTER TABLE registration.financial_periods DROP CONSTRAINT financial_periods_external_id_key")
-        insertPeriod(startingAt = "2030-01-01", endingAt = "2030-01-31", name = "First")
-        insertPeriod(startingAt = "2030-02-01", endingAt = "2030-02-28", name = "Second")
+        violation.statements.forEach { dsl.execute(it) }
 
-        assertThat(dsl.fetchValue(textOf("27-1858-4", "sqlCheck")) as String)
-            .contains("registration.financial_periods", EXTERNAL_ID)
-    }
-
-    @Test
-    @Transactional
-    fun `should name the table and the unknown values when a check cannot be created`() {
-
-        dsl.execute("ALTER TABLE registration.financial_periods DROP CONSTRAINT ck_financial_periods_on_dates")
-        insertPeriod(startingAt = "2030-02-01", endingAt = "2030-01-01")
-
-        assertThat(dsl.fetchValue(textOf("27-1858-15", "sqlCheck")) as String)
-            .contains("registration.financial_periods", EXTERNAL_ID)
+        assertThat(dsl.fetchValue(textOf("27-1858-${violation.changeSet}", "sqlCheck")) as String)
+            .contains(violation.table, violation.offending)
     }
 
     @Test
     fun `should let every precondition pass on a clean database`() {
 
-        val preconditions = listOf(1, 2, 3, 4, 5, 11, 12, 13, 14, 15)
+        val preconditions = listOf(1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16)
 
         assertThat(preconditions.map { dsl.fetchValue(textOf("27-1858-$it", "sqlCheck")) }).containsOnly("ok")
-    }
-
-    private fun insertPeriod(startingAt: String, endingAt: String, name: String = "Period") {
-        dsl.execute(
-            """
-            INSERT INTO registration.financial_periods (external_id, version, created_on, name, starting_at, ending_at, status)
-            VALUES ('$EXTERNAL_ID', 0, current_timestamp, '$name', '$startingAt', '$endingAt', 'OPEN')
-            """
-        )
     }
 
     private fun grantsOfTheAdmin(): Any? = dsl.fetchValue(
@@ -182,8 +163,59 @@ class SchemaConstraintsTest : BaseContextTest() {
         return changeSet.getElementsByTagName(tag).item(0).textContent.trim()
     }
 
+    data class Violation(val changeSet: Int, val table: String, val offending: String, val statements: List<String>)
+
     private companion object {
         const val CHANGELOG = "db/changelog/changes/2026/12/27-1858-schema-constraints.xml"
         const val EXTERNAL_ID = "8a1c1c52-2a4d-4a1e-9b57-000000000843"
+
+        @JvmStatic
+        fun violations() = listOf(
+            Violation(1, "registration.wallets", EXTERNAL_ID, listOf(without("registration.wallets", "wallets_external_id_key"), wallet("First", "PERSONAL"), wallet("Second", "PERSONAL"))),
+            Violation(2, "registration.cards", EXTERNAL_ID, listOf(without("registration.cards", "cards_external_id_key"), card("0843"), card("1843"))),
+            Violation(3, "registration.classifications", EXTERNAL_ID, listOf(without("registration.classifications", "classifications_external_id_key"), classification("First", "INCOME"), classification("Second", "INCOME"))),
+            Violation(4, "registration.financial_periods", EXTERNAL_ID, listOf(without("registration.financial_periods", "financial_periods_external_id_key"), period("2030-01-01", "2030-01-31", "First"), period("2030-02-01", "2030-02-28", "Second"))),
+            Violation(5, "administration.roles", "FINANCIAL", listOf(without("administration.roles", "roles_name_key"), "INSERT INTO administration.roles (external_id, version, created_on, name) VALUES ('$EXTERNAL_ID', 0, current_timestamp, 'FINANCIAL')")),
+            Violation(11, "registration.wallets", "SAVINGS", listOf(without("registration.wallets", "ck_wallets_on_type"), wallet("First", "SAVINGS"))),
+            Violation(12, "registration.classifications", "TRANSFER", listOf(without("registration.classifications", "ck_classifications_on_type"), classification("First", "TRANSFER"))),
+            Violation(13, "financial.import_lines", "FEE", importLine(constraint = "ck_import_lines_on_kind", kind = "FEE", ignoreReason = "credit")),
+            Violation(14, "financial.import_lines", "duplicated", importLine(constraint = "ck_import_lines_on_ignore_reason", kind = "REGULAR", ignoreReason = "duplicated")),
+            Violation(15, "registration.financial_periods", EXTERNAL_ID, listOf(without("registration.financial_periods", "ck_financial_periods_on_dates"), period("2030-02-01", "2030-01-01", "First")))
+        )
+
+        private fun without(table: String, constraint: String) = "ALTER TABLE $table DROP CONSTRAINT $constraint"
+
+        private fun wallet(name: String, type: String) =
+            """
+            INSERT INTO registration.wallets (external_id, version, created_on, name, type, current_balance, active)
+            VALUES ('$EXTERNAL_ID', 0, current_timestamp, 'Schema $name', '$type', 0, TRUE)
+            """
+
+        private fun card(lastFourDigits: String) =
+            """
+            INSERT INTO registration.cards (external_id, version, created_on, active, name, last_four_digits, invoice_payment_day)
+            VALUES ('$EXTERNAL_ID', 0, current_timestamp, TRUE, 'Schema card', '$lastFourDigits', 1)
+            """
+
+        private fun classification(name: String, type: String) =
+            """
+            INSERT INTO registration.classifications (external_id, version, created_on, active, name, type)
+            VALUES ('$EXTERNAL_ID', 0, current_timestamp, TRUE, 'Schema $name', '$type')
+            """
+
+        private fun period(startingAt: String, endingAt: String, name: String) =
+            """
+            INSERT INTO registration.financial_periods (external_id, version, created_on, name, starting_at, ending_at, status)
+            VALUES ('$EXTERNAL_ID', 0, current_timestamp, 'Schema $name', '$startingAt', '$endingAt', 'OPEN')
+            """
+
+        private fun importLine(constraint: String, kind: String, ignoreReason: String) = listOf(
+            without("financial.import_lines", constraint),
+            without("financial.import_lines", "fk_imports_on_import_lines"),
+            """
+            INSERT INTO financial.import_lines (external_id, version, created_on, id_import, position, posted_on, value, fit_id, description, name, kind, action, ignore_reason)
+            VALUES ('$EXTERNAL_ID', 0, current_timestamp, 1, 843, '2030-01-01', 1, 'schema', 'Schema line', 'Schema line', '$kind', 'IGNORE', '$ignoreReason')
+            """
+        )
     }
 }

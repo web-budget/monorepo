@@ -110,7 +110,6 @@
         </rollback>
     </changeSet>
 
-    <!-- The rollback restores the constraints only: the repeated grants are gone, and they gave nothing extra. -->
     <changeSet id="27-1858-6" author="${claude}">
         <sql>
             DELETE FROM administration.grants AS repeated_grants
@@ -265,6 +264,12 @@
     </changeSet>
 
     <changeSet id="27-1858-16" author="${claude}">
+        <preConditions onFail="CONTINUE">
+            <sqlCheck expectedResult="ok">
+                SELECT coalesce('Skipping the drop of the uuid-ossp extension, only its owner can remove it: ' || max(extowner::regrole::text), 'ok')
+                FROM pg_extension WHERE extname = 'uuid-ossp' AND NOT pg_has_role(current_user, extowner, 'USAGE')
+            </sqlCheck>
+        </preConditions>
         <sql>DROP EXTENSION IF EXISTS "uuid-ossp";</sql>
         <rollback>
             <sql>CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;</sql>
