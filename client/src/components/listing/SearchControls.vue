@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { X } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
 import SearchField from '@/components/listing/SearchField.vue'
@@ -32,7 +32,7 @@ const props = withDefaults(
 )
 
 const slots = useSlots()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const resetClass = 'text-muted-foreground hover:bg-muted hover:text-foreground h-10 shrink-0 px-3'
 

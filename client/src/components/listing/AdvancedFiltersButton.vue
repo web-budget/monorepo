@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { SlidersHorizontal } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,7 +10,7 @@ const props = defineProps<{ count: number }>()
 const emit = defineEmits<{ open: [] }>()
 
 const { t } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const accessibleName = computed(() =>
   props.count > 0

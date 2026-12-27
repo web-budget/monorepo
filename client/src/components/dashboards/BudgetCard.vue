@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { ChevronDown } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -25,7 +25,7 @@ const emit = defineEmits<{ 'update:tab': [tab: BudgetTab] }>()
 
 const TABS: BudgetTab[] = ['expense', 'income']
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const rows = computed(() => budgetRows(props.lines, props.tab))
 

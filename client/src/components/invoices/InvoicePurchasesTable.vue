@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { ChevronDown, Search } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -25,7 +25,7 @@ const emit = defineEmits<{
   clear: []
 }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const remainingDimension = computed<PurchaseDimension>(() =>
   props.dimension === 'costCenter' ? 'classification' : 'costCenter',

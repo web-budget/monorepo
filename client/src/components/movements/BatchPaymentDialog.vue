@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { useCompact } from '@/composables/useCompact'
 import { joinWords } from '@/utils/words'
 import { monthOf } from '@/utils/periods'
-import { useMediaQuery } from '@vueuse/core'
 import { Check, CircleAlert, CreditCard, Wallet, X } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
@@ -72,7 +72,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, d, n } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const balanceErrors = useServerErrors()
 const openInvoices = useOpenInvoices()
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import {
   Check,
   CircleAlert,
@@ -72,7 +72,7 @@ const { showSuccess } = useNotification()
 const { confirm } = useConfirmDialog()
 
 const store = useImportsStore()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
 const optionErrors = useServerErrors()

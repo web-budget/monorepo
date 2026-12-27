@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import {
   ArrowLeft,
   Bell,
@@ -25,7 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 const { t } = useI18n()
 const auth = useAuthStore()
 const { open, tab, select, close } = useAccountDialog()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const allTabs = [
   { id: 'profile', icon: UserRound },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { ArrowDownToLine, ArrowUpFromLine, History, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -22,7 +22,7 @@ const emit = defineEmits<{
   remove: [compartmentId: string]
 }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 </script>
 
 <template>

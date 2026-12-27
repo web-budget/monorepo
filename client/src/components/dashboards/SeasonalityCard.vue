@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -22,7 +22,7 @@ const { t, n, locale } = useI18n()
 const STEPS = [0.05, 0.25, 0.5, 0.75, 1]
 const MONTHS = Array.from({ length: 12 }, (_, index) => index)
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const rows = computed(() => seasonRows(props.composition))
 

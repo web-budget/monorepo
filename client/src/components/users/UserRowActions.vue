@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { Ellipsis } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
@@ -32,7 +32,7 @@ const emit = defineEmits<{
   remove: []
 }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const sheetOpen = ref(false)
 
 const restricted = computed(() => props.own || isProtectedAccount(props.user.email))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useCompact } from '@/composables/useCompact'
 import { ListChecks, RefreshCw } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted } from 'vue'
@@ -36,7 +36,7 @@ import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
 
 const { t, d } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const router = useRouter()
 const { showSuccess, showWarn } = useNotification()
 
