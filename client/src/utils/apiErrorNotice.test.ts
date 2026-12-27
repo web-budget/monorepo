@@ -78,12 +78,6 @@ describe('describeApiError', () => {
       undefined,
     ],
     [
-      'financial-period-with-purchases',
-      'O período tem compras no cartão e não pode ser excluído',
-      'The period has card purchases and cannot be deleted',
-      undefined,
-    ],
-    [
       'invalid-parent-cost-center',
       'O centro de custo pai não pode ser o próprio centro nem um que esteja abaixo dele',
       'The parent cost center cannot be the cost center itself or one below it',

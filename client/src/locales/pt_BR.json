@@ -91,7 +91,6 @@
       "invoice-payment-moved": "O pagamento de fatura fora do período da fatura não se exclui. Mova-o de volta ou reabra o período",
       "financial-period-with-open-movements": "O período ainda tem movimentos em aberto",
       "financial-period-with-open-invoices": "O período ainda tem fatura aberta com compras",
-      "financial-period-with-purchases": "O período tem compras no cartão e não pode ser excluído",
       "financial-period-not-closed": "O período não está encerrado",
       "only-the-last-closed-period-can-be-reopened": "Só o último período encerrado reabre",
       "recurring-movement-with-launches": "O recorrente já tem lançamentos e não pode ser excluído. Desative-o para parar de lançar.",

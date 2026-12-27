@@ -91,7 +91,6 @@
       "invoice-payment-moved": "An invoice payment outside the period of its invoice cannot be deleted. Move it back or reopen the period",
       "financial-period-with-open-movements": "The period still has open movements",
       "financial-period-with-open-invoices": "The period still has an open invoice with purchases",
-      "financial-period-with-purchases": "The period has card purchases and cannot be deleted",
       "financial-period-not-closed": "The period is not closed",
       "only-the-last-closed-period-can-be-reopened": "Only the last closed period can be reopened",
       "recurring-movement-with-launches": "The recurring movement already has launches and cannot be deleted. Deactivate it to stop launching.",
