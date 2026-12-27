@@ -3,8 +3,10 @@ package br.com.webbudget.server.infrastructure.repository.financial
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.PurchaseRecurring
+import br.com.webbudget.server.infrastructure.repository.ROWS_PER_STATEMENT
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
+import br.com.webbudget.server.infrastructure.repository.insertRows
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
@@ -17,6 +19,7 @@ import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIO
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.Record
 import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
@@ -98,24 +101,37 @@ class CardPurchaseRepository(
             .where(INVOICES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
     )
 
-    fun insert(purchase: CardPurchase): CardPurchase {
-        val record = dsl.insertInto(CARD_PURCHASES)
-            .set(CARD_PURCHASES.EXTERNAL_ID, UUID.randomUUID())
-            .set(CARD_PURCHASES.VERSION, 0)
-            .set(CARD_PURCHASES.CREATED_ON, LocalDateTime.now())
-            .set(CARD_PURCHASES.NAME, purchase.name)
-            .set(CARD_PURCHASES.PURCHASED_ON, purchase.purchasedOn)
-            .set(CARD_PURCHASES.VALUE, purchase.value)
-            .set(CARD_PURCHASES.ID_INVOICE, purchase.invoice!!.id)
-            .set(CARD_PURCHASES.ID_CLASSIFICATION, purchase.classification.id)
-            .set(CARD_PURCHASES.ID_COST_CENTER, purchase.costCenter.id)
-            .set(CARD_PURCHASES.ID_MOVEMENT, purchase.movementId)
-            .returning()
-            .fetchSingle()
+    fun insertAll(cardPurchases: List<CardPurchase>) {
 
-        purchase.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
-        return purchase
+        val now = LocalDateTime.now()
+
+        cardPurchases.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
+
+            val externalIds = chunk.associateBy { UUID.randomUUID() }
+            val rows = externalIds.map { (externalId, purchase) -> insertionValues(purchase, externalId, now) }
+
+            dsl.insertRows(CARD_PURCHASES, rows)
+                .returning()
+                .fetch()
+                .forEach { record ->
+                    externalIds.getValue(record.externalId!!)
+                        .restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
+                }
+        }
     }
+
+    private fun insertionValues(purchase: CardPurchase, externalId: UUID, now: LocalDateTime): Map<Field<*>, Any?> = linkedMapOf(
+        CARD_PURCHASES.EXTERNAL_ID to externalId,
+        CARD_PURCHASES.VERSION to 0.toShort(),
+        CARD_PURCHASES.CREATED_ON to now,
+        CARD_PURCHASES.NAME to purchase.name,
+        CARD_PURCHASES.PURCHASED_ON to purchase.purchasedOn,
+        CARD_PURCHASES.VALUE to purchase.value,
+        CARD_PURCHASES.ID_INVOICE to purchase.invoice!!.id,
+        CARD_PURCHASES.ID_CLASSIFICATION to purchase.classification.id,
+        CARD_PURCHASES.ID_COST_CENTER to purchase.costCenter.id,
+        CARD_PURCHASES.ID_MOVEMENT to purchase.movementId
+    )
 
     fun update(purchase: CardPurchase): CardPurchase {
         val record = dsl.update(CARD_PURCHASES)

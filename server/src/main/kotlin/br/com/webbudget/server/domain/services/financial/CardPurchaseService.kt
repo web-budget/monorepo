@@ -1,6 +1,7 @@
 package br.com.webbudget.server.domain.services.financial
 
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
+import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -31,15 +32,26 @@ class CardPurchaseService(
     @Transactional
     fun create(purchase: CardPurchase): UUID {
 
-        purchase.invoice = invoiceRepository.findByCardAndFinancialPeriod(purchase.card.id, purchase.financialPeriod.id)
+        createAll(listOf(purchase))
 
-        creationValidators.forEach { it.validate(purchase) }
-
-        return cardPurchaseRepository.insert(purchase).externalId!!
+        return purchase.externalId!!
     }
 
     @Transactional
-    fun createFromMovement(movement: Movement, payment: Payment): UUID = create(
+    fun createAll(purchases: List<CardPurchase>) {
+
+        purchases.forEach { purchase ->
+            if (purchase.invoice == null) {
+                purchase.invoice = invoiceRepository.findByCardAndFinancialPeriod(purchase.card.id, purchase.financialPeriod.id)
+            }
+            creationValidators.forEach { it.validate(purchase) }
+        }
+
+        cardPurchaseRepository.insertAll(purchases)
+    }
+
+    @Transactional
+    fun createFromMovement(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): UUID = create(
         CardPurchase(
             name = movement.name,
             purchasedOn = payment.paidOn,
@@ -48,6 +60,9 @@ class CardPurchaseService(
             costCenter = movement.costCenter!!,
             card = payment.card!!,
             financialPeriod = movement.financialPeriod,
+            invoice = cardInvoice?.takeIf {
+                it.card.id == payment.card!!.id && it.financialPeriod.id == movement.financialPeriod.id
+            },
             movementId = movement.id
         )
     )

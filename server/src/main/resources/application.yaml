@@ -18,6 +18,9 @@ spring:
     url: jdbc:postgresql://${DATABASE_URL:localhost:5433/webbudget}
     username: ${DATABASE_USER:sa_webbudget}
     password: ${DATABASE_PASSWORD:sa_webbudget}
+    hikari:
+      data-source-properties:
+        reWriteBatchedInserts: true
 
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml

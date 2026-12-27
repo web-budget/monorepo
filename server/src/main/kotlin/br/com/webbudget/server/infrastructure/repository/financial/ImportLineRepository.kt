@@ -8,9 +8,12 @@ import br.com.webbudget.server.domain.entities.financial.ImportCompartment
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportedLine
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
+import br.com.webbudget.server.domain.entities.financial.OfxTransaction
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
+import br.com.webbudget.server.infrastructure.repository.ROWS_PER_STATEMENT
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
+import br.com.webbudget.server.infrastructure.repository.insertRows
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.records.ImportLinesRecord
@@ -23,6 +26,7 @@ import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.Record
 import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
@@ -122,60 +126,91 @@ class ImportLineRepository(
         .fetch()
         .associate { record -> record.value1()!! to record.value2()!! }
 
-    fun findImportedBefore(import: Import): List<ImportedLine> = dsl
-        .select(lines.FIT_ID, lines.VALUE, lines.DESCRIPTION, lines.POSTED_ON, lines.NAME, IMPORTS.SAVED_ON)
-        .from(lines)
-        .join(IMPORTS).on(IMPORTS.ID.eq(lines.ID_IMPORT))
-        .where(IMPORTS.STATUS.eq(Import.Status.SAVED.name))
-        .and(import.card?.let { IMPORTS.ID_CARD.eq(it.id) } ?: IMPORTS.ID_WALLET.eq(import.wallet!!.id))
-        .fetch { record ->
-            ImportedLine(
-                record.value1()!!,
-                record.value2()!!,
-                record.value3()!!,
-                record.value4()!!,
-                record.value5()!!,
-                record.value6()?.toLocalDate()
-            )
-        }
+    fun findImportedBefore(import: Import, transactions: List<OfxTransaction>): List<ImportedLine> {
 
-    fun insert(line: ImportLine): ImportLine {
+        val card = import.card
+        val sameIdentity = lines.FIT_ID.`in`(transactions.map { it.fitId }.toSet())
+        val sameLine = if (card != null) sameIdentity.or(lines.POSTED_ON.`in`(transactions.map { it.postedOn }.toSet())) else sameIdentity
 
-        val record = dsl.insertInto(IMPORT_LINES)
-            .set(IMPORT_LINES.EXTERNAL_ID, UUID.randomUUID())
-            .set(IMPORT_LINES.VERSION, 0)
-            .set(IMPORT_LINES.CREATED_ON, LocalDateTime.now())
-            .set(IMPORT_LINES.ID_IMPORT, line.import.id)
-            .set(IMPORT_LINES.POSITION, line.position)
-            .set(IMPORT_LINES.POSTED_ON, line.postedOn)
-            .set(IMPORT_LINES.VALUE, line.value)
-            .set(IMPORT_LINES.FIT_ID, line.fitId)
-            .set(IMPORT_LINES.DESCRIPTION, line.description)
-            .set(IMPORT_LINES.KIND, line.kind.name)
-            .set(IMPORT_LINES.NAME, line.name)
-            .set(IMPORT_LINES.INSTALLMENT, line.installment)
-            .set(IMPORT_LINES.INSTALLMENTS, line.installments)
-            .set(IMPORT_LINES.ACTION, line.action.name)
-            .set(IMPORT_LINES.ALREADY_IMPORTED, line.alreadyImported)
-            .set(IMPORT_LINES.ALREADY_REGISTERED, line.alreadyRegistered)
-            .set(IMPORT_LINES.FROM_MEMORY, line.fromMemory)
-            .set(IMPORT_LINES.DIFFERENT_VALUE, line.differentValue)
-            .set(IMPORT_LINES.ID_COST_CENTER, line.costCenter?.id)
-            .set(IMPORT_LINES.ID_CLASSIFICATION, line.classification?.id)
-            .set(IMPORT_LINES.ID_TARGET_WALLET, line.targetWallet?.id)
-            .set(IMPORT_LINES.ID_TARGET_COMPARTMENT, line.targetCompartment?.id)
-            .set(IMPORT_LINES.ID_TARGET_MOVEMENT, line.link.idOf(ImportCandidateKind.MOVEMENT))
-            .set(IMPORT_LINES.ID_TARGET_PURCHASE, line.link.idOf(ImportCandidateKind.PURCHASE))
-            .set(IMPORT_LINES.ID_TARGET_TRANSFER, line.link.idOf(ImportCandidateKind.TRANSFER))
-            .set(IMPORT_LINES.IGNORE_REASON, line.ignoreReason)
-            .set(IMPORT_LINES.IGNORE_REASON_ON, line.ignoreReasonOn)
-            .set(IMPORT_LINES.ID_TARGET_RECURRING, line.link.idOf(ImportCandidateKind.RECURRING))
-            .returning()
-            .fetchSingle()
-
-        line.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
-        return line
+        return dsl
+            .select(lines.FIT_ID, lines.VALUE, lines.DESCRIPTION, lines.POSTED_ON, lines.NAME, IMPORTS.SAVED_ON)
+            .from(lines)
+            .join(IMPORTS).on(IMPORTS.ID.eq(lines.ID_IMPORT))
+            .where(IMPORTS.STATUS.eq(Import.Status.SAVED.name))
+            .and(card?.let { IMPORTS.ID_CARD.eq(it.id) } ?: IMPORTS.ID_WALLET.eq(import.wallet!!.id))
+            .and(lines.VALUE.`in`(transactions.map { it.amount }.toSet()))
+            .and(sameLine)
+            .orderBy(lines.ID)
+            .fetch { record ->
+                ImportedLine(
+                    record.value1()!!,
+                    record.value2()!!,
+                    record.value3()!!,
+                    record.value4()!!,
+                    record.value5()!!,
+                    record.value6()?.toLocalDate()
+                )
+            }
     }
+
+    fun findUsedTargets(import: Import, excludingLineId: Long): Set<Pair<ImportCandidateKind, Long>> = dsl
+        .select(lines.ID_TARGET_MOVEMENT, lines.ID_TARGET_PURCHASE, lines.ID_TARGET_TRANSFER, lines.ID_TARGET_RECURRING)
+        .from(lines)
+        .where(lines.ID_IMPORT.eq(import.id))
+        .and(lines.ID.ne(excludingLineId))
+        .fetch()
+        .mapNotNull { record -> record.into(lines).targetKey() }
+        .toSet()
+
+    fun insertAll(importLines: List<ImportLine>) {
+
+        val now = LocalDateTime.now()
+
+        importLines.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
+
+            val externalIds = chunk.associateBy { UUID.randomUUID() }
+            val rows = externalIds.map { (externalId, line) -> insertionValues(line, externalId, now) }
+
+            dsl.insertRows(IMPORT_LINES, rows)
+                .returning()
+                .fetch()
+                .forEach { record ->
+                    externalIds.getValue(record.externalId!!)
+                        .restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
+                }
+        }
+    }
+
+    private fun insertionValues(line: ImportLine, externalId: UUID, now: LocalDateTime): Map<Field<*>, Any?> = linkedMapOf(
+        IMPORT_LINES.EXTERNAL_ID to externalId,
+        IMPORT_LINES.VERSION to 0.toShort(),
+        IMPORT_LINES.CREATED_ON to now,
+        IMPORT_LINES.ID_IMPORT to line.import.id,
+        IMPORT_LINES.POSITION to line.position,
+        IMPORT_LINES.POSTED_ON to line.postedOn,
+        IMPORT_LINES.VALUE to line.value,
+        IMPORT_LINES.FIT_ID to line.fitId,
+        IMPORT_LINES.DESCRIPTION to line.description,
+        IMPORT_LINES.KIND to line.kind.name,
+        IMPORT_LINES.NAME to line.name,
+        IMPORT_LINES.INSTALLMENT to line.installment,
+        IMPORT_LINES.INSTALLMENTS to line.installments,
+        IMPORT_LINES.ACTION to line.action.name,
+        IMPORT_LINES.ALREADY_IMPORTED to line.alreadyImported,
+        IMPORT_LINES.ALREADY_REGISTERED to line.alreadyRegistered,
+        IMPORT_LINES.FROM_MEMORY to line.fromMemory,
+        IMPORT_LINES.DIFFERENT_VALUE to line.differentValue,
+        IMPORT_LINES.ID_COST_CENTER to line.costCenter?.id,
+        IMPORT_LINES.ID_CLASSIFICATION to line.classification?.id,
+        IMPORT_LINES.ID_TARGET_WALLET to line.targetWallet?.id,
+        IMPORT_LINES.ID_TARGET_COMPARTMENT to line.targetCompartment?.id,
+        IMPORT_LINES.ID_TARGET_MOVEMENT to line.link.idOf(ImportCandidateKind.MOVEMENT),
+        IMPORT_LINES.ID_TARGET_PURCHASE to line.link.idOf(ImportCandidateKind.PURCHASE),
+        IMPORT_LINES.ID_TARGET_TRANSFER to line.link.idOf(ImportCandidateKind.TRANSFER),
+        IMPORT_LINES.ID_TARGET_RECURRING to line.link.idOf(ImportCandidateKind.RECURRING),
+        IMPORT_LINES.IGNORE_REASON to line.ignoreReason,
+        IMPORT_LINES.IGNORE_REASON_ON to line.ignoreReasonOn
+    )
 
     fun update(line: ImportLine): ImportLine {
 
@@ -263,24 +298,40 @@ class ImportLineRepository(
         }
     }
 
-    fun updateResult(line: ImportLine) {
-        resultUpdate(line).execute()
+    fun updateResults(importLines: List<ImportLine>) {
+
+        importLines.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
+
+            val rows = chunk.map { line ->
+                DSL.row(resultValues(line).map { (field, value) -> typed(field, value) })
+            }
+
+            val columns = resultValues(chunk.first()).keys.map { it.name }
+            val results = DSL.values(*rows.toTypedArray()).`as`("results", *columns.toTypedArray())
+            val assigned = resultValues(chunk.first()).keys.drop(1)
+
+            dsl.update(IMPORT_LINES)
+                .set(assigned.associateWith { results.field(it.name, it.dataType) })
+                .from(results)
+                .where(IMPORT_LINES.ID.eq(results.field(IMPORT_LINES.ID.name, IMPORT_LINES.ID.dataType)))
+                .execute()
+        }
     }
 
-    fun updateResults(lines: List<ImportLine>) {
-        dsl.batch(lines.map { resultUpdate(it) }).execute()
-    }
+    private fun resultValues(line: ImportLine): Map<Field<*>, Any?> = linkedMapOf(
+        IMPORT_LINES.ID to line.id,
+        IMPORT_LINES.ID_CREATED_MOVEMENT to line.createdMovementId,
+        IMPORT_LINES.ID_CREATED_PURCHASE to line.createdPurchaseId,
+        IMPORT_LINES.ID_CREATED_TRANSFER to line.createdTransferId,
+        IMPORT_LINES.ID_CREATED_RECURRING to line.createdRecurringId,
+        IMPORT_LINES.ID_CREATED_COMPARTMENT_MOVEMENT to line.createdCompartmentMovementId,
+        IMPORT_LINES.COMPARTMENT_NAME to line.compartmentName,
+        IMPORT_LINES.PREVIOUS_VALUE to line.previousValue,
+        IMPORT_LINES.PREVIOUS_ESTIMATED to line.previousEstimated
+    )
 
-    private fun resultUpdate(line: ImportLine) = dsl.update(IMPORT_LINES)
-        .set(IMPORT_LINES.ID_CREATED_MOVEMENT, line.createdMovementId)
-        .set(IMPORT_LINES.ID_CREATED_PURCHASE, line.createdPurchaseId)
-        .set(IMPORT_LINES.ID_CREATED_TRANSFER, line.createdTransferId)
-        .set(IMPORT_LINES.ID_CREATED_RECURRING, line.createdRecurringId)
-        .set(IMPORT_LINES.ID_CREATED_COMPARTMENT_MOVEMENT, line.createdCompartmentMovementId)
-        .set(IMPORT_LINES.COMPARTMENT_NAME, line.compartmentName)
-        .set(IMPORT_LINES.PREVIOUS_VALUE, line.previousValue)
-        .set(IMPORT_LINES.PREVIOUS_ESTIMATED, line.previousEstimated)
-        .where(IMPORT_LINES.ID.eq(line.id))
+    private fun <T> typed(field: Field<T>, value: Any?): Field<T> =
+        DSL.value(field.dataType.convert(value), field.dataType).cast(field.dataType)
 
     private fun ImportLineCriteria.toCondition(): Condition = DSL.and(
         listOfNotNull(

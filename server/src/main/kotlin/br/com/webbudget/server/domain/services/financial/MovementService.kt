@@ -117,13 +117,13 @@ class MovementService(
     }
 
     @Transactional
-    fun pay(movement: Movement, payment: Payment): Movement {
+    fun pay(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): Movement {
 
         attach(movement, payment)
 
         paymentValidators.forEach { it.validate(movement) }
 
-        return settle(movement, payment)
+        return settle(movement, payment, cardInvoice)
     }
 
     @Transactional
@@ -209,7 +209,7 @@ class MovementService(
         exception.error
     }
 
-    private fun settle(movement: Movement, payment: Payment): Movement {
+    private fun settle(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): Movement {
 
         paymentRepository.insert(movement.id!!, payment)
 
@@ -218,7 +218,7 @@ class MovementService(
         movementRepository.update(movement)
 
         if (payment.card != null) {
-            cardPurchaseService.createFromMovement(movement, payment)
+            cardPurchaseService.createFromMovement(movement, payment, cardInvoice)
         } else {
             walletLedger.post(
                 walletId = payment.wallet!!.id,

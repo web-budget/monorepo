@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportBlocker
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.Transfer
@@ -32,7 +33,7 @@ class WalletImportSaver(
 
     override fun supports(import: Import): Boolean = !import.isCard
 
-    override fun save(import: Import, lines: List<ImportLine>) {
+    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?) {
         lines.forEach { line ->
             when (line.action) {
                 ImportAction.CREATE -> create(import, line)
@@ -72,7 +73,7 @@ class WalletImportSaver(
         movementService.deleteAll(created)
     }
 
-    override fun blockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> =
+    override fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> =
         lineBlockers(import, lines) + compartmentBlockers(import, lines)
 
     private fun lineBlockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> {

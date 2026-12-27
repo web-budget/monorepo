@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportBlocker
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.ImportSave
+import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_UNDO_BLOCKED
@@ -16,6 +17,8 @@ import br.com.webbudget.server.domain.validators.financial.ImportUndoValidator
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportNameMemoryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
+import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
+import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -27,6 +30,8 @@ class ImportSaveService(
     private val importRepository: ImportRepository,
     private val importLineRepository: ImportLineRepository,
     private val importNameMemoryRepository: ImportNameMemoryRepository,
+    private val invoiceRepository: InvoiceRepository,
+    private val movementRepository: MovementRepository,
     private val savers: List<ImportSaver>,
     @OnSaveValidation
     private val saveValidators: List<ImportSaveValidator>,
@@ -39,12 +44,14 @@ class ImportSaveService(
 
         val lines = importLineRepository.findAll(import)
 
-        saveValidators.forEach { it.validate(ImportSave(import, lines)) }
+        val invoice = import.card?.let { invoiceRepository.findByCardAndFinancialPeriod(it.id, import.financialPeriod.id) }
 
-        saverOf(import).save(import, lines)
+        saveValidators.forEach { it.validate(ImportSave(import, lines, invoice)) }
 
-        lines.forEach { importLineRepository.updateResult(it) }
-        lines.filter { remembered(it) }.forEach { importNameMemoryRepository.save(toMemory(import, it)) }
+        saverOf(import).save(import, lines, invoice)
+
+        importLineRepository.updateResults(lines)
+        importNameMemoryRepository.saveAll(lines.filter { remembered(it) }.map { toMemory(import, it) })
 
         import.status = Import.Status.SAVED
         import.savedOn = LocalDateTime.now()
@@ -59,7 +66,7 @@ class ImportSaveService(
 
         val lines = importLineRepository.findAll(import)
 
-        val blockers = blockers(import, lines)
+        val blockers = blockers(import, lines, reimbursementMovementOf(import))
 
         if (blockers.isNotEmpty()) {
             throw DomainException.conflict(
@@ -89,15 +96,18 @@ class ImportSaveService(
         return importRepository.update(import)
     }
 
-    fun undoBlockers(import: Import): List<ImportBlocker> =
-        if (import.status == Import.Status.SAVED) blockers(import, importLineRepository.findAll(import)) else emptyList()
+    fun undoBlockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> =
+        blockers(import, lines, reimbursementMovement)
 
-    private fun blockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> {
+    private fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> {
 
         val periodBlockers = if (import.financialPeriod.isOpen()) emptyList() else listOf(ImportBlocker(FINANCIAL_PERIOD_NOT_OPEN))
 
-        return periodBlockers + saverOf(import).blockers(import, lines)
+        return periodBlockers + saverOf(import).blockers(import, lines, reimbursementMovement)
     }
+
+    private fun reimbursementMovementOf(import: Import): Movement? =
+        import.reimbursement?.movementId?.let { movementRepository.findById(it) }
 
     private fun saverOf(import: Import): ImportSaver = savers.first { it.supports(import) }
 
