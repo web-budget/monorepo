@@ -196,6 +196,7 @@ class CardImportSaveTest : ImportTestSupport() {
             assertThat(movement.status).isEqualTo("PAID")
             assertThat(movement.value).isEqualByComparingTo(value)
             assertThat(movement.estimated).isFalse()
+            assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(estimate.movementId)).fetchSingle().discount).isEqualByComparingTo("0.00")
             assertThat(nextLaunchValue(estimate)).isEqualByComparingTo(value)
         }
 
