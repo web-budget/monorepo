@@ -81,7 +81,7 @@ class ImportSaveService(
 
         saverOf(import).undo(import, lines)
 
-        lines.forEach { importLineRepository.updateResult(it) }
+        importLineRepository.updateResults(lines)
 
         import.status = Import.Status.UNDONE
         import.undoneOn = LocalDateTime.now()

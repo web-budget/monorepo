@@ -35,7 +35,7 @@ const props = defineProps<{ id: string }>()
 const store = useMovementsStore()
 const { movement, loading } = storeToRefs(store)
 
-const { messages, changeToUpdate, remove } = useCrudDetail({
+const { messages, clearErrors, changeToUpdate, remove } = useCrudDetail({
   routeName: 'movements',
   entity: 'movement',
   id: () => props.id,
@@ -47,7 +47,11 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(() => store.findOne(props.id))
+const reloadErrors = useServerErrors()
+const actions = useMovementActions(() => {
+  clearErrors()
+  return reloadErrors.run(() => store.findOne(props.id))
+})
 
 onMounted(() =>
   walletErrors.run(async () => {
@@ -102,7 +106,13 @@ const viewTarget = computed(() => {
 <template>
   <DetailCard
     :title="movement?.name ?? $t('movement.form.detailing')"
-    :messages="[...messages, ...actions.messages.value, ...walletErrors.messages.value]"
+    :loaded="Boolean(movement)"
+    :back="{ name: 'movements' }"
+    :messages="[
+      ...messages,
+      ...reloadErrors.messages.value,
+      ...(movement ? [...actions.messages.value, ...walletErrors.messages.value] : []),
+    ]"
     :readonly="locked"
     :hide-edit="Boolean(movement?.invoice || movement?.importReimbursement)"
     :edit-variant="canPay ? 'outline' : 'default'"

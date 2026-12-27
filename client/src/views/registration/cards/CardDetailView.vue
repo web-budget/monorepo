@@ -32,6 +32,8 @@ function viewInvoices() {
 <template>
   <DetailCard
     :title="card?.name ?? $t('card.form.detailing')"
+    :loaded="Boolean(card)"
+    :back="{ name: 'cards' }"
     :active="card?.active"
     :messages="messages"
     readonly

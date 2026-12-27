@@ -171,10 +171,13 @@ tasks.named<BootBuildImage>("bootBuildImage") {
     environment.put("BP_JVM_VERSION", JVM_25.target)
     environment.put("BP_OCI_SOURCE", "https://github.com/web-budget/monorepo")
     environment.put("BPE_DELIM_JAVA_TOOL_OPTIONS", " ")
+    // the buildpack's memory calculator refuses to start when heap plus reserved regions exceed the
+    // container limit: the smaller code cache keeps that minimum under 1 GB
     environment.put(
-        "BPE_APPEND_JAVA_TOOL_OPTIONS",
-        "-XX:MetaspaceSize=128M -XX:MaxMetaspaceSize=256M -XX:+UseG1GC -XX:+UseStringDeduplication -Dfile.encoding=UTF-8"
+        "BPE_PREPEND_JAVA_TOOL_OPTIONS",
+        "-Xmx512m -XX:MetaspaceSize=128M -XX:MaxMetaspaceSize=256M -XX:ReservedCodeCacheSize=128M -XX:+UseG1GC -Dfile.encoding=UTF-8"
     )
+    environment.put("BPE_DEFAULT_BPL_JAVA_NMT_ENABLED", "false")
     imageName.set("webbudget/${project.name}:latest")
 }
 

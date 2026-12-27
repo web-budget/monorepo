@@ -19,6 +19,8 @@ import java.util.UUID
 
 class UserApprovalTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 
@@ -78,13 +80,15 @@ class UserApprovalTest : BaseIntegrationTest() {
 
         val user = createUser(EMAIL, UserStatus.PENDING)
 
-        listOf(null, "{}", """{"roles": null}""", """{"roles": []}""").forEach { body ->
+        listOf("{}", """{"roles": null}""", """{"roles": []}""").forEach { body ->
             approveWithBody(user, body)
-                .expectStatus().isBadRequest
+                .expectStatus().isEqualTo(422)
                 .expectBody()
                 .jsonPath("$.error").isEqualTo("field-validation-failed")
                 .jsonPath("$.parameters.roles").isEqualTo("is-empty")
         }
+
+        approveWithBody(user, null).expectStatus().isBadRequest
 
         assertNothingChanged()
     }
@@ -266,6 +270,8 @@ class UserApprovalTest : BaseIntegrationTest() {
         listOf("approve", "block", "unblock").forEach { action ->
             restTestClient.patch()
                 .uri("$ENDPOINT_URL/${UUID.randomUUID()}/$action")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"roles": ["FINANCIAL"]}""")
                 .exchange()
                 .expectStatus().isNotFound
         }

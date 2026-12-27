@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.mail
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.Language.EN_US
 import br.com.webbudget.server.domain.entities.administration.Language.PT_BR
@@ -35,7 +35,9 @@ import java.net.ServerSocket
 import java.util.Locale
 
 @ExtendWith(OutputCaptureExtension::class)
-class MailSenderTest : BaseIntegrationTest() {
+class MailSenderTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var mailSender: MailSender

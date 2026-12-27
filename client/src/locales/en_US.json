@@ -402,6 +402,7 @@
     }
   },
   "account-activation": {
+    "title": "Account activation",
     "activating": "Activating account, please wait...",
     "success": {
       "title": "Account activated",
@@ -596,6 +597,9 @@
       "active": "Active",
       "inactive": "Inactive"
     }
+  },
+  "configuration": {
+    "title": "Configuration"
   },
   "settings": {
     "title": "Settings",

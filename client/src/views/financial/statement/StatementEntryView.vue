@@ -37,6 +37,8 @@ watch(
 <template>
   <DetailCard
     :title="entry ? entryLabel(entry, t) : $t('statement.detailing')"
+    :loaded="Boolean(entry)"
+    :back="{ name: 'statement', query: { wallet } }"
     :messages="messages"
     readonly
   >

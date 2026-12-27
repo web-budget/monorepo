@@ -9,6 +9,7 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, namedTestRoutes, pageOf, problem, settle } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import type {
   CardListView,
   FinancialPeriodListView,
@@ -474,6 +475,62 @@ describe('ImportFormView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('imports')
+  })
+
+  it('keeps the statement of a wallet chosen before the options arrive', async () => {
+    serve()
+    const loadingPeriods = deferred<ReturnType<typeof pageOf<FinancialPeriodListView>>>()
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValue(loadingPeriods.promise)
+    const { wrapper } = await mountView(ImportFormScreen, 'imports')
+
+    await buttonWithText(wrapper, 'Extrato de carteira').trigger('click')
+    await flushPromises()
+    loadingPeriods.resolve(pageOf(periods.filter((period) => period.status === 'OPEN')))
+    await flushPromises()
+
+    const [destination, period] = selectFields(wrapper)
+    expect(destination!.props('label')).toBe('Carteira')
+    expect(selectValue(destination!)).toBe('Conta corrente, Banco Alfa')
+    expect(selectValue(period!)).toBe('Novembro de 2026')
+  })
+
+  it('keeps the card chosen while the periods are loading', async () => {
+    serve()
+    const loadingPeriods = deferred<ReturnType<typeof pageOf<FinancialPeriodListView>>>()
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValue(loadingPeriods.promise)
+    const { wrapper } = await mountView(ImportFormScreen, 'imports')
+
+    chooseOption(selectFields(wrapper)[0]!, 'c-2')
+    await flushPromises()
+    loadingPeriods.resolve(pageOf(periods.filter((period) => period.status === 'OPEN')))
+    await flushPromises()
+
+    const [destination, period] = selectFields(wrapper)
+    expect(selectValue(destination!)).toBe('Cartão Loja ••0932')
+    expect(selectValue(period!)).toBe('Novembro de 2026')
+  })
+
+  it('keeps the wallet and the period chosen while the cards are loading', async () => {
+    serve()
+    const loadingCards = deferred<ReturnType<typeof pageOf<CardListView>>>()
+    vi.mocked(financialCardsApi.findAll).mockReturnValue(loadingCards.promise)
+    const { wrapper } = await mountView(
+      ImportFormScreen,
+      'imports',
+      {},
+      {},
+      '/imports/create?wallet=w-1',
+    )
+
+    chooseOption(selectFields(wrapper)[0]!, 'w-3')
+    chooseOption(selectFields(wrapper)[1]!, 'p-12')
+    await flushPromises()
+    loadingCards.resolve(pageOf(cards))
+    await flushPromises()
+
+    const [destination, period] = selectFields(wrapper)
+    expect(selectValue(destination!)).toBe('Poupança')
+    expect(selectValue(period!)).toBe('Dezembro de 2026')
   })
 
   it('shows the server error when the options cannot be loaded', async () => {

@@ -1,7 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
-import { IMPORT_POLLING_INTERVAL } from '@/composables/useImportPolling'
+import {
+  IMPORT_POLLING_INTERVAL,
+  IMPORT_POLLING_MAX_FAILURES,
+} from '@/composables/useImportPolling'
 import { buttonWithText, mountView, namedTestRoutes, problem } from '@/test/crud'
 import type { ImportView } from '@/types'
 import ImportDetailScreen from '@/views/financial/imports/ImportDetailView.vue'
@@ -48,7 +51,7 @@ describe('ImportDetailView', () => {
     expect(wrapper.find('[data-slot="import-status"]').text()).toBe('Processando')
     expect(wrapper.text()).toContain('Visa Platinum ••4821')
     expect(wrapper.text()).toContain('Novembro de 2026')
-    expect(importsApi.findById).toHaveBeenCalledWith('i-1', false)
+    expect(importsApi.findById).toHaveBeenCalledWith('i-1')
   })
 
   it('reads the file while it is processing and passes to the next state by itself', async () => {
@@ -72,6 +75,38 @@ describe('ImportDetailView', () => {
 
     expect(wrapper.find('[data-slot="processing"]').exists()).toBe(false)
     expect(router.currentRoute.value.name).toBe('imports.draft')
+  })
+
+  it('takes the reading card away only when it gives up asking', async () => {
+    vi.mocked(importsApi.findById)
+      .mockResolvedValueOnce(entry({ status: 'PROCESSING' }))
+      .mockRejectedValue(problem(503))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL * (IMPORT_POLLING_MAX_FAILURES - 1))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  })
+
+  it('takes the reading card away at once on an error it does not try again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockResolvedValueOnce(entry({ status: 'PROCESSING' }))
+      .mockRejectedValue(problem(404))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 
   it('opens the draft to review when the import is ready', async () => {

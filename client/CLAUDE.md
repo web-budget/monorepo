@@ -161,10 +161,11 @@ As seções do menu ficam num registro só, `components/layout/sections.ts`, lid
 
 **Capas dos módulos** (`ModuleHome`): a capa mostra o que a tela de destino mostra ao ser aberta por ela, e uma chamada que falha some em silêncio (`markHandled`). Um item novo no `sections.ts` ganha a frase `module-home.items.*` no i18n.
 
-As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Três chaves de `meta` valem (`router/routeMeta.ts`):
+As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Quatro chaves de `meta` valem (`router/routeMeta.ts`):
 
 - `public: true` no registro do layout marca a rota como pública.
 - `breadcrumb` é a chave do i18n que o `PageBreadcrumb` mostra; ele é o primeiro filho da área de conteúdo, e as views não somam margem de topo por cima; no celular a trilha aparece inteira.
+- `title` é a chave do i18n do título da aba, só para a rota cujo breadcrumb não a distingue ou não a nomeia, ou que não tem breadcrumb (as telas públicas); sem ela o `router/documentTitle.ts` compõe o título com o breadcrumb, sem o da seção. Toda tela precisa de um título próprio, e o `documentTitle.test.ts` percorre as rotas e confere.
 - `role` no registro do layout de uma seção exige essa role em toda rota dela. Uma seção nova ganha a `role` e uma entrada em `sections.ts`.
 
 **O guard (`router/guard.ts`) é UX, não controle de acesso:** o server confere a role em cada requisição. O `redirect` é entrada do usuário: quem o usa passa por `safeRedirect`.
@@ -211,7 +212,7 @@ O `entity` que as telas passam aos composables é o prefixo do i18n da entidade,
 - **`useCrudForm`:** **criar em sequência:** depois de criar, a tela fica no formulário de criação, limpo, com o foco no primeiro campo e o toast, sem navegar para o detalhe. Uma tela de criação própria segue a mesma regra; a exceção precisa ser decidida pelo usuário. Depois de **editar**, a tela vai para o detalhe com `detailAfterUpdate`. Sair com alterações abre "Sair sem salvar?" (`useDiscardGuard`); rotas públicas passam sem pergunta, para o fim de sessão e o 403 não ficarem presos no diálogo, e recarregar ou fechar a aba não é guardado. O que depende de uma carga (período, carteira, cartão) vem do `createDefaults`, que roda de novo depois de criar.
 - **Todo campo atrás de um `v-if` passa `keepValuesOnUnmount: true` ao `useForm` e entra num grupo do `useConditionalFields(form, [{ fields, visible }])`:** o vee-validate apaga o valor de um campo que desmonta, e sem o composable os padrões se perdem. Com ele, esconder o campo descarta o que foi digitado e mostrá-lo de novo traz o valor inicial do último `resetForm`.
 - **Erro do servidor:** toda chamada da tela passa pelo `useServerErrors().run()`, que manda as mensagens para o `ServerErrorAlert` e marca o erro como tratado, **então não há toast**. Um erro sobre um campo também marca o campo, sem repetir o texto embaixo.
-- **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar: o caminho de volta é o breadcrumb.
+- **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar, salvo no estado de erro: o caminho de volta é o breadcrumb.
 - **Excluir** sempre pede confirmação (`confirmRemoval`) com o nome do registro e o que acontece com os dados ligados, e o sucesso vira toast com o nome.
 - **Ordenação.** Toda lista passa a ordem que o design mostra, no `pageRequest` do store, no `defaultSort` do `useCrudList` (ou do `useListFilters`) e no `default-sort-field` do `ItemsTable` (para o padrão não ir para a URL), mais `active-sort-icon-only`, para a coluna ordenada ter o ícone. Os cadastros abrem pelo nome crescente (os centros de custo pelo `fullName`), e a coluna de nome é sempre ordenável. **Uma lista sem nome não tem essa alternativa óbvia: pare e decida com o usuário qual coluna a substitui.** O client manda o `sort` da tela; o padrão do server não muda.
 
@@ -233,7 +234,7 @@ Os parâmetros são `filter`, `status`, `page` (**começando em 1**; o `pageRequ
 
 ## Regras de tela
 
-Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o comportamento; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
+Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o óbvio; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
 
 Uma divergência do mock é decisão do usuário, nunca da implementação.
 

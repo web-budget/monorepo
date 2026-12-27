@@ -10,9 +10,11 @@ import org.springframework.dao.InvalidDataAccessApiUsageException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.sql.SQLException
 
@@ -59,6 +61,12 @@ class ErrorProbeController {
 
     @GetMapping("/unexpected")
     fun unexpected(): ResponseEntity<Void> = throw IllegalStateException("secret internal detail")
+
+    @GetMapping("/required-parameter")
+    fun requiredParameter(@RequestParam name: String): ResponseEntity<Void> = ResponseEntity.ok().build()
+
+    @GetMapping("/missing-path-variable")
+    fun missingPathVariable(@PathVariable missing: String): ResponseEntity<Void> = ResponseEntity.ok().build()
 
     @PostMapping("/validation")
     fun validation(@RequestBody @Valid probe: Probe): ResponseEntity<Void> = ResponseEntity.ok().build()

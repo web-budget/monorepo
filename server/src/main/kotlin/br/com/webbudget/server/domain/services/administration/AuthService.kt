@@ -141,7 +141,7 @@ class AuthService(
             throw TotpAlreadyEnabledException()
         }
 
-        return establishSession(CurrentUser.from(user), request, response)
+        return establishSession(CurrentUser.from(user).copy(totpEnabled = true), request, response)
     }
 
     @Transactional

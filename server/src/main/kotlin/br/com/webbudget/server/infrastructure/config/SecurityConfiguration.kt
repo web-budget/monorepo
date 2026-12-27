@@ -6,6 +6,7 @@ import br.com.webbudget.server.infrastructure.config.security.GoogleLoginFailure
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginSuccessHandler
 import br.com.webbudget.server.infrastructure.config.security.ProblemDetailAccessDeniedHandler
 import br.com.webbudget.server.infrastructure.config.security.ProblemDetailAuthenticationEntryPoint
+import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -93,14 +94,14 @@ class SecurityConfiguration {
     fun configureSecurityContextRepository(): SecurityContextRepository = HttpSessionSecurityContextRepository()
 
     @Bean
-    fun configurePasswordEncoder(): PasswordEncoder = BCryptPasswordEncoder(BCRYPT_STRENGTH)
+    fun configurePasswordEncoder(securityProperties: SecurityProperties): PasswordEncoder =
+        BCryptPasswordEncoder(securityProperties.bcryptStrength)
 
     @Bean
     fun configureUserDetailsService(): UserDetailsService = InMemoryUserDetailsManager()
 
     companion object {
 
-        private const val BCRYPT_STRENGTH = 11
         private const val SAME_SITE_LAX = "Lax"
 
         @Bean

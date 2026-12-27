@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { Pencil, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-vue-next'
+import type { RouteLocationRaw } from 'vue-router'
 import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import StatusBadge from '@/components/listing/StatusBadge.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const props = withDefaults(
   defineProps<{
     title: string
+    loaded: boolean
+    back: RouteLocationRaw
     description?: string
     active?: boolean
     feminineStatus?: boolean
@@ -25,7 +29,7 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
 </script>
 
 <template>
-  <PageContainer>
+  <PageContainer v-if="loaded">
     <PageHeader :title="title" :description="description">
       <template #badge>
         <slot name="badge">
@@ -67,5 +71,19 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
       </div>
     </Card>
     <slot name="after" />
+  </PageContainer>
+  <PageContainer v-else-if="messages.length > 0">
+    <ServerErrorAlert :messages="messages" />
+    <Button as-child variant="outline" class="justify-self-start">
+      <RouterLink :to="back"><ArrowLeft />{{ $t('form.back') }}</RouterLink>
+    </Button>
+  </PageContainer>
+  <PageContainer v-else data-slot="detail-skeleton" aria-busy="true">
+    <Skeleton class="h-8 w-56" />
+    <Card class="gap-4 p-5">
+      <Skeleton class="h-4 w-40" />
+      <Skeleton class="h-4 w-full max-w-xl" />
+      <Skeleton class="h-4 w-full max-w-md" />
+    </Card>
   </PageContainer>
 </template>

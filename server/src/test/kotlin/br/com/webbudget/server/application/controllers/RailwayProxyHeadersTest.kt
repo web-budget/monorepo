@@ -21,8 +21,6 @@ class RailwayProxyHeadersTest : BaseIntegrationTest() {
     @Autowired
     private lateinit var ipAttemptLimiter: IpAttemptLimiter
 
-    override fun saveGreenMailSettings() = Unit
-
     @BeforeEach
     fun beAnonymous() {
         authenticateAnonymously()

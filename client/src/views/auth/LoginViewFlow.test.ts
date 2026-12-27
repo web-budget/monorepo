@@ -87,6 +87,12 @@ async function typeCode(wrapper: Wrapper, code: string) {
   }
 }
 
+async function sendCode(wrapper: Wrapper, code: string) {
+  await typeCode(wrapper, code)
+  await wrapper.find('form').trigger('submit')
+  await settle()
+}
+
 function titleOf(wrapper: Wrapper) {
   return wrapper.find('h1').text()
 }
@@ -109,7 +115,7 @@ describe('LoginView, the steps of the flow', () => {
       await signIn(wrapper)
       expect(titleOf(wrapper)).toBe('Código de verificação')
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(auth.login).toHaveBeenLastCalledWith({
         email: 'ana@example.com',
@@ -126,7 +132,7 @@ describe('LoginView, the steps of the flow', () => {
 
       await signIn(wrapper)
       await wrapper.find('button[role="checkbox"]').trigger('click')
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(auth.login).toHaveBeenLastCalledWith(expect.objectContaining({ trustDevice: true }))
     })
@@ -137,7 +143,7 @@ describe('LoginView, the steps of the flow', () => {
       await signIn(wrapper)
       vi.mocked(auth.login).mockRejectedValueOnce(new ApiError({ error: 'invalid_totp_code' }, 401))
 
-      await typeCode(wrapper, '000000')
+      await sendCode(wrapper, '000000')
 
       expect(wrapper.text()).toContain('Código inválido')
       expect(titleOf(wrapper)).toBe('Código de verificação')
@@ -149,7 +155,7 @@ describe('LoginView, the steps of the flow', () => {
       vi.mocked(auth.login).mockResolvedValue({ kind: 'needs_totp' })
       await signIn(wrapper)
 
-      await typeCode(wrapper, '000000')
+      await sendCode(wrapper, '000000')
 
       expect(wrapper.text()).toContain('Código inválido')
     })
@@ -162,7 +168,7 @@ describe('LoginView, the steps of the flow', () => {
         new ApiError({ error: 'too_many_totp_attempts' }, 429),
       )
 
-      await typeCode(wrapper, '000000')
+      await sendCode(wrapper, '000000')
 
       expect(wrapper.find('[data-slot="step-failure"]').text()).toContain(
         'Muitas tentativas seguidas',
@@ -175,7 +181,7 @@ describe('LoginView, the steps of the flow', () => {
       await signIn(wrapper)
       vi.mocked(auth.login).mockRejectedValueOnce(new ApiError({ error: 'account-disabled' }, 401))
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(titleOf(wrapper)).toBe('Entrar')
       expect(wrapper.find('[data-slot="login-failure"]').text()).toContain(
@@ -189,7 +195,7 @@ describe('LoginView, the steps of the flow', () => {
       await signIn(wrapper)
       vi.mocked(auth.login).mockRejectedValueOnce(new ApiError(null, null))
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(titleOf(wrapper)).toBe('Código de verificação')
       expect(wrapper.text()).not.toContain('Código inválido')
@@ -205,7 +211,7 @@ describe('LoginView, the steps of the flow', () => {
 
       vi.mocked(auth.login).mockResolvedValueOnce({ kind: 'needs_totp' })
       await signIn(wrapper, 'bia@example.com', 'other')
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(auth.login).toHaveBeenLastCalledWith(
         expect.objectContaining({ email: 'bia@example.com', password: 'other' }),
@@ -224,7 +230,7 @@ describe('LoginView, the steps of the flow', () => {
       expect(titleOf(wrapper)).toBe('Proteja sua conta')
       expect(wrapper.find('img').attributes('src')).toBe(enrollment.qrCodeDataUri)
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(auth.verifyTotp).toHaveBeenCalledWith({
         email: 'ana@example.com',
@@ -242,7 +248,7 @@ describe('LoginView, the steps of the flow', () => {
         new ApiError({ error: 'invalid_totp_code' }, 401),
       )
 
-      await typeCode(wrapper, '000000')
+      await sendCode(wrapper, '000000')
 
       expect(wrapper.text()).toContain('Código inválido')
       expect(wrapper.find('img').exists()).toBe(true)
@@ -255,7 +261,7 @@ describe('LoginView, the steps of the flow', () => {
       const conflict = new ApiError({ error: 'totp_already_enabled' }, 409)
       vi.mocked(auth.verifyTotp).mockRejectedValueOnce(conflict)
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(titleOf(wrapper)).toBe('Código de verificação')
       expect(isHandled(conflict)).toBe(true)
@@ -327,7 +333,7 @@ describe('LoginView, the steps of the flow', () => {
       vi.mocked(auth.verifyTotp).mockResolvedValueOnce({ ...session, status: 'PENDING' })
       await signIn(wrapper)
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(router.currentRoute.value.name).toBe('pending-approval')
     })
@@ -337,7 +343,7 @@ describe('LoginView, the steps of the flow', () => {
       vi.mocked(auth.login).mockResolvedValueOnce({ kind: 'needs_totp' })
       await signIn(wrapper)
 
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(router.currentRoute.value.path).toBe('/private-page')
     })
@@ -456,7 +462,7 @@ describe('LoginView, the steps of the flow', () => {
       await wrapper.find('form').trigger('submit')
       await settle()
       expect(wrapper.find('input[autocomplete="current-password"]').exists()).toBe(false)
-      await typeCode(wrapper, '482015')
+      await sendCode(wrapper, '482015')
 
       expect(auth.linkGoogle).toHaveBeenLastCalledWith({
         linkToken: 'abc',

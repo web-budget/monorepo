@@ -19,6 +19,7 @@ export const useCardPurchasesStore = defineStore('card-purchases', () => {
 
   function findOne(id: string): Promise<CardPurchaseView> {
     return track(async () => {
+      purchase.value = null
       purchase.value = await cardPurchasesApi.findById(id)
       return purchase.value
     })

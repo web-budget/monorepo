@@ -18,6 +18,8 @@ import java.net.ServerSocket
 @Sql("/sql/administration/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
 class MailSettingsControllerTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 

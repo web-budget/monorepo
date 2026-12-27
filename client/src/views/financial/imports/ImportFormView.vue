@@ -51,10 +51,12 @@ const { messages, run } = useServerErrors()
 const fileInput = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
 
+const requestedTarget: ImportTarget = 'wallet' in route.query ? 'WALLET' : 'CARD'
+
 const { values, setFieldValue, handleSubmit } = useForm({
   validationSchema: toTypedSchema(importSchema),
   keepValuesOnUnmount: true,
-  initialValues: { target: 'CARD' as ImportTarget, card: '', wallet: '', financialPeriod: '' },
+  initialValues: { target: requestedTarget, card: '', wallet: '', financialPeriod: '' },
 })
 
 const destination = {
@@ -103,25 +105,30 @@ onMounted(async () => {
   const requestedCard = queryValue(route.query.card)
   const requestedWallet = queryValue(route.query.wallet)
   const requestedPeriod = queryValue(route.query.period)
-  setFieldValue('target', 'wallet' in route.query ? 'WALLET' : 'CARD')
-  setFieldValue(
-    'card',
-    activeCards.cards.value.find((card) => card.id === requestedCard)?.id ??
-      activeCards.cards.value[0]?.id ??
-      '',
-  )
-  setFieldValue(
-    'wallet',
-    walletChoices.value.find((wallet) => wallet.value === requestedWallet)?.value ??
-      walletChoices.value[0]?.value ??
-      '',
-  )
-  setFieldValue(
-    'financialPeriod',
-    openPeriods.periods.value.find((period) => period.id === requestedPeriod)?.id ??
-      defaultPeriod(openPeriods.periods.value)?.id ??
-      '',
-  )
+  if (!values.card) {
+    setFieldValue(
+      'card',
+      activeCards.cards.value.find((card) => card.id === requestedCard)?.id ??
+        activeCards.cards.value[0]?.id ??
+        '',
+    )
+  }
+  if (!values.wallet) {
+    setFieldValue(
+      'wallet',
+      walletChoices.value.find((wallet) => wallet.value === requestedWallet)?.value ??
+        walletChoices.value[0]?.value ??
+        '',
+    )
+  }
+  if (!values.financialPeriod) {
+    setFieldValue(
+      'financialPeriod',
+      openPeriods.periods.value.find((period) => period.id === requestedPeriod)?.id ??
+        defaultPeriod(openPeriods.periods.value)?.id ??
+        '',
+    )
+  }
 })
 
 function pickFile(event: Event) {

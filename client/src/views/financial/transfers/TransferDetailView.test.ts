@@ -150,6 +150,6 @@ describe('TransferDetailView', () => {
     const { wrapper } = await mountView(TransferDetailView, 'transfers', { id: 't-1' })
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('h1').exists()).toBe(false)
   })
 })

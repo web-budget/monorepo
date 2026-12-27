@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.financial
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.registration.Wallet
 import br.com.webbudget.server.infrastructure.repository.registration.WalletRepository
@@ -20,7 +20,7 @@ import java.util.UUID
     "/sql/financial/create-wallet-balances.sql"
 )
 @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
-class WalletBalanceServiceTest : BaseIntegrationTest() {
+class WalletBalanceServiceTest : BaseContextTest() {
 
     @Autowired
     private lateinit var walletBalanceService: WalletBalanceService

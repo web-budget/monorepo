@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -25,7 +25,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
-class RecoverPasswordServiceTest : BaseIntegrationTest() {
+class RecoverPasswordServiceTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var userRepository: UserRepository

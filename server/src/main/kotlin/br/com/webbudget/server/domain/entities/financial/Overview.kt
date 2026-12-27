@@ -50,7 +50,14 @@ class Overview(
         val expenses: BigDecimal,
         val result: BigDecimal,
         val recorded: Boolean
-    )
+    ) {
+
+        val year: Int
+            get() = financialPeriod.endingAt.year
+
+        val hasMovement: Boolean
+            get() = revenues.signum() != 0 || expenses.signum() != 0
+    }
 
     class CostOfLiving(
         val value: BigDecimal?,

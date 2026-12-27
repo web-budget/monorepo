@@ -50,6 +50,17 @@ describe('useCardPurchasesStore', () => {
     expect(store.loading).toBe(false)
   })
 
+  it('forgets the purchase it had when the next load fails', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockResolvedValueOnce(purchase)
+    const store = useCardPurchasesStore()
+    await store.findOne('cp-1')
+    vi.mocked(cardPurchasesApi.findById).mockRejectedValueOnce(new Error('boom'))
+
+    await expect(store.findOne('cp-1')).rejects.toThrow('boom')
+
+    expect(store.purchase).toBeNull()
+  })
+
   it('stops loading when a call fails and forgets the purchase on reset', async () => {
     vi.mocked(cardPurchasesApi.findById).mockResolvedValueOnce(purchase)
     const store = useCardPurchasesStore()
