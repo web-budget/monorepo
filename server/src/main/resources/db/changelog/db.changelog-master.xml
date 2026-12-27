@@ -47,5 +47,6 @@
     <include file="db/changelog/changes/2026/12/26-0822-widen-import-line-fit-id.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/27-1634-import-lines-previous-estimated.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/27-1858-schema-constraints.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/27-1923-statement-and-foreign-key-indexes.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>
