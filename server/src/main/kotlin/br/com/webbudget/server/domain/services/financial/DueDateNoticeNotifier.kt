@@ -10,7 +10,6 @@ import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.publishMail
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
