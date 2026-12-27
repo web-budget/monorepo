@@ -981,6 +981,24 @@ class ImportSuggesterTest {
         assertThat(account.single().link).isSameAs(third)
     }
 
+    @Test
+    fun `should link an estimate of the same value in the card only with the same installment`() {
+
+        val third = movement(10, "Course 3/10", "100.00", recurringId = 7, installment = 3, installments = 10, estimated = true)
+        val memories = memories(memory("Course", ImportAction.LINK, recurringId = 7))
+
+        val lines = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-100.00", "Course", installment = 4, installments = 10),
+                transaction("2", "-100.00", "Course", installment = 3, installments = 10)
+            ),
+            context(movements = listOf(third), memories = memories)
+        )
+
+        assertThat(lines.map { it.link }).containsExactly(null, third)
+    }
+
     private fun estimate(id: Long, month: Int, value: String = "100.00") = movement(
         id,
         "Water company",

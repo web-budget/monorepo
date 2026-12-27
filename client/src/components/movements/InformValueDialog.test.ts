@@ -74,6 +74,16 @@ describe('InformValueDialog', () => {
     expect(wrapper.emitted('confirm')).toBeUndefined()
   })
 
+  it('gives the focus back to the value when it is submitted without one', async () => {
+    await render()
+    await type('')
+    document.body.querySelector<HTMLButtonElement>('button[type="submit"]')!.focus()
+
+    await submit()
+
+    expect(document.activeElement).toBe(input())
+  })
+
   it('does not confirm again while saving', async () => {
     const wrapper = await render(true)
 
