@@ -6,7 +6,9 @@ import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.jooq.registration.tables.Classifications
 import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIONS
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -31,14 +33,7 @@ class ClassificationRepository(
 
         val classifications = CLASSIFICATIONS.`as`("classifications")
 
-        val textCondition = filter?.let { text ->
-            DSL.or(
-                classifications.NAME.containsIgnoringAccents(text),
-                classifications.DESCRIPTION.containsIgnoringAccents(text)
-            )
-        }
-
-        val condition = DSL.and(listOfNotNull(active?.let { classifications.ACTIVE.eq(it) }, textCondition))
+        val condition = filterCondition(classifications, filter, active)
 
         val sortable = mapOf(
             "name" to classifications.NAME,
@@ -58,6 +53,30 @@ class ClassificationRepository(
         val total = dsl.fetchCount(classifications, condition)
 
         return pagedModelOf(content, pageable, total.toLong())
+    }
+
+    fun countByActive(filter: String?): Map<Boolean, Int> {
+
+        val classifications = CLASSIFICATIONS.`as`("classifications")
+
+        return dsl.select(classifications.ACTIVE, DSL.count())
+            .from(classifications)
+            .where(filterCondition(classifications, filter, null))
+            .groupBy(classifications.ACTIVE)
+            .fetch()
+            .associate { record -> record.value1()!! to record.value2()!! }
+    }
+
+    private fun filterCondition(classifications: Classifications, filter: String?, active: Boolean?): Condition {
+
+        val textCondition = filter?.let { text ->
+            DSL.or(
+                classifications.NAME.containsIgnoringAccents(text),
+                classifications.DESCRIPTION.containsIgnoringAccents(text)
+            )
+        }
+
+        return DSL.and(listOfNotNull(active?.let { classifications.ACTIVE.eq(it) }, textCondition))
     }
 
     fun existsByName(name: String, excludingExternalId: UUID? = null): Boolean = dsl.fetchExists(

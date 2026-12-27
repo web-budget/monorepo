@@ -4,11 +4,13 @@ import br.com.webbudget.server.application.mappers.administration.UserMapper
 import br.com.webbudget.server.application.payloads.administration.PasswordChangeForm
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_EMPTY
 import br.com.webbudget.server.application.payloads.administration.UserApproveForm
+import br.com.webbudget.server.application.payloads.administration.UserCountsView
 import br.com.webbudget.server.application.payloads.administration.UserCreateForm
 import br.com.webbudget.server.application.payloads.administration.UserFilter
 import br.com.webbudget.server.application.payloads.administration.UserUpdateForm
 import br.com.webbudget.server.application.payloads.administration.UserView
 import br.com.webbudget.server.domain.entities.administration.Role
+import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAILED
 import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
@@ -46,6 +48,21 @@ class UserController(
         userRepository.findAll(filter.filter, filter.status?.value, filter.userStatus, pageable)
             .map { userMapper.mapToView(it) }
             .let { ResponseEntity.ok(it) }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: UserFilter): ResponseEntity<UserCountsView> {
+
+        val counts = userRepository.countByStatus(filter.filter, filter.status?.value)
+
+        return ResponseEntity.ok(
+            UserCountsView(
+                pending = counts[UserStatus.PENDING] ?: 0,
+                approved = counts[UserStatus.APPROVED] ?: 0,
+                blocked = counts[UserStatus.BLOCKED] ?: 0,
+                total = counts.values.sum()
+            )
+        )
+    }
 
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<UserView> = userRepository.findByExternalId(id)

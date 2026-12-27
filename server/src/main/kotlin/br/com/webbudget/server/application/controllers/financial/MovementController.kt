@@ -2,6 +2,7 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.financial.MovementMapper
 import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
+import br.com.webbudget.server.application.payloads.financial.MovementCountsView
 import br.com.webbudget.server.application.payloads.financial.MovementCreateForm
 import br.com.webbudget.server.application.payloads.financial.MovementFilter
 import br.com.webbudget.server.application.payloads.financial.MovementListView
@@ -10,6 +11,7 @@ import br.com.webbudget.server.application.payloads.financial.MovementUpdateForm
 import br.com.webbudget.server.application.payloads.financial.MovementView
 import br.com.webbudget.server.application.payloads.financial.PaymentForm
 import br.com.webbudget.server.domain.entities.administration.Role
+import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
 import br.com.webbudget.server.domain.services.financial.MovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
@@ -45,22 +47,23 @@ class MovementController(
     @GetMapping
     fun get(filter: MovementFilter, pageable: Pageable): ResponseEntity<PagedModel<MovementListView>> {
 
-        val criteria = MovementCriteria(
-            text = filter.filter,
-            type = filter.type,
-            statuses = filter.statuses,
-            overdue = filter.overdue,
-            classification = filter.classification,
-            costCenter = filter.costCenter,
-            financialPeriods = filter.financialPeriods,
-            dueFrom = filter.dueFrom,
-            dueTo = filter.dueTo,
-            invoicePayments = filter.invoicePayments
-        )
-
-        return movementRepository.findAll(criteria, LocalDate.now(), pageable)
+        return movementRepository.findAll(filter.toCriteria(), LocalDate.now(), pageable)
             .map { movementMapper.mapToListView(it) }
             .let { ResponseEntity.ok(it) }
+    }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: MovementFilter): ResponseEntity<MovementCountsView> {
+
+        val counts = movementRepository.countByStatus(filter.toCriteria(), LocalDate.now())
+
+        return ResponseEntity.ok(
+            MovementCountsView(
+                open = counts[Movement.Status.OPEN] ?: 0,
+                paid = counts[Movement.Status.PAID] ?: 0,
+                total = counts.values.sum()
+            )
+        )
     }
 
     @GetMapping("/{id}")
@@ -141,6 +144,19 @@ class MovementController(
 
         return ResponseEntity.ok(movementMapper.mapToView(reopened))
     }
+
+    private fun MovementFilter.toCriteria() = MovementCriteria(
+        text = this.filter,
+        type = type,
+        statuses = statuses,
+        overdue = overdue,
+        classification = classification,
+        costCenter = costCenter,
+        financialPeriods = financialPeriods,
+        dueFrom = dueFrom,
+        dueTo = dueTo,
+        invoicePayments = invoicePayments
+    )
 
     private fun findMovement(id: UUID) = movementRepository.findByExternalId(id)
         ?: throw ResourceNotFoundException()

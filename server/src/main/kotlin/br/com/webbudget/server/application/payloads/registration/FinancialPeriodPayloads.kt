@@ -66,3 +66,9 @@ data class FinancialPeriodFilter(
 data class FinancialPeriodCreatedView(
     val recurringLaunch: RecurringLaunchView?
 )
+
+data class FinancialPeriodCountsView(
+    val open: Int,
+    val closed: Int,
+    val total: Int
+)

@@ -32,14 +32,19 @@ class FinancialPeriodRepository(
     }
 
     fun findAll(filter: String?, statuses: Collection<Status>, pageable: Pageable): PagedModel<FinancialPeriod> =
-        page(pageable) { financialPeriods ->
-            DSL.and(
-                listOfNotNull(
-                    filter?.let { text -> financialPeriods.NAME.containsIgnoringAccents(text) },
-                    financialPeriods.STATUS.`in`(statuses.map { it.name })
-                )
-            )
-        }
+        page(pageable) { financialPeriods -> filterCondition(financialPeriods, filter, statuses) }
+
+    fun countByStatus(filter: String?): Map<Status, Int> {
+
+        val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
+
+        return dsl.select(financialPeriods.STATUS, DSL.count())
+            .from(financialPeriods)
+            .where(filterCondition(financialPeriods, filter, Status.entries))
+            .groupBy(financialPeriods.STATUS)
+            .fetch()
+            .associate { record -> Status.valueOf(record.value1()!!) to record.value2()!! }
+    }
 
     fun findByStatus(status: Status, pageable: Pageable): PagedModel<FinancialPeriod> =
         page(pageable) { financialPeriods -> financialPeriods.STATUS.eq(status.name) }
@@ -134,6 +139,14 @@ class FinancialPeriodRepository(
             .where(FINANCIAL_PERIODS.ID.eq(financialPeriod.id))
             .execute()
     }
+
+    private fun filterCondition(financialPeriods: FinancialPeriods, filter: String?, statuses: Collection<Status>): Condition =
+        DSL.and(
+            listOfNotNull(
+                filter?.let { text -> financialPeriods.NAME.containsIgnoringAccents(text) },
+                financialPeriods.STATUS.`in`(statuses.map { it.name })
+            )
+        )
 
     private fun page(pageable: Pageable, condition: (FinancialPeriods) -> Condition): PagedModel<FinancialPeriod> {
 
