@@ -665,6 +665,19 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
   })
 
+  it('badges an estimated pending item and hands it to the payment dialog', async () => {
+    const { wrapper } = await render('/financial/closing', blocked, {
+      pendencies: [{ ...movements[0]!, estimated: true }] as never,
+    })
+
+    expect(wrapper.find('[data-slot="pendencies"] [data-slot="estimated"]').text()).toBe('estimado')
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+
+    expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({
+      estimated: true,
+    })
+  })
+
   it('flags the invoice payment when paying it', async () => {
     const { wrapper } = await render()
 

@@ -29,6 +29,7 @@ import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import SelectionBar from '@/components/listing/SelectionBar.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
+import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementPickBox from '@/components/movements/MovementPickBox.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
@@ -222,6 +223,7 @@ function openPay(movement: MovementListView) {
     name: movement.name,
     type: movement.type,
     value: movement.value,
+    estimated: movement.estimated,
     invoicePayment: movement.invoicePayment,
   })
 }
@@ -438,6 +440,7 @@ function createPeriod() {
                 {{ item.name }}
               </RouterLink>
               <InvoicePaymentBadge v-if="item.invoicePayment" />
+              <EstimatedBadge v-if="item.estimated" />
             </span>
           </template>
           <template #cell-dueDate="{ item, compact }">

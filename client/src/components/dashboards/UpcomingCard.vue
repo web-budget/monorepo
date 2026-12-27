@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
+import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import { useClientPagination } from '@/composables/useClientPagination'
@@ -91,6 +92,7 @@ function tone(item: PeriodUpcomingItem) {
       <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
         {{ item.name }}
         <InvoicePaymentBadge v-if="item.invoicePayment" />
+        <EstimatedBadge v-if="item.estimated" />
       </span>
     </template>
     <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>

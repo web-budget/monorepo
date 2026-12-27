@@ -10,6 +10,7 @@ interface MovementTarget {
   name: string
   type: MovementType
   value: number
+  estimated?: boolean
   invoicePayment?: boolean
   suggestedCard?: string | null
   financialPeriod?: { id: string; name: string }
@@ -21,9 +22,11 @@ export function useMovementActions(reload: () => Promise<unknown> | unknown) {
   const { messages, run } = useServerErrors()
   const payErrors = useServerErrors()
   const undoErrors = useServerErrors()
+  const informValueErrors = useServerErrors()
 
   const payTarget = ref<MovementTarget | null>(null)
   const undoTarget = ref<MovementView | null>(null)
+  const informValueTarget = ref<MovementTarget | null>(null)
 
   function openPay(target: MovementTarget) {
     payErrors.clear()
@@ -63,6 +66,23 @@ export function useMovementActions(reload: () => Promise<unknown> | unknown) {
     }
   }
 
+  function openInformValue(target: MovementTarget) {
+    informValueErrors.clear()
+    informValueTarget.value = target
+  }
+
+  function closeInformValue() {
+    informValueTarget.value = null
+  }
+
+  async function informValue(target: Pick<MovementTarget, 'id'>, value: number) {
+    if (await informValueErrors.run(() => store.informValue(target.id, value))) {
+      closeInformValue()
+      showSuccess('movement.toast.value-informed')
+      await reload()
+    }
+  }
+
   async function openUndo(target: Pick<MovementTarget, 'id'>) {
     undoErrors.clear()
     await run(async () => {
@@ -86,8 +106,13 @@ export function useMovementActions(reload: () => Promise<unknown> | unknown) {
     messages,
     payMessages: payErrors.messages,
     undoMessages: undoErrors.messages,
+    informValueMessages: informValueErrors.messages,
     payTarget,
     undoTarget,
+    informValueTarget,
+    openInformValue,
+    closeInformValue,
+    informValue,
     openPay,
     openPayWithSuggestion,
     closePay,

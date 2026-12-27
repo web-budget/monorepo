@@ -6,6 +6,7 @@ import { financialCardsApi } from '@/api/financialLookups'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { walletBalancesApi } from '@/api/walletBalances'
+import InformValueDialog from '@/components/movements/InformValueDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -33,6 +34,7 @@ const open: MovementView = {
   name: 'Conta de água',
   type: 'EXPENSE',
   value: 96.12,
+  estimated: false,
   dueDate: '2026-11-20',
   status: 'OPEN',
   overdue: true,
@@ -516,5 +518,74 @@ describe('MovementDetailView', () => {
     const { wrapper } = await mountDetail('x')
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+  })
+
+  describe('estimated movement', () => {
+    const estimate: MovementView = { ...open, value: 100, estimated: true, overdue: false }
+
+    it('badges it and offers to inform the value between editing and paying', async () => {
+      const { wrapper } = await render(estimate)
+
+      expect(wrapper.find('[data-slot="estimated"]').text()).toBe('estimado')
+      expect(buttons(wrapper)).toEqual(['Excluir', 'Editar', 'Informar valor', 'Pagar'])
+      expect(wrapper.find('[data-slot="page-actions"]').classes()).toContain('max-sm:grid-cols-2')
+    })
+
+    it('neither badges nor offers it for a known value', async () => {
+      const { wrapper } = await render(open)
+
+      expect(wrapper.find('[data-slot="estimated"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="page-actions"]').classes()).not.toContain(
+        'max-sm:grid-cols-2',
+      )
+    })
+
+    it('informs the value, reloads and says so', async () => {
+      const { wrapper } = await render(estimate)
+      vi.mocked(movementsApi.informValue).mockResolvedValue({ ...estimate, estimated: false })
+
+      await buttonWithText(wrapper, 'Informar valor').trigger('click')
+      const dialog = wrapper.getComponent(InformValueDialog)
+      expect(dialog.props('movement')).toMatchObject({ id: 'm-1', value: 100 })
+      dialog.vm.$emit('confirm', dialog.props('movement'), 120)
+      await flushPromises()
+
+      expect(movementsApi.informValue).toHaveBeenCalledWith('m-1', 120)
+      expect(toast.success).toHaveBeenCalledWith('Valor informado', {
+        description: undefined,
+        duration: 4000,
+      })
+      expect(dialog.props('movement')).toBeNull()
+      expect(movementsApi.findById).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the dialog open with what the server refuses', async () => {
+      const { wrapper } = await render(estimate)
+      vi.mocked(movementsApi.informValue).mockRejectedValue(
+        problem(400, { error: 'movement-not-estimated' }),
+      )
+
+      await buttonWithText(wrapper, 'Informar valor').trigger('click')
+      const dialog = wrapper.getComponent(InformValueDialog)
+      dialog.vm.$emit('confirm', dialog.props('movement'), 120)
+      await flushPromises()
+
+      expect(dialog.props('messages')).toEqual([
+        'O movimento não é mais estimado. Atualize a tela e confira o valor.',
+      ])
+      dialog.vm.$emit('close')
+      await flushPromises()
+      expect(dialog.props('movement')).toBeNull()
+    })
+
+    it('hands the estimate to the payment dialog', async () => {
+      const { wrapper } = await render(estimate)
+
+      await buttonWithText(wrapper, 'Pagar').trigger('click')
+
+      expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({
+        estimated: true,
+      })
+    })
   })
 })

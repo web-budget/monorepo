@@ -2,6 +2,7 @@
 import {
   Banknote,
   CalendarRange,
+  CircleDollarSign,
   Clock,
   CreditCard,
   Lock,
@@ -15,6 +16,8 @@ import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import DetailCard from '@/components/common/DetailCard.vue'
 import DetailField from '@/components/common/DetailField.vue'
 import DetailSection from '@/components/common/DetailSection.vue'
+import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
+import InformValueDialog from '@/components/movements/InformValueDialog.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import MovementTypeBadge from '@/components/movements/MovementTypeBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -60,18 +63,26 @@ const paidInOpenPeriod = computed(() => movement.value?.status === 'PAID' && !pe
 const locked = computed(() => movement.value?.status === 'PAID' || periodClosed.value)
 const canPay = computed(() => movement.value?.status === 'OPEN' && !periodClosed.value)
 const canUndo = computed(() => paidInOpenPeriod.value)
+const canInformValue = computed(() => canPay.value && movement.value?.estimated === true)
 
 function openPay() {
-  const { id, name, type, value, invoice, financialPeriod, recurringMovement } = movement.value!
+  const { id, name, type, value, estimated, invoice, financialPeriod, recurringMovement } =
+    movement.value!
   actions.openPay({
     id,
     name,
     type,
     value,
+    estimated,
     invoicePayment: Boolean(invoice),
     financialPeriod,
     suggestedCard: recurringMovement?.card?.id,
   })
+}
+
+function openInformValue() {
+  const { id, name, type, value } = movement.value!
+  actions.openInformValue({ id, name, type, value })
 }
 
 const viewTarget = computed(() => {
@@ -106,10 +117,14 @@ const viewTarget = computed(() => {
     :readonly="locked"
     :hide-edit="Boolean(movement?.invoice || movement?.importReimbursement)"
     :edit-variant="canPay ? 'outline' : 'default'"
+    :actions-class="canInformValue ? 'max-sm:grid max-sm:w-full max-sm:grid-cols-2' : undefined"
     @edit="changeToUpdate"
     @delete="remove"
   >
     <template #extra-actions>
+      <Button v-if="canInformValue" type="button" variant="outline" @click="openInformValue()">
+        <CircleDollarSign />{{ $t('movement.actions.inform-value') }}
+      </Button>
       <Button v-if="movement?.invoice && !locked" as-child type="button" variant="outline">
         <RouterLink :to="{ name: 'invoices.detail', params: { id: movement.invoice.id } }">
           <CreditCard />{{ $t('movement.actions.view-the-invoice') }}
@@ -138,6 +153,7 @@ const viewTarget = computed(() => {
         :due-date="movement.dueDate"
         :on-card="Boolean(movement.payment?.card)"
       />
+      <EstimatedBadge v-if="movement.estimated" />
     </template>
     <template v-if="movement">
       <div class="grid gap-3 border-b p-5 empty:hidden">
@@ -266,6 +282,13 @@ const viewTarget = computed(() => {
     :messages="actions.undoMessages.value"
     @close="actions.closeUndo()"
     @confirm="actions.undoPayment"
+  />
+  <InformValueDialog
+    :movement="actions.informValueTarget.value"
+    :loading="loading"
+    :messages="actions.informValueMessages.value"
+    @close="actions.closeInformValue()"
+    @confirm="actions.informValue"
   />
   <PayMovementDialog
     :movement="actions.payTarget.value"

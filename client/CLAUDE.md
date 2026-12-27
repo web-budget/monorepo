@@ -117,7 +117,7 @@ Antes de escrever um utilitário, procure em `src/composables/` e `src/utils/`. 
 - Dinheiro formatado fora do `CurrencyDisplay` usa `formatBalance` (com o `−` da regra do sinal, nunca o hífen do `Intl`) ou `formatBare` (sem o "R$", nunca um `.replace` à mão), de `utils/money.ts`.
 - Busca em lista no client usa `utils/comboboxSearch.ts`, que ignora maiúsculas e acentos.
 - Schemas e telas de senha usam `utils/passwordRules.ts`, que inclui o limite de 72 bytes do server.
-- Pagamento e desconto seguem o `utils/paymentAmounts.ts` (um deriva do outro, nunca abaixo de zero).
+- Pagamento e desconto seguem o `utils/paymentAmounts.ts` (um deriva do outro, nunca abaixo de zero). No movimento estimado os dois campos são independentes e o valor do movimento é a soma deles.
 - O `cn` é o de `@/lib/utils`.
 
 ### Componentes
@@ -149,7 +149,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 
 **Formulário e detalhe** têm a mesma ordem de blocos: Situação (só na edição), depois o que identifica o registro, depois o que depende do tipo e por fim valores e metas.
 
-**Selos:** cada situação tem um selo só, nunca um feito à mão. `StatusBadge` para ativo e inativo (`feminine` segue o gênero do nome da entidade em português; `activeLabel` e `inactiveLabel` trocam o texto), `MovementStatusBadge` para a situação do movimento e do vencimento, `InvoiceStatusBadge` para a fatura, `InvoicePaymentBadge` para o movimento que paga fatura (o espaço vem do contêiner), `MovementTypeBadge` para receita e despesa e `InstallmentBadge` para parcela.
+**Selos:** cada situação tem um selo só, nunca um feito à mão. `StatusBadge` para ativo e inativo (`feminine` segue o gênero do nome da entidade em português; `activeLabel` e `inactiveLabel` trocam o texto), `MovementStatusBadge` para a situação do movimento e do vencimento, `InvoiceStatusBadge` para a fatura, `InvoicePaymentBadge` para o movimento que paga fatura e `EstimatedBadge` para o valor estimado (o espaço vem do contêiner), `MovementTypeBadge` para receita e despesa e `InstallmentBadge` para parcela.
 
 ### Layout e rotas
 
