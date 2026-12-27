@@ -50,6 +50,21 @@ class RecurringAutoLaunchTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should read the recurring movements once to launch all of them`() {
+
+        createRecurring("Streaming", "FIXED", "39.90")
+        createRecurring("Electricity", "VARIABLE", "100.00")
+        createRecurring("Gym", "FIXED", "120.00")
+
+        queryCounter.reset()
+
+        createPeriod("09/2024", "2024-09-01", "2024-09-30")
+            .expectBody().jsonPath("$.recurringLaunch.launched.length()").isEqualTo(3)
+
+        assertThat(queryCounter.selectsOn("recurring_movements")).isEqualTo(1)
+    }
+
+    @Test
     fun `should advance the installments with each new period and finish after the last one`() {
 
         createRecurring("Phone", "FIXED", "249.90", extra = """, "installments": 2""")
