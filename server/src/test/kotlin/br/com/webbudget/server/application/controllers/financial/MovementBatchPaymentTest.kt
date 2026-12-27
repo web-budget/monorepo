@@ -97,6 +97,13 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
             .jsonPath("$[1].payment.valuePaid").isEqualTo(300.0)
 
         assertThat(walletBalance()).isEqualByComparingTo("-440.00")
+
+        val water = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(WATER_ID))).fetchSingle()
+        val gym = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(GYM_ID))).fetchSingle()
+
+        assertThat(water.value).isEqualByComparingTo("150.00")
+        assertThat(water.estimated).isFalse()
+        assertThat(gym.value).isEqualByComparingTo("320.00")
     }
 
     @Test

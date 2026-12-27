@@ -15,8 +15,8 @@ import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.insertRows
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
-import br.com.webbudget.server.infrastructure.repository.typedValue
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.infrastructure.repository.typedValue
 import br.com.webbudget.server.jooq.financial.tables.records.ImportLinesRecord
 import br.com.webbudget.server.jooq.financial.tables.references.COMPARTMENT_MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
