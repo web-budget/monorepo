@@ -331,7 +331,7 @@ class ImportLineRepository(
     )
 
     private fun <T> typed(field: Field<T>, value: Any?): Field<T> =
-        DSL.value(field.dataType.convert(value), field.dataType).cast(field.dataType)
+        DSL.value(value, field.dataType).cast(field.dataType)
 
     private fun ImportLineCriteria.toCondition(): Condition = DSL.and(
         listOfNotNull(
