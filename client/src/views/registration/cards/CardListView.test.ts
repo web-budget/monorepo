@@ -63,7 +63,7 @@ const cards: CardRow[] = [
 ]
 
 async function render(content = cards, counts?: Record<string, number>) {
-  serveListing(vi.mocked(cardsApi.findAll), content, content.length, counts)
+  serveListing(cardsApi, content, content.length, counts)
   return mountView(CardListView, 'cards', {}, {}, undefined, namedTestRoutes('invoices'))
 }
 
@@ -131,11 +131,7 @@ describe('CardListView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('2 cartões encontrados para “Vis”')
-    const counted = vi
-      .mocked(cardsApi.findAll)
-      .mock.calls.filter(([query]) => query.size === 1)
-      .slice(-3)
-    expect(counted.map(([query]) => query.filter)).toEqual(['Vis', 'Vis', 'Vis'])
+    expect(cardsApi.counts).toHaveBeenLastCalledWith({ filter: 'Vis', status: 'ALL' })
   })
 
   it('loads the active cards and lists them', async () => {
@@ -289,7 +285,7 @@ describe('CardListView', () => {
     expect(error.text()).toContain('Não foi possível carregar os cartões')
     expect(error.text()).toContain('O servidor não respondeu. Seus filtros continuam na URL.')
 
-    serveListing(vi.mocked(cardsApi.findAll), cards)
+    serveListing(cardsApi, cards)
     await error.find('button').trigger('click')
     await flushPromises()
     expect(stateOf(wrapper)).toBeUndefined()
@@ -297,7 +293,7 @@ describe('CardListView', () => {
   })
 
   it('says no card has the chosen status when only the status narrows the list', async () => {
-    const { wrapper } = await render([], { ACTIVE: 0, INACTIVE: 0, ALL: 2 })
+    const { wrapper } = await render([], { active: 0, inactive: 0, total: 2 })
 
     expect(wrapper.find('[data-state="no-result"]').text()).toContain(
       'Nenhum cartão com esses filtros',
@@ -306,7 +302,7 @@ describe('CardListView', () => {
 
   it('opens with the state of the URL, which stays there', async () => {
     const location = '/cards?filter=Ab&status=INACTIVE&page=2&size=50&sort=invoicePaymentDay,asc'
-    serveListing(vi.mocked(cardsApi.findAll), cards, 70)
+    serveListing(cardsApi, cards, 70)
 
     const { router } = await mountView(CardListView, 'cards', {}, {}, location)
 

@@ -15,7 +15,7 @@ export const useCardsStore = defineStore('cards', () => {
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: resource.count,
+    counts: (keepSearch = false) => resource.counts(keepSearch),
     findOne: resource.findOne,
     create: resource.create,
     update: resource.update,

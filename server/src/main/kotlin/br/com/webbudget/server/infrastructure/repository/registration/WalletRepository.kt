@@ -146,6 +146,18 @@ class WalletRepository(
         return pagedModelOf(content, pageable, total.toLong())
     }
 
+    fun countByActive(filter: String?): Map<Boolean, Int> {
+
+        val wallets = WALLETS.`as`("wallets")
+
+        return dsl.select(wallets.ACTIVE, DSL.count())
+            .from(wallets)
+            .where(filterCondition(wallets, filter, null))
+            .groupBy(wallets.ACTIVE)
+            .fetch()
+            .associate { record -> record.value1()!! to record.value2()!! }
+    }
+
     private fun filterCondition(wallets: Wallets, filter: String?, active: Boolean?): Condition {
 
         val textCondition = filter?.let { text ->

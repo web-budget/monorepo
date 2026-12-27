@@ -45,12 +45,7 @@ const users: UserView[] = [
 const ACTIONS = ['Editar', 'Bloquear', 'Redefinir senha', 'Resetar TOTP', 'Excluir']
 
 async function render(demoModeEnabled: boolean) {
-  serveListing(vi.mocked(usersApi.findAll), users, users.length, {
-    APPROVED: 2,
-    PENDING: 0,
-    BLOCKED: 0,
-    ALL: 2,
-  })
+  serveListing(usersApi, users, users.length, { approved: 2, pending: 0, blocked: 0, total: 2 })
   const session = { name: 'Ana', email: 'ana@example.com', status: 'APPROVED', demoModeEnabled }
   return mountView(UserListView, 'users', {}, { auth: { session } })
 }

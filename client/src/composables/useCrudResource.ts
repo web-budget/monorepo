@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import type { PagedResponse, PageQuery } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
+import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
 import {
   createPageResponse,
   toPageQuery,
@@ -10,6 +11,7 @@ import {
 
 export interface CrudApi<L, V, C, U> {
   findAll(query: PageQuery): Promise<PagedResponse<L>>
+  counts(query: PageQuery): Promise<Record<string, number>>
   findById(id: string): Promise<V>
   create(form: C): Promise<string>
   update(id: string, form: U): Promise<V>
@@ -42,16 +44,10 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
     })
   }
 
-  async function count(status: S, keepSearch = false): Promise<number | null> {
+  async function counts(keepSearch = false): Promise<StatusCounts<S> | null> {
     try {
-      const query = toPageQuery({
-        ...pageRequest.value,
-        status,
-        filterText: keepSearch ? pageRequest.value.filterText : '',
-        current: 0,
-        size: 1,
-      })
-      return (await api.findAll(query)).page.totalElements
+      const filter = keepSearch ? pageRequest.value.filterText : ''
+      return toStatusCounts<S>(await api.counts({ filter, status: 'ALL' }))
     } catch (error) {
       markHandled(error)
       return null
@@ -104,7 +100,7 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
     loading,
     track,
     findAll,
-    count,
+    counts,
     findOne,
     create,
     update,

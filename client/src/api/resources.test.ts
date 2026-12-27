@@ -12,8 +12,12 @@ import {
   financialCostCentersApi,
 } from './financialLookups'
 import { financialPeriodsApi } from './financialPeriods'
+import { invoicesApi } from './invoices'
 import { mailSettingsApi } from './mailSettings'
+import { movementsApi } from './movements'
+import { recurringMovementsApi } from './recurringMovements'
 import { settingsApi } from './settings'
+import { usersApi } from './users'
 import { walletsApi } from './wallets'
 
 interface CrudResource {
@@ -256,6 +260,69 @@ describe('financialPeriodsApi.findResult', () => {
     expect(lastRequest()).toMatchObject({
       method: 'get',
       url: '/financial/financial-periods/id-1/result',
+    })
+  })
+})
+
+describe('counts of the lists', () => {
+  const query = { filter: 'x', status: 'ALL' }
+
+  it.each([
+    ['walletsApi', walletsApi, '/registration/wallets/counts'],
+    ['cardsApi', cardsApi, '/registration/cards/counts'],
+    ['costCentersApi', costCentersApi, '/registration/cost-centers/counts'],
+    ['classificationsApi', classificationsApi, '/registration/classifications/counts'],
+    ['financialPeriodsApi', financialPeriodsApi, '/financial/financial-periods/counts'],
+  ])('%s reads them with the query as parameters', async (_name, resource, path) => {
+    await expect(resource.counts(query)).resolves.toEqual({ served: true })
+    expect(lastRequest()).toMatchObject({ method: 'get', url: path, params: query })
+  })
+
+  it('usersApi reads them for every status', async () => {
+    await expect(usersApi.counts(query)).resolves.toEqual({ served: true })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/administration/users/counts',
+      params: query,
+    })
+  })
+
+  it('usersApi sends an approval status as userStatus', async () => {
+    await usersApi.counts({ status: 'PENDING' })
+
+    expect(lastRequest().params).toEqual({ status: 'ALL', userStatus: 'PENDING' })
+  })
+
+  it('invoicesApi joins the statuses', async () => {
+    await expect(invoicesApi.counts({ statuses: ['OPEN', 'PAID'] })).resolves.toEqual({
+      served: true,
+    })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/invoices/counts',
+      params: { statuses: 'OPEN,PAID' },
+    })
+  })
+
+  it('movementsApi joins the statuses and the periods', async () => {
+    await expect(
+      movementsApi.counts({ statuses: ['OPEN', 'PAID'], financialPeriods: ['p-1', 'p-2'] }),
+    ).resolves.toEqual({ served: true })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/movements/counts',
+      params: { statuses: 'OPEN,PAID', financialPeriods: 'p-1,p-2' },
+    })
+  })
+
+  it('recurringMovementsApi joins the value kinds and the cards', async () => {
+    await expect(
+      recurringMovementsApi.counts({ valueKinds: ['FIXED', 'VARIABLE'], cards: ['c-1', 'c-2'] }),
+    ).resolves.toEqual({ served: true })
+    expect(lastRequest()).toMatchObject({
+      method: 'get',
+      url: '/financial/recurring-movements/counts',
+      params: { valueKinds: 'FIXED,VARIABLE', cards: 'c-1,c-2' },
     })
   })
 })

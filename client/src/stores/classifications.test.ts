@@ -75,4 +75,14 @@ describe('useClassificationsStore', () => {
     expect(store.classification).toBeNull()
     expect(store.pageResponse.content).toEqual([])
   })
+
+  it('counts every registered classification, whatever the search', async () => {
+    vi.mocked(classificationsApi.counts).mockResolvedValue({ active: 2, inactive: 1, total: 3 })
+    const store = useClassificationsStore()
+    store.pageRequest.filterText = 'abc'
+
+    await expect(store.counts()).resolves.toEqual({ ACTIVE: 2, INACTIVE: 1, ALL: 3 })
+
+    expect(classificationsApi.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
+  })
 })

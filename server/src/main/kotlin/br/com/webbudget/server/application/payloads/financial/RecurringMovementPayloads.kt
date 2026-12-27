@@ -196,3 +196,9 @@ data class RecurringLaunchView(
     val launched: List<RecurringLaunchedView>,
     val skipped: List<RecurringSkippedView>
 )
+
+data class RecurringMovementCountsView(
+    val active: Int,
+    val finished: Int,
+    val total: Int
+)

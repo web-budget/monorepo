@@ -69,3 +69,10 @@ data class UserFilter(
     val status: StatusFilter?,
     val userStatus: UserStatus?
 )
+
+data class UserCountsView(
+    val pending: Int,
+    val approved: Int,
+    val blocked: Int,
+    val total: Int
+)

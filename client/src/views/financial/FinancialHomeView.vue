@@ -18,6 +18,7 @@ import { formatBalance } from '@/utils/money'
 import { defaultPeriod } from '@/utils/movements'
 import { oldestExpired, periodMonthName } from '@/utils/periods'
 import { defaultStatementWallet } from '@/utils/statement'
+import { totalCountOf } from '@/utils/statusCounts'
 
 const { t, n, locale } = useI18n()
 const financialPeriods = useFinancialPeriodsStore()
@@ -72,7 +73,7 @@ const { counts } = useModuleCounts<number | string>({
     inDefaultPeriod((period) =>
       totalOf(invoicesApi.findAll({ financialPeriod: period.id, size: 1 })),
     ),
-  '/financial/periods': () => financialPeriods.count('ALL'),
+  '/financial/periods': () => totalCountOf(financialPeriods.counts()),
 })
 
 const { counts: attentions } = useModuleCounts<string>({
