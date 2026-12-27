@@ -184,7 +184,8 @@ class ImportCandidateRepository(
             recurringId = recurringRecord.id,
             recurringCardId = recurringRecord.idCard,
             installment = launchRecord.installment,
-            installments = recurringRecord.installments
+            installments = recurringRecord.installments,
+            estimated = movementRecord.estimated!!
         )
     }
 

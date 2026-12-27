@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="27-1634-1" author="${claude}">
+        <sql>
+            ALTER TABLE financial.import_lines
+                ADD COLUMN previous_estimated boolean NOT NULL DEFAULT false;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE financial.import_lines
+                    DROP COLUMN previous_estimated;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

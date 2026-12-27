@@ -1,10 +1,19 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.domain.entities.financial.RecurringMovement
+import br.com.webbudget.server.domain.services.financial.RecurringLaunchService
+import br.com.webbudget.server.domain.services.financial.RecurringMovementService
+import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
+import br.com.webbudget.server.infrastructure.repository.financial.RecurringMovementRepository
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.MediaType
 import org.springframework.http.client.MultipartBodyBuilder
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
+import java.math.BigDecimal
+import java.util.UUID
 
 internal const val IMPORTS_URL = "/private/v1/financial/imports"
 
@@ -38,6 +47,52 @@ internal const val PROCESSING_IMPORT = "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f04"
 internal const val SAVED_LINE = "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a01"
 
 abstract class ImportTestSupport : BaseIntegrationTest() {
+
+    @Autowired
+    private lateinit var movementReferences: MovementReferenceRepository
+
+    @Autowired
+    private lateinit var recurringService: RecurringMovementService
+
+    @Autowired
+    private lateinit var launchService: RecurringLaunchService
+
+    @Autowired
+    private lateinit var recurringRepository: RecurringMovementRepository
+
+    protected fun launchEstimate(
+        name: String,
+        value: String,
+        card: String? = null,
+        type: Movement.Type = Movement.Type.EXPENSE
+    ): LaunchedEstimate {
+
+        val classification = if (type == Movement.Type.INCOME) INCOME_CLASSIFICATION else EXPENSE_CLASSIFICATION
+
+        val recurring = RecurringMovement(
+            name = name,
+            type = type,
+            valueKind = RecurringMovement.ValueKind.VARIABLE,
+            value = BigDecimal(value),
+            installments = null,
+            firstInstallment = 1,
+            autoLaunch = false,
+            active = true,
+            classification = movementReferences.findClassification(UUID.fromString(classification))!!,
+            costCenter = movementReferences.findCostCenter(UUID.fromString(HOME_COST_CENTER))!!,
+            card = card?.let { movementReferences.findCard(UUID.fromString(it))!! }
+        )
+
+        recurringService.create(recurring)
+
+        val period = movementReferences.findFinancialPeriod(UUID.fromString(OPEN_PERIOD))!!
+        val movement = launchService.launchExtra(recurring, period, 1, null).launched.single().movement
+
+        return LaunchedEstimate(recurring.id!!, recurring.externalId!!, movement.id!!)
+    }
+
+    protected fun nextLaunchValue(estimate: LaunchedEstimate): BigDecimal =
+        recurringRepository.findByExternalId(estimate.recurringExternalId)!!.launchValue
 
     protected fun upload(
         fileName: String,
@@ -225,5 +280,7 @@ abstract class ImportTestSupport : BaseIntegrationTest() {
             """.trimMargin().toByteArray()
     }
 }
+
+class LaunchedEstimate(val recurringId: Long, val recurringExternalId: UUID, val movementId: Long)
 
 class Entry(val fitId: String, val date: String, val amount: String, val memo: String)

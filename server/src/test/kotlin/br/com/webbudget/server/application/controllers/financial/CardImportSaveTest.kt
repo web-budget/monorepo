@@ -152,6 +152,7 @@ class CardImportSaveTest : ImportTestSupport() {
 
         assertThat(gym.status).isEqualTo("OPEN")
         assertThat(gym.value).isEqualByComparingTo("80.00")
+        assertThat(gym.estimated).isFalse()
         assertThat(dsl.fetchCount(PAYMENTS)).isEqualTo(0)
         assertThat(dsl.fetchCount(RECURRING_MOVEMENTS, RECURRING_MOVEMENTS.NAME.eq("Loja Internacional Exemplo"))).isEqualTo(0)
         assertThat(dsl.fetchCount(MOVEMENTS, MOVEMENTS.NAME.like("%Exemplo%/%"))).isEqualTo(1)
@@ -166,6 +167,51 @@ class CardImportSaveTest : ImportTestSupport() {
         restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().isConflict("import-not-ready")
 
         upload("card-statement.ofx", card = CARD, content = yearOf(2024))
+    }
+
+    @Test
+    fun `should link the estimated movements of the card and give the estimate back on undo`() {
+
+        val energy = launchEstimate("Energia Exemplo", "100.00", card = CARD)
+        val internet = launchEstimate("Internet Exemplo", "100.00", card = CARD)
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(
+                Entry("estimate-1", "2024-11-15", "-120.00", "Energia Exemplo"),
+                Entry("estimate-2", "2024-11-16", "-100.00", "Internet Exemplo")
+            )
+        )
+        val suggested = lines(id)
+
+        assertThat(suggested.map { it["action"] }).containsExactly("LINK", "LINK")
+        assertThat(suggested.map { it["differentValue"] }).containsExactly(true, false)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        listOf(energy to "120.00", internet to "100.00").forEach { (estimate, value) ->
+            val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+
+            assertThat(movement.status).isEqualTo("PAID")
+            assertThat(movement.value).isEqualByComparingTo(value)
+            assertThat(movement.estimated).isFalse()
+            assertThat(nextLaunchValue(estimate)).isEqualByComparingTo(value)
+        }
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        listOf(energy, internet).forEach { estimate ->
+            val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+
+            assertThat(movement.status).isEqualTo("OPEN")
+            assertThat(movement.value).isEqualByComparingTo("100.00")
+            assertThat(movement.estimated).isTrue()
+        }
+
+        val undone = dsl.selectFrom(IMPORT_LINES).where(IMPORT_LINES.ID_IMPORT.eq(importId(id))).fetch()
+
+        assertThat(undone.map { it.previousEstimated }).containsOnly(false)
     }
 
     @Test

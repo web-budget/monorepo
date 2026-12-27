@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_NAME_MEMORIES
@@ -19,6 +20,7 @@ import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Sql(
@@ -141,6 +143,7 @@ class WalletImportSaveTest : ImportTestSupport() {
 
         assertThat(restored.status).isEqualTo("OPEN")
         assertThat(restored.value).isEqualByComparingTo("80.00")
+        assertThat(restored.estimated).isFalse()
         assertThat(dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(9202L)).fetchSingle().status).isEqualTo("OPEN")
         assertThat(dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(9203L)).fetchSingle().status).isEqualTo("OPEN")
         assertThat(dsl.selectFrom(INVOICES).where(INVOICES.ID.eq(9102L)).fetchSingle().status).isEqualTo("CLOSED")
@@ -152,6 +155,63 @@ class WalletImportSaveTest : ImportTestSupport() {
         assertThat(dsl.fetchCount(WALLET_ENTRIES, WALLET_ENTRIES.ORIGIN.eq("REVERSAL"))).isEqualTo(3)
 
         upload("account-statement.ofx", wallet = WALLET)
+    }
+
+    @Test
+    fun `should link the estimated movements with the statement value and give the estimate back on undo`() {
+
+        val water = launchEstimate("Agua Exemplo", "100.00")
+        val rent = launchEstimate("Aluguel Exemplo", "100.00", type = Movement.Type.INCOME)
+        val gas = launchEstimate("Gas Exemplo", "100.00")
+
+        rememberLink("agua exemplo ltda", water)
+        rememberLink("inquilino exemplo", rent)
+        rememberLink("gas exemplo ltda", gas)
+
+        val id = upload(
+            "account.ofx",
+            wallet = WALLET,
+            content = accountStatement(
+                Entry("estimate-1", "2024-11-20", "-125.00", "Agua Exemplo Ltda"),
+                Entry("estimate-2", "2024-12-05", "-120.00", "Agua Exemplo Ltda"),
+                Entry("estimate-3", "2024-12-06", "130.00", "Inquilino Exemplo"),
+                Entry("estimate-4", "2024-12-07", "-100.00", "Gas Exemplo Ltda")
+            )
+        )
+        val suggested = lines(id)
+
+        assertThat(suggested.map { it["action"] }).containsExactly("CREATE", "LINK", "LINK", "LINK")
+        assertThat(suggested.map { it["differentValue"] }).containsExactly(false, true, true, false)
+
+        patchLine(id, suggested[0], """{"action": "IGNORE"}""").expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        listOf(water to "120.00", rent to "130.00", gas to "100.00").forEach { (estimate, value) ->
+            val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+            val payment = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(estimate.movementId)).fetchSingle()
+
+            assertThat(movement.status).isEqualTo("PAID")
+            assertThat(movement.value).isEqualByComparingTo(value)
+            assertThat(movement.estimated).isFalse()
+            assertThat(payment.valuePaid).isEqualByComparingTo(value)
+            assertThat(payment.discount).isEqualByComparingTo("0.00")
+            assertThat(nextLaunchValue(estimate)).isEqualByComparingTo(value)
+        }
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        listOf(water, rent, gas).forEach { estimate ->
+            val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+
+            assertThat(movement.status).isEqualTo("OPEN")
+            assertThat(movement.value).isEqualByComparingTo("100.00")
+            assertThat(movement.estimated).isTrue()
+        }
+
+        val undone = dsl.selectFrom(IMPORT_LINES).where(IMPORT_LINES.ID_IMPORT.eq(importId(id))).fetch()
+
+        assertThat(undone.map { it.previousEstimated }).containsOnly(false)
     }
 
     @Test
@@ -223,6 +283,18 @@ class WalletImportSaveTest : ImportTestSupport() {
 
     @Suppress("UNCHECKED_CAST")
     private fun Any?.asMap2(): List<Any?> = (this as List<Map<String, Any?>>).map { it["kind"] }
+
+    private fun rememberLink(name: String, estimate: LaunchedEstimate) {
+        dsl.insertInto(IMPORT_NAME_MEMORIES)
+            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, UUID.randomUUID())
+            .set(IMPORT_NAME_MEMORIES.VERSION, 0)
+            .set(IMPORT_NAME_MEMORIES.CREATED_ON, LocalDateTime.now())
+            .set(IMPORT_NAME_MEMORIES.TARGET, "WALLET")
+            .set(IMPORT_NAME_MEMORIES.NORMALIZED_NAME, name)
+            .set(IMPORT_NAME_MEMORIES.ACTION, "LINK")
+            .set(IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT, estimate.recurringId)
+            .execute()
+    }
 
     private fun balance(walletId: Long): BigDecimal =
         dsl.select(WALLETS.CURRENT_BALANCE).from(WALLETS).where(WALLETS.ID.eq(walletId)).fetchSingle().value1()!!
