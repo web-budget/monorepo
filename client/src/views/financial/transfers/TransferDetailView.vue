@@ -35,6 +35,8 @@ watch(
         ? `${transfer.fromWallet.name} → ${transfer.toWallet.name}`
         : $t('transfer.form.detailing')
     "
+    :loaded="Boolean(transfer)"
+    :back="{ name: 'transfers' }"
     :messages="messages"
     readonly
   >

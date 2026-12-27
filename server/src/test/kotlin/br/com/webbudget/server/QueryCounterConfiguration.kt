@@ -20,6 +20,8 @@ class QueryCounter : ExecuteListener {
 
     fun selects(): Int = statements.count { statement -> statement.startsWith("select") }
 
+    fun total(): Int = statements.size
+
     fun selectsOn(table: String): Int = statements.count { statement ->
         statement.startsWith("select") && statement.contains("from \"financial\".\"$table\"")
     }

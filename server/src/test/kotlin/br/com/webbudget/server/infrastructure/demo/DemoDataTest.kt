@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.demo
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.services.financial.CompositionService
 import br.com.webbudget.server.domain.services.financial.OverviewService
 import br.com.webbudget.server.domain.services.financial.PeriodDashboardService
@@ -20,7 +20,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import javax.sql.DataSource
 
-class DemoDataTest : BaseIntegrationTest() {
+class DemoDataTest : BaseContextTest() {
 
     @Autowired
     private lateinit var dsl: DSLContext
@@ -179,6 +179,47 @@ class DemoDataTest : BaseIntegrationTest() {
         assertThat(composition.classifications).isNotEmpty()
         assertThat(composition.incomeSources).isNotEmpty()
         assertThat(composition.seasonality).isNotEmpty()
+    }
+
+    @Test
+    fun `should explain the whole difference of the overview with initial balances and adjustments`() {
+
+        resetDemoData()
+
+        val reliability = overviewService.overview(null).reliability
+
+        assertThat(reliability.residue).isEqualByComparingTo(BigDecimal.ZERO)
+        assertThat(reliability.walletCount).isEqualTo(5)
+        assertThat(reliability.initialBalances.count).isEqualTo(5)
+        assertThat(reliability.initialBalances.total).isEqualByComparingTo("29850.00")
+        assertThat(reliability.adjustments.count).isEqualTo(6)
+        assertThat(reliability.adjustmentsTotal).isEqualByComparingTo("-55.40")
+    }
+
+    @Test
+    fun `should record one reconciliation for every adjustment entry`() {
+
+        resetDemoData()
+
+        val mismatches = dsl.fetch(
+            """
+            SELECT entries.id
+              FROM financial.wallet_entries AS entries
+              LEFT JOIN financial.wallet_reconciliations AS reconciliations
+                ON reconciliations.id_wallet_entry = entries.id
+             WHERE entries.origin = 'ADJUSTMENT'
+             GROUP BY entries.id
+            HAVING COUNT(reconciliations.id) <> 1
+                OR BOOL_OR(
+                       reconciliations.id_wallet <> entries.id_wallet
+                       OR reconciliations.wallet_balance <> entries.previous_balance
+                       OR reconciliations.informed_balance <> entries.resulting_balance
+                   )
+            """
+        )
+
+        assertThat(mismatches).isEmpty()
+        assertThat(count("SELECT COUNT(*) FROM financial.wallet_reconciliations")).isEqualTo(11L)
     }
 
     @Test

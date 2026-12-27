@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/client'
-import i18n, { DEFAULT_LOCALE } from '@/locales'
+import i18n from '@/locales'
 
 export type NoticeSeverity = 'warn' | 'error'
 
@@ -26,7 +26,7 @@ const STATUSES_HANDLED_BY_NAVIGATION = new Set([401, 403])
 const UNKNOWN_DETAIL: LocalizedMessage = { key: 'error.unknown.details' }
 
 function isKnownMessage(key: string): boolean {
-  return i18n.global.te(key, DEFAULT_LOCALE)
+  return i18n.global.te(key)
 }
 
 const BAD_REQUEST_FIELDS: Record<string, string> = {

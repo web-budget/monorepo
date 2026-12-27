@@ -93,12 +93,7 @@ function submitCode() {
         </fieldset>
       </form>
       <form v-else class="grid gap-4" novalidate @submit.prevent="submitCode">
-        <TotpCodeInput
-          v-model="code"
-          :label="$t('totp.code-label')"
-          :disabled="loading"
-          @complete="submitCode"
-        />
+        <TotpCodeInput v-model="code" :label="$t('totp.code-label')" :disabled="loading" />
         <Button
           type="submit"
           size="lg"

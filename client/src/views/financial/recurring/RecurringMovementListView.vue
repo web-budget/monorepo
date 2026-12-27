@@ -82,6 +82,7 @@ const typeChoices = computed(() => [
 const columns = computed(() => [
   {
     field: 'name',
+    truncate: true,
     header: t('recurrent-movement.table-columns.name'),
     sortable: true,
     mobile: 'title' as const,

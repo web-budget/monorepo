@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
@@ -19,7 +19,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 @Sql("/sql/financial/clear-tables.sql")
 @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
-class ImportNameMemoryRepositoryTest : BaseIntegrationTest() {
+class ImportNameMemoryRepositoryTest : BaseContextTest() {
 
     @Autowired
     private lateinit var importNameMemoryRepository: ImportNameMemoryRepository

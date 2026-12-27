@@ -161,10 +161,11 @@ As seções do menu ficam num registro só, `components/layout/sections.ts`, lid
 
 **Capas dos módulos** (`ModuleHome`): a capa mostra o que a tela de destino mostra ao ser aberta por ela, e uma chamada que falha some em silêncio (`markHandled`). Um item novo no `sections.ts` ganha a frase `module-home.items.*` no i18n.
 
-As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Três chaves de `meta` valem (`router/routeMeta.ts`):
+As rotas ficam em `src/router/`, um arquivo por seção, cada tela como filha do registro da sua seção, carregada sob demanda. Quatro chaves de `meta` valem (`router/routeMeta.ts`):
 
 - `public: true` no registro do layout marca a rota como pública.
 - `breadcrumb` é a chave do i18n que o `PageBreadcrumb` mostra; ele é o primeiro filho da área de conteúdo, e as views não somam margem de topo por cima; no celular a trilha aparece inteira.
+- `title` é a chave do i18n do título da aba, só para a rota cujo breadcrumb não a distingue ou não a nomeia, ou que não tem breadcrumb (as telas públicas); sem ela o `router/documentTitle.ts` compõe o título com o breadcrumb, sem o da seção. Toda tela precisa de um título próprio, e o `documentTitle.test.ts` percorre as rotas e confere.
 - `role` no registro do layout de uma seção exige essa role em toda rota dela. Uma seção nova ganha a `role` e uma entrada em `sections.ts`.
 
 **O guard (`router/guard.ts`) é UX, não controle de acesso:** o server confere a role em cada requisição. O `redirect` é entrada do usuário: quem o usa passa por `safeRedirect`.
@@ -187,7 +188,7 @@ Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval`, `con
 
 Todo formulário usa o `useForm` do vee-validate com um esquema Zod em `src/schemas/<formulario>Schema.ts`, um arquivo por formulário, embrulhado com o `toTypedSchema` local de `schemas/typedSchema.ts`, e os campos usam `components/ui/form`. O adaptador é local porque o `vee-validate` 4.x não aceita Standard Schema e o `@vee-validate/zod` pede `zod ^3.24`; o `zod` está na linha 4. Quando o `vee-validate` for para o 5, o adaptador sai e os schemas vão direto ao `useForm`.
 
-As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as traduz pelas chaves `validation.*`. Uma regra nova vira uma chave em `validation` e, se preciso, um caso no mapa; devolver `undefined` mantém a mensagem padrão do Zod, em inglês.
+As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as traduz pelas chaves `validation.*`. O `typedSchema.ts` instala o mapa ao ser importado, para o Zod não entrar no pacote inicial: um esquema validado sem passar por ele sai em inglês. Uma regra nova vira uma chave em `validation` e, se preciso, um caso no mapa; devolver `undefined` mantém a mensagem padrão do Zod, em inglês.
 
 **Esquema de formulário e payload da API não são iguais.** O arquivo do esquema também exporta os valores iniciais e as funções de conversão entre os dois: `''` vira `null`, a opção escolhida vira o `id`. **Campo condicional some (`v-if`), não fica desabilitado**, e a conversão o manda `null`.
 
@@ -211,7 +212,7 @@ O `entity` que as telas passam aos composables é o prefixo do i18n da entidade,
 - **`useCrudForm`:** **criar em sequência:** depois de criar, a tela fica no formulário de criação, limpo, com o foco no primeiro campo e o toast, sem navegar para o detalhe. Uma tela de criação própria segue a mesma regra; a exceção precisa ser decidida pelo usuário. Depois de **editar**, a tela vai para o detalhe com `detailAfterUpdate`. Sair com alterações abre "Sair sem salvar?" (`useDiscardGuard`); rotas públicas passam sem pergunta, para o fim de sessão e o 403 não ficarem presos no diálogo, e recarregar ou fechar a aba não é guardado. O que depende de uma carga (período, carteira, cartão) vem do `createDefaults`, que roda de novo depois de criar.
 - **Todo campo atrás de um `v-if` passa `keepValuesOnUnmount: true` ao `useForm` e entra num grupo do `useConditionalFields(form, [{ fields, visible }])`:** o vee-validate apaga o valor de um campo que desmonta, e sem o composable os padrões se perdem. Com ele, esconder o campo descarta o que foi digitado e mostrá-lo de novo traz o valor inicial do último `resetForm`.
 - **Erro do servidor:** toda chamada da tela passa pelo `useServerErrors().run()`, que manda as mensagens para o `ServerErrorAlert` e marca o erro como tratado, **então não há toast**. Um erro sobre um campo também marca o campo, sem repetir o texto embaixo.
-- **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar: o caminho de volta é o breadcrumb.
+- **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar, salvo no estado de erro: o caminho de volta é o breadcrumb.
 - **Excluir** sempre pede confirmação (`confirmRemoval`) com o nome do registro e o que acontece com os dados ligados, e o sucesso vira toast com o nome.
 - **Ordenação.** Toda lista passa a ordem que o design mostra, no `pageRequest` do store, no `defaultSort` do `useCrudList` (ou do `useListFilters`) e no `default-sort-field` do `ItemsTable` (para o padrão não ir para a URL), mais `active-sort-icon-only`, para a coluna ordenada ter o ícone. Os cadastros abrem pelo nome crescente (os centros de custo pelo `fullName`), e a coluna de nome é sempre ordenável. **Uma lista sem nome não tem essa alternativa óbvia: pare e decida com o usuário qual coluna a substitui.** O client manda o `sort` da tela; o padrão do server não muda.
 
@@ -233,7 +234,7 @@ Os parâmetros são `filter`, `status`, `page` (**começando em 1**; o `pageRequ
 
 ## Regras de tela
 
-Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o comportamento; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
+Estas regras valem para toda tela do app. As da rodada de design (a tela segue o design aprovado exatamente; o que o server não entrega vira subtarefa; o mock cobre desktop, celular, temas e estados; sem texto que explica o óbvio; tela e diálogo não ganham rolagem) estão em [Issues que precisam de design](../CLAUDE.md#issues-que-precisam-de-design), no `CLAUDE.md` da raiz.
 
 Uma divergência do mock é decisão do usuário, nunca da implementação.
 
@@ -263,6 +264,8 @@ Uma divergência do mock é decisão do usuário, nunca da implementação.
 Todo texto que o usuário vê passa pelo vue-i18n. Os catálogos são `src/locales/pt_BR.json` e `src/locales/en_US.json`, com **exatamente as mesmas chaves e os mesmos parâmetros** (o `locales/index.test.ts` confere): uma chave nova entra nos dois arquivos no mesmo PR, e a pluralização (`um | vários`) segue a mesma forma nos dois. O idioma troca separadores e a ordem das datas, **mas a moeda é sempre o real** (o `en-US` também usa BRL e sai `R$1,234.50`), porque a moeda é do dinheiro do usuário e não do idioma.
 
 Quem escolhe o idioma é o store `language` (o do perfil, senão o guardado no `localStorage`, senão o do navegador, senão `pt-BR`); o que o navegador sugere nunca é gravado.
+
+**Os catálogos são baixados sob demanda** (`locales/catalogs.ts`): só o do idioma em uso é baixado, e o outro só na troca. O `main.ts` espera o `ready()` do store antes de instalar o router, então nada traduz antes da hora. Fora do store `language` ninguém importa um catálogo (os testes podem: o `test/setup.ts` carrega os dois) nem consulta um idioma que não é o atual (`te(chave)`, nunca `te(chave, DEFAULT_LOCALE)`, que dá `false` em inglês).
 
 **Num merge**, os catálogos se resolvem como manda [a raiz](../CLAUDE.md#trazendo-a-main-ou-a-tarefa-anterior-para-a-branch-da-tarefa) (`git merge-file -p` em três vias); depois confira que não sobrou marcador (`grep -c '^<<<<<<<'` dá 0) e que toda chave nova está nos dois idiomas.
 

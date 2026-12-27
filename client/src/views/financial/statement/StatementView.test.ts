@@ -155,6 +155,15 @@ const reconciledEntry: WalletEntryView = {
   reference: { type: 'RECONCILIATION', id: 'r-1' },
 }
 
+const compartmentEntry: WalletEntryView = {
+  ...reconciledEntry,
+  id: 'e-9',
+  name: 'Viagem',
+  direction: 'CREDIT',
+  origin: 'COMPARTMENT',
+  reference: { type: 'COMPARTMENT', id: 'k-1', movementId: 'cm-1' },
+}
+
 const summary: StatementSummary = {
   credits: { total: 18886.53, count: 7 },
   debits: { total: 14074.16, count: 1 },
@@ -206,6 +215,11 @@ const extraRoutes = [
   { path: '/transfers/:id/detail', name: 'transfers.detail', component: leaf },
   { path: '/movements/create', name: 'movements.create', component: leaf },
   { path: '/financial/balances/:id/detail', name: 'balances.detail', component: leaf },
+  {
+    path: '/financial/balances/:id/compartments/:compartmentId/detail',
+    name: 'balances.compartments.detail',
+    component: leaf,
+  },
   { path: '/imports/create', name: 'imports.create', component: leaf },
 ]
 
@@ -608,6 +622,54 @@ describe('StatementView', () => {
 
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
       expect(wrapper.getComponent(GiveBackDialog).props('transfer')).toBeNull()
+    })
+  })
+
+  describe('the actions column', () => {
+    const returnable = entries[3]!
+    const notReturnable = entries.filter((entry) => entry !== returnable)
+
+    function cellsPerRow(wrapper: Wrapper) {
+      return [
+        wrapper.findAll('thead th').length,
+        ...wrapper.findAll('tbody tr').map((row) => row.findAll('td').length),
+      ]
+    }
+
+    function hasActionsHeader(wrapper: Wrapper) {
+      return wrapper.findAll('thead th').some((header) => header.text() === 'Ações')
+    }
+
+    it('is left out when no line of the page can be returned', async () => {
+      const { wrapper } = await render(undefined, notReturnable)
+
+      expect(hasActionsHeader(wrapper)).toBe(false)
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([7]))
+    })
+
+    it('shows on every line when one line of the page can be returned', async () => {
+      const { wrapper } = await render()
+
+      expect(hasActionsHeader(wrapper)).toBe(true)
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([8]))
+    })
+
+    it('comes and goes as the page changes', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(entries, 40))
+      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(true)
+
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(notReturnable, 40))
+      await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(false)
+
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(entries, 40))
+      await wrapper.find('button[aria-label="Página anterior"]').trigger('click')
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(true)
     })
   })
 
@@ -1062,6 +1124,72 @@ describe('StatementView', () => {
 
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
       expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeDefined()
+    })
+  })
+
+  describe('opened again, with the lines of the previous visit still in the store', () => {
+    const previousVisit = {
+      statement: {
+        pageResponse: {
+          content: [reconciledEntry, compartmentEntry],
+          totalElements: 2,
+          totalPages: 1,
+          size: 25,
+          number: 0,
+        },
+      },
+    }
+
+    it('keeps the table loading, without those lines, until the first load ends', async () => {
+      serve()
+      let listWallets = () => {}
+      vi.mocked(walletBalancesApi.findAll).mockReturnValue(
+        new Promise((resolve) => {
+          listWallets = () => resolve(pageOf(wallets as never[]))
+        }),
+      )
+
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        previousVisit,
+        undefined,
+        extraRoutes,
+      )
+
+      expect(wrapper.text()).not.toContain('Tarifa do banco')
+      expect(wrapper.text()).not.toContain('Viagem')
+      expect(wrapper.find('[aria-label="Carregando..."]').exists()).toBe(true)
+
+      listWallets()
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Conta de luz')
+    })
+  })
+
+  describe('when the address loses the wallet with lines on screen', () => {
+    it('drops the arrows that depend on the wallet and keeps those rows still', async () => {
+      const { wrapper, router } = await render('/statement?wallet=w-1', [
+        reconciledEntry,
+        compartmentEntry,
+        entries[5]!,
+      ])
+
+      await router.push('/statement')
+      await flushPromises()
+
+      expect(wrapper.findAll('tbody a').map((link) => link.attributes('href'))).toEqual([
+        '/financial/transfers/t-3/detail',
+      ])
+
+      const rows = wrapper.findAll('tbody tr')
+      await rows[0]!.trigger('click')
+      await rows[1]!.trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.fullPath).toBe('/statement')
     })
   })
 

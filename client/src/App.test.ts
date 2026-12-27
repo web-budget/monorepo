@@ -1,10 +1,44 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import App from '@/App.vue'
+import { useAccountDialog } from '@/composables/useAccountDialog'
 import * as inactivity from '@/composables/useInactivityLogout'
+import { useAuthStore } from '@/stores/auth'
 import { createTestPlugins } from '@/test/mounting'
+import { settle } from '@/test/settle'
+
+const showError = vi.hoisted(() => vi.fn<(title: string, detail: string) => void>())
+
+vi.mock('@/composables/useNotification', () => ({
+  useNotification: () => ({ showError }),
+}))
+
+const session = {
+  name: 'Maria Conceição',
+  email: 'maria@exemplo.com.br',
+  hasPassword: true,
+  googleLinked: false,
+  totpEnabled: false,
+}
+
+async function mountSignedIn() {
+  const { router, plugins } = createTestPlugins({ initialState: { auth: { session } } })
+  await router.push('/')
+  await router.isReady()
+  return mount(App, { attachTo: document.body, global: { plugins } })
+}
+
+function accountDialog() {
+  return document.body.querySelector('[data-slot="account-dialog"]')
+}
 
 describe('App', () => {
+  afterEach(() => {
+    useAccountDialog().close()
+    vi.clearAllMocks()
+  })
+
   it('renders the routed page with the notification area and the confirm dialog host', async () => {
     const { router, plugins } = createTestPlugins()
     await router.push('/')
@@ -48,5 +82,34 @@ describe('App', () => {
     mount(App, { global: { plugins } })
 
     expect(watching).toHaveBeenCalledOnce()
+  })
+
+  it('mounts the account dialog only when it is first opened', async () => {
+    await mountSignedIn()
+    await settle()
+    expect(accountDialog()).toBeNull()
+
+    useAccountDialog().show('profile')
+    await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+
+    useAccountDialog().close()
+    await settle()
+    useAccountDialog().show('security')
+    await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+  })
+
+  it('closes the account dialog when the session ends, even before it has loaded', async () => {
+    await mountSignedIn()
+    const auth = useAuthStore()
+
+    useAccountDialog().show('profile')
+    auth.session = { ...auth.session!, name: 'Maria da Silva' }
+    await nextTick()
+    expect(useAccountDialog().open.value).toBe(true)
+
+    auth.session = null
+    await nextTick()
+
+    expect(useAccountDialog().open.value).toBe(false)
   })
 })

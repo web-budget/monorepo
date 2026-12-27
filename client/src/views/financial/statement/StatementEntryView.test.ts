@@ -135,14 +135,14 @@ describe('StatementEntryView', () => {
     expect(wrapper.find('h1').text()).toBe('Estorno de Academia')
   })
 
-  it('shows only the title while the entry is loading', async () => {
+  it('shows the skeleton while the entry is loading', async () => {
     vi.mocked(walletEntriesApi.findEntry).mockReturnValue(new Promise(() => {}))
     const { wrapper } = await mountView(StatementEntryView, 'statement', {
       wallet: 'w-1',
       id: 'e-3',
     })
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
     expect(wrapper.find('dl').exists()).toBe(false)
   })
 
@@ -154,5 +154,6 @@ describe('StatementEntryView', () => {
     })
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('a').attributes('href')).toContain('wallet=w-1')
   })
 })

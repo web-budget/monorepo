@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 class PasswordChangeTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 

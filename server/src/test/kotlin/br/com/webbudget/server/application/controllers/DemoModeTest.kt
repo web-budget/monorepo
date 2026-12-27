@@ -23,6 +23,8 @@ import java.util.UUID
 @DemoModeEnabled
 class DemoModeTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var mailSender: MailSender
 

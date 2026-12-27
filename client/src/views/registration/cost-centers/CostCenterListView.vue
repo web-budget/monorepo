@@ -53,7 +53,12 @@ const {
 })
 
 const columns = computed(() => [
-  { field: 'fullName', header: t('cost-center.table-columns.full-name'), sortable: true },
+  {
+    field: 'fullName',
+    header: t('cost-center.table-columns.full-name'),
+    sortable: true,
+    truncate: true,
+  },
   {
     field: 'incomeBudget',
     header: t('cost-center.table-columns.income-budget'),

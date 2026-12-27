@@ -55,8 +55,9 @@ const columns = computed<ItemsTableColumn[]>(() => [
   { field: 'difference', header: t('wallet.reconcile.difference'), align: 'end', mobile: 'value' },
   {
     field: 'reason',
+    truncate: true,
     header: t('wallet.reconcile.reason'),
-    class: 'max-w-[22rem] truncate',
+    class: 'max-w-[22rem]',
     mobile: 'hide',
   },
   {
@@ -136,7 +137,7 @@ function openAdjustment(event: ItemsTableRowEvent<ReconciliationView>) {
       />
     </template>
     <template #cell-reason="{ item }">
-      <span :title="item.reason">{{ item.reason }}</span>
+      {{ item.reason }}
     </template>
     <template #cell-adjustment="{ item, compact }">
       <RouterLink

@@ -8,6 +8,7 @@ import SectionCardHeader from '@/components/common/SectionCardHeader.vue'
 import StatusBadge from '@/components/listing/StatusBadge.vue'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import ItemsTableState from '@/components/listing/ItemsTableState.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import {
   MINIMUM_PAGE_SIZE,
   type ItemsTableColumn,
@@ -51,6 +52,7 @@ const props = withDefaults(
     defaultSortField?: string
     activeSortIconOnly?: boolean
     hideFooter?: boolean
+    hideActions?: boolean
     statusSortable?: boolean
     compactStatus?: boolean
     title?: string
@@ -77,6 +79,7 @@ const props = withDefaults(
     defaultSortField: DEFAULT_SORT_FIELD,
     activeSortIconOnly: false,
     hideFooter: false,
+    hideActions: false,
     statusSortable: true,
     compactStatus: false,
     title: undefined,
@@ -108,6 +111,11 @@ defineSlots<{
     ((props: { item: T; value: unknown; compact?: boolean }) => unknown) | undefined
 }>()
 
+const PINNED_CELL = 'sticky right-0 shadow-[inset_1px_0_0_var(--border)] transition-colors'
+const PINNED_BACKGROUND =
+  'bg-card group-hover/row:bg-[color-mix(in_srgb,var(--muted)_60%,var(--card))]'
+const PINNED_PICKED_BACKGROUND = 'bg-accent'
+
 const { t } = useI18n()
 const slots = useSlots()
 const compact = useMediaQuery('(max-width: 767px)')
@@ -132,7 +140,7 @@ watch(
 )
 
 const hasCustomDefaultSort = computed(() => props.defaultSortField !== DEFAULT_SORT_FIELD)
-const hasActions = computed(() => slots.actions !== undefined)
+const hasActions = computed(() => !props.hideActions && slots.actions !== undefined)
 const columnCount = computed(
   () => props.columns.length + (props.showStatus ? 1 : 0) + (hasActions.value ? 1 : 0),
 )
@@ -244,7 +252,7 @@ function toggleSort(field: string) {
       </ItemsTableState>
       <Table v-else :class="tableClass">
         <TableHeader>
-          <TableRow>
+          <TableRow class="group/row">
             <TableHead
               v-for="column in [...(props.showStatus ? [statusColumn] : []), ...props.columns]"
               :key="column.field"
@@ -272,7 +280,7 @@ function toggleSort(field: string) {
               <span v-else-if="column.srOnly" class="sr-only">{{ column.header }}</span>
               <slot v-else :name="`header-${column.field}`">{{ column.header }}</slot>
             </TableHead>
-            <TableHead v-if="hasActions" class="w-0">
+            <TableHead v-if="hasActions" :class="cn('w-0', PINNED_CELL, PINNED_BACKGROUND)">
               <span class="sr-only">{{ $t('items-table.columns.actions') }}</span>
             </TableHead>
           </TableRow>
@@ -293,7 +301,7 @@ function toggleSort(field: string) {
               v-for="(item, index) in props.data"
               :id="props.rowId?.(item)"
               :key="item.id"
-              :class="cn('cursor-pointer', isPicked(item) && 'bg-accent hover:bg-accent')"
+              :class="cn('group/row cursor-pointer', isPicked(item) && 'bg-accent hover:bg-accent')"
               :tabindex="props.focusableRows ? 0 : undefined"
               :data-state="isMarked(item) ? 'selected' : undefined"
               :data-picked="isPicked(item) ? 'true' : undefined"
@@ -308,30 +316,42 @@ function toggleSort(field: string) {
                 :key="column.field"
                 :class="cellClass(column)"
               >
-                <RouterLink
-                  v-if="isLink(column)"
-                  :to="detailTarget(item)"
-                  class="font-medium hover:underline"
-                  @click.stop
-                >
+                <TruncatedText :disabled="!column.truncate" :primary="column.field === titleColumn">
+                  <RouterLink
+                    v-if="isLink(column)"
+                    :to="detailTarget(item)"
+                    class="font-medium hover:underline"
+                    @click.stop
+                  >
+                    <slot
+                      :name="`cell-${column.field}`"
+                      :item="item"
+                      :value="cellValue(item, column.field)"
+                    >
+                      {{ cellValue(item, column.field) }}
+                    </slot>
+                  </RouterLink>
                   <slot
+                    v-else
                     :name="`cell-${column.field}`"
                     :item="item"
                     :value="cellValue(item, column.field)"
                   >
                     {{ cellValue(item, column.field) }}
                   </slot>
-                </RouterLink>
-                <slot
-                  v-else
-                  :name="`cell-${column.field}`"
-                  :item="item"
-                  :value="cellValue(item, column.field)"
-                >
-                  {{ cellValue(item, column.field) }}
-                </slot>
+                </TruncatedText>
               </TableCell>
-              <TableCell v-if="hasActions" class="text-right" @click.stop>
+              <TableCell
+                v-if="hasActions"
+                :class="
+                  cn(
+                    'text-right',
+                    PINNED_CELL,
+                    isPicked(item) ? PINNED_PICKED_BACKGROUND : PINNED_BACKGROUND,
+                  )
+                "
+                @click.stop
+              >
                 <slot name="actions" :item="item" />
               </TableCell>
             </TableRow>

@@ -66,6 +66,7 @@ const listCopy = computed(() => ({
 const columns = computed(() => [
   {
     field: 'name',
+    truncate: true,
     header: t('wallet.table-columns.name'),
     sortable: true,
     mobile: 'title' as const,
@@ -79,6 +80,7 @@ const columns = computed(() => [
   },
   {
     field: 'bank',
+    truncate: true,
     header: t('wallet.table-columns.bank'),
     mobile: 'line' as const,
     mobileLabel: false,

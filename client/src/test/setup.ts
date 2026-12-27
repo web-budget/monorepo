@@ -1,7 +1,9 @@
 import { afterEach } from 'vitest'
 import { enableAutoUnmount } from '@vue/test-utils'
-import i18n from '@/locales'
-import { DEFAULT_LOCALE } from '@/locales/languages'
+import i18n, { loadLocale } from '@/locales'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/locales/languages'
+
+await Promise.all(SUPPORTED_LOCALES.map(loadLocale))
 
 enableAutoUnmount(afterEach)
 

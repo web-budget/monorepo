@@ -49,6 +49,7 @@ import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
 import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
+import { createPageResponse } from '@/utils/pageRequest'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -76,6 +77,7 @@ const actionErrors = useServerErrors()
 const balance = ref<number | null>(null)
 const loadFailed = ref(false)
 const initializing = ref(true)
+pageResponse.value = createPageResponse()
 
 const statuses: WalletEntryDirectionFilter[] = ['ALL', 'CREDIT', 'DEBIT']
 const statusOptions = [
@@ -248,6 +250,7 @@ const columns = computed(() => [
   },
   {
     field: 'name',
+    truncate: true,
     header: t('statement.table-columns.name'),
     sortable: true,
     class: 'max-w-[24rem]',
@@ -288,35 +291,47 @@ function originPath(entry: WalletEntryView): RouteLocationRaw | null {
   if (!reference) {
     return null
   }
+  if (reference.type === 'MOVEMENT' || reference.type === 'TRANSFER') {
+    return `/financial/${REFERENCE_PATHS[reference.type]}/${reference.id}/detail`
+  }
+  const walletId = filters.value.wallet
+  if (!walletId) {
+    return null
+  }
   if (reference.type === 'COMPARTMENT') {
     return {
       name: 'balances.compartments.detail',
-      params: { id: filters.value.wallet!, compartmentId: reference.id },
+      params: { id: walletId, compartmentId: reference.id },
       query: { movement: reference.movementId },
     }
   }
-  if (reference.type === 'RECONCILIATION') {
-    return {
-      name: 'balances.detail',
-      params: { id: filters.value.wallet! },
-      query: { reconciliation: reference.id },
-    }
+  return {
+    name: 'balances.detail',
+    params: { id: walletId },
+    query: { reconciliation: reference.id },
   }
-  return `/financial/${REFERENCE_PATHS[reference.type]}/${reference.id}/detail`
 }
 
 function isReconciled(entry: WalletEntryView) {
   return entry.reference?.type === 'RECONCILIATION'
 }
 
+function entryPath(entry: WalletEntryView) {
+  const walletId = filters.value.wallet
+  return walletId ? `/financial/statement/${walletId}/${entry.id}/detail` : null
+}
+
 function openEntry(entry: WalletEntryView) {
   const opensOrigin = entry.reference != null && !isReconciled(entry)
-  return router.push(
-    opensOrigin
-      ? originPath(entry)!
-      : `/financial/statement/${filters.value.wallet}/${entry.id}/detail`,
-  )
+  const path = opensOrigin ? originPath(entry) : entryPath(entry)
+  return path && router.push(path)
 }
+
+function canGiveBack(entry: WalletEntryView) {
+  return entry.reference?.returnable === true
+}
+
+const hasGiveBack = computed(() => pageResponse.value.content.some(canGiveBack))
 
 function startGiveBack(entry: WalletEntryView) {
   return actionErrors.run(async () => {
@@ -502,6 +517,7 @@ const reconciliation = useReconciliation(async () => {
         :noun="$t('statement.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        :hide-actions="!hasGiveBack"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"
         :current-page="pageRequest.current"
@@ -519,9 +535,7 @@ const reconciliation = useReconciliation(async () => {
           <OperationBadge :origin="item.origin" />
         </template>
         <template #cell-name="{ item }">
-          <span class="block md:truncate" :title="entryLabel(item, t)">{{
-            entryLabel(item, t)
-          }}</span>
+          {{ entryLabel(item, t) }}
         </template>
         <template #cell-value="{ item }">
           <span class="inline-flex items-center justify-end gap-1">
@@ -554,7 +568,7 @@ const reconciliation = useReconciliation(async () => {
         </template>
         <template #cell-reference="{ item }">
           <RouterLink
-            v-if="isReconciled(item)"
+            v-if="isReconciled(item) && originPath(item)"
             :to="originPath(item)!"
             :aria-label="$t('statement.open-reconciliation', { name: entryLabel(item, t) })"
             class="text-muted-foreground hover:text-foreground max-md:text-primary inline-flex items-center gap-0.5"
@@ -576,7 +590,7 @@ const reconciliation = useReconciliation(async () => {
         </template>
         <template #actions="{ item }">
           <Button
-            v-if="item.reference?.returnable"
+            v-if="canGiveBack(item)"
             type="button"
             variant="outline"
             size="sm"

@@ -30,6 +30,8 @@ logging:
 
 server:
   port: ${APPLICATION_PORT:8085}
+  tomcat:
+    max-swallow-size: 20MB
   servlet:
     session:
       timeout: 60m

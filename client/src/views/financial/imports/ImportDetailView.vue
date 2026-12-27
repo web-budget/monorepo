@@ -22,7 +22,7 @@ const props = defineProps<{ id: string }>()
 
 const router = useRouter()
 const { current } = storeToRefs(useImportsStore())
-const { messages } = useImportPolling(() => props.id)
+const { messages, gaveUp } = useImportPolling(() => props.id)
 
 const item = computed(() => (current.value?.id === props.id ? current.value : null))
 const errorCode = computed(() => importErrorCode(item.value!.error))
@@ -56,7 +56,7 @@ function retry() {
           <ImportDestination :source="item" />· {{ item.financialPeriod.name }}
         </p>
         <Card
-          v-if="item.status === 'PROCESSING'"
+          v-if="item.status === 'PROCESSING' && !gaveUp"
           class="grid gap-4 p-5"
           role="status"
           data-slot="processing"

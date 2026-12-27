@@ -36,6 +36,8 @@ const editable = computed(
 <template>
   <DetailCard
     :title="purchase ? purchaseDisplayName(purchase) : $t('card-purchase.form.detailing')"
+    :loaded="Boolean(purchase)"
+    :back="{ name: 'invoices' }"
     :messages="messages"
     readonly
   >

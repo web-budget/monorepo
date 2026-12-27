@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LanguageMenu from '@/components/layout/LanguageMenu.vue'
 import { useLanguageStore } from '@/stores/language'
 import { createTestPlugins } from '@/test/mounting'
@@ -45,6 +45,18 @@ describe('LanguageMenu', () => {
       'false',
     ])
     expect(document.body.textContent).not.toContain('navegador')
+  })
+
+  it('keeps quiet when the chosen language cannot be applied', async () => {
+    const wrapper = render()
+    const language = useLanguageStore()
+    vi.mocked(language.select).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await open(wrapper)
+    options()[1]!.click()
+    await flushPromises()
+
+    expect(language.select).toHaveBeenCalledWith('en-US')
   })
 
   it('selects the chosen language', async () => {

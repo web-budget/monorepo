@@ -22,6 +22,8 @@ import java.util.UUID
 
 class LegacyEmailCaseTwinsTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var dsl: DSLContext
 

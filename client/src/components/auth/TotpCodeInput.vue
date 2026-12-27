@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { PinInputInput, PinInputRoot } from 'reka-ui'
-import { computed, useTemplateRef, watch } from 'vue'
-import { isCompleteTotpCode, TOTP_CODE_LENGTH } from '@/utils/totpCode'
+import { computed, useTemplateRef } from 'vue'
+import { TOTP_CODE_LENGTH } from '@/utils/totpCode'
 
 const props = defineProps<{ invalid?: boolean; disabled?: boolean; label: string }>()
 
 const model = defineModel<string>({ default: '' })
-const emit = defineEmits<{ complete: [code: string] }>()
 
 const root = useTemplateRef<{ $el: HTMLElement }>('root')
 
@@ -16,21 +15,6 @@ const digits = computed({
     model.value = value.filter((digit) => digit !== undefined).join('')
   },
 })
-
-let announced = ''
-
-watch(model, (value) => {
-  if (!isCompleteTotpCode(value)) {
-    announced = ''
-  }
-})
-
-function announce(code: string) {
-  if (code !== announced) {
-    announced = code
-    emit('complete', code)
-  }
-}
 
 const positions = Array.from({ length: TOTP_CODE_LENGTH }, (_, position) => position)
 const SEPARATOR_AFTER = TOTP_CODE_LENGTH / 2 - 1
@@ -52,7 +36,6 @@ defineExpose({ focus })
     :aria-label="label"
     class="flex items-center gap-1.5"
     data-slot="totp-code-input"
-    @complete="announce($event.join(''))"
   >
     <template v-for="position in positions" :key="position">
       <PinInputInput
