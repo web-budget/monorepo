@@ -931,14 +931,64 @@ class ImportSuggesterTest {
         assertThat(links(listOf(september), 11)).containsExactly(september)
     }
 
-    private fun estimate(id: Long, month: Int) = movement(
+    @Test
+    fun `should link an estimate of the same value only in the period of the line`() {
+
+        val october = estimate(11, 10)
+        val november = estimate(12, 11)
+        val cheaperNovember = estimate(13, 11, "90.00")
+        val informed = movement(14, "Water company", "90.00", recurringId = 7)
+        val memories = memories(memory("Water co", ImportAction.LINK, recurringId = 7))
+
+        fun links(movements: List<ImportCandidate>, vararg lines: Pair<Int, String>) = suggester.suggest(
+            walletImport,
+            lines.mapIndexed { index, (month, amount) -> transaction("$index", amount, "Water co", date = LocalDate.of(2026, month, 15)) },
+            context(movements = movements, memories = memories)
+        ).map { it.link }
+
+        assertThat(links(listOf(october, november), 11 to "-100.00", 10 to "-120.00")).containsExactly(november, october)
+        assertThat(links(listOf(november), 10 to "-100.00")).containsExactly(null)
+        assertThat(links(listOf(october, cheaperNovember), 11 to "-100.00")).containsExactly(cheaperNovember)
+        assertThat(links(listOf(cheaperNovember, november), 11 to "-100.00")).containsExactly(november)
+        assertThat(links(listOf(october, informed), 10 to "-90.00")).containsExactly(informed)
+    }
+
+    @Test
+    fun `should link the estimate by the name memory in the card only with the same installment`() {
+
+        val third = movement(10, "Course 3/10", "100.00", recurringId = 7, installment = 3, installments = 10, estimated = true)
+        val memories = memories(memory("Course", ImportAction.LINK, recurringId = 7))
+
+        val card = suggester.suggest(
+            cardImport,
+            listOf(
+                transaction("1", "-120.00", "Course", installment = 4, installments = 10),
+                transaction("2", "-120.00", "Course", installment = 3, installments = 12),
+                transaction("3", "-120.00", "Course"),
+                transaction("4", "-120.00", "Course", installment = 3, installments = 10)
+            ),
+            context(movements = listOf(third), memories = memories)
+        )
+
+        assertThat(card.map { it.link }).containsExactly(null, null, null, third)
+
+        val account = suggester.suggest(
+            walletImport,
+            listOf(transaction("1", "-120.00", "Course")),
+            context(movements = listOf(third), memories = memories)
+        )
+
+        assertThat(account.single().link).isSameAs(third)
+    }
+
+    private fun estimate(id: Long, month: Int, value: String = "100.00") = movement(
         id,
         "Water company",
-        "100.00",
+        value,
         recurringId = 7,
         estimated = true,
         financialPeriod = FinancialPeriodReference(
-            id,
+            month.toLong(),
             UUID.randomUUID(),
             "Period $month",
             LocalDate.of(2026, month, 1),

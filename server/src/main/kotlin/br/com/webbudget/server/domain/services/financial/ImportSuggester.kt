@@ -135,7 +135,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         val memory = linkMemory(key, state) ?: return false
 
         val candidate = memory.recurringId?.let { recurringId ->
-            recurringMovements(line, recurringId, state).firstOrNull { sameValue(it, line) }
+            sameValueMovement(line, recurringMovements(line, recurringId, state), state)
         } ?: state.context.purchases.firstOrNull { purchase ->
             state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, key, state)
         } ?: return false
@@ -167,7 +167,8 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         val memory = linkMemory(key, state) ?: return false
 
         val estimates = memory.recurringId?.let { recurringId ->
-            recurringMovements(line, recurringId, state).filter { it.estimated }
+            recurringMovements(line, recurringId, state)
+                .filter { it.estimated && (!state.import.isCard || sameInstallment(it, line)) }
         } ?: return false
 
         val candidate = estimateOfTheLine(line, estimates, state) ?: return false
@@ -175,6 +176,16 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         linkWithMemory(line, candidate, memory, state)
 
         return true
+    }
+
+    private fun sameValueMovement(line: ImportLine, movements: List<ImportCandidate>, state: State): ImportCandidate? {
+
+        val periodOfTheLine = estimateOfTheLine(line, movements.filter { it.estimated }, state)?.financialPeriod?.id
+
+        return movements.firstOrNull { movement ->
+            sameValue(movement, line) &&
+                (state.import.isCard || !movement.estimated || movement.financialPeriod!!.id == periodOfTheLine)
+        }
     }
 
     private fun estimateOfTheLine(line: ImportLine, estimates: List<ImportCandidate>, state: State): ImportCandidate? {
