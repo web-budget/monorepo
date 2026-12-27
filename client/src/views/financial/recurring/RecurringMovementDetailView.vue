@@ -70,6 +70,7 @@ const columns = computed(() => [
   },
   {
     field: 'reason',
+    truncate: true,
     header: t('recurrent-movement.history.reason'),
     mobile: 'line' as const,
     mobileLabel: false,

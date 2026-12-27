@@ -64,6 +64,7 @@ const columns = computed(() => [
   },
   {
     field: 'name',
+    truncate: true,
     header: t('card.table-columns.name'),
     sortable: true,
     mobile: 'title' as const,
@@ -89,6 +90,7 @@ const columns = computed(() => [
   },
   {
     field: 'wallet',
+    truncate: true,
     header: t('card.table-columns.wallet'),
     mobile: 'line' as const,
     mobileLabel: false,

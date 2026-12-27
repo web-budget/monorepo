@@ -625,6 +625,54 @@ describe('StatementView', () => {
     })
   })
 
+  describe('the actions column', () => {
+    const returnable = entries[3]!
+    const notReturnable = entries.filter((entry) => entry !== returnable)
+
+    function cellsPerRow(wrapper: Wrapper) {
+      return [
+        wrapper.findAll('thead th').length,
+        ...wrapper.findAll('tbody tr').map((row) => row.findAll('td').length),
+      ]
+    }
+
+    function hasActionsHeader(wrapper: Wrapper) {
+      return wrapper.findAll('thead th').some((header) => header.text() === 'Ações')
+    }
+
+    it('is left out when no line of the page can be returned', async () => {
+      const { wrapper } = await render(undefined, notReturnable)
+
+      expect(hasActionsHeader(wrapper)).toBe(false)
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([7]))
+    })
+
+    it('shows on every line when one line of the page can be returned', async () => {
+      const { wrapper } = await render()
+
+      expect(hasActionsHeader(wrapper)).toBe(true)
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([8]))
+    })
+
+    it('comes and goes as the page changes', async () => {
+      const { wrapper } = await render('/statement?wallet=w-1')
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(entries, 40))
+      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(true)
+
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(notReturnable, 40))
+      await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(false)
+
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(entries, 40))
+      await wrapper.find('button[aria-label="Página anterior"]').trigger('click')
+      await flushPromises()
+      expect(hasActionsHeader(wrapper)).toBe(true)
+    })
+  })
+
   it('opens with the state of the URL, which stays there', async () => {
     const location =
       '/statement?wallet=w-1&status=CREDIT&filter=luz&from=2026-11-01&to=2026-11-30&period=p-1&origin=EXPENSE&min=10&max=500&sort=value,asc'

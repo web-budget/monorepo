@@ -250,6 +250,7 @@ const columns = computed(() => [
   },
   {
     field: 'name',
+    truncate: true,
     header: t('statement.table-columns.name'),
     sortable: true,
     class: 'max-w-[24rem]',
@@ -325,6 +326,12 @@ function openEntry(entry: WalletEntryView) {
   const path = opensOrigin ? originPath(entry) : entryPath(entry)
   return path && router.push(path)
 }
+
+function canGiveBack(entry: WalletEntryView) {
+  return entry.reference?.returnable === true
+}
+
+const hasGiveBack = computed(() => pageResponse.value.content.some(canGiveBack))
 
 function startGiveBack(entry: WalletEntryView) {
   return actionErrors.run(async () => {
@@ -510,6 +517,7 @@ const reconciliation = useReconciliation(async () => {
         :noun="$t('statement.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        :hide-actions="!hasGiveBack"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"
         :current-page="pageRequest.current"
@@ -527,9 +535,7 @@ const reconciliation = useReconciliation(async () => {
           <OperationBadge :origin="item.origin" />
         </template>
         <template #cell-name="{ item }">
-          <span class="block md:truncate" :title="entryLabel(item, t)">{{
-            entryLabel(item, t)
-          }}</span>
+          {{ entryLabel(item, t) }}
         </template>
         <template #cell-value="{ item }">
           <span class="inline-flex items-center justify-end gap-1">
@@ -584,7 +590,7 @@ const reconciliation = useReconciliation(async () => {
         </template>
         <template #actions="{ item }">
           <Button
-            v-if="item.reference?.returnable"
+            v-if="canGiveBack(item)"
             type="button"
             variant="outline"
             size="sm"

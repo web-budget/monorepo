@@ -817,4 +817,50 @@ describe('ItemsTable header options', () => {
     expect(titles).toEqual([true, true])
     useCompactViewport(false)
   })
+
+  it('truncates only the columns that ask for it, keeping the link inside', () => {
+    const wrapper = render({
+      detailRoute: 'items.detail',
+      columns: [
+        { field: 'name', header: 'Nome', truncate: true, mobile: 'title' },
+        { field: 'bank', header: 'Banco' },
+      ],
+    })
+
+    const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
+    const truncated = cells[1]!.get('[data-slot="truncated-text"]')
+    expect(truncated.get('a').text()).toBe('Main')
+    expect(truncated.classes()).toContain('md:min-w-36')
+    expect(cells[2]!.find('[data-slot="truncated-text"]').exists()).toBe(false)
+  })
+
+  it('pins the actions to the right with the background of the row', () => {
+    const wrapper = render(
+      { pickedRow: (item: { id: string }) => item.id === '2' },
+      { actions: () => h('button', 'Editar') },
+    )
+
+    const header = wrapper.findAll('thead th').slice(-1)[0]!
+    const [plain, picked] = wrapper
+      .findAll('tbody tr')
+      .map((row) => row.findAll('td').slice(-1)[0]!)
+    for (const cell of [header, plain!, picked!]) {
+      expect(cell.classes()).toEqual(expect.arrayContaining(['sticky', 'right-0']))
+    }
+    expect(plain!.classes()).toContain('bg-card')
+    expect(picked!.classes()).toContain('bg-accent')
+    expect(picked!.classes()).not.toContain('bg-card')
+  })
+
+  it('leaves the actions column out when asked to', async () => {
+    const wrapper = render({ hideActions: true }, { actions: () => h('button', 'Editar') })
+
+    expect(wrapper.findAll('thead th')).toHaveLength(3)
+    expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(3)
+
+    await wrapper.setProps({ hideActions: false })
+
+    expect(wrapper.findAll('thead th')).toHaveLength(4)
+    expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(4)
+  })
 })

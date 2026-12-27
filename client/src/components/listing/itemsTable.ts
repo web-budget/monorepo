@@ -10,6 +10,7 @@ export interface ItemsTableColumn {
   mobileLabel?: boolean
   mobileClass?: string
   srOnly?: boolean
+  truncate?: boolean
 }
 
 export interface ItemsTableItem {
