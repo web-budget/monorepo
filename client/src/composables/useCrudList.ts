@@ -12,8 +12,8 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useNotification } from '@/composables/useNotification'
 import { useListFilters, type ExtraFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { usePending } from '@/composables/usePending'
 import { useTabChange } from '@/composables/useTabChange'
-import { latestOnly } from '@/utils/latestOnly'
 import type { DefaultSort } from '@/utils/listQuery'
 import type { PageRequest } from '@/utils/pageRequest'
 import type { StatusCounts } from '@/utils/statusCounts'
@@ -67,7 +67,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   const busy = computed(() => options.loading.value || initializing.value)
   const counts = ref({}) as Ref<StatusCounts<S>>
   const searchedText = ref('')
-  const applyLatestCounts = latestOnly()
+  const applyLatestCounts = usePending().latestOnly()
   const searchSummary = computed(() => {
     if (searchedText.value === '') {
       return undefined

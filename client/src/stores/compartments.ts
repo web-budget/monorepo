@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { compartmentsApi } from '@/api/compartments'
+import { usePending } from '@/composables/usePending'
 import {
   createPageRequest,
   createPageResponse,
@@ -21,28 +22,27 @@ export const useCompartmentsStore = defineStore('compartments', () => {
   const compartment = ref<CompartmentView | null>(null)
   const pageRequest = ref(createPageRequest<'ALL'>({ status: 'ALL' }))
   const pageResponse = ref<PageResponse<CompartmentMovementView>>(createPageResponse())
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, latest, discard } = usePending()
+  const loadList = latest()
+  const loadRecord = latest()
+  const loadMovements = latest()
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
+  async function findAll(walletId: string): Promise<void> {
+    await loadList(
+      () => compartmentsApi.findAll(walletId),
+      (found) => {
+        compartments.value = found
+      },
+    )
   }
 
-  function findAll(walletId: string): Promise<void> {
-    return track(async () => {
-      compartments.value = await compartmentsApi.findAll(walletId)
-    })
-  }
-
-  function findOne(walletId: string, compartmentId: string): Promise<void> {
-    return track(async () => {
-      compartment.value = await compartmentsApi.findById(walletId, compartmentId)
-    })
+  async function findOne(walletId: string, compartmentId: string): Promise<void> {
+    await loadRecord(
+      () => compartmentsApi.findById(walletId, compartmentId),
+      (found) => {
+        compartment.value = found
+      },
+    )
   }
 
   function create(walletId: string, form: CompartmentCreateForm): Promise<string> {
@@ -69,16 +69,20 @@ export const useCompartmentsStore = defineStore('compartments', () => {
     return track(() => compartmentsApi.move(walletId, compartmentId, form))
   }
 
-  function findMovements(walletId: string, compartmentId: string): Promise<void> {
-    return track(async () => {
-      const query = toPageQuery(pageRequest.value)
-      const { content, page } = await compartmentsApi.findMovements(walletId, compartmentId, {
-        page: query.page,
-        size: query.size,
-        sort: query.sort,
-      })
-      pageResponse.value = { content, ...page }
-    })
+  async function findMovements(walletId: string, compartmentId: string): Promise<void> {
+    await loadMovements(
+      () => {
+        const query = toPageQuery(pageRequest.value)
+        return compartmentsApi.findMovements(walletId, compartmentId, {
+          page: query.page,
+          size: query.size,
+          sort: query.sort,
+        })
+      },
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   function findPosition(
@@ -94,6 +98,7 @@ export const useCompartmentsStore = defineStore('compartments', () => {
   }
 
   function reset() {
+    discard()
     compartments.value = []
     compartment.value = null
     pageRequest.value = createPageRequest<'ALL'>({ status: 'ALL' })

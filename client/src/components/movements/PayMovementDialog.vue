@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/movementSchema'
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
@@ -75,6 +76,7 @@ const form = useForm({
 })
 
 const balance = ref<number | null>(null)
+const loadBalance = usePending().latestOnly()
 
 const onCard = computed(() => form.values.via === 'CARD')
 const cardAllowed = computed(
@@ -135,12 +137,14 @@ watch(
   () => [form.values.wallet, props.movement] as const,
   async ([walletId, movement]) => {
     balance.value = null
-    balanceErrors.clear()
-    if (movement && walletId) {
-      await balanceErrors.run(async () => {
-        balance.value = await props.balanceOf(walletId)
-      })
-    }
+    await balanceErrors.run(() =>
+      loadBalance(
+        async () => (movement && walletId ? await props.balanceOf(walletId) : null),
+        (found) => {
+          balance.value = found
+        },
+      ),
+    )
   },
 )
 

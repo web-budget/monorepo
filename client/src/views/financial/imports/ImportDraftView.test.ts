@@ -219,6 +219,13 @@ function dialogButton(text: string) {
 }
 
 describe('ImportDraftView', () => {
+  it('stops loading when the answer is of another import', async () => {
+    const { router } = await render(undefined, draft({ id: 'i-2' }))
+
+    expect(importsApi.findLines).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.name).not.toBe('imports.detail')
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

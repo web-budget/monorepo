@@ -36,6 +36,7 @@ import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListFilters } from '@/composables/useListFilters'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
+import { usePending } from '@/composables/usePending'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
@@ -49,7 +50,6 @@ import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
 import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
-import { createPageResponse } from '@/utils/pageRequest'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -77,7 +77,7 @@ const actionErrors = useServerErrors()
 const balance = ref<number | null>(null)
 const loadFailed = ref(false)
 const initializing = ref(true)
-pageResponse.value = createPageResponse()
+store.discardPage()
 
 const statuses: WalletEntryDirectionFilter[] = ['ALL', 'CREDIT', 'DEBIT']
 const statusOptions = [
@@ -132,14 +132,19 @@ async function reload() {
   initializing.value = false
 }
 
+const loadLatestBalance = usePending().latestOnly()
+
 async function loadBalance() {
   const walletId = filters.value.wallet
   balance.value = null
-  if (walletId) {
-    await actionErrors.run(async () => {
-      balance.value = await activeWallets.balanceOf(walletId)
-    })
-  }
+  await actionErrors.run(() =>
+    loadLatestBalance(
+      async () => (walletId ? await activeWallets.balanceOf(walletId) : null),
+      (found) => {
+        balance.value = found
+      },
+    ),
+  )
 }
 
 onMounted(async () => {

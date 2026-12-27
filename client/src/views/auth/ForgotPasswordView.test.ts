@@ -9,10 +9,10 @@ import ForgotPasswordView from '@/views/auth/ForgotPasswordView.vue'
 
 async function render(loading = false) {
   const { router, plugins } = createTestPlugins({
-    initialState: { account: { loading } },
     routes: [{ path: '/login', name: 'login', component: { render: () => null } }],
   })
   const account = useAccountStore()
+  Object.assign(account, { loading })
   vi.mocked(account.forgotPassword).mockResolvedValue(undefined)
   await router.push('/')
   await router.isReady()

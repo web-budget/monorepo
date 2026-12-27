@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { transfersApi } from '@/api/transfers'
+import { usePending } from '@/composables/usePending'
 import type { TransferForm, TransferQuery, TransferView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
@@ -46,25 +47,17 @@ export const useTransfersStore = defineStore('transfers', () => {
   const filters = ref<ExtraQuery>({})
   const pageRequest = ref(createPageRequest<string>({ status: 'ALL' }))
   const pageResponse = ref<PageResponse<TransferView>>(createPageResponse())
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, latest, discard } = usePending()
+  const loadPage = latest()
+  const loadTransfer = latest()
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function findAll(): Promise<void> {
-    return track(async () => {
-      const { content, page } = await transfersApi.findAll(
-        toTransferQuery(pageRequest.value, filters.value),
-      )
-      pageResponse.value = { content, ...page }
-    })
+  async function findAll(): Promise<void> {
+    await loadPage(
+      () => transfersApi.findAll(toTransferQuery(pageRequest.value, filters.value)),
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   async function countWith(extra: ExtraQuery): Promise<number | null> {
@@ -83,11 +76,13 @@ export const useTransfersStore = defineStore('transfers', () => {
   }
 
   function findOne(id: string): Promise<TransferView> {
-    return track(async () => {
-      transfer.value = null
-      transfer.value = await transfersApi.findById(id)
-      return transfer.value
-    })
+    transfer.value = null
+    return loadTransfer(
+      () => transfersApi.findById(id),
+      (found) => {
+        transfer.value = found
+      },
+    )
   }
 
   function create(form: TransferForm): Promise<string> {
@@ -99,6 +94,7 @@ export const useTransfersStore = defineStore('transfers', () => {
   }
 
   function reset() {
+    discard()
     transfer.value = null
     filters.value = {}
     pageRequest.value = createPageRequest<string>({ status: 'ALL' })

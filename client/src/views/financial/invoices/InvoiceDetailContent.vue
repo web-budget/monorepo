@@ -55,7 +55,10 @@ const awaitingPurchases = computed(() => loadingPurchases.value && purchases.val
 async function load(id: string) {
   loadingPurchases.value = true
   try {
-    await store.findOne(id)
+    const loaded = await store.findOne(id)
+    if (loaded.id !== id) {
+      return
+    }
     await store.findPurchases(id)
   } finally {
     loadingPurchases.value = false

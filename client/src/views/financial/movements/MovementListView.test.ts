@@ -25,6 +25,7 @@ import {
   settle,
   useCompactViewport,
 } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import type {
   ClassificationListView,
   CostCenterListView,
@@ -33,6 +34,7 @@ import type {
   MovementListView,
   MovementQuery,
   MovementView,
+  PagedResponse,
 } from '@/types'
 import MovementListViewUnderTest from '@/views/financial/movements/MovementListView.vue'
 
@@ -288,6 +290,25 @@ describe('MovementListView', () => {
   })
 
   describe('listing', () => {
+    it('keeps the rows of the last tab when the answer of an earlier one arrives late', async () => {
+      const { wrapper } = await render()
+      const paid = deferred<PagedResponse<MovementListView>>()
+      vi.mocked(movementsApi.findAll)
+        .mockReturnValueOnce(paid.promise)
+        .mockResolvedValueOnce(pageOf([movements[0]!]))
+
+      await buttonWithText(wrapper, 'Pagos').trigger('click')
+      await flushPromises()
+      await buttonWithText(wrapper, 'Em aberto').trigger('click')
+      await flushPromises()
+      paid.resolve(pageOf([movements[1]!]))
+      await settle()
+
+      const rows = wrapper.findAll('tbody tr')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]!.text()).toContain('Conta de água')
+    })
+
     it('opens on the period that contains today, ordered by the due date, and writes it to the URL', async () => {
       const { wrapper, router } = await render()
 

@@ -315,6 +315,12 @@ describe('CompartmentHistoryView', () => {
     )
   })
 
+  it('asks for no history when the answer is of another piggy bank', async () => {
+    await render({ compartment: { ...trip, id: 'k-2' } })
+
+    expect(compartmentsApi.findMovements).not.toHaveBeenCalled()
+  })
+
   it('freezes the actions of an inactive wallet', async () => {
     const { wrapper } = await render({ walletView: { ...wallet, active: false } })
 

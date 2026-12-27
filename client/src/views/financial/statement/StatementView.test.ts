@@ -12,8 +12,11 @@ import ContextSelect from '@/components/listing/ContextSelect.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { buttonWithText, mountView, pageOf, problem, useCompactViewport } from '@/test/crud'
+import { deferred } from '@/test/deferred'
+import { settle } from '@/test/settle'
 import type {
   StatementQuery,
+  PagedResponse,
   StatementSummary,
   TransferView,
   WalletEntryView,
@@ -294,6 +297,32 @@ describe('StatementView', () => {
     })
     document.body.replaceChildren()
     useCompactViewport(false)
+  })
+
+  it('keeps the lines and the totals of the last tab when an earlier answer arrives late', async () => {
+    const { wrapper } = await render()
+    const credits = deferred<PagedResponse<WalletEntryView>>()
+    const creditTotals = deferred<StatementSummary>()
+    vi.mocked(walletEntriesApi.findStatement)
+      .mockReturnValueOnce(credits.promise)
+      .mockResolvedValueOnce(pageOf([entries[0]!]))
+    vi.mocked(walletEntriesApi.findSummary)
+      .mockReturnValueOnce(creditTotals.promise)
+      .mockResolvedValueOnce({ ...summary, debits: { total: 218.35, count: 1 } })
+
+    await buttonWithText(wrapper, 'Créditos').trigger('click')
+    await flushPromises()
+    await buttonWithText(wrapper, 'Débitos').trigger('click')
+    await flushPromises()
+    credits.resolve(pageOf([entries[1]!]))
+    creditTotals.resolve({ ...summary, debits: { total: 999.99, count: 9 } })
+    await settle()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.text()).toContain('Conta de luz')
+    expect(wrapper.text()).toContain('218,35')
+    expect(wrapper.text()).not.toContain('999,99')
   })
 
   describe('the wallet it opens on', () => {

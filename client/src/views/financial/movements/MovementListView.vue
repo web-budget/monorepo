@@ -44,6 +44,7 @@ import { useBatchPayment } from '@/composables/useBatchPayment'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useMovementSelection } from '@/composables/useMovementSelection'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
 import {
@@ -375,14 +376,20 @@ const listCopy = computed(() => ({
   noResultAction: t('movement.list.no-result-action'),
 }))
 
+const loadLatestResult = usePending().latestOnly()
+
 async function loadResult() {
   const period = filters.value.period
   periodResult.value = undefined
-  if (period && period !== ALL_PERIODS) {
-    await resultErrors.run(async () => {
-      periodResult.value = await periodsStore.findResult(period)
-    })
-  }
+  await resultErrors.run(() =>
+    loadLatestResult(
+      async () =>
+        period && period !== ALL_PERIODS ? await periodsStore.findResult(period) : undefined,
+      (found) => {
+        periodResult.value = found
+      },
+    ),
+  )
 }
 
 watch(() => filters.value.period, loadResult)

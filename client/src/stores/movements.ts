@@ -9,6 +9,7 @@ import type {
   MovementStatus,
   MovementStatusFilter,
   MovementType,
+  MovementView,
   PageQuery,
 } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
@@ -76,6 +77,12 @@ export const useMovementsStore = defineStore('movements', () => {
     }
   }
 
+  function write(load: () => Promise<MovementView>) {
+    return resource.write(load, (changed) => {
+      resource.current.value = changed
+    })
+  }
+
   function reset() {
     filters.value = {}
     resource.reset()
@@ -96,22 +103,10 @@ export const useMovementsStore = defineStore('movements', () => {
     remove: resource.remove,
     suggestedCardOf: async (id: string) =>
       (await movementsApi.findById(id)).recurringMovement?.card?.id ?? null,
-    pay: (id: string, form: PaymentForm) =>
-      resource.track(async () => {
-        resource.current.value = await movementsApi.pay(id, form)
-        return resource.current.value
-      }),
-    informValue: (id: string, value: number) =>
-      resource.track(async () => {
-        resource.current.value = await movementsApi.informValue(id, value)
-        return resource.current.value
-      }),
+    pay: (id: string, form: PaymentForm) => write(() => movementsApi.pay(id, form)),
+    informValue: (id: string, value: number) => write(() => movementsApi.informValue(id, value)),
     payAll: (form: BatchPaymentForm) => resource.track(() => movementsApi.payAll(form)),
-    undoPayment: (id: string) =>
-      resource.track(async () => {
-        resource.current.value = await movementsApi.undoPayment(id)
-        return resource.current.value
-      }),
+    undoPayment: (id: string) => write(() => movementsApi.undoPayment(id)),
     reset,
   }
 })

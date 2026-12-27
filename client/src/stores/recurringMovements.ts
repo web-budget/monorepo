@@ -58,28 +58,34 @@ export const useRecurringMovementsStore = defineStore('recurringMovements', () =
       }),
   )
 
-  function findValues(id: string, page: number, size: number) {
-    return resource.track(async () => {
-      const response = await recurringMovementsApi.findValues(id, { page, size })
-      values.value = { content: response.content, ...response.page }
-    })
+  const loadValues = resource.latest()
+  const loadLaunches = resource.latest()
+
+  async function findValues(id: string, page: number, size: number) {
+    await loadValues(
+      () => recurringMovementsApi.findValues(id, { page, size }),
+      (response) => {
+        values.value = { content: response.content, ...response.page }
+      },
+    )
   }
 
-  function findLaunches(id: string) {
-    return resource.track(async () => {
-      const response = await recurringMovementsApi.findLaunches(id, {
-        page: 0,
-        size: LAUNCHES_SIZE,
-      })
-      launches.value = response.content
-    })
+  async function findLaunches(id: string) {
+    await loadLaunches(
+      () => recurringMovementsApi.findLaunches(id, { page: 0, size: LAUNCHES_SIZE }),
+      (response) => {
+        launches.value = response.content
+      },
+    )
   }
 
   function readjust(id: string, form: RecurringValueForm) {
-    return resource.track(async () => {
-      resource.current.value = await recurringMovementsApi.readjust(id, form)
-      return resource.current.value
-    })
+    return resource.write(
+      () => recurringMovementsApi.readjust(id, form),
+      (readjusted) => {
+        resource.current.value = readjusted
+      },
+    )
   }
 
   function launchExtra(id: string, form: RecurringExtraLaunchForm) {

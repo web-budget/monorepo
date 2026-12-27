@@ -11,11 +11,15 @@ export const useWalletsStore = defineStore('wallets', () => {
   )
   const wallets = ref<WalletListView[]>([])
 
-  function findByName(text: string): Promise<void> {
-    return resource.track(async () => {
-      const page = await walletsApi.findAll({ filter: text, status: 'ACTIVE' })
-      wallets.value = page.content
-    })
+  const loadByName = resource.latest()
+
+  async function findByName(text: string): Promise<void> {
+    await loadByName(
+      () => walletsApi.findAll({ filter: text, status: 'ACTIVE' }),
+      (page) => {
+        wallets.value = page.content
+      },
+    )
   }
 
   function reset() {

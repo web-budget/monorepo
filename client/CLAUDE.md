@@ -105,6 +105,7 @@ Há um store por assunto. Um store novo de CRUD usa o `useCrudResource` em vez d
 - **Carregamento sob demanda:** cada store é carregado pela view ou pelo componente que precisa dele, no `onMounted`. Cargas em paralelo numa mesma tela usam `Promise.all`.
 - **Atualização pessimista:** toda mutação espera a resposta da API antes de mudar o estado do store. Não há atualização otimista nem rollback.
 - **Ações devolvem promessas e propagam o `ApiError`.** Não há os callbacks `onSuccess`/`onError` da v4: quem chama usa `await` e `try`/`catch`.
+- **Vale a última:** todo carregamento ou escrita de estado passa pelo `usePending` (`composables/usePending.ts`): `latest()` para a carga (só o pedido mais recente grava, e o ultrapassado recebe o resultado dele), `write` para a mutação e `discard()` no `reset()`, que invalida o que está em voo. Uma carga fora de store (saldo, opções de um diálogo) usa o `latestOnly()`. Quem encadeia cargas confere que o registro devolvido é o que pediu. Código novo não escreve contador nem `track` à mão.
 - **`reset()` no fim da sessão:** todo store que guarda dado do usuário tem um `reset()`, e o `stores/resetUserStores.ts` chama todos eles, em toda saída de sessão e no `login()`: nenhum usuário começa vendo o que o anterior carregou. Um store novo com dado do usuário ganha um `reset()` e uma linha lá.
 
 ### Composables e utils

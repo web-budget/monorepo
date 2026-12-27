@@ -22,6 +22,7 @@ import {
   settle,
   useCompactViewport,
 } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
 import type {
   ClosingSummaryView,
@@ -280,6 +281,25 @@ describe('PeriodClosingView', () => {
     expect(router.currentRoute.value.query.period).toBe('p-10')
     expect(financialPeriodsApi.findClosing).toHaveBeenCalledWith('p-10')
     expect(financialPeriodsApi.findResult).toHaveBeenCalledWith('p-10')
+  })
+
+  it('keeps the closing of the selected period when the answer of another arrives late', async () => {
+    const { wrapper, router } = await render()
+    const late = deferred<ClosingSummaryView>()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation((id) =>
+      id === 'p-11' ? late.promise : Promise.resolve(blocked),
+    )
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    await router.push('/financial/closing?period=p-10')
+    await settle()
+    late.resolve(ready)
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+    expect(wrapper.text()).toContain('Fatura Master')
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
   })
 
   it('opens on the period of the URL, and on the default when it is not open', async () => {

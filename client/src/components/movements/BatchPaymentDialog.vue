@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog'
 import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoices } from '@/composables/useOpenInvoices'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { PAYMENT_METHODS } from '@/schemas/movementSchema'
 import { batchPaymentSchema, toBatchCommonFields } from '@/schemas/batchPaymentSchema'
@@ -77,6 +78,7 @@ const openInvoices = useOpenInvoices()
 
 const lines = ref<BatchLine[]>([])
 const balance = ref<number | null>(null)
+const loadBalance = usePending().latestOnly()
 
 function initialValues() {
   return {
@@ -199,12 +201,14 @@ watch(
   () => [form.values.wallet, props.open] as const,
   async ([walletId, open]) => {
     balance.value = null
-    balanceErrors.clear()
-    if (open && walletId) {
-      await balanceErrors.run(async () => {
-        balance.value = await props.balanceOf(walletId)
-      })
-    }
+    await balanceErrors.run(() =>
+      loadBalance(
+        async () => (open && walletId ? await props.balanceOf(walletId) : null),
+        (found) => {
+          balance.value = found
+        },
+      ),
+    )
   },
   { immediate: true },
 )

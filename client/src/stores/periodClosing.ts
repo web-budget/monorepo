@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { usePending } from '@/composables/usePending'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
@@ -18,37 +19,31 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
   const result = ref<FinancialPeriodResultView | null>(null)
   const accumulated = ref<AccumulatedView | null>(null)
   const pendencies = ref<MovementListView[]>([])
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, latest, discard } = usePending()
+  const loadPeriod = latest()
   const invoices = computed(() => summary.value?.invoices ?? [])
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function load(financialPeriod: string): Promise<void> {
-    return track(async () => {
-      const [loadedSummary, loadedResult, loadedAccumulated, openPage] = await Promise.all([
-        financialPeriodsApi.findClosing(financialPeriod),
-        financialPeriodsApi.findResult(financialPeriod),
-        periodResultsApi.findAccumulated(),
-        movementsApi.findAll({
-          statuses: ['OPEN'],
-          financialPeriods: [financialPeriod],
-          size: PENDING_PAGE_SIZE,
-          sort: 'dueDate,asc',
-        }),
-      ])
-      summary.value = loadedSummary
-      result.value = loadedResult
-      accumulated.value = loadedAccumulated
-      pendencies.value = openPage.content
-    })
+  async function load(financialPeriod: string): Promise<void> {
+    await loadPeriod(
+      () =>
+        Promise.all([
+          financialPeriodsApi.findClosing(financialPeriod),
+          financialPeriodsApi.findResult(financialPeriod),
+          periodResultsApi.findAccumulated(),
+          movementsApi.findAll({
+            statuses: ['OPEN'],
+            financialPeriods: [financialPeriod],
+            size: PENDING_PAGE_SIZE,
+            sort: 'dueDate,asc',
+          }),
+        ]),
+      ([loadedSummary, loadedResult, loadedAccumulated, openPage]) => {
+        summary.value = loadedSummary
+        result.value = loadedResult
+        accumulated.value = loadedAccumulated
+        pendencies.value = openPage.content
+      },
+    )
   }
 
   function move(id: string, financialPeriod: string) {
@@ -64,6 +59,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
   }
 
   function reset() {
+    discard()
     summary.value = null
     result.value = null
     accumulated.value = null

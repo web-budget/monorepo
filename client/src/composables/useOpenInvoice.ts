@@ -1,19 +1,21 @@
 import { ref } from 'vue'
 import { invoicesApi } from '@/api/invoices'
+import { usePending } from '@/composables/usePending'
 import type { InvoiceView } from '@/types'
 
 export function useOpenInvoice() {
   const missing = ref(false)
   const existing = ref<InvoiceView | null>(null)
 
-  async function check(
+  const loadLatest = usePending().latestOnly()
+
+  async function lookUp(
     card: string | null | undefined,
     financialPeriod: string | null | undefined,
   ) {
-    existing.value = null
+    const none = { missing: false, existing: null as InvoiceView | null }
     if (!card || !financialPeriod) {
-      missing.value = false
-      return
+      return none
     }
     try {
       const page = await invoicesApi.findAll({
@@ -22,14 +24,28 @@ export function useOpenInvoice() {
         statuses: ['OPEN'],
         size: 1,
       })
-      missing.value = page.page.totalElements === 0
-      if (missing.value) {
-        const found = await invoicesApi.findAll({ card, financialPeriod, size: 1 })
-        existing.value = found.content[0] ?? null
+      if (page.page.totalElements > 0) {
+        return none
       }
+      const found = await invoicesApi.findAll({ card, financialPeriod, size: 1 })
+      return { missing: true, existing: found.content[0] ?? null }
     } catch {
-      missing.value = false
+      return none
     }
+  }
+
+  async function check(
+    card: string | null | undefined,
+    financialPeriod: string | null | undefined,
+  ) {
+    existing.value = null
+    await loadLatest(
+      () => lookUp(card, financialPeriod),
+      (found) => {
+        missing.value = found.missing
+        existing.value = found.existing
+      },
+    )
   }
 
   return { missing, existing, check }
