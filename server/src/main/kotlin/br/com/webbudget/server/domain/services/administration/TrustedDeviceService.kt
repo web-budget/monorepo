@@ -3,6 +3,7 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.TrustedDevice
 import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
 import br.com.webbudget.server.domain.security.CurrentUserProvider
+import br.com.webbudget.server.domain.services.sha256Hex
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.repository.administration.TrustedDeviceRepository
 import jakarta.servlet.http.HttpServletRequest
@@ -11,11 +12,9 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.LocalDateTime
 import java.util.Base64
-import java.util.HexFormat
 import java.util.UUID
 
 @Service
@@ -35,7 +34,7 @@ class TrustedDeviceService(
 
         val now = LocalDateTime.now()
 
-        val device = trustedDeviceRepository.findValidByTokenHashAndUserId(hash(token), userId, now) ?: return false
+        val device = trustedDeviceRepository.findValidByTokenHashAndUserId(sha256Hex(token.toByteArray()), userId, now) ?: return false
 
         trustedDeviceRepository.touch(device.id!!, now)
 
@@ -52,7 +51,7 @@ class TrustedDeviceService(
         trustedDeviceRepository.deleteExpiredByUserId(userId, now)
         trustedDeviceRepository.insert(
             userId = userId,
-            tokenHash = hash(token),
+            tokenHash = sha256Hex(token.toByteArray()),
             label = DeviceLabel.from(request.getHeader(HttpHeaders.USER_AGENT)),
             expiresOn = now.plus(expiry),
             now = now
@@ -92,9 +91,6 @@ class TrustedDeviceService(
         secureRandom.nextBytes(bytes)
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
-
-    private fun hash(token: String): String =
-        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8)))
 
     companion object {
         const val COOKIE_NAME = "trusted_device"

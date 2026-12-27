@@ -8,21 +8,4 @@ import java.time.Clock
 class RecoveryAttemptLimiter(
     securityProperties: SecurityProperties,
     clock: Clock
-) {
-
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.recoveryLimit.maxAttempts,
-        baseDuration = securityProperties.recoveryLimit.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.recoveryLimit.failureWindow
-    )
-
-    fun checkAndRecord(clientIp: String) {
-
-        if (tracker.lockedUntil(clientIp) != null) {
-            throw TooManyRecoveryAttemptsException()
-        }
-
-        tracker.recordFailure(clientIp)
-    }
-}
+) : AttemptLimiter(securityProperties.recoveryLimit, clock, ::TooManyRecoveryAttemptsException)

@@ -8,21 +8,4 @@ import java.time.Clock
 class RegistrationAttemptLimiter(
     securityProperties: SecurityProperties,
     clock: Clock
-) {
-
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.registrationLimit.maxAttempts,
-        baseDuration = securityProperties.registrationLimit.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.registrationLimit.failureWindow
-    )
-
-    fun checkAndRecord(clientIp: String) {
-
-        if (tracker.lockedUntil(clientIp) != null) {
-            throw TooManyRegistrationAttemptsException()
-        }
-
-        tracker.recordFailure(clientIp)
-    }
-}
+) : AttemptLimiter(securityProperties.registrationLimit, clock, ::TooManyRegistrationAttemptsException)
