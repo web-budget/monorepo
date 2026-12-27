@@ -8,7 +8,6 @@ import { installDocumentTitle } from './router/documentTitle'
 import i18n from './locales'
 import { installApiErrorHandler } from './plugins/apiErrorHandler'
 import { installChunkReload } from './plugins/chunkReload'
-import { installZodErrorMap } from './schemas/zodErrorMap'
 import { useAppearanceStore } from './stores/appearance'
 import { useLanguageStore } from './stores/language'
 
@@ -25,13 +24,14 @@ const pinia = createPinia()
 
 app.use(pinia)
 installChunkReload(router)
-app.use(router)
-app.use(i18n)
-
 useAppearanceStore(pinia)
-useLanguageStore(pinia)
-installDocumentTitle(router)
-installZodErrorMap()
+const language = useLanguageStore(pinia)
 installApiErrorHandler(apiClient, router)
 
-app.mount('#app')
+language.ready().then(() => {
+  router.beforeResolve(() => language.ready())
+  app.use(router)
+  app.use(i18n)
+  installDocumentTitle(router)
+  app.mount('#app')
+})

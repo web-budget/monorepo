@@ -1,9 +1,8 @@
 import { createI18n } from 'vue-i18n'
-import enUS from './en_US.json'
-import { DEFAULT_LOCALE } from './languages'
-import ptBR from './pt_BR.json'
+import { catalogs, type MessageSchema } from './catalogs'
+import { DEFAULT_LOCALE, type SupportedLocale } from './languages'
 
-export type MessageSchema = typeof ptBR
+export type { MessageSchema } from './catalogs'
 
 export { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from './languages'
 
@@ -36,12 +35,21 @@ export const i18n = createI18n({
   legacy: false,
   locale: DEFAULT_LOCALE,
   fallbackLocale: DEFAULT_LOCALE,
-  messages: {
-    'pt-BR': ptBR,
-    'en-US': enUS,
-  },
+  messages: {} as Record<SupportedLocale, MessageSchema>,
   numberFormats,
   datetimeFormats: { 'pt-BR': dateTimeFormat, 'en-US': dateTimeFormat },
 })
+
+export function isLocaleLoaded(locale: SupportedLocale): boolean {
+  return Object.keys(i18n.global.getLocaleMessage(locale)).length > 0
+}
+
+export async function loadLocale(locale: SupportedLocale): Promise<void> {
+  if (isLocaleLoaded(locale)) {
+    return
+  }
+  const catalog = await catalogs[locale]()
+  i18n.global.setLocaleMessage(locale, catalog.default)
+}
 
 export default i18n

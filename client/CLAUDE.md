@@ -188,7 +188,7 @@ Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval`, `con
 
 Todo formulário usa o `useForm` do vee-validate com um esquema Zod em `src/schemas/<formulario>Schema.ts`, um arquivo por formulário, embrulhado com o `toTypedSchema` local de `schemas/typedSchema.ts`, e os campos usam `components/ui/form`. O adaptador é local porque o `vee-validate` 4.x não aceita Standard Schema e o `@vee-validate/zod` pede `zod ^3.24`; o `zod` está na linha 4. Quando o `vee-validate` for para o 5, o adaptador sai e os schemas vão direto ao `useForm`.
 
-As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as traduz pelas chaves `validation.*`. Uma regra nova vira uma chave em `validation` e, se preciso, um caso no mapa; devolver `undefined` mantém a mensagem padrão do Zod, em inglês.
+As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as traduz pelas chaves `validation.*`. O `typedSchema.ts` instala o mapa ao ser importado, para o Zod não entrar no pacote inicial: um esquema validado sem passar por ele sai em inglês. Uma regra nova vira uma chave em `validation` e, se preciso, um caso no mapa; devolver `undefined` mantém a mensagem padrão do Zod, em inglês.
 
 **Esquema de formulário e payload da API não são iguais.** O arquivo do esquema também exporta os valores iniciais e as funções de conversão entre os dois: `''` vira `null`, a opção escolhida vira o `id`. **Campo condicional some (`v-if`), não fica desabilitado**, e a conversão o manda `null`.
 
@@ -264,6 +264,8 @@ Uma divergência do mock é decisão do usuário, nunca da implementação.
 Todo texto que o usuário vê passa pelo vue-i18n. Os catálogos são `src/locales/pt_BR.json` e `src/locales/en_US.json`, com **exatamente as mesmas chaves e os mesmos parâmetros** (o `locales/index.test.ts` confere): uma chave nova entra nos dois arquivos no mesmo PR, e a pluralização (`um | vários`) segue a mesma forma nos dois. O idioma troca separadores e a ordem das datas, **mas a moeda é sempre o real** (o `en-US` também usa BRL e sai `R$1,234.50`), porque a moeda é do dinheiro do usuário e não do idioma.
 
 Quem escolhe o idioma é o store `language` (o do perfil, senão o guardado no `localStorage`, senão o do navegador, senão `pt-BR`); o que o navegador sugere nunca é gravado.
+
+**Os catálogos são baixados sob demanda** (`locales/catalogs.ts`): só o do idioma em uso é baixado, e o outro só na troca. O `main.ts` espera o `ready()` do store antes de instalar o router, então nada traduz antes da hora. Fora do store `language` ninguém importa um catálogo (os testes podem: o `test/setup.ts` carrega os dois) nem consulta um idioma que não é o atual (`te(chave)`, nunca `te(chave, DEFAULT_LOCALE)`, que dá `false` em inglês).
 
 **Num merge**, os catálogos se resolvem como manda [a raiz](../CLAUDE.md#trazendo-a-main-ou-a-tarefa-anterior-para-a-branch-da-tarefa) (`git merge-file -p` em três vias); depois confira que não sobrou marcador (`grep -c '^<<<<<<<'` dá 0) e que toda chave nova está nos dois idiomas.
 
