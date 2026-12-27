@@ -144,7 +144,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 - **`PageContainer`** empilha os blocos da página (as listas passam `gap-6`). **Os filhos podem encolher:** todo bloco que agrupa conteúdo de largura variável faz o mesmo (`grid grid-cols-1 … *:min-w-0`), senão a grade cresce até a largura mínima do que tem dentro e empurra a página para o lado; a rolagem horizontal fica só dentro da tabela.
 - **`PageHeader`** leva no máximo uma ação primária; as secundárias vão em botão de contorno ou no menu. Só a lista leva descrição; o detalhe mostra o nome e a situação.
 - **`SectionCard`** é o único cartão com título: nunca um `Card` com cabeçalho à mão.
-- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`).
+- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`). Com o menu lateral aberto sobram cerca de 700px a 1024px: uma linha de 4 ou mais valores usa `md:grid-cols-2 xl:grid-cols-<N>`, e o valor encolhe pela largura do próprio cartão (`@container`), nunca pela da janela.
 - **`CurrencyDisplay`** mostra todo valor em dinheiro, com `tone` para o que nunca é negativo e `:signed="valor < 0"` para o que pode ser (veja a [regra do sinal](#regras-de-tela)).
 
 **Formulário e detalhe** têm a mesma ordem de blocos: Situação (só na edição), depois o que identifica o registro, depois o que depende do tipo e por fim valores e metas.

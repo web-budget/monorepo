@@ -438,7 +438,7 @@ onMounted(async () => {
       </Alert>
       <div
         v-if="periodResult"
-        class="grid grid-cols-1 gap-3 md:grid-cols-4 *:min-w-0"
+        class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 *:min-w-0"
         data-slot="summary"
       >
         <SummaryCard
