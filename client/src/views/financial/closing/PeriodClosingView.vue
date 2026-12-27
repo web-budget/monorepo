@@ -125,6 +125,29 @@ async function choose(id: string) {
   await reload()
 }
 
+const checklist = computed(() => [
+  {
+    title: 'period-closing.checklist.pendencies',
+    done: pendenciesDone.value,
+    note: pendenciesDone.value
+      ? t('period-closing.checklist.pendencies-done')
+      : t('period-closing.checklist.pendencies-open', pendencies.value.length),
+  },
+  {
+    title: 'period-closing.checklist.invoices',
+    done: blockingInvoices.value === 0,
+    note:
+      blockingInvoices.value === 0
+        ? t('period-closing.checklist.invoices-done')
+        : t('period-closing.checklist.invoices-open', blockingInvoices.value),
+  },
+  {
+    title: 'period-closing.checklist.next-period',
+    done: nextPeriodDone.value,
+    note: nextPeriodNote.value,
+  },
+])
+
 onMounted(async () => {
   const supportLoaded = supportErrors.run(() =>
     Promise.all([activeWallets.load(), activeCards.load()]),
@@ -559,48 +582,17 @@ function createPeriod() {
           {{ $t('period-closing.checklist.title') }}
         </p>
         <ul class="grid gap-3">
-          <li class="flex gap-2.5" :data-done="pendenciesDone">
-            <CircleCheck v-if="pendenciesDone" class="text-income mt-0.5 size-4 shrink-0" />
+          <li
+            v-for="item in checklist"
+            :key="item.title"
+            class="flex gap-2.5"
+            :data-done="item.done"
+          >
+            <CircleCheck v-if="item.done" class="text-income mt-0.5 size-4 shrink-0" />
             <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
             <span class="grid gap-0.5">
-              <span :class="['text-sm', !pendenciesDone && 'font-medium']">{{
-                $t('period-closing.checklist.pendencies')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{
-                  pendenciesDone
-                    ? $t('period-closing.checklist.pendencies-done')
-                    : $t('period-closing.checklist.pendencies-open', pendencies.length)
-                }}
-              </span>
-            </span>
-          </li>
-          <li class="flex gap-2.5" :data-done="blockingInvoices === 0">
-            <CircleCheck v-if="blockingInvoices === 0" class="text-income mt-0.5 size-4 shrink-0" />
-            <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
-            <span class="grid gap-0.5">
-              <span :class="['text-sm', blockingInvoices > 0 && 'font-medium']">{{
-                $t('period-closing.checklist.invoices')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{
-                  blockingInvoices === 0
-                    ? $t('period-closing.checklist.invoices-done')
-                    : $t('period-closing.checklist.invoices-open', blockingInvoices)
-                }}
-              </span>
-            </span>
-          </li>
-          <li class="flex gap-2.5" :data-done="nextPeriodDone">
-            <CircleCheck v-if="nextPeriodDone" class="text-income mt-0.5 size-4 shrink-0" />
-            <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
-            <span class="grid gap-0.5">
-              <span :class="['text-sm', !nextPeriodDone && 'font-medium']">{{
-                $t('period-closing.checklist.next-period')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{ nextPeriodNote }}
-              </span>
+              <span :class="['text-sm', !item.done && 'font-medium']">{{ $t(item.title) }}</span>
+              <span class="text-muted-foreground text-xs">{{ item.note }}</span>
             </span>
           </li>
         </ul>
