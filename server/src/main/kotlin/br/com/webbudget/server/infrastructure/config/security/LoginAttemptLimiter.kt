@@ -17,11 +17,7 @@ class LoginAttemptLimiter(
         failureWindow = securityProperties.login.failureWindow
     )
 
-    fun checkNotLocked(attemptKey: String) {
-        if (tracker.lockedUntil(attemptKey) != null) {
-            throw TooManyLoginAttemptsException()
-        }
-    }
+    fun reserve(attemptKey: String): AttemptReservation = tracker.reserve(attemptKey) ?: throw TooManyLoginAttemptsException()
 
     fun recordFailure(attemptKey: String) = tracker.recordFailure(attemptKey)
 

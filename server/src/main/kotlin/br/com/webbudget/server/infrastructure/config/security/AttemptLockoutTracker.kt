@@ -50,9 +50,11 @@ class AttemptLockoutTracker(
         return acquired
     }
 
+    fun reserve(key: String): AttemptReservation? = if (tryAcquire(key)) AttemptReservation(this, key) else null
+
     fun release(key: String) {
         attemptStateByKey.computeIfPresent(key) { _, existingState ->
-            existingState.copy(inFlight = (existingState.inFlight - 1).coerceAtLeast(0))
+            existingState.copy(inFlight = (existingState.inFlight - 1).coerceAtLeast(0)).takeUnless { it.isIdle() }
         }
     }
 
@@ -126,7 +128,10 @@ class AttemptLockoutTracker(
         val lockedUntil: Instant?,
         val lastFailureAt: Instant,
         val inFlight: Int = 0
-    )
+    ) {
+
+        fun isIdle(): Boolean = failureCount == 0 && lockoutCount == 0 && inFlight == 0
+    }
 
     companion object {
         private const val MAX_BACKOFF_EXPONENT = 5

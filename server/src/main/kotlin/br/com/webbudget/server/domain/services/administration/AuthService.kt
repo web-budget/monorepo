@@ -36,9 +36,10 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
+import java.util.UUID
 
 @Service
-@Transactional(readOnly = true)
 class AuthService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
@@ -56,12 +57,12 @@ class AuthService(
     private val securityNoticeNotifier: SecurityNoticeNotifier,
     private val googleLinkTokenStore: GoogleLinkTokenStore,
     private val googleAuthProperties: GoogleAuthProperties,
-    private val demoModeGuard: DemoModeGuard
+    private val demoModeGuard: DemoModeGuard,
+    private val transactionTemplate: TransactionTemplate
 ) {
 
-    private val unknownUserPasswordHash: String by lazy { passwordEncoder.encode(UNKNOWN_USER_PASSWORD)!! }
+    private val unknownUserPasswordHash: String = passwordEncoder.encode(UNKNOWN_USER_PASSWORD)!!
 
-    @Transactional
     fun login(
         email: String,
         password: String,
@@ -99,7 +100,6 @@ class AuthService(
         return authenticated(user, request, response)
     }
 
-    @Transactional
     fun enrollTotp(email: String, password: String, clientIp: String): TotpEnrollment {
 
         demoModeGuard.assertNotProtectedAccount(email)
@@ -117,7 +117,6 @@ class AuthService(
         return TotpEnrollment(secret, totpService.qrCodeDataUri(user.email, secret))
     }
 
-    @Transactional
     fun confirmTotpEnrollment(
         email: String,
         password: String,
@@ -170,7 +169,6 @@ class AuthService(
         return GoogleLoginResult.LinkRequired(googleLinkTokenStore.issue(sameEmail.externalId!!, identity.subject))
     }
 
-    @Transactional
     fun linkGoogleAccount(
         linkToken: String,
         password: String,
@@ -220,9 +218,10 @@ class AuthService(
             throw InvalidGoogleLinkTokenException()
         }
 
-        val linked = userRepository.linkGoogleAccount(user, consumed.googleSub)
-
-        securityNoticeNotifier.notifyGoogleAccountLinked(linked)
+        val linked = transactionTemplate.execute {
+            userRepository.linkGoogleAccount(user, consumed.googleSub)
+                .also { securityNoticeNotifier.notifyGoogleAccountLinked(it) }
+        }
 
         return GoogleLinkResult.Linked(establishSession(CurrentUser.from(linked), request, response))
     }
@@ -253,7 +252,6 @@ class AuthService(
         return currentUserProvider.getSessionUser()
     }
 
-    @Transactional
     fun changePassword(
         currentPassword: String,
         newPassword: String,
@@ -265,23 +263,11 @@ class AuthService(
 
         demoModeGuard.assertNotProtectedAccount(sessionUser.email)
 
-        val attemptKey = sessionUser.externalId.toString()
+        val user = verifyCurrentPassword(sessionUser.externalId, currentPassword)
 
-        passwordChangeAttemptLimiter.checkNotLocked(attemptKey)
-
-        val user = userRepository.findByExternalId(sessionUser.externalId)!!
-        val storedHash = user.password ?: throw AccountWithoutPasswordException()
-
-        if (!passwordEncoder.matches(currentPassword, storedHash)) {
-            passwordChangeAttemptLimiter.recordFailure(attemptKey)
-            throw InvalidCurrentPasswordException()
+        val updated = userService.updatePassword(user, newPassword) {
+            securityNoticeNotifier.notifyPasswordChanged(it, PasswordChangedBy.USER)
         }
-
-        passwordChangeAttemptLimiter.recordSuccess(attemptKey)
-
-        val updated = userService.updatePassword(user, newPassword)
-
-        securityNoticeNotifier.notifyPasswordChanged(updated, PasswordChangedBy.USER)
 
         storeSession(CurrentUser.from(updated), request, response)
     }
@@ -294,32 +280,46 @@ class AuthService(
     private fun verifyCredentials(email: String, password: String, clientIp: String): User =
         verifyCredentials(email, password, clientIp) { userRepository.findByEmail(email) }
 
-    private fun verifyCredentials(email: String, password: String, clientIp: String, loadUser: () -> User?): User {
+    private fun verifyCredentials(email: String, password: String, clientIp: String, loadUser: () -> User?): User =
+        ipAttemptLimiter.reserve(clientIp).use { addressAttempt ->
+            loginAttemptLimiter.reserve(AttemptKeys.of(email, clientIp)).use { accountAttempt ->
 
-        val attemptKey = AttemptKeys.of(email, clientIp)
+                val user = loadUser()
+                val storedHash = user?.password
 
-        ipAttemptLimiter.checkNotLocked(clientIp)
-        loginAttemptLimiter.checkNotLocked(attemptKey)
+                val passwordMatches = passwordEncoder.matches(password, storedHash ?: unknownUserPasswordHash)
 
-        val user = loadUser()
-        val storedHash = user?.password
+                if (user == null || storedHash == null || !passwordMatches) {
+                    accountAttempt.fail()
+                    addressAttempt.fail()
+                    throw InvalidCredentialsException()
+                }
 
-        val passwordMatches = passwordEncoder.matches(password, storedHash ?: unknownUserPasswordHash)
+                accountAttempt.succeed()
 
-        if (user == null || storedHash == null || !passwordMatches) {
-            loginAttemptLimiter.recordFailure(attemptKey)
-            ipAttemptLimiter.recordFailure(clientIp)
-            throw InvalidCredentialsException()
+                if (!user.active || user.status == UserStatus.BLOCKED) {
+                    throw AccountDisabledException()
+                }
+
+                user
+            }
         }
 
-        loginAttemptLimiter.recordSuccess(attemptKey)
+    private fun verifyCurrentPassword(externalId: UUID, currentPassword: String): User =
+        passwordChangeAttemptLimiter.reserve(externalId.toString()).use { attempt ->
 
-        if (!user.active || user.status == UserStatus.BLOCKED) {
-            throw AccountDisabledException()
+            val user = userRepository.findByExternalId(externalId)!!
+            val storedHash = user.password ?: throw AccountWithoutPasswordException()
+
+            if (!passwordEncoder.matches(currentPassword, storedHash)) {
+                attempt.fail()
+                throw InvalidCurrentPasswordException()
+            }
+
+            attempt.succeed()
+
+            user
         }
-
-        return user
-    }
 
     private fun verifyTotpCode(user: User, code: String, clientIp: String): String {
 
