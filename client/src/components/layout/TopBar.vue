@@ -32,14 +32,14 @@ const currentSection = computed(() =>
       >
         <PanelLeft />
       </Button>
-      <Separator orientation="vertical" class="mx-2 h-5 max-md:hidden" />
+      <Separator orientation="vertical" class="mx-2 h-5 max-lg:hidden" />
     </div>
 
-    <span v-if="currentSection" class="flex items-center font-medium md:hidden">
+    <span v-if="currentSection" class="flex items-center font-medium lg:hidden">
       {{ $t(currentSection.label) }}
     </span>
 
-    <nav :aria-label="$t('layout.main-menu')" class="flex items-stretch gap-1 max-md:hidden">
+    <nav :aria-label="$t('layout.main-menu')" class="flex items-stretch gap-1 max-lg:hidden">
       <RouterLink
         v-for="section in visibleSections"
         :key="section.path"

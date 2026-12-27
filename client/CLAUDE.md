@@ -155,7 +155,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 
 O `App.vue` monta uma vez só o `Toaster`, o `ConfirmDialog` e o `AccountDialog`; não monte outro.
 
-As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
+As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. Abaixo de 1024px (`SIDEBAR_MOBILE_BREAKPOINT`) a navegação é a do celular: o menu fica na gaveta e a barra superior mostra só a seção atual. As classes da casca (`TopBar`, `UserMenu`, `Sidebar`) usam `lg:`; o conteúdo das telas continua separando celular de desktop em 768px. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
 
 **A raiz `/` (rota `start`) não tem tela.** O registro existe só para a raiz não cair na rota coringa pública, e o `authGuard` redireciona depois de restaurar a sessão. Não use `redirect` no registro: ele resolve antes dos guards. O destino padrão do login, do "Ir para home" e da marca é essa rota.
 
