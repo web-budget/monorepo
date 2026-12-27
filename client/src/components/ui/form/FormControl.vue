@@ -1,16 +1,16 @@
 <script lang="ts" setup>
 import { Slot } from 'reka-ui'
-import { computed } from 'vue'
-import { SERVER_ERROR_ALERT_ID } from './injectionKeys'
+import { computed, inject } from 'vue'
+import { FORM_DESCRIPTION_INJECTION_KEY, SERVER_ERROR_ALERT_ID } from './injectionKeys'
 import { useFormField } from './useFormField'
 
 const { error, serverError, formItemId, formDescriptionId, formMessageId } = useFormField()
 
+const described = inject(FORM_DESCRIPTION_INJECTION_KEY)!
+
 const describedBy = computed(() => {
-  if (serverError.value) {
-    return `${formDescriptionId} ${SERVER_ERROR_ALERT_ID}`
-  }
-  return error.value ? `${formDescriptionId} ${formMessageId}` : formDescriptionId
+  const errorId = serverError.value ? SERVER_ERROR_ALERT_ID : error.value && formMessageId
+  return [described.value && formDescriptionId, errorId].filter(Boolean).join(' ') || undefined
 })
 </script>
 

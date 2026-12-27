@@ -23,7 +23,7 @@ const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
   <Card
     :class="
       cn(
-        'grid content-start gap-1 p-4',
+        '@container grid content-start gap-1 p-4',
         'max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0 max-md:min-h-14.5 max-md:px-3.5 max-md:py-3',
         props.class,
       )
@@ -41,7 +41,7 @@ const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
       {{ label }}
     </span>
     <span
-      class="font-mono text-xl leading-7 font-semibold tracking-tight whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:text-right max-md:text-lg"
+      class="font-mono text-xl leading-7 font-semibold tracking-tight whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:text-right max-md:text-lg md:@max-[10rem]:text-base"
       data-slot="summary-value"
     >
       <slot name="value">

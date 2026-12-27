@@ -30,6 +30,8 @@ function isKnownMessage(key: string): boolean {
 }
 
 const BAD_REQUEST_FIELDS: Record<string, string> = {
+  'invalid-parent-cost-center': 'parentCostCenter',
+  'invalid-installments': 'installments',
   'invalid-compartment-target-value': 'targetValue',
   'compartment-target-date-in-past': 'targetDate',
   'invalid-compartment-movement-value': 'value',
@@ -132,6 +134,12 @@ export function describeApiError(error: unknown): ApiErrorNotice | null {
       }
     case 409:
       return conflict(error)
+    case 413:
+      return {
+        severity: 'warn',
+        title: { key: 'error.file-too-large.title' },
+        details: [{ key: 'error.file-too-large.details' }],
+      }
     case 422:
       return {
         severity: 'warn',

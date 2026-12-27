@@ -246,10 +246,7 @@ onMounted(() => {
         <AlertDescription>{{ $t('movement.form.no-open-invoice-hint') }}</AlertDescription>
       </Alert>
     </template>
-    <FormSection
-      :title="$t('movement.sections.type')"
-      :description="updating ? $t('movement.form.type-hint') : undefined"
-    >
+    <FormSection :title="$t('movement.sections.type')">
       <SegmentedField name="type" :options="typeChoices" :disabled="updating" />
     </FormSection>
     <FormSection :title="$t('movement.sections.identification')">
@@ -259,12 +256,7 @@ onMounted(() => {
         :placeholder="$t(`movement.form.name-example.${typeKey}`)"
         required
       />
-      <MoneyField
-        name="value"
-        :label="$t('movement.form.value')"
-        :hint="$t('movement.form.value-hint')"
-        required
-      />
+      <MoneyField name="value" :label="$t('movement.form.value')" required />
       <InputField
         name="dueDate"
         type="date"
@@ -276,14 +268,10 @@ onMounted(() => {
         name="financialPeriod"
         :label="$t('movement.form.period')"
         :options="periodChoices"
-        :hint="$t('movement.form.period-hint')"
         required
       />
     </FormSection>
-    <FormSection
-      :title="$t('movement.sections.classification')"
-      :description="$t(`movement.sections.classification-help.${typeKey}`)"
-    >
+    <FormSection :title="$t('movement.sections.classification')">
       <ComboboxField
         name="costCenter"
         :label="$t('movement.form.cost-center')"
@@ -303,12 +291,7 @@ onMounted(() => {
         required
       />
     </FormSection>
-    <FormSection
-      v-if="!updating"
-      :title="$t('movement.sections.payment')"
-      :description="$t('movement.sections.payment-help')"
-      columns="md:grid-cols-3"
-    >
+    <FormSection v-if="!updating" :title="$t('movement.sections.payment')" columns="md:grid-cols-3">
       <StatusToggle
         name="paid"
         :label="$t(income ? 'movement.form.paid-income' : 'movement.form.paid')"

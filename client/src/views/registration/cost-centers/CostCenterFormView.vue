@@ -68,10 +68,7 @@ const parentOptions = computed(() =>
       :label="$t('cost-center.form.active-label')"
       :hint="$t('cost-center.form.active-hint')"
     />
-    <FormSection
-      :title="$t('cost-center.sections.identification')"
-      :description="$t('cost-center.sections.identification-help')"
-    >
+    <FormSection :title="$t('cost-center.sections.identification')">
       <InputField name="name" :label="$t('cost-center.form.name')" required />
       <SearchSelectField
         name="parentCostCenter"
@@ -88,10 +85,7 @@ const parentOptions = computed(() =>
         class="md:col-span-2"
       />
     </FormSection>
-    <FormSection
-      :title="$t('cost-center.sections.budget')"
-      :description="$t('cost-center.sections.budget-help')"
-    >
+    <FormSection :title="$t('cost-center.sections.budget')">
       <MoneyField name="incomeBudget" :label="$t('cost-center.form.income-budget')" />
       <MoneyField name="expenseBudget" :label="$t('cost-center.form.expense-budget')" />
     </FormSection>

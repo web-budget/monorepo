@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import type { HTMLAttributes } from 'vue'
+import { inject, onBeforeUnmount, onMounted, type HTMLAttributes } from 'vue'
 import { cn } from '@/lib/utils'
+import { FORM_DESCRIPTION_INJECTION_KEY } from './injectionKeys'
 import { useFormField } from './useFormField'
 
 const props = defineProps<{
@@ -8,6 +9,10 @@ const props = defineProps<{
 }>()
 
 const { formDescriptionId } = useFormField()
+const described = inject(FORM_DESCRIPTION_INJECTION_KEY)!
+
+onMounted(() => (described.value = true))
+onBeforeUnmount(() => (described.value = false))
 </script>
 
 <template>

@@ -113,10 +113,7 @@ onMounted(() => run(() => Promise.all([options.loadCostCenters(), options.loadCl
       :label="$t('recurrent-movement.form.active-label')"
       :hint="$t('recurrent-movement.form.active-hint')"
     />
-    <FormSection
-      :title="$t('recurrent-movement.sections.type')"
-      :description="updating ? $t('recurrent-movement.form.type-hint') : undefined"
-    >
+    <FormSection :title="$t('recurrent-movement.sections.type')">
       <SegmentedField name="type" :options="typeChoices" :disabled="updating" />
     </FormSection>
     <FormSection :title="$t('recurrent-movement.sections.identification')">
@@ -165,10 +162,7 @@ onMounted(() => run(() => Promise.all([options.loadCostCenters(), options.loadCl
         :disabled="updating"
       />
     </FormSection>
-    <FormSection
-      :title="$t('recurrent-movement.sections.repetition')"
-      :description="$t('recurrent-movement.form.repetition-hint')"
-    >
+    <FormSection :title="$t('recurrent-movement.sections.repetition')">
       <RadioOptionsField
         name="indefinite"
         class="md:col-span-2"

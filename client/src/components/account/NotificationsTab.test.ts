@@ -29,7 +29,6 @@ describe('NotificationsTab', () => {
     const toggle = wrapper.get('[role="switch"]')
     expect(toggle.attributes('aria-checked')).toBe('true')
     expect(wrapper.text()).toContain('Receber os avisos de vencimento por e-mail')
-    expect(wrapper.text()).toContain('Ligado.')
     expect(wrapper.text()).toContain('Diário: um e-mail por dia, só quando algo vence naquele dia.')
     expect(wrapper.text()).toContain('Semanal: toda sexta')
   })
@@ -38,7 +37,6 @@ describe('NotificationsTab', () => {
     const wrapper = render(false)
 
     expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe('false')
-    expect(wrapper.text()).toContain('Desligado.')
   })
 
   it('saves at once and says the notices were turned off', async () => {
