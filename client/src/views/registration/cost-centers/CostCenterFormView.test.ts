@@ -166,7 +166,7 @@ describe('CostCenterFormView', () => {
     const sections = wrapper.findAll('form section')
     expect(sections.length).toBeGreaterThan(1)
     expect(sections[0]?.find('h2').text()).toBe('Situação')
-    expect(sections[0]?.text()).toContain('Inativar para remover das listagens')
+    expect(sections[0]?.text()).toContain('Inativar para não aparecer em novos lançamentos')
     expect(sections[0]?.text()).toContain('Ativo')
     expect(sections[0]?.find('button[role="switch"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.findAll('button[role="switch"]')).toHaveLength(1)

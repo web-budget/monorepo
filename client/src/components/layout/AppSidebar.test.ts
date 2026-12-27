@@ -1,9 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, onMounted } from 'vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useCompactViewport } from '@/test/crud'
+import { mockMatchMedia } from '@/test/matchMedia'
 import { createTestPlugins, mountInSidebar } from '@/test/mounting'
 
 const avatarImage = 'img[src="/private/v1/auth/avatar"]'
@@ -43,6 +44,35 @@ describe('AppSidebar', () => {
 
   it('marks the version as the demonstration when the session is in demonstration mode', () => {
     expect(render(true).text()).toContain('webBudget dev · demo')
+  })
+
+  describe('on a tablet', () => {
+    let media: ReturnType<typeof mockMatchMedia>
+
+    beforeEach(() => {
+      media = mockMatchMedia({ '(max-width: 1023px)': true })
+    })
+    afterEach(() => media.restore())
+
+    it('keeps the menu in the drawer, where the top bar does not fit beside it', async () => {
+      const OpenSidebar = defineComponent({
+        setup() {
+          const { setOpenMobile } = useSidebar()
+          onMounted(() => setOpenMobile(true))
+          return () => h(AppSidebar)
+        },
+      })
+      const { plugins } = createTestPlugins({
+        initialState: { auth: { session: { name: 'Maria' } } },
+      })
+
+      mountInSidebar(OpenSidebar, {}, plugins)
+      await flushPromises()
+
+      expect(
+        document.body.querySelector('[data-slot="sidebar"][data-mobile="true"]'),
+      ).not.toBeNull()
+    })
   })
 
   describe('on the phone', () => {

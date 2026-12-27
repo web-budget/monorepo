@@ -7,6 +7,10 @@ import br.com.webbudget.server.domain.services.financial.RecurringLaunchService
 import br.com.webbudget.server.domain.services.financial.RecurringMovementService
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.RecurringMovementRepository
+import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
+import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIONS
+import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
+import org.jooq.DSLContext
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.MediaType
@@ -60,6 +64,9 @@ abstract class ImportTestSupport : BaseIntegrationTest() {
     @Autowired
     private lateinit var recurringRepository: RecurringMovementRepository
 
+    @Autowired
+    private lateinit var context: DSLContext
+
     protected fun launchEstimate(
         name: String,
         value: String,
@@ -93,6 +100,47 @@ abstract class ImportTestSupport : BaseIntegrationTest() {
 
     protected fun nextLaunchValue(estimate: LaunchedEstimate): BigDecimal =
         recurringRepository.findByExternalId(estimate.recurringExternalId)!!.launchValue
+
+    protected fun deactivateExpenseClassification() {
+        context.update(CLASSIFICATIONS)
+            .set(CLASSIFICATIONS.ACTIVE, false)
+            .where(CLASSIFICATIONS.EXTERNAL_ID.eq(UUID.fromString(EXPENSE_CLASSIFICATION)))
+            .execute()
+    }
+
+    protected fun deactivateHomeCostCenter() {
+        context.update(COST_CENTERS)
+            .set(COST_CENTERS.ACTIVE, false)
+            .where(COST_CENTERS.EXTERNAL_ID.eq(UUID.fromString(HOME_COST_CENTER)))
+            .execute()
+    }
+
+    protected fun payAgainWithAnotherValue(estimate: LaunchedEstimate, value: String, source: String) {
+
+        val movement = context.select(MOVEMENTS.EXTERNAL_ID)
+            .from(MOVEMENTS)
+            .where(MOVEMENTS.ID.eq(estimate.movementId))
+            .fetchSingle()
+            .value1()
+        val url = "/private/v1/financial/movements/$movement"
+
+        restTestClient.patch().uri("$url/undo-payment").exchange().expectStatus().isOk
+
+        restTestClient.put().uri(url)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                """{"name": "Edited", "value": $value, "financialPeriod": "$OPEN_PERIOD",
+                    "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$HOME_COST_CENTER"}"""
+            )
+            .exchange()
+            .expectStatus().isOk
+
+        restTestClient.patch().uri("$url/pay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{$source, "paidOn": "2024-12-10"}""")
+            .exchange()
+            .expectStatus().isOk
+    }
 
     protected fun upload(
         fileName: String,

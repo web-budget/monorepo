@@ -139,7 +139,7 @@ describe('PageStructure', () => {
 
   describe('on a phone', () => {
     beforeEach(() => {
-      media.set('(max-width: 767px)', true)
+      media.set('(max-width: 1023px)', true)
     })
 
     async function openMenu(wrapper: Awaited<ReturnType<typeof render>>) {

@@ -126,9 +126,17 @@ describe('TopBar', () => {
   it('keeps the side menu toggle on every width', async () => {
     const { wrapper } = await render()
 
-    expect(wrapper.find('button[aria-label="Alternar menu lateral"]').classes()).not.toContain(
-      'md:hidden',
-    )
+    const toggle = wrapper.find('button[aria-label="Alternar menu lateral"]')
+
+    expect(toggle.classes()).not.toContain('md:hidden')
+    expect(toggle.classes()).not.toContain('lg:hidden')
+  })
+
+  it('trades the section links for the section name below the desktop width', async () => {
+    const { wrapper } = await render({ path: '/registration/wallets' })
+
+    expect(wrapper.find('nav').classes()).toContain('max-lg:hidden')
+    expect(wrapper.find('header > span').classes()).toContain('lg:hidden')
   })
 
   it('shows the user as initials and name in the button, and as name and e-mail in the menu', async () => {
