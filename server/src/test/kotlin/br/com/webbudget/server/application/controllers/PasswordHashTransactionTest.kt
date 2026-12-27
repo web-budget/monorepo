@@ -7,6 +7,7 @@ import br.com.webbudget.server.domain.services.administration.RecoverPasswordSer
 import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.utilities.findByUserEmail
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext

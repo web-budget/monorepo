@@ -17,7 +17,6 @@ class ImportCandidate(
     val costCenter: CostCenterReference? = null,
     val classification: ClassificationReference? = null,
     val movementType: Movement.Type? = null,
-    val invoicePayment: Boolean = false,
     val reimbursement: Boolean = false,
     val recurringId: Long? = null,
     val recurringCardId: Long? = null,

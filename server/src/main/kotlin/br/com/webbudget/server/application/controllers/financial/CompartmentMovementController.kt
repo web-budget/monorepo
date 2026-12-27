@@ -6,7 +6,6 @@ import br.com.webbudget.server.application.payloads.financial.CompartmentMovemen
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementForm
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementPositionView
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementView
-import br.com.webbudget.server.application.payloads.financial.CompartmentReserveView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.CompartmentReference
 import br.com.webbudget.server.domain.exceptions.orNotFound
@@ -81,10 +80,6 @@ class CompartmentMovementController(
             .location(location)
             .body(compartmentMovementMapper.mapToCreatedView(result))
     }
-
-    @GetMapping("/compartments/reserve")
-    fun getReserve(): ResponseEntity<CompartmentReserveView> =
-        ResponseEntity.ok(CompartmentReserveView(compartmentRepository.sumReserveBalance()))
 
     private fun findCompartment(id: UUID, compartmentId: UUID): CompartmentReference =
         movementReferenceRepository.findCompartment(id, compartmentId).orNotFound()

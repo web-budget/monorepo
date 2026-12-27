@@ -1,9 +1,9 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
+import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.Movement
-import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
@@ -179,7 +179,6 @@ class ImportCandidateRepository(
             costCenter = costCenterRecord.id?.let { costCenterRecord.toCostCenterReference() },
             classification = classificationRecord.id?.let { classificationRecord.toClassificationReference() },
             movementType = Movement.Type.valueOf(movementRecord.type!!),
-            invoicePayment = movementRecord.idInvoice != null,
             reimbursement = reimbursementRecord.id != null,
             recurringId = recurringRecord.id,
             recurringCardId = recurringRecord.idCard,

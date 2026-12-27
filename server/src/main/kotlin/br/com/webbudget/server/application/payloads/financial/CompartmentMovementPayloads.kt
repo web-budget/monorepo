@@ -43,7 +43,3 @@ data class CompartmentMovementCreatedView(
 data class CompartmentMovementPositionView(
     val position: Long
 )
-
-data class CompartmentReserveView(
-    val balance: BigDecimal
-)

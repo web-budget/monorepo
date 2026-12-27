@@ -20,6 +20,7 @@ import br.com.webbudget.server.infrastructure.repository.administration.UserRepo
 import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.utilities.contents
+import br.com.webbudget.server.utilities.findByUserEmail
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import dev.samstevens.totp.time.SystemTimeProvider
 import org.assertj.core.api.Assertions.assertThat
