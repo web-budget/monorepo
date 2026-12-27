@@ -42,6 +42,28 @@ describe('InputField', () => {
     installZodErrorMap()
   })
 
+  it('describes the input by the hint it shows', async () => {
+    const wrapper = render({ hint: 'Vazio vale hoje.' })
+    await flushPromises()
+
+    const description = wrapper.find('[data-slot="form-description"]')
+    expect(wrapper.find('input').attributes('aria-describedby')).toBe(description.attributes('id'))
+  })
+
+  it('points to no description without a hint, only to the validation message', async () => {
+    const wrapper = render({}, '', requiredDate)
+    await flushPromises()
+
+    expect(wrapper.find('input').attributes('aria-describedby')).toBeUndefined()
+
+    await typeAndLeave(wrapper, '31022026')
+    await vi.waitFor(() =>
+      expect(wrapper.find('input').attributes('aria-describedby')).toBe(
+        wrapper.find('[data-slot="form-message"]').attributes('id'),
+      ),
+    )
+  })
+
   it('renders a date field as the typed date input', () => {
     const wrapper = render({ type: 'date' }, '2026-09-22')
 

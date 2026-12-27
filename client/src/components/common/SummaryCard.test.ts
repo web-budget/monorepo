@@ -60,6 +60,15 @@ describe('SummaryCard', () => {
     expect(wrapper.get('[data-slot="summary-note"] b').text()).toBe('2 vencidos')
   })
 
+  it('shrinks the value only when the card is too narrow for it', () => {
+    const wrapper = render({ label: 'Saldo', value: 10 })
+
+    expect(wrapper.classes()).toContain('@container')
+    expect(wrapper.find('[data-slot="summary-value"]').classes()).toContain(
+      'md:@max-[10rem]:text-base',
+    )
+  })
+
   it('keeps the note line even when it is empty', () => {
     const wrapper = render({ value: 1 })
 

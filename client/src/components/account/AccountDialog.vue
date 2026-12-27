@@ -55,7 +55,7 @@ const header = computed(() => {
   const email = auth.session?.email
   switch (currentTab.value) {
     case 'profile':
-      return { title: t('account.tabs.profile'), description: t('account.profile.description') }
+      return { title: t('account.tabs.profile'), description: '' }
     case 'preferences':
       return { title: t('account.tabs.preferences'), description: '' }
     case 'notifications':

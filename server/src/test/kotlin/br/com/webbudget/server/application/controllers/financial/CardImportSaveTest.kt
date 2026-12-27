@@ -216,6 +216,69 @@ class CardImportSaveTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should give the card estimates back on undo after the classification was deactivated`() {
+        assertUndoGivesTheEstimatesBack { deactivateExpenseClassification() }
+    }
+
+    @Test
+    fun `should give the card estimates back on undo after the cost center was deactivated`() {
+        assertUndoGivesTheEstimatesBack { deactivateHomeCostCenter() }
+    }
+
+    @Test
+    fun `should give the card estimate back after the movement was paid again with another value`() {
+
+        val internet = launchEstimate("Internet Exemplo", "100.00", card = CARD)
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(Entry("again-1", "2024-11-16", "-100.00", "Internet Exemplo"))
+        )
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        payAgainWithAnotherValue(internet, "135.00", """"card": "$CARD"""")
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        assertOpenEstimate(internet)
+    }
+
+    private fun assertUndoGivesTheEstimatesBack(change: () -> Unit) {
+
+        val energy = launchEstimate("Energia Exemplo", "100.00", card = CARD)
+        val internet = launchEstimate("Internet Exemplo", "100.00", card = CARD)
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(
+                Entry("inactive-1", "2024-11-15", "-120.00", "Energia Exemplo"),
+                Entry("inactive-2", "2024-11-16", "-100.00", "Internet Exemplo")
+            )
+        )
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        change()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        assertOpenEstimate(energy)
+        assertOpenEstimate(internet)
+    }
+
+    private fun assertOpenEstimate(estimate: LaunchedEstimate) {
+
+        val movement = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.ID.eq(estimate.movementId)).fetchSingle()
+
+        assertThat(movement.status).isEqualTo("OPEN")
+        assertThat(movement.value).isEqualByComparingTo("100.00")
+        assertThat(movement.estimated).isTrue()
+    }
+
+    @Test
     fun `should refuse to save an import whose recurring to create has more installments than the limit`() {
 
         val id = draft()

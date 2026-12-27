@@ -60,6 +60,13 @@ export function useMovementSelection<T extends SelectableMovement>(rows: () => T
     selected.value = next
   }
 
+  function informed({ id, value, estimated }: Pick<T, 'id' | 'value' | 'estimated'>) {
+    const picked = selected.value[id]
+    if (picked) {
+      selected.value = { ...selected.value, [id]: { ...picked, value, estimated } }
+    }
+  }
+
   function remove(id: string) {
     selected.value = Object.fromEntries(
       Object.entries(selected.value).filter(([key]) => key !== id),
@@ -81,6 +88,7 @@ export function useMovementSelection<T extends SelectableMovement>(rows: () => T
     isPicked,
     toggle,
     toggleAll,
+    informed,
     remove,
     clear,
   }
