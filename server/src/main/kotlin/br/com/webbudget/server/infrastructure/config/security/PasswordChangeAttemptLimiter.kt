@@ -8,22 +8,4 @@ import java.time.Clock
 class PasswordChangeAttemptLimiter(
     securityProperties: SecurityProperties,
     clock: Clock
-) {
-
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.passwordChange.maxAttempts,
-        baseDuration = securityProperties.passwordChange.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.passwordChange.failureWindow
-    )
-
-    fun checkNotLocked(attemptKey: String) {
-        if (tracker.lockedUntil(attemptKey) != null) {
-            throw TooManyPasswordChangeAttemptsException()
-        }
-    }
-
-    fun recordFailure(attemptKey: String) = tracker.recordFailure(attemptKey)
-
-    fun recordSuccess(attemptKey: String) = tracker.recordSuccess(attemptKey)
-}
+) : AttemptLimiter(securityProperties.passwordChange, clock, ::TooManyPasswordChangeAttemptsException)

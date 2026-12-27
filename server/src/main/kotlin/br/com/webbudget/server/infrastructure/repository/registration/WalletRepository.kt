@@ -33,47 +33,21 @@ class WalletRepository(
 
     fun findByExternalId(externalId: UUID): Wallet? {
         val wallets = WALLETS.`as`("wallets")
-        val totals = WALLET_TOTALS.`as`("wallet_totals")
-        return dsl.select(wallets.asterisk(), totals.COMPARTMENTS_BALANCE, totals.COMPARTMENT_COUNT)
-            .from(wallets)
-            .leftJoin(totals).on(totals.ID_WALLET.eq(wallets.ID))
+        return dsl.selectFrom(wallets)
             .where(wallets.EXTERNAL_ID.eq(externalId))
-            .fetchOne { record ->
-                record.into(wallets).toWallet().also { wallet ->
-                    wallet.compartmentsBalance = record.get(totals.COMPARTMENTS_BALANCE) ?: BigDecimal.ZERO
-                    wallet.compartmentCount = record.get(totals.COMPARTMENT_COUNT)?.toInt() ?: 0
-                }
-            }
-            ?.also { wallet ->
-                wallet.lastEntryOn = findLastEntryOn(wallet.id)
-                wallet.lastReconciliation = findLastReconciliation(wallet.id)
-            }
+            .fetchOne { record -> record.toWallet() }
     }
 
-    private fun findLastReconciliation(walletId: Long?): LastReconciliation? {
+    fun findWithBalancesByExternalId(externalId: UUID): Wallet? {
 
-        val reconciliations = WALLET_RECONCILIATIONS.`as`("wallet_reconciliations")
+        val wallets = WALLETS.`as`("wallets")
+        val totals = WALLET_TOTALS.`as`("wallet_totals")
 
-        return dsl.select(reconciliations.EXTERNAL_ID, reconciliations.CREATED_ON, reconciliations.DIFFERENCE)
-            .from(reconciliations)
-            .where(reconciliations.ID_WALLET.eq(walletId))
-            .orderBy(reconciliations.CREATED_ON.desc(), reconciliations.ID.desc())
-            .limit(1)
-            .fetchOne { record ->
-                LastReconciliation(
-                    externalId = record.get(reconciliations.EXTERNAL_ID)!!,
-                    createdOn = record.get(reconciliations.CREATED_ON)!!,
-                    difference = record.get(reconciliations.DIFFERENCE)!!
-                )
-            }
+        return selectWithBalances(wallets, totals)
+            .where(wallets.EXTERNAL_ID.eq(externalId))
+            .fetchOne { record -> record.toWalletWithBalances(wallets, totals) }
+            ?.also { loadLastReconciliations(listOf(it)) }
     }
-
-    private fun findLastEntryOn(walletId: Long?): LocalDateTime? = dsl
-        .select(DSL.max(WALLET_ENTRIES.CREATED_ON))
-        .from(WALLET_ENTRIES)
-        .where(WALLET_ENTRIES.ID_WALLET.eq(walletId))
-        .fetchSingle()
-        .value1()
 
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<Wallet> {
 

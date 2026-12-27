@@ -41,7 +41,7 @@ class CostCenterService(
         updateValidators.forEach { it.validate(costCenter) }
 
         val updated = costCenterRepository.update(costCenter)
-        updateChildrenFullName(updated)
+        updateDescendantsFullName(updated)
 
         return updated
     }
@@ -65,11 +65,11 @@ class CostCenterService(
         costCenter.parent?.let { parent -> parent.fullName = costCenterRepository.lockAndFindFullName(parent.id!!) }
     }
 
-    private fun updateChildrenFullName(parent: CostCenter) {
-        costCenterRepository.findChildren(parent).forEach { child ->
-            child.updateFullName()
-            costCenterRepository.update(child)
-            updateChildrenFullName(child)
-        }
+    private fun updateDescendantsFullName(parent: CostCenter) {
+
+        val descendants = costCenterRepository.lockAndFindDescendants(parent)
+
+        descendants.forEach { it.updateFullName() }
+        costCenterRepository.updateAll(descendants)
     }
 }

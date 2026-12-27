@@ -129,6 +129,7 @@ data class TransferForm(
     val toWallet: UUID?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     val description: String?
 )

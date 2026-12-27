@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.PasswordHashProbe
 import br.com.webbudget.server.TotpAndGoogleEnabled
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.services.administration.TotpService
@@ -32,6 +33,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @TotpAndGoogleEnabled
 class TotpAuthenticationTest : BaseIntegrationTest() {
+
+    @Autowired
+    private lateinit var passwordHashProbe: PasswordHashProbe
 
     @Autowired
     private lateinit var dsl: DSLContext
@@ -726,6 +730,40 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
             .expectStatus().isEqualTo(429)
             .expectBody()
             .jsonPath("$.error").isEqualTo("too_many_login_attempts")
+    }
+
+    @Test
+    fun `should keep the place of the attempts still being checked on a wrong code`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        authenticateAnonymously()
+
+        val secret = enroll(EMAIL, PASSWORD)
+        val pending = List(IP_MAX_ATTEMPTS - 1) { ipAttemptLimiter.reserve(address) }
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${wrongCodeFor(secret)}"}""")
+            .expectStatus().isUnauthorized
+
+        post("totp/enroll", """{"email": "$EMAIL", "password": "$PASSWORD"}""")
+            .expectStatus().isEqualTo(429)
+
+        pending.forEach { it.close() }
+    }
+
+    @Test
+    fun `should compare the password of the enrollment without holding a connection`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        authenticateAnonymously()
+        passwordHashProbe.reset()
+
+        val secret = enroll(EMAIL, PASSWORD)
+
+        post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(secret)}"}""")
+            .expectStatus().isOk
+
+        assertThat(passwordHashProbe.hashes()).isPositive()
+        assertThat(passwordHashProbe.hashesHoldingAConnection()).isZero()
     }
 
     @Test

@@ -25,9 +25,10 @@ class InvoiceService(
     @Transactional
     @EventListener
     fun openInvoices(event: FinancialPeriodCreated) {
-        invoiceRepository.findActiveCards().forEach { card ->
-            invoiceRepository.insert(card.id, event.financialPeriodId, Invoice.Status.OPEN)
-        }
+        invoiceRepository.insertAll(
+            invoiceRepository.findActiveCards().map { it.id to event.financialPeriodId },
+            Invoice.Status.OPEN
+        )
     }
 
     @Transactional
@@ -39,9 +40,10 @@ class InvoiceService(
             return
         }
 
-        invoiceRepository.findOpenFinancialPeriodIds()
-            .filterNot { invoiceRepository.existsByCardAndFinancialPeriod(event.cardId, it) }
-            .forEach { invoiceRepository.insert(event.cardId, it, Invoice.Status.OPEN) }
+        invoiceRepository.insertAll(
+            invoiceRepository.findOpenFinancialPeriodIdsWithoutInvoice(event.cardId).map { event.cardId to it },
+            Invoice.Status.OPEN
+        )
     }
 
     @Transactional
