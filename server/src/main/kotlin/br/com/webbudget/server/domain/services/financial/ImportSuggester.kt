@@ -184,7 +184,14 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
 
         return movements.firstOrNull { movement ->
             sameValue(movement, line) &&
-                (state.import.isCard || !movement.estimated || movement.financialPeriod!!.id == periodOfTheLine)
+                (
+                    !movement.estimated ||
+                        if (state.import.isCard) {
+                            sameInstallment(movement, line)
+                        } else {
+                            movement.financialPeriod!!.id == periodOfTheLine
+                        }
+                    )
         }
     }
 

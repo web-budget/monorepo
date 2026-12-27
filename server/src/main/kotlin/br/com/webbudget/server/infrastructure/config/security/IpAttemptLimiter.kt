@@ -8,20 +8,4 @@ import java.time.Clock
 class IpAttemptLimiter(
     securityProperties: SecurityProperties,
     clock: Clock
-) {
-
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.ipLockout.maxAttempts,
-        baseDuration = securityProperties.ipLockout.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.ipLockout.failureWindow
-    )
-
-    fun checkNotLocked(clientIp: String) {
-        if (tracker.lockedUntil(clientIp) != null) {
-            throw TooManyLoginAttemptsException()
-        }
-    }
-
-    fun recordFailure(clientIp: String) = tracker.recordFailure(clientIp)
-}
+) : AttemptLimiter(securityProperties.ipLockout, clock, ::TooManyLoginAttemptsException)

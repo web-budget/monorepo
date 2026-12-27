@@ -9,19 +9,18 @@ import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
+import br.com.webbudget.server.jooq.financial.tables.references.INVOICE_TOTALS
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.Condition
 import org.jooq.DSLContext
-import org.jooq.Field
 import org.jooq.Record
 import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
-import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -33,20 +32,8 @@ class InvoiceRepository(
     private val invoices = INVOICES.`as`("invoices")
     private val cards = CARDS.`as`("cards")
     private val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
-    private val purchases = CARD_PURCHASES.`as`("card_purchases")
+    private val invoiceTotals = INVOICE_TOTALS.`as`("invoice_totals")
     private val payments = MOVEMENTS.`as`("invoice_payments")
-
-    private val invoiceValue: Field<BigDecimal> = DSL.field(
-        DSL.select(DSL.coalesce(DSL.sum(purchases.VALUE), BigDecimal.ZERO))
-            .from(purchases)
-            .where(purchases.ID_INVOICE.eq(invoices.ID))
-    ).`as`("invoice_value")
-
-    private val purchaseCount: Field<Int> = DSL.field(
-        DSL.selectCount()
-            .from(purchases)
-            .where(purchases.ID_INVOICE.eq(invoices.ID))
-    ).`as`("purchase_count")
 
     fun findActiveCards(): List<CardReference> {
         val activeCards = CARDS.`as`("active_cards")
@@ -56,9 +43,14 @@ class InvoiceRepository(
             .fetch { record -> record.toCardReference() }
     }
 
-    fun findOpenFinancialPeriodIds(): List<Long> = dsl.select(FINANCIAL_PERIODS.ID)
+    fun findOpenFinancialPeriodIdsWithoutInvoice(cardId: Long): List<Long> = dsl.select(FINANCIAL_PERIODS.ID)
         .from(FINANCIAL_PERIODS)
         .where(FINANCIAL_PERIODS.STATUS.eq(FinancialPeriodReference.Status.OPEN.name))
+        .andNotExists(
+            DSL.selectOne().from(INVOICES)
+                .where(INVOICES.ID_CARD.eq(cardId))
+                .and(INVOICES.ID_FINANCIAL_PERIOD.eq(FINANCIAL_PERIODS.ID))
+        )
         .orderBy(FINANCIAL_PERIODS.ID)
         .fetch { record -> record.value1()!! }
 
@@ -94,7 +86,7 @@ class InvoiceRepository(
         val sortable = mapOf(
             "name" to cards.NAME,
             "status" to invoices.STATUS,
-            "value" to invoiceValue,
+            "value" to invoiceTotals.TOTAL,
             "period" to financialPeriods.STARTING_AT,
             "createdOn" to invoices.CREATED_ON
         )
@@ -130,24 +122,27 @@ class InvoiceRepository(
         )
     )
 
-    fun existsByCardAndFinancialPeriod(cardId: Long, financialPeriodId: Long): Boolean = dsl.fetchExists(
-        dsl.selectOne().from(INVOICES)
-            .where(INVOICES.ID_CARD.eq(cardId))
-            .and(INVOICES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
-    )
+    fun insertAll(cardsAndFinancialPeriods: List<Pair<Long, Long>>, status: Invoice.Status) {
 
-    fun insert(cardId: Long, financialPeriodId: Long, status: Invoice.Status): UUID {
-        val record = dsl.insertInto(INVOICES)
-            .set(INVOICES.EXTERNAL_ID, UUID.randomUUID())
-            .set(INVOICES.VERSION, 0)
-            .set(INVOICES.CREATED_ON, LocalDateTime.now())
-            .set(INVOICES.STATUS, status.name)
-            .set(INVOICES.ID_CARD, cardId)
-            .set(INVOICES.ID_FINANCIAL_PERIOD, financialPeriodId)
-            .returning()
-            .fetchSingle()
+        if (cardsAndFinancialPeriods.isEmpty()) {
+            return
+        }
 
-        return record.externalId!!
+        val createdOn = LocalDateTime.now()
+
+        cardsAndFinancialPeriods.fold(
+            dsl.insertInto(
+                INVOICES,
+                INVOICES.EXTERNAL_ID,
+                INVOICES.VERSION,
+                INVOICES.CREATED_ON,
+                INVOICES.STATUS,
+                INVOICES.ID_CARD,
+                INVOICES.ID_FINANCIAL_PERIOD
+            )
+        ) { insert, (cardId, financialPeriodId) ->
+            insert.values(UUID.randomUUID(), 0, createdOn, status.name, cardId, financialPeriodId)
+        }.execute()
     }
 
     fun updateStatus(invoiceId: Long, from: Invoice.Status, to: Invoice.Status) {
@@ -230,11 +225,12 @@ class InvoiceRepository(
             *cards.fields(),
             *financialPeriods.fields(),
             *payments.fields(),
-            invoiceValue,
-            purchaseCount
+            invoiceTotals.TOTAL,
+            invoiceTotals.PURCHASE_COUNT
         )
         .from(invoices)
         .joinReferences()
+        .join(invoiceTotals).on(invoiceTotals.ID_INVOICE.eq(invoices.ID))
         .leftJoin(payments).on(payments.ID_INVOICE.eq(invoices.ID))
 
     private fun <R : Record> SelectJoinStep<R>.joinReferences(): SelectJoinStep<R> = this
@@ -258,8 +254,8 @@ class InvoiceRepository(
             card = into(cards).toCardReference(),
             financialPeriod = into(financialPeriods).toFinancialPeriodReference(),
             status = Invoice.Status.valueOf(invoiceRecord.status!!),
-            value = get(invoiceValue),
-            purchaseCount = get(purchaseCount),
+            value = get(invoiceTotals.TOTAL)!!,
+            purchaseCount = get(invoiceTotals.PURCHASE_COUNT)!!,
             payment = toInvoicePayment()
         ).also { invoice ->
             invoice.restore(

@@ -51,15 +51,22 @@ class RecurringLaunchService(
             val launch = RecurringLaunch(recurringMovement, request.value)
             launchValidators.forEach { it.validate(launch) }
 
-            val reason = skipReason(recurringMovement, financialPeriod)
-
-            if (reason != null) {
-                skipped.add(SkippedRecurring(recurringMovement, reason))
-                continue
-            }
-
-            launched.add(launchOne(recurringMovement, financialPeriod, request.value))
+            launchUnlessSkipped(recurringMovement, financialPeriod, request.value, launched, skipped)
         }
+
+        return RecurringLaunchReport(launched, skipped)
+    }
+
+    @Transactional
+    fun launchAutomatically(
+        financialPeriod: FinancialPeriodReference,
+        recurringMovements: List<RecurringMovement>
+    ): RecurringLaunchReport {
+
+        val launched = mutableListOf<LaunchedRecurring>()
+        val skipped = mutableListOf<SkippedRecurring>()
+
+        recurringMovements.forEach { launchUnlessSkipped(it, financialPeriod, null, launched, skipped) }
 
         return RecurringLaunchReport(launched, skipped)
     }
@@ -84,6 +91,23 @@ class RecurringLaunchService(
         }
 
         return RecurringLaunchReport(launched, emptyList())
+    }
+
+    private fun launchUnlessSkipped(
+        recurringMovement: RecurringMovement,
+        financialPeriod: FinancialPeriodReference,
+        value: BigDecimal?,
+        launched: MutableList<LaunchedRecurring>,
+        skipped: MutableList<SkippedRecurring>
+    ) {
+
+        val reason = skipReason(recurringMovement, financialPeriod)
+
+        if (reason == null) {
+            launched.add(launchOne(recurringMovement, financialPeriod, value))
+        } else {
+            skipped.add(SkippedRecurring(recurringMovement, reason))
+        }
     }
 
     private fun launchOne(

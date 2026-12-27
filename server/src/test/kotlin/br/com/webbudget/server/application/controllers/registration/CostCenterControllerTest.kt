@@ -288,6 +288,45 @@ class CostCenterControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should create and rename a tree of three levels with names at the limit`() {
+
+        val names = listOf("a", "b", "c").map { it.repeat(150) }
+        val ids = names.fold(emptyList<String>()) { created, name -> created + createCostCenter(name, created.lastOrNull()) }
+
+        assertThat(fullNameOf(ids.last())).isEqualTo(names.joinToString(" > "))
+
+        val renamed = "d".repeat(150)
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/${ids.first()}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "$renamed", "active": true}""")
+            .exchange()
+            .expectStatus().isOk
+
+        assertThat(fullNameOf(ids.last())).isEqualTo(listOf(renamed, names[1], names[2]).joinToString(" > "))
+    }
+
+    private fun createCostCenter(name: String, parentId: String?): String {
+
+        val parent = parentId?.let { """, "parentCostCenter": "$it"""" }.orEmpty()
+
+        return restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "$name"$parent}""")
+            .exchange()
+            .expectStatus().isCreated
+            .returnResult()
+            .responseHeaders
+            .location!!
+            .path
+            .substringAfterLast('/')
+    }
+
+    private fun fullNameOf(id: String): String = costCenterRepository.findByExternalId(UUID.fromString(id))!!.fullName
+
+    @Test
     fun `should move a cost center to another parent and to the root`() {
 
         restTestClient.put()
@@ -445,7 +484,7 @@ class CostCenterControllerTest : BaseIntegrationTest() {
 
         val renamedParent = costCenterRepository.findByExternalId(carId)!!.apply { name = "Auto" }
 
-        runWhileOtherTransactionHoldsRename(renamedParent) { costCenterService.update(moved) }
+        runWhileOtherTransactionHolds({ costCenterService.update(renamedParent) }) { costCenterService.update(moved) }
 
         assertThat(costCenterRepository.findByExternalId(othersId)!!.fullName).isEqualTo("Auto > Outros")
         assertThat(costCenterRepository.findByExternalId(UUID.fromString(TAXES_ID))!!.fullName)
@@ -461,9 +500,69 @@ class CostCenterControllerTest : BaseIntegrationTest() {
 
         val renamedParent = costCenterRepository.findByExternalId(carId)!!.apply { name = "Auto" }
 
-        val createdId = runWhileOtherTransactionHoldsRename(renamedParent) { costCenterService.create(created) }
+        val createdId = runWhileOtherTransactionHolds({ costCenterService.update(renamedParent) }) { costCenterService.create(created) }
 
         assertThat(costCenterRepository.findByExternalId(createdId)!!.fullName).isEqualTo("Auto > Pecas")
+    }
+
+    @Test
+    fun `should rebuild the full name of a cost center created under a child while the root is renamed`() {
+
+        val taxes = findCostCenter(TAXES_ID)
+        val created = CostCenter(name = "Ipva", fullName = "Ipva", parent = taxes)
+        val renamedRoot = findCostCenter(CAR_ID).apply { name = "Auto" }
+
+        runWhileOtherTransactionHolds({ costCenterService.create(created) }) { costCenterService.update(renamedRoot) }
+
+        assertThat(fullNameOf(created.externalId.toString())).isEqualTo("Auto > Impostos > Ipva")
+    }
+
+    @Test
+    fun `should rename the root while a descendant with a lower id than its parent is edited`() {
+
+        val tires = createCostCenter("Pneus", null)
+        val wheels = createCostCenter("Rodas", CAR_ID)
+        costCenterService.update(findCostCenter(tires).apply { parent = findCostCenter(wheels) })
+
+        val wheelsId = findCostCenter(wheels).id!!
+        val editedTires = findCostCenter(tires).apply { description = "Aro 16" }
+        val renamedRoot = findCostCenter(CAR_ID).apply { name = "Auto" }
+
+        runWhileOtherTransactionHolds(
+            write = { costCenterRepository.lockAndFindFullName(wheelsId) },
+            writeBeforeCommit = { costCenterService.update(editedTires) }
+        ) { costCenterService.update(renamedRoot) }
+
+        assertThat(fullNameOf(tires)).isEqualTo("Auto > Rodas > Pneus")
+    }
+
+    @Test
+    fun `should rename a cost center with the same number of statements for any number of descendants`() {
+
+        val withOneDescendant = statementsToUpdate(CAR_ID) { it.name = "Auto" }
+
+        val wheels = createCostCenter("Rodas", TAXES_ID)
+        val tires = createCostCenter("Pneus", wheels)
+        createCostCenter("Seguro", CAR_ID)
+
+        assertThat(statementsToUpdate(CAR_ID) { it.name = "Veiculo" }).isEqualTo(withOneDescendant)
+        assertThat(fullNameOf(tires)).isEqualTo("Veiculo > Impostos > Rodas > Pneus")
+    }
+
+    @Test
+    fun `should move a cost center with the same number of statements for any depth of the new parent`() {
+
+        val wheels = createCostCenter("Rodas", TAXES_ID)
+        val tires = createCostCenter("Pneus", wheels)
+        val insurance = createCostCenter("Seguro", null)
+        createCostCenter("Franquia", insurance)
+        val fees = createCostCenter("Taxas", null)
+        createCostCenter("Multas", fees)
+
+        val underRoot = statementsToUpdate(insurance) { it.parent = findCostCenter(OTHERS_ID) }
+        val underLeaf = statementsToUpdate(fees) { it.parent = findCostCenter(tires) }
+
+        assertThat(underLeaf).isEqualTo(underRoot)
     }
 
     @Test
@@ -492,32 +591,49 @@ class CostCenterControllerTest : BaseIntegrationTest() {
         assertThat(rows).hasSize(4).doesNotHaveDuplicates()
     }
 
-    private fun <T> runWhileOtherTransactionHoldsRename(renamedParent: CostCenter, action: () -> T): T {
+    private fun findCostCenter(id: String): CostCenter = costCenterRepository.findByExternalId(UUID.fromString(id))!!
 
-        val renamed = CountDownLatch(1)
+    private fun statementsToUpdate(id: String, change: (CostCenter) -> Unit): Int {
+
+        val costCenter = findCostCenter(id).also(change)
+
+        queryCounter.reset()
+        costCenterService.update(costCenter)
+
+        return queryCounter.total()
+    }
+
+    private fun <T> runWhileOtherTransactionHolds(
+        write: () -> Unit,
+        writeBeforeCommit: () -> Unit = {},
+        action: () -> T
+    ): T {
+
+        val written = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val renamingPid = AtomicInteger()
+        val writingPid = AtomicInteger()
         val outcome = CompletableFuture<T>()
         val pool = Executors.newFixedThreadPool(2)
 
         try {
-            val renaming = pool.submit {
+            val writing = pool.submit {
                 transactionTemplate.execute {
-                    costCenterService.update(renamedParent)
-                    renamingPid.set(dsl.fetchOne("SELECT pg_backend_pid()")!!.get(0, Int::class.java))
-                    renamed.countDown()
+                    write()
+                    writingPid.set(dsl.fetchOne("SELECT pg_backend_pid()")!!.get(0, Int::class.java))
+                    written.countDown()
                     release.await(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    writeBeforeCommit()
                 }
             }
 
-            assertThat(renamed.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue()
+            assertThat(written.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue()
 
             pool.submit { runCatching(action).onSuccess(outcome::complete).onFailure(outcome::completeExceptionally) }
 
-            awaitUntil { outcome.isDone || isBlockedBy(renamingPid.get()) }
+            awaitUntil { outcome.isDone || isBlockedBy(writingPid.get()) }
             release.countDown()
 
-            renaming.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            writing.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             return outcome.get(FUTURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         } finally {
             release.countDown()

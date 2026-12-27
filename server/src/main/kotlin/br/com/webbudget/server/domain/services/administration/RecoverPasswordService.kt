@@ -3,7 +3,6 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
 import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAttempt
 import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_TOKEN
 import br.com.webbudget.server.infrastructure.config.security.RecoveryAttemptLimiter
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -17,7 +16,6 @@ import java.util.UUID
 private val logger = KotlinLogging.logger {}
 
 @Service
-@Transactional(readOnly = true)
 class RecoverPasswordService(
     private val userService: UserService,
     private val securityNoticeNotifier: SecurityNoticeNotifier,
@@ -63,31 +61,30 @@ class RecoverPasswordService(
         accountMailNotifier.notifyPasswordRecovery(user, recoverAttempt)
     }
 
-    @Transactional
     fun recover(newPassword: String, recoveryToken: UUID, userEmail: String) {
 
         val attempt = passwordRecoverAttemptRepository.findUnusedByTokenAndUserEmail(recoveryToken, userEmail)
-            ?: throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            ?: throw DomainException.invalidToken(userEmail)
 
         if (attempt.validity.isBefore(LocalDateTime.now())) {
             logger.debug { "Recover password token has expired on [${attempt.validity}]" }
-            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            throw DomainException.invalidToken(userEmail)
         }
 
         if (attempt.user.authProvider == AuthProvider.GOOGLE) {
-            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            throw DomainException.invalidToken(userEmail)
         }
 
         if (attempt.user.isMainAdmin()) {
-            throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
+            throw DomainException.invalidToken(userEmail)
         }
 
-        userService.updatePassword(attempt.user, newPassword)
+        userService.updatePassword(attempt.user, newPassword) { user ->
+            securityNoticeNotifier.notifyPasswordChanged(user, PasswordChangedBy.RECOVERY)
 
-        securityNoticeNotifier.notifyPasswordChanged(attempt.user, PasswordChangedBy.RECOVERY)
-
-        attempt.used = true
-        passwordRecoverAttemptRepository.update(attempt)
+            attempt.used = true
+            passwordRecoverAttemptRepository.update(attempt)
+        }
     }
 
     companion object {

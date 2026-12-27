@@ -3,8 +3,8 @@ package br.com.webbudget.server.infrastructure.repository.financial
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.PeriodDashboard
-import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
+import br.com.webbudget.server.jooq.financial.tables.references.INVOICE_TOTALS
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
@@ -38,7 +38,7 @@ class PeriodDashboardRepository(
     private val periods = FINANCIAL_PERIODS.`as`("financial_periods")
     private val movements = MOVEMENTS.`as`("movements")
     private val invoices = INVOICES.`as`("invoices")
-    private val purchases = CARD_PURCHASES.`as`("card_purchases")
+    private val invoiceTotals = INVOICE_TOTALS.`as`("invoice_totals")
     private val cards = CARDS.`as`("cards")
     private val costCenters = COST_CENTERS.`as`("cost_centers")
     private val parents = COST_CENTERS.`as`("parents")
@@ -109,40 +109,34 @@ class PeriodDashboardRepository(
         .fetch { record -> WindowPeriod(record.value1()!!, record.value2()!!, record.value3()!!) }
         .reversed()
 
-    fun findCardInvoices(financialPeriodIds: Collection<Long>): List<CardInvoice> {
-
-        val total = DSL.coalesce(DSL.sum(purchases.VALUE), BigDecimal.ZERO)
-
-        return dsl
-            .select(
-                cards.ID,
-                cards.EXTERNAL_ID,
-                cards.NAME,
-                cards.LAST_FOUR_DIGITS,
-                invoices.EXTERNAL_ID,
-                invoices.STATUS,
-                invoices.ID_FINANCIAL_PERIOD,
-                total
+    fun findCardInvoices(financialPeriodIds: Collection<Long>): List<CardInvoice> = dsl
+        .select(
+            cards.ID,
+            cards.EXTERNAL_ID,
+            cards.NAME,
+            cards.LAST_FOUR_DIGITS,
+            invoices.EXTERNAL_ID,
+            invoices.STATUS,
+            invoices.ID_FINANCIAL_PERIOD,
+            invoiceTotals.TOTAL
+        )
+        .from(invoices)
+        .join(cards).on(cards.ID.eq(invoices.ID_CARD))
+        .join(invoiceTotals).on(invoiceTotals.ID_INVOICE.eq(invoices.ID))
+        .where(invoices.ID_FINANCIAL_PERIOD.`in`(financialPeriodIds))
+        .orderBy(cards.NAME, cards.ID)
+        .fetch { record ->
+            CardInvoice(
+                cardId = record.value1()!!,
+                cardExternalId = record.value2()!!,
+                cardName = record.value3()!!,
+                lastFourDigits = record.value4()!!,
+                invoiceExternalId = record.value5()!!,
+                invoiceStatus = Invoice.Status.valueOf(record.value6()!!),
+                financialPeriodId = record.value7()!!,
+                purchases = record.value8()!!
             )
-            .from(invoices)
-            .join(cards).on(cards.ID.eq(invoices.ID_CARD))
-            .leftJoin(purchases).on(purchases.ID_INVOICE.eq(invoices.ID))
-            .where(invoices.ID_FINANCIAL_PERIOD.`in`(financialPeriodIds))
-            .groupBy(cards.ID, cards.EXTERNAL_ID, cards.NAME, cards.LAST_FOUR_DIGITS, invoices.ID, invoices.EXTERNAL_ID, invoices.STATUS, invoices.ID_FINANCIAL_PERIOD)
-            .orderBy(cards.NAME, cards.ID)
-            .fetch { record ->
-                CardInvoice(
-                    cardId = record.value1()!!,
-                    cardExternalId = record.value2()!!,
-                    cardName = record.value3()!!,
-                    lastFourDigits = record.value4()!!,
-                    invoiceExternalId = record.value5()!!,
-                    invoiceStatus = Invoice.Status.valueOf(record.value6()!!),
-                    financialPeriodId = record.value7()!!,
-                    purchases = record.value8()
-                )
-            }
-    }
+        }
 
     private fun Record.toPeriod(): PeriodDashboard.Period {
 
