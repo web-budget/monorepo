@@ -191,11 +191,12 @@ const submit = form.handleSubmit((submitted) => {
       <TriangleAlert />
       <AlertTitle>{{ $t('compartment.movement.negative') }}</AlertTitle>
     </Alert>
-    <div class="grid gap-1">
-      <InputField name="note" :label="$t('compartment.movement.note')" :maxlength="150" multiline />
-      <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
-        {{ (values.note as string).length }}/150
-      </span>
-    </div>
+    <InputField
+      name="note"
+      :label="$t('compartment.movement.note')"
+      :maxlength="150"
+      multiline
+      counter="below"
+    />
   </ActionDialog>
 </template>
