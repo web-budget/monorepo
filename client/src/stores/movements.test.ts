@@ -83,16 +83,19 @@ describe('useMovementsStore', () => {
     expect(store.pageResponse.content).toEqual([row])
   })
 
-  it('counts a situation with the same filters, without the text', async () => {
-    vi.mocked(movementsApi.findAll).mockResolvedValue(page)
+  it('counts every situation at once with the same filters and text', async () => {
+    vi.mocked(movementsApi.counts).mockResolvedValue({ open: 2, paid: 1, total: 3 })
     const store = useMovementsStore()
     store.filters = { type: 'EXPENSE' }
+    store.pageRequest.filterText = 'aluguel'
+    store.pageRequest.status = 'PAID'
 
-    await expect(store.count('PAID')).resolves.toBe(1)
+    await expect(store.counts()).resolves.toEqual({ OPEN: 2, PAID: 1, ALL: 3 })
 
-    expect(movementsApi.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({ statuses: ['PAID'], type: 'EXPENSE', size: 1 }),
+    expect(movementsApi.counts).toHaveBeenCalledWith(
+      expect.objectContaining({ filter: 'aluguel', statuses: undefined, type: 'EXPENSE' }),
     )
+    expect(movementsApi.findAll).not.toHaveBeenCalled()
   })
 
   it('counts what a draft of filters would give, with the situation and the text of the bar', async () => {

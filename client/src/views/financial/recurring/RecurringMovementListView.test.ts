@@ -5,6 +5,7 @@ import { recurringMovementsApi } from '@/api/recurringMovements'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
+  chooseBarOption,
   expectLimparToDefault,
   expectStandardBar,
   chooseRowAction,
@@ -14,7 +15,7 @@ import {
   settle,
   stateOf,
 } from '@/test/crud'
-import type { RecurringMovementQuery, RecurringMovementView } from '@/types'
+import type { RecurringMovementView } from '@/types'
 import RecurringMovementListView from '@/views/financial/recurring/RecurringMovementListView.vue'
 
 vi.mock('@/api/recurringMovements')
@@ -76,23 +77,15 @@ const energy = {
   active: false,
 } as RecurringMovementView
 
-const counts = { active: 4, finished: 1, all: 5 }
+const counts = { active: 4, finished: 1, total: 5 }
 
 function serve(content = [rent, phone, energy], total = content.length) {
-  vi.mocked(recurringMovementsApi.findAll).mockImplementation((query: RecurringMovementQuery) => {
-    if (query.size === 1) {
-      const key = query.ended === undefined ? 'all' : query.ended ? 'finished' : 'active'
-      return Promise.resolve(pageOf([], counts[key]))
-    }
-    return Promise.resolve(pageOf(content, total))
-  })
+  vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf(content, total))
+  vi.mocked(recurringMovementsApi.counts).mockResolvedValue(counts)
 }
 
 function listingCalls() {
-  return vi
-    .mocked(recurringMovementsApi.findAll)
-    .mock.calls.map(([query]) => query)
-    .filter((query) => query.size !== 1)
+  return vi.mocked(recurringMovementsApi.findAll).mock.calls.map(([query]) => query)
 }
 
 async function render(location?: string) {
@@ -158,11 +151,9 @@ describe('RecurringMovementListView', () => {
     await wrapper.find('input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
-    const countCalls = vi
-      .mocked(recurringMovementsApi.findAll)
-      .mock.calls.map(([query]) => query)
-      .filter((query) => query.size === 1)
-    expect(countCalls.slice(-3).map((query) => query.filter)).toEqual(['cel', 'cel', 'cel'])
+    expect(recurringMovementsApi.counts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: 'cel' }),
+    )
   })
 
   it('says how many were found with the noun of the footer', async () => {
@@ -360,6 +351,7 @@ describe('RecurringMovementListView', () => {
   it('removes one after confirmation', async () => {
     const { wrapper } = await render()
     vi.mocked(recurringMovementsApi.remove).mockResolvedValue(undefined)
+    vi.mocked(recurringMovementsApi.counts).mockClear()
     const dialog = useConfirmDialog()
 
     await chooseRowAction(wrapper, 0, 'Excluir')
@@ -369,6 +361,7 @@ describe('RecurringMovementListView', () => {
 
     expect(recurringMovementsApi.remove).toHaveBeenCalledWith('r-1')
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(recurringMovementsApi.counts).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('Recorrente excluído', {
       description: '“Aluguel” saiu da lista.',
       duration: 4000,
@@ -392,9 +385,8 @@ describe('RecurringMovementListView', () => {
   })
 
   it('invites to create the first one, shows no result and the load error', async () => {
-    vi.mocked(recurringMovementsApi.findAll).mockImplementation((query) =>
-      Promise.resolve(pageOf([], query.size === 1 ? 0 : 0)),
-    )
+    vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf([], 0))
+    vi.mocked(recurringMovementsApi.counts).mockResolvedValue({ active: 0, finished: 0, total: 0 })
     const { wrapper, router } = await mountView(RecurringMovementListView, 'recurring-movements')
     expect(stateOf(wrapper)).toBe('empty')
     expect(wrapper.text()).toContain('Nenhum recorrente ainda')
@@ -403,9 +395,7 @@ describe('RecurringMovementListView', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('recurring-movements.create')
 
-    vi.mocked(recurringMovementsApi.findAll).mockImplementation((query) =>
-      Promise.resolve(pageOf([], query.size === 1 ? 5 : 0)),
-    )
+    vi.mocked(recurringMovementsApi.counts).mockResolvedValue({ active: 5, finished: 0, total: 5 })
     const searched = await mountView(RecurringMovementListView, 'recurring-movements')
     await searched.wrapper.find('input').setValue('zzz')
     await searched.wrapper.find('input').trigger('keydown', { key: 'Enter' })
@@ -470,5 +460,33 @@ describe('RecurringMovementListView', () => {
       },
     )
     expect(query.sort).toBe('name,asc')
+  })
+
+  describe('the counts of the tabs', () => {
+    async function opened() {
+      const rendered = await render()
+      await settle()
+      vi.mocked(recurringMovementsApi.findAll).mockClear()
+      vi.mocked(recurringMovementsApi.counts).mockClear()
+      return rendered
+    }
+
+    it('asks for them once when the type changes, and not again on another tab', async () => {
+      const { wrapper } = await opened()
+
+      await chooseBarOption(wrapper, 'Tipo', 'Receita')
+      await settle()
+      expect(recurringMovementsApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: 'INCOME' }),
+      )
+      vi.mocked(recurringMovementsApi.findAll).mockClear()
+      await buttonWithText(wrapper, 'Todos').trigger('click')
+      await settle()
+
+      expect(recurringMovementsApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ ended: undefined, type: 'INCOME' }),
+      )
+      expect(recurringMovementsApi.counts).toHaveBeenCalledTimes(1)
+    })
   })
 })

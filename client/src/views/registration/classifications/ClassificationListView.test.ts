@@ -33,7 +33,7 @@ const classifications: ClassificationRow[] = [
 ]
 
 async function render(content = classifications, counts?: Record<string, number>) {
-  serveListing(vi.mocked(classificationsApi.findAll), content, content.length, counts)
+  serveListing(classificationsApi, content, content.length, counts)
   return mountView(ClassificationListView, 'classifications')
 }
 
@@ -207,7 +207,7 @@ describe('ClassificationListView', () => {
       'Não foi possível carregar as classificações',
     )
 
-    serveListing(vi.mocked(classificationsApi.findAll), classifications)
+    serveListing(classificationsApi, classifications)
     await wrapper.find('[data-state="error"] button').trigger('click')
     await flushPromises()
     expect(stateOf(wrapper)).toBeUndefined()
@@ -216,7 +216,7 @@ describe('ClassificationListView', () => {
 
   it('opens with the state of the URL, which stays there', async () => {
     const location = '/classifications?filter=Ab&status=ALL&page=2&size=50&sort=type,asc'
-    serveListing(vi.mocked(classificationsApi.findAll), classifications, 70)
+    serveListing(classificationsApi, classifications, 70)
 
     const { router } = await mountView(ClassificationListView, 'classifications', {}, {}, location)
 
