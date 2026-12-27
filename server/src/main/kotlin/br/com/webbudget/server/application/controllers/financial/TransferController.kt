@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
-import java.net.URI
 import java.util.UUID
 
 @RestController
@@ -72,8 +71,11 @@ class TransferController(
 
         val created = transferService.returnTransfer(findTransfer(id))
 
-        val location: URI = ServletUriComponentsBuilder.fromCurrentRequest()
-            .replacePath("/private/v1/financial/transfers/{id}")
+        val request = ServletUriComponentsBuilder.fromCurrentRequest()
+        val transfers = request.build().pathSegments.dropLast(2)
+
+        val location = request.replacePath(null)
+            .pathSegment(*transfers.toTypedArray(), "{id}")
             .buildAndExpand(created)
             .toUri()
 
