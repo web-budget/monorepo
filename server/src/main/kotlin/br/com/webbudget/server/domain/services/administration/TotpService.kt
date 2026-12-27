@@ -20,10 +20,8 @@ import dev.samstevens.totp.secret.SecretGenerator
 import dev.samstevens.totp.time.SystemTimeProvider
 import dev.samstevens.totp.util.Utils.getDataUriForImage
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 
 @Service
-@Transactional(readOnly = true)
 class TotpService(
     private val userRepository: UserRepository,
     private val ipAttemptLimiter: IpAttemptLimiter,
@@ -37,7 +35,6 @@ class TotpService(
 
     fun generateSecret(): String = secretGenerator.generate()
 
-    @Transactional
     fun enroll(user: User): TotpEnrollment {
 
         if (user.totpEnabled) {
@@ -51,7 +48,6 @@ class TotpService(
         return TotpEnrollment(secret, qrCodeDataUri(user.email, secret))
     }
 
-    @Transactional
     fun confirmEnrollment(user: User, code: String, clientIp: String) {
 
         if (user.totpEnabled) {
