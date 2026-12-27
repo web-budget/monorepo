@@ -10,6 +10,8 @@ import br.com.webbudget.server.jooq.financial.tables.references.PAYMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
+import br.com.webbudget.server.utilities.assertTotal
+import br.com.webbudget.server.utilities.postJson
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -860,23 +862,12 @@ class MovementControllerTest : BaseIntegrationTest() {
             }
     }
 
-    private fun assertTotal(query: String, expected: Int) {
-        restTestClient.get()
-            .uri("$ENDPOINT_URL?$query")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(expected)
-    }
+    private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$ENDPOINT_URL?$query", expected)
 
     private fun balanceOf(walletId: Long): BigDecimal =
         dsl.select(WALLETS.CURRENT_BALANCE).from(WALLETS).where(WALLETS.ID.eq(walletId)).fetchSingle().value1()!!
 
-    private fun createMovement(body: String) = restTestClient.post()
-        .uri(ENDPOINT_URL)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun createMovement(body: String) = restTestClient.postJson(ENDPOINT_URL, body)
 
     private fun pay(movement: String, wallet: String = WALLET, discount: String? = null) = restTestClient.patch()
         .uri("$ENDPOINT_URL/$movement/pay")

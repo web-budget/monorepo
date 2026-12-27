@@ -21,6 +21,7 @@ import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.utilities.contents
 import br.com.webbudget.server.utilities.findByUserEmail
+import br.com.webbudget.server.utilities.postLogin
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import dev.samstevens.totp.time.SystemTimeProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -738,7 +739,7 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
         .exchange()
 
     private fun postLogin(email: String, password: String): ResponseSpec =
-        post("login", """{"email": "$email", "password": "$password"}""")
+        restTestClient.postLogin(email, password, mapOf("X-Forwarded-For" to address))
 
     private fun post(path: String, body: String): ResponseSpec = restTestClient.post()
         .uri("$AUTH_URL/$path")

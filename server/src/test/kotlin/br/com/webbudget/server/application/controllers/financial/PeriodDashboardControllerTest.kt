@@ -1,6 +1,8 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.utilities.createMovement
+import br.com.webbudget.server.utilities.insertPeriod
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -354,15 +356,8 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
         return restTestClient.get().uri("$ENDPOINT_URL$query").exchange()
     }
 
-    private fun insertPeriod(id: Long, name: String, startingAt: LocalDate, endingAt: LocalDate, status: String) {
-        dsl.execute(
-            """
-            INSERT INTO registration.financial_periods (id, external_id, version, created_on, name, starting_at, ending_at, status)
-            VALUES (?, gen_random_uuid(), 0, now(), ?, ?, ?, ?)
-            """.trimIndent(),
-            id, name, startingAt, endingAt, status
-        )
-    }
+    private fun insertPeriod(id: Long, name: String, startingAt: LocalDate, endingAt: LocalDate, status: String) =
+        dsl.insertPeriod(id, name, startingAt, endingAt, status)
 
     private fun insertCostCenter(id: Long, name: String, parentId: Long, expenseBudget: String?, incomeBudget: String?) {
         dsl.execute(
@@ -400,16 +395,7 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
     }
 
     private fun createMovement(name: String, type: String, value: String) {
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$DECEMBER",
-                 "classification": "$EXPENSE_CLASSIFICATION", "costCenter": "$HEALTH"}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, DECEMBER, EXPENSE_CLASSIFICATION, HEALTH)
             .expectStatus().isCreated
     }
 

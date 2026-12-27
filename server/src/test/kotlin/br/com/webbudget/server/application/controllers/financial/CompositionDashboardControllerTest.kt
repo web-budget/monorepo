@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.utilities.insertPeriod
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -296,15 +297,8 @@ class CompositionDashboardControllerTest : BaseIntegrationTest() {
     private fun composition(year: String): ResponseSpec =
         restTestClient.get().uri("$ENDPOINT_URL?year=$year").exchange()
 
-    private fun insertPeriod(id: Long, name: String, startingAt: LocalDate, endingAt: LocalDate) {
-        dsl.execute(
-            """
-            INSERT INTO registration.financial_periods (id, external_id, version, created_on, name, starting_at, ending_at, status)
-            VALUES (?, gen_random_uuid(), 0, now(), ?, ?, ?, 'OPEN')
-            """.trimIndent(),
-            id, name, startingAt, endingAt
-        )
-    }
+    private fun insertPeriod(id: Long, name: String, startingAt: LocalDate, endingAt: LocalDate) =
+        dsl.insertPeriod(id, name, startingAt, endingAt)
 
     private fun insertCostCenter(id: Long, name: String, parentId: Long) {
         dsl.execute(

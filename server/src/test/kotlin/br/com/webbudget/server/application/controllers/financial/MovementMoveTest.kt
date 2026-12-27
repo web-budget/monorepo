@@ -4,6 +4,8 @@ import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.createMovement
+import br.com.webbudget.server.utilities.insertPeriod
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -243,18 +245,8 @@ class MovementMoveTest : BaseIntegrationTest() {
         move(UUID.randomUUID().toString()).expectStatus().isForbidden
     }
 
-    private fun insertPeriod(id: Long, name: String, startingAt: String, endingAt: String, status: String, externalId: String) {
-        dsl.insertInto(FINANCIAL_PERIODS)
-            .set(FINANCIAL_PERIODS.ID, id)
-            .set(FINANCIAL_PERIODS.EXTERNAL_ID, UUID.fromString(externalId))
-            .set(FINANCIAL_PERIODS.VERSION, 0.toShort())
-            .set(FINANCIAL_PERIODS.CREATED_ON, java.time.LocalDateTime.now())
-            .set(FINANCIAL_PERIODS.NAME, name)
-            .set(FINANCIAL_PERIODS.STARTING_AT, LocalDate.parse(startingAt))
-            .set(FINANCIAL_PERIODS.ENDING_AT, LocalDate.parse(endingAt))
-            .set(FINANCIAL_PERIODS.STATUS, status)
-            .execute()
-    }
+    private fun insertPeriod(id: Long, name: String, startingAt: String, endingAt: String, status: String, externalId: String) =
+        dsl.insertPeriod(id, name, LocalDate.parse(startingAt), LocalDate.parse(endingAt), status, UUID.fromString(externalId))
 
     private fun move(movement: String, target: String? = null): ResponseSpec {
 
@@ -284,18 +276,8 @@ class MovementMoveTest : BaseIntegrationTest() {
     private fun createMovement(name: String, value: String, period: String, type: String = "EXPENSE", dueDate: String? = null): String {
 
         val classification = if (type == "INCOME") INCOME else EXPENSE
-        val due = dueDate?.let { """, "dueDate": "$it"""" } ?: ""
 
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$period",
-                 "classification": "$classification", "costCenter": "$COST_CENTER"$due}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, period, classification, COST_CENTER, dueDate = dueDate)
             .expectStatus().isCreated
 
         return dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.NAME.eq(name)).fetchSingle().externalId.toString()

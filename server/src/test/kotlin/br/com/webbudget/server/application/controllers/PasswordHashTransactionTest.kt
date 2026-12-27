@@ -8,6 +8,7 @@ import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.utilities.findByUserEmail
+import br.com.webbudget.server.utilities.postLogin
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 class PasswordHashTransactionTest : BaseIntegrationTest() {
 
@@ -139,12 +141,8 @@ class PasswordHashTransactionTest : BaseIntegrationTest() {
         assertThat(passwordHashProbe.hashesHoldingAConnection()).isZero()
     }
 
-    private fun postLogin(email: String, password: String, address: String) = restTestClient.post()
-        .uri("/private/v1/auth/login")
-        .header("X-Forwarded-For", address)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"email": "$email", "password": "$password"}""")
-        .exchange()
+    private fun postLogin(email: String, password: String, address: String): ResponseSpec =
+        restTestClient.postLogin(email, password, mapOf("X-Forwarded-For" to address))
 
     private fun changeOwnPassword() = restTestClient.patch()
         .uri("/private/v1/auth/password")

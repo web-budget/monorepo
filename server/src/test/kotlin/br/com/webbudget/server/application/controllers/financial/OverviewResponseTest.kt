@@ -1,7 +1,8 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
-import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.createMovement
+import br.com.webbudget.server.utilities.insertPeriod
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
@@ -14,7 +15,6 @@ import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHO
 import org.springframework.test.context.jdbc.SqlMergeMode
 import org.springframework.test.context.jdbc.SqlMergeMode.MergeMode.MERGE
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.UUID
 
 @Sql("/sql/registration/clear-tables.sql")
@@ -131,16 +131,7 @@ class OverviewResponseTest : BaseIntegrationTest() {
 
         val externalId = UUID.nameUUIDFromBytes("period-$id".toByteArray())
 
-        dsl.insertInto(FINANCIAL_PERIODS)
-            .set(FINANCIAL_PERIODS.ID, id)
-            .set(FINANCIAL_PERIODS.EXTERNAL_ID, externalId)
-            .set(FINANCIAL_PERIODS.VERSION, 0.toShort())
-            .set(FINANCIAL_PERIODS.CREATED_ON, LocalDateTime.now())
-            .set(FINANCIAL_PERIODS.NAME, name)
-            .set(FINANCIAL_PERIODS.STARTING_AT, LocalDate.parse(startingAt))
-            .set(FINANCIAL_PERIODS.ENDING_AT, LocalDate.parse(endingAt))
-            .set(FINANCIAL_PERIODS.STATUS, status)
-            .execute()
+        dsl.insertPeriod(id, name, LocalDate.parse(startingAt), LocalDate.parse(endingAt), status, externalId)
 
         return externalId.toString()
     }
@@ -158,18 +149,8 @@ class OverviewResponseTest : BaseIntegrationTest() {
     private fun createMovement(name: String, type: String, value: String, period: String, paid: Boolean = true) {
 
         val classification = if (type == "INCOME") INCOME else EXPENSE
-        val payment = if (paid) """, "payment": {"wallet": "$WALLET"}""" else ""
 
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$period",
-                 "classification": "$classification", "costCenter": "$COST_CENTER"$payment}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, period, classification, COST_CENTER, WALLET.takeIf { paid })
             .expectStatus().isCreated
     }
 
