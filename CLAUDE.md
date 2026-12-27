@@ -388,7 +388,12 @@ Traga a `main` para a branch da tarefa por **merge**, nunca por rebase. Antes, v
 
 ### CI
 
-**Não espere o CI do PR.** As checagens locais são as do CI (que só roda o job da camada mudada) e rodam antes do push: no client, `corepack pnpm lint`, `corepack pnpm build` (que inclui o `type-check`) e `corepack pnpm test:coverage`, as três mesmo quando só os testes mudaram; no server, `./gradlew koverXmlReport koverVerify`. Depois, abra o PR, vincule, confira a issue e o milestone e reporte, sem `gh pr checks --watch` nem laço de espera: o usuário avisa quando algo falha. Vale também para a sessão que leva uma stack inteira.
+**Onde as checagens rodam:**
+
+- **PR de uma issue** (subtarefa ou avulsa): localmente, antes de abrir o PR, e são as mesmas do CI (que só roda o job da camada mudada). No client, `corepack pnpm lint`, `corepack pnpm build` (que inclui o `type-check`) e `corepack pnpm test:coverage`, as três mesmo quando só os testes mudaram; no server, `./gradlew koverXmlReport koverVerify`.
+- **PR da tarefa para a `main`**: só no CI. Não rode as checagens localmente nem ao abrir o PR nem ao trazer a `main` para a branch da tarefa e resolver conflitos, mesmo onde o `CLAUDE.md` da camada as pede antes do PR: o trabalho já foi testado nos PRs das subtarefas. Faça o push, deixe o CI rodar e corrija uma falha pelo log dele.
+
+**Não espere o CI do PR.** Abra o PR, vincule, confira a issue e o milestone e reporte, sem `gh pr checks --watch` nem laço de espera: o usuário avisa quando algo falha. Vale também para a sessão que leva uma stack inteira.
 
 ## Escrevendo corpos de issue e PR
 
