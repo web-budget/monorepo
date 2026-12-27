@@ -30,6 +30,7 @@ class ImportLinkPool(
 
         return pool(import, line).filter { candidate -> (candidate.kind to candidate.id) !in used }
     }
+
     fun resolve(line: ImportLine, reference: ImportLinkReference): ImportCandidate {
 
         val taken = usedTargets(line.import, line)

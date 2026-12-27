@@ -2,9 +2,9 @@ package br.com.webbudget.server.domain.services.financial
 
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.OfxTransaction
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
-import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -45,7 +45,7 @@ internal object ImportLinePairing {
             }
     }
 
-    internal fun pairRefunds(
+    fun pairRefunds(
         transactions: List<OfxTransaction>,
         pairs: MutableMap<Int, LinePairing>,
         keyOf: (OfxTransaction) -> String = { ImportNameMemory.normalize(it.name) }
@@ -129,7 +129,7 @@ internal object ImportLinePairing {
 
     private fun sameAmount(first: BigDecimal, second: BigDecimal): Boolean = first.abs().compareTo(second.abs()) == 0
 
-    internal class LinePairing(
+    class LinePairing(
         val reason: String,
         val otherIndex: Int
     )

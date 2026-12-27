@@ -39,7 +39,7 @@ internal abstract class ImportSuggestionRules {
         return true
     }
 
-    protected fun sameValueMovement(line: ImportLine, movements: List<ImportCandidate>, state: ImportSuggestionState): ImportCandidate? {
+    private fun sameValueMovement(line: ImportLine, movements: List<ImportCandidate>, state: ImportSuggestionState): ImportCandidate? {
 
         val periodOfTheLine = estimateOfTheLine(line, movements.filter { it.estimated }, state)?.financialPeriod?.id
 
@@ -49,7 +49,7 @@ internal abstract class ImportSuggestionRules {
         }
     }
 
-    protected fun estimateOfTheLine(line: ImportLine, estimates: List<ImportCandidate>, state: ImportSuggestionState): ImportCandidate? {
+    private fun estimateOfTheLine(line: ImportLine, estimates: List<ImportCandidate>, state: ImportSuggestionState): ImportCandidate? {
 
         if (state.import.isCard) {
             return estimates.firstOrNull()
@@ -60,10 +60,10 @@ internal abstract class ImportSuggestionRules {
             .maxByOrNull { it.financialPeriod!!.startingAt }
     }
 
-    protected fun linkMemory(key: String, state: ImportSuggestionState): ImportNameMemory? =
+    private fun linkMemory(key: String, state: ImportSuggestionState): ImportNameMemory? =
         state.context.memories[key]?.takeIf { it.action == ImportAction.LINK }
 
-    protected fun recurringMovements(line: ImportLine, recurringId: Long, state: ImportSuggestionState): List<ImportCandidate> {
+    private fun recurringMovements(line: ImportLine, recurringId: Long, state: ImportSuggestionState): List<ImportCandidate> {
 
         val movementType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
 
@@ -72,7 +72,7 @@ internal abstract class ImportSuggestionRules {
         }
     }
 
-    protected fun linkWithMemory(line: ImportLine, candidate: ImportCandidate, memory: ImportNameMemory, state: ImportSuggestionState) {
+    private fun linkWithMemory(line: ImportLine, candidate: ImportCandidate, memory: ImportNameMemory, state: ImportSuggestionState) {
         link(line, candidate, state)
         line.fromMemory = true
         memory.displayName?.let { line.name = it }
@@ -98,7 +98,7 @@ internal abstract class ImportSuggestionRules {
     protected fun sameName(candidate: ImportCandidate, key: String, state: ImportSuggestionState): Boolean =
         matchesKey(candidate.name, key, state)
 
-    protected fun matchesKey(name: String, key: String, state: ImportSuggestionState): Boolean {
+    private fun matchesKey(name: String, key: String, state: ImportSuggestionState): Boolean {
 
         val normalized = state.names.of(name)
         val displayKey = state.context.memories[key]?.displayName?.let { state.names.of(it) }

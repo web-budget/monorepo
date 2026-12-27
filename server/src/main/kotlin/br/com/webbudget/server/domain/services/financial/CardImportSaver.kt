@@ -194,6 +194,7 @@ class CardImportSaver(
         }
 
         line.previousValue = null
+        line.previousEstimated = false
     }
 
     private fun undoLaunch(line: ImportLine) {

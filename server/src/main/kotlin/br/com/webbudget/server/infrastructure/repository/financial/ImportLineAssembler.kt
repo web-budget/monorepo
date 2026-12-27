@@ -26,11 +26,11 @@ class ImportLineAssembler(
 ) {
 
     val lines = IMPORT_LINES.`as`("import_lines")
-    val costCenters = COST_CENTERS.`as`("cost_centers")
-    val classifications = CLASSIFICATIONS.`as`("classifications")
-    val targetWallets = WALLETS.`as`("target_wallets")
-    val targetCompartments = COMPARTMENTS.`as`("target_compartments")
-    val createdCompartmentMovements = COMPARTMENT_MOVEMENTS.`as`("created_compartment_movements")
+    private val costCenters = COST_CENTERS.`as`("cost_centers")
+    private val classifications = CLASSIFICATIONS.`as`("classifications")
+    private val targetWallets = WALLETS.`as`("target_wallets")
+    private val targetCompartments = COMPARTMENTS.`as`("target_compartments")
+    private val createdCompartmentMovements = COMPARTMENT_MOVEMENTS.`as`("created_compartment_movements")
 
     fun selectJoined() = joinReferences(dsl.select().from(lines))
 
@@ -138,7 +138,6 @@ class ImportLineAssembler(
         idCreatedTransfer?.let { ImportCandidateKind.TRANSFER to it },
         idCreatedRecurring?.let { ImportCandidateKind.RECURRING to it }
     )
-
 }
 
 internal fun ImportLinesRecord.targetKey(): Pair<ImportCandidateKind, Long>? = when {

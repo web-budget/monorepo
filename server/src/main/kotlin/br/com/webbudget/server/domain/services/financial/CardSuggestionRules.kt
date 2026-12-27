@@ -92,7 +92,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
         }
 
         line.action = ImportAction.CREATE_RECURRING
-        applyMemory(line, state.context.memories[key])
+        state.applyMemory(line, state.context.memories[key])
 
         return true
     }

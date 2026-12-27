@@ -169,7 +169,6 @@ class ImportLineRepository(
             lines.ACTION.eq(ImportAction.COMPARTMENT.name).and(lines.ID_TARGET_COMPARTMENT.isNull)
         )
     }
-
 }
 
 data class ImportLineCriteria(

@@ -9,32 +9,32 @@ import br.com.webbudget.server.domain.entities.financial.ImportSuggestionContext
 import br.com.webbudget.server.domain.entities.financial.Movement
 
 internal class ImportSuggestionState(
-        val import: Import,
-        val context: ImportSuggestionContext,
-        val names: NormalizedNames
-    ) {
+    val import: Import,
+    val context: ImportSuggestionContext,
+    val names: NormalizedNames
+) {
 
-        val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
+    val imported = ImportedLineIndex(context.importedBefore, import.isCard, names)
 
-        private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
+    private val used = mutableSetOf<Pair<ImportCandidateKind, Long>>()
 
-        fun isFree(candidate: ImportCandidate): Boolean = (candidate.kind to candidate.id) !in used
+    fun isFree(candidate: ImportCandidate): Boolean = (candidate.kind to candidate.id) !in used
 
-        fun use(candidate: ImportCandidate) {
-            used.add(candidate.kind to candidate.id)
+    fun use(candidate: ImportCandidate) {
+        used.add(candidate.kind to candidate.id)
+    }
+
+    fun applyMemory(line: ImportLine, memory: ImportNameMemory?) {
+
+        if (memory == null) {
+            return
         }
+
+        val classificationType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
+
+        line.fromMemory = true
+        memory.displayName?.let { line.name = it }
+        line.costCenter = memory.costCenter
+        line.classification = memory.classification?.takeIf { it.type == classificationType }
     }
-
-internal fun applyMemory(line: ImportLine, memory: ImportNameMemory?) {
-
-    if (memory == null) {
-        return
-    }
-
-    val classificationType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
-
-    line.fromMemory = true
-    memory.displayName?.let { line.name = it }
-    line.costCenter = memory.costCenter
-    line.classification = memory.classification?.takeIf { it.type == classificationType }
 }

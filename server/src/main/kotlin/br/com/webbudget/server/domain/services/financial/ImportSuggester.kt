@@ -77,6 +77,6 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
 
         line.action = ImportAction.CREATE
 
-        applyMemory(line, state.context.memories[key])
+        state.applyMemory(line, state.context.memories[key])
     }
 }
