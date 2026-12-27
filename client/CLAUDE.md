@@ -119,6 +119,8 @@ Antes de escrever um utilitário, procure em `src/composables/` e `src/utils/`. 
 - Busca em lista no client usa `utils/comboboxSearch.ts`, que ignora maiúsculas e acentos.
 - Schemas e telas de senha usam `utils/passwordRules.ts`, que inclui o limite de 72 bytes do server.
 - Pagamento e desconto seguem o `utils/paymentAmounts.ts` (um deriva do outro, nunca abaixo de zero). No movimento estimado os dois campos são independentes e o valor do movimento é a soma deles.
+- O corte do celular (768px) é o `useCompact()`, nunca um `useMediaQuery` com a largura à mão.
+- As opções `{ value, label }` de centro de custo, carteira, cartão, período e registro com nome vêm de `utils/choices.ts`; só um rótulo próprio da tela é montado nela.
 - O `cn` é o de `@/lib/utils`.
 
 ### Componentes
@@ -197,6 +199,7 @@ As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as
 
 - `MoneyField` e `DateInput` entregam ao formulário um número e uma data ISO `yyyy-mm-dd` (ou vazio), sem passar pelo UTC. O calendário do `DateInput` abre só pelo botão, nunca no clique nem no foco.
 - `ComboboxField` e `FilterCombobox` são cascas sobre o `ComboboxPicker` (`components/forms/`); o trecho achado na busca é destacado em `font-semibold`, nunca com o marca-texto.
+- O contador de caracteres é a prop `counter` do `InputField` (`below` ou `beside`), junto com o `maxlength`; no `multiline` o `maxlength` só limita a digitação com `hard-limit`.
 
 **Validação.** O `InputField` valida ao sair do campo e, depois do primeiro erro, a cada mudança; o `SelectField` valida ao escolher. O texto abaixo do campo é só da validação do próprio campo, e o `FormItem` cresce para baixo sem desalinhar a linha. Ao enviar com erro, o foco vai para o primeiro campo inválido.
 
@@ -211,6 +214,7 @@ O `entity` que as telas passam aos composables é o prefixo do i18n da entidade,
 - **Lista:** `PageContainer` > `PageHeader` (título, descrição e o "Criar") > `SearchControls` > `ServerErrorAlert` (só para erro de remoção) > `ListState` ou `ItemsTable`, com o `useCrudList`. O `listState` e o `busy` dele decidem o que aparece, **para o vazio não piscar antes de a carga terminar**, e toda lista mostra as contagens das abas. As contagens saem num pedido só (`GET <lista>/counts`), em paralelo com a lista, na abertura, na busca, na troca de filtro, na mudança externa da URL e depois de uma ação; paginar, ordenar e trocar de aba não recontam (uma lista fora do `useCrudList` usa o `useTabChange` sobre o `useListPage`). O estado vive na URL (veja [Filtros na URL](#filtros-na-url)).
 - **Formulário:** `FormCard` com um `FormSection` por seção. Na edição, o primeiro bloco é o `StatusSection` (na criação não aparece, porque todo registro nasce ativo); os outros booleanos usam o `StatusToggle`. O que desabilita os campos enquanto carrega é o `loadingRecord`, não o `loading` do store, que a busca de um seletor também acende.
 - **`useCrudForm`:** **criar em sequência:** depois de criar, a tela fica no formulário de criação, limpo, com o foco no primeiro campo e o toast, sem navegar para o detalhe. Uma tela de criação própria segue a mesma regra; a exceção precisa ser decidida pelo usuário. Depois de **editar**, a tela vai para o detalhe com `detailAfterUpdate`. Sair com alterações abre "Sair sem salvar?" (`useDiscardGuard`); rotas públicas passam sem pergunta, para o fim de sessão e o 403 não ficarem presos no diálogo, e recarregar ou fechar a aba não é guardado. O que depende de uma carga (período, carteira, cartão) vem do `createDefaults`, que roda de novo depois de criar.
+- **Tela de configuração** (um registro só, sem lista): o `useConfigurationForm` carrega, envia, descarta e guarda a saída.
 - **Todo campo atrás de um `v-if` passa `keepValuesOnUnmount: true` ao `useForm` e entra num grupo do `useConditionalFields(form, [{ fields, visible }])`:** o vee-validate apaga o valor de um campo que desmonta, e sem o composable os padrões se perdem. Com ele, esconder o campo descarta o que foi digitado e mostrá-lo de novo traz o valor inicial do último `resetForm`.
 - **Erro do servidor:** toda chamada da tela passa pelo `useServerErrors().run()`, que manda as mensagens para o `ServerErrorAlert` e marca o erro como tratado, **então não há toast**. Um erro sobre um campo também marca o campo, sem repetir o texto embaixo.
 - **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar, salvo no estado de erro: o caminho de volta é o breadcrumb.
@@ -305,4 +309,4 @@ O estilo é o **Caderno verde**, sobre o Tailwind 4, sem arquivo de configuraç�
 - **Use os tokens, não cores fixas.** Não use `text-white`, `bg-black/…` nem as cores do Tailwind (`emerald-600`): o texto sobre `destructive` é `text-destructive-foreground`, o fundo do diálogo é o `--popover`, e o status vem das variantes do `Badge`. As exceções de propósito são o `GoogleMark`, com as cores da marca do Google, e o `bg-white` do QR code do TOTP, que precisa de fundo claro para ser lido.
 - **O tema escuro é a classe `dark` no `<html>`**, aplicada pelo store `appearance` (`light`, `dark` ou `system`, o padrão).
 - **Componente novo do shadcn-vue:** a CLI só acha o alias `@/*` com um `compilerOptions.paths` no `tsconfig.json` da raiz, que aqui só tem referências. Acrescente-o à mão antes do comando, rode `pnpm dlx shadcn-vue@latest add <componente>` e **desfaça o `tsconfig.json`** depois. Confira o resultado: a CLI importa o `cn` de um pacote `cn` e os ícones do `@lucide/vue` (troque por `@/lib/utils` e `lucide-vue-next` e tire os dois do `package.json`), e o código gerado vem com aspas duplas (rode o Prettier nele).
-- **Gráficos:** `chart.js` e `vue-chartjs`; um gráfico registra só os componentes do Chart.js que usa e lê as cores dos tokens.
+- **Gráficos:** `chart.js` e `vue-chartjs`; um gráfico registra só os componentes do Chart.js que usa e lê as cores dos tokens pelo `useChartTheme`, que também dá o formatador de inteiros.
