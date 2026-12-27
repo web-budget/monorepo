@@ -1,13 +1,8 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { toTypedSchema } from '@/schemas/typedSchema'
-import { installZodErrorMap } from '@/schemas/zodErrorMap'
 
 describe('toTypedSchema', () => {
-  beforeAll(() => {
-    installZodErrorMap()
-  })
-
   const schema = z.object({
     name: z.string().min(1),
     tags: z.array(z.object({ label: z.string().min(1) })),

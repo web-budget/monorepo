@@ -126,13 +126,26 @@ class TotpAuthenticationTest : BaseIntegrationTest() {
 
         assertThat(totpEnabled(user)).isFalse()
 
+        var sessionCookie = ""
+
         post("totp/verify", """{"email": "$EMAIL", "password": "$PASSWORD", "code": "${codeFor(secret)}"}""")
             .expectStatus().isOk
-            .expectHeader().values("Set-Cookie") { cookies -> assertThat(cookies.any { it.startsWith("JSESSIONID=") }).isTrue() }
+            .expectHeader().values("Set-Cookie") { cookies -> sessionCookie = cookies.first { it.startsWith("JSESSIONID=") } }
             .expectBody()
             .jsonPath("$.email").isEqualTo(EMAIL)
+            .jsonPath("$.totpEnabled").isEqualTo(true)
 
         assertThat(totpEnabled(user)).isTrue()
+
+        sessionCookies.header = sessionCookie.substringBefore(";")
+
+        restTestClient.get()
+            .uri("$AUTH_URL/session")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.email").isEqualTo(EMAIL)
+            .jsonPath("$.totpEnabled").isEqualTo(true)
     }
 
     @Test

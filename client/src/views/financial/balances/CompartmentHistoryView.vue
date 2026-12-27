@@ -176,6 +176,7 @@ const columns = computed(() => [
   },
   {
     field: 'note',
+    truncate: true,
     header: t('compartment.history.table-columns.note'),
     mobile: 'line' as const,
     mobileLabel: false,

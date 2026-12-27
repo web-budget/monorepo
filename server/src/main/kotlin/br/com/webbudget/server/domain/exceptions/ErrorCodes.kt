@@ -7,6 +7,7 @@ object ErrorCodes {
     const val CONFLICTING_PROPERTIES = "conflicting-properties"
     const val CONCURRENT_UPDATE = "concurrent-update"
     const val BAD_REQUEST = "bad-request"
+    const val FILE_TOO_LARGE = "file-too-large"
     const val DATA_INTEGRITY_VIOLATION = "data-integrity-violation"
     const val DUPLICATED_RECORD = "duplicated-record"
     const val INTERNAL_ERROR = "internal-error"
@@ -34,6 +35,7 @@ object ErrorCodes {
     const val ACCOUNT_WITHOUT_PASSWORD = "account_without_password"
     const val INVALID_GOOGLE_LINK_TOKEN = "invalid_google_link_token"
     const val SELF_ACTION_NOT_ALLOWED = "self-action-not-allowed"
+    const val MAIN_ADMIN_CANNOT_BE_DELETED = "main-admin-cannot-be-deleted"
     const val INVALID_USER_STATUS_TRANSITION = "invalid-user-status-transition"
     const val DEMO_MODE = "demo_mode"
 

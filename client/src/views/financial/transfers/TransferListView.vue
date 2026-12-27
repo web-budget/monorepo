@@ -133,12 +133,14 @@ const columns = computed(() => [
   },
   {
     field: 'fromWallet',
+    truncate: true,
     header: t('transfer.table-columns.from'),
     sortable: true,
     mobile: 'title' as const,
   },
   {
     field: 'toWallet',
+    truncate: true,
     header: t('transfer.table-columns.to'),
     sortable: true,
     mobile: 'hide' as const,
@@ -152,6 +154,7 @@ const columns = computed(() => [
   },
   {
     field: 'description',
+    truncate: true,
     header: t('transfer.table-columns.note'),
     mobile: 'line' as const,
     mobileLabel: false,

@@ -80,16 +80,15 @@ describe('WalletDetailView', () => {
     expect(wrapper.findAll('h2').map((title) => title.text())).toEqual(['Identificação'])
   })
 
-  it('shows only the actions while the wallet is loading', async () => {
+  it('shows the skeleton and no actions while the wallet is loading', async () => {
     vi.mocked(walletsApi.findById).mockReturnValue(new Promise(() => undefined))
 
     const { wrapper } = await mountView(WalletDetailView, 'wallets', { id: 'w-1' })
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('dl').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="detail-footer"]').exists()).toBe(false)
-    expect(buttonWithText(wrapper, 'Editar')).toBeDefined()
-    expect(buttonWithText(wrapper, 'Excluir')).toBeDefined()
   })
 
   describe('the balance link', () => {
@@ -180,5 +179,9 @@ describe('WalletDetailView', () => {
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
       'O recurso solicitado não existe',
     )
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(false)
+    expect(wrapper.find('a').text()).toBe('Voltar')
+    expect(wrapper.find('a').attributes('href')).toBe('/wallets')
   })
 })

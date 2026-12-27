@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -17,7 +17,9 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
-class AccountActivationServiceTest : BaseIntegrationTest() {
+class AccountActivationServiceTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var userRepository: UserRepository

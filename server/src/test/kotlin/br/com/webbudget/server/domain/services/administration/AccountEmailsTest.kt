@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.AccountActivationAttempt
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
 import br.com.webbudget.server.domain.entities.administration.Language
@@ -21,7 +21,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
-class AccountEmailsTest : BaseIntegrationTest() {
+class AccountEmailsTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var dsl: DSLContext

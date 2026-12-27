@@ -13,6 +13,7 @@ import MoneyInput from '@/components/forms/MoneyInput.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -271,7 +272,7 @@ async function launch() {
       >
         <template #cell-name="{ item }">
           <span
-            :class="['inline-flex items-center gap-3', isLaunchedIn(item) && 'opacity-60']"
+            :class="['inline-flex items-center gap-3 md:flex', isLaunchedIn(item) && 'opacity-60']"
             data-slot="launch-name"
           >
             <Checkbox
@@ -281,7 +282,9 @@ async function launch() {
               @click.stop
               @update:model-value="(checked) => store.toggle(item, checked === true)"
             />
-            <span class="font-medium">{{ item.name }}</span>
+            <TruncatedText primary>
+              <span class="font-medium">{{ item.name }}</span>
+            </TruncatedText>
             <InstallmentBadge
               v-if="item.installments != null && item.nextInstallment != null"
               :installment="item.nextInstallment"

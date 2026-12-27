@@ -64,6 +64,10 @@ class MovementRepository(
         .fetchOne()
         ?.toMovement()
 
+    fun findByIds(ids: Collection<Long>): List<Movement> = selectJoined()
+        .where(movements.ID.`in`(ids))
+        .fetch { record -> record.toMovement() }
+
     fun findAll(filter: MovementCriteria, today: LocalDate, pageable: Pageable): PagedModel<Movement> {
 
         val overdue = movements.STATUS.eq(Movement.Status.OPEN.name).and(movements.DUE_DATE.lt(today))
@@ -153,16 +157,6 @@ class MovementRepository(
         }
         .mapValues { entry -> entry.value.toMap() }
 
-    fun sumPaidValueByType(financialPeriodId: Long): Map<Movement.Type, BigDecimal> = dsl
-        .select(movements.TYPE, DSL.sum(payments.VALUE_PAID))
-        .from(movements)
-        .join(payments).on(payments.ID_MOVEMENT.eq(movements.ID))
-        .where(movements.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
-        .and(payments.METHOD.eq(Payment.Method.WALLET.name))
-        .groupBy(movements.TYPE)
-        .fetch()
-        .associate { record -> Movement.Type.valueOf(record.value1()!!) to (record.value2() ?: BigDecimal.ZERO) }
-
     fun sumPaidOnCard(financialPeriodId: Long): BigDecimal = dsl
         .select(DSL.coalesce(DSL.sum(payments.VALUE_PAID), BigDecimal.ZERO))
         .from(movements)
@@ -234,9 +228,9 @@ class MovementRepository(
         return movement
     }
 
-    fun delete(movement: Movement) {
+    fun deleteAll(movements: List<Movement>) {
         dsl.deleteFrom(MOVEMENTS)
-            .where(MOVEMENTS.ID.eq(movement.id))
+            .where(MOVEMENTS.ID.`in`(movements.map { it.id }))
             .execute()
     }
 

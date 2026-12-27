@@ -35,10 +35,9 @@ class TransferRepository(
         .fetchOne()
         ?.toTransfer()
 
-    fun findById(id: Long): Transfer? = selectTransfers()
-        .where(transfers.ID.eq(id))
-        .fetchOne()
-        ?.toTransfer()
+    fun findByIds(ids: Collection<Long>): List<Transfer> = selectTransfers()
+        .where(transfers.ID.`in`(ids))
+        .fetch { record -> record.toTransfer() }
 
     fun findAll(criteria: TransferCriteria, pageable: Pageable): PagedModel<Transfer> {
 

@@ -3,7 +3,9 @@ package br.com.webbudget.server.application.controllers.advice
 import br.com.webbudget.server.BaseIntegrationTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.MediaType
+import org.springframework.util.LinkedMultiValueMap
 
 class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
 
@@ -184,7 +186,7 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should keep the default handling for malformed bodies`() {
+    fun `should answer a malformed body as a bad request`() {
 
         restTestClient.post()
             .uri("$ENDPOINT_URL/validation")
@@ -192,9 +194,88 @@ class ExceptionHandlerAdviceTest : BaseIntegrationTest() {
             .body("{not json")
             .exchange()
             .expectStatus().isBadRequest
+            .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+    }
+
+    @Test
+    fun `should answer an unsupported method as a bad request`() {
+
+        restTestClient.delete()
+            .uri("$ENDPOINT_URL/domain")
+            .exchange()
+            .expectStatus().isEqualTo(405)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+    }
+
+    @Test
+    fun `should answer a missing parameter as a bad request`() {
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/required-parameter")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+    }
+
+    @Test
+    fun `should answer an unsupported media type as a bad request`() {
+
+        restTestClient.post()
+            .uri("$ENDPOINT_URL/validation")
+            .contentType(MediaType.TEXT_PLAIN)
+            .body("name")
+            .exchange()
+            .expectStatus().isEqualTo(415)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("bad-request")
+    }
+
+    @Test
+    fun `should answer an upload above the limit with its own error`() {
+
+        val oversized = object : ByteArrayResource(ByteArray(FILE_ABOVE_LIMIT_SIZE)) {
+            override fun getFilename() = "oversized.ofx"
+        }
+        val parts = LinkedMultiValueMap<String, Any>().apply { add("file", oversized) }
+
+        restTestClient.post()
+            .uri("/private/v1/financial/imports")
+            .contentType(MediaType.MULTIPART_FORM_DATA)
+            .body(parts)
+            .exchange()
+            .expectStatus().isEqualTo(413)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("file-too-large")
+    }
+
+    @Test
+    fun `should answer an unknown route as a resource not found`() {
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/unknown-route")
+            .exchange()
+            .expectStatus().isNotFound
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("resource-not-found")
+    }
+
+    @Test
+    fun `should answer a server side failure of the framework as an internal error`() {
+
+        restTestClient.get()
+            .uri("$ENDPOINT_URL/missing-path-variable")
+            .exchange()
+            .expectStatus().isEqualTo(500)
+            .expectBody()
+            .jsonPath("$.error").isEqualTo("internal-error")
     }
 
     companion object {
         private const val ENDPOINT_URL = "/private/v1/error-probe"
+        private const val FILE_ABOVE_LIMIT_SIZE = 6 * 1024 * 1024
     }
 }

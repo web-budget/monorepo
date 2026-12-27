@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { catalogs } from './catalogs'
 import enUS from './en_US.json'
-import { i18n, SUPPORTED_LOCALES } from './index'
+import { i18n, isLocaleLoaded, loadLocale, SUPPORTED_LOCALES } from './index'
 import ptBR from './pt_BR.json'
 
 function entriesOf(messages: object, prefix = ''): [string, string][] {
@@ -19,6 +20,21 @@ describe('i18n', () => {
   it('starts in Brazilian Portuguese', () => {
     expect(i18n.global.locale.value).toBe('pt-BR')
     expect(i18n.global.availableLocales).toEqual(expect.arrayContaining([...SUPPORTED_LOCALES]))
+  })
+
+  it('downloads a catalog only while it is missing', async () => {
+    const download = vi.spyOn(catalogs, 'en-US')
+
+    await loadLocale('en-US')
+    expect(download).not.toHaveBeenCalled()
+
+    i18n.global.setLocaleMessage('en-US', {} as typeof ptBR)
+    expect(isLocaleLoaded('en-US')).toBe(false)
+    await loadLocale('en-US')
+
+    expect(download).toHaveBeenCalledOnce()
+    expect(i18n.global.t('form.save', {}, { locale: 'en-US' })).toBe('Save')
+    download.mockRestore()
   })
 
   it('translates a message', () => {

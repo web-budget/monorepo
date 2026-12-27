@@ -53,6 +53,8 @@ import java.util.concurrent.atomic.AtomicInteger
 @TotpAndGoogleEnabled
 class GoogleAuthenticationTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var successHandler: GoogleLoginSuccessHandler
 

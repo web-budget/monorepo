@@ -16,6 +16,7 @@ import InvoiceRowActions from '@/components/invoices/InvoiceRowActions.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,8 @@ const cards = ref<CardListView[]>([])
 const counts = ref<Partial<Record<InvoiceStatusFilter, number | null>>>({})
 const loadFailed = ref(false)
 const initializing = ref(true)
+let countedScope: string | undefined
+let latestCountRequest = 0
 
 const statuses: InvoiceStatusFilter[] = ['ALL', 'OPEN', 'CLOSED', 'PAID']
 const statusOptions = [
@@ -85,15 +88,27 @@ function applyDefaultPeriod() {
 }
 
 async function loadCounts() {
+  const request = ++latestCountRequest
   const entries = await Promise.all(
     statuses.map(async (status) => [status, await store.count(status)] as const),
   )
-  counts.value = Object.fromEntries(entries)
+  if (request === latestCountRequest) {
+    counts.value = Object.fromEntries(entries)
+  }
+}
+
+function recountOnScopeChange() {
+  const scope = JSON.stringify([filters.value.period ?? '', filters.value.card ?? ''])
+  if (scope !== countedScope) {
+    countedScope = scope
+    void loadCounts()
+  }
 }
 
 async function reload() {
   await ready
   writeRoute()
+  recountOnScopeChange()
   loadFailed.value = !(await loadErrors.run(store.findAll))
   initializing.value = false
 }
@@ -103,10 +118,7 @@ const closing = useCloseInvoice(async () => {
   void loadCounts()
 })
 
-onMounted(async () => {
-  await reload()
-  void loadCounts()
-})
+onMounted(reload)
 
 const busy = computed(() => loading.value || initializing.value)
 const dirty = computed(
@@ -322,10 +334,12 @@ function createPeriod() {
         @row-selected="({ data }) => openDetail(data)"
       >
         <template #cell-name="{ item }">
-          {{ item.card.name }}
-          <span class="text-muted-foreground font-mono text-xs"
-            >••{{ item.card.lastFourDigits }}</span
-          >
+          <span class="md:flex md:items-center md:gap-1">
+            <TruncatedText primary>{{ `${item.card.name} ` }}</TruncatedText>
+            <span class="text-muted-foreground shrink-0 font-mono text-xs"
+              >••{{ item.card.lastFourDigits }}</span
+            >
+          </span>
         </template>
         <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>
         <template #cell-purchaseCount="{ item }">

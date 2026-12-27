@@ -7,6 +7,7 @@ import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { USER_STATUS_OPTIONS } from '@/components/listing/statusOptions'
@@ -185,12 +186,16 @@ onMounted(() => store.findRoles().catch(() => undefined))
             <UserAvatar :name="item.name" />
             <span class="grid min-w-0">
               <span class="font-medium">
-                {{ item.name }}
-                <span v-if="isOwnAccount(item)" class="text-muted-foreground text-xs font-normal">
-                  {{ $t('users.you') }}
-                </span>
+                <TruncatedText primary>
+                  {{ item.name }}
+                  <span v-if="isOwnAccount(item)" class="text-muted-foreground text-xs font-normal">
+                    {{ $t('users.you') }}
+                  </span>
+                </TruncatedText>
               </span>
-              <span class="text-muted-foreground text-xs font-normal">{{ item.email }}</span>
+              <span class="text-muted-foreground text-xs font-normal">
+                <TruncatedText>{{ item.email }}</TruncatedText>
+              </span>
             </span>
           </span>
         </template>

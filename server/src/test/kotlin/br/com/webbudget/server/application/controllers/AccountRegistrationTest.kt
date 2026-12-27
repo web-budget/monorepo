@@ -27,6 +27,8 @@ import java.util.UUID
 
 class AccountRegistrationTest : BaseIntegrationTest() {
 
+    override val checksMail = true
+
     @Autowired
     private lateinit var userService: UserService
 

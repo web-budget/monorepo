@@ -7,6 +7,7 @@ import br.com.webbudget.server.infrastructure.repository.financial.ReliabilityRe
 import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.math.RoundingMode
 
 @Service
@@ -21,16 +22,21 @@ class OverviewService(
 
     fun overview(year: Int?): Overview {
 
-        val accumulated = accumulatedService.accumulate().accumulated
+        val periodFlows = periodFlowRepository.findAll()
+        val periodsOfTheCut = periodFlows.filter { year == null || it.year == year }
+
+        val accumulated = accumulatedService.accumulate(periodFlows).accumulated
         val costOfLiving = reliabilityRepository.medianExpenseOfClosedPeriods()
         val months = instanceSettingsService.reserveMonths()
         val walletBalances = reliabilityRepository.sumWalletTotals()
+        val adjustments = reliabilityRepository.summarizeAdjustments(year)
+        val expenses = reliabilityRepository.sumExpenses(year)
 
         return Overview(
-            years = periodFlowRepository.findYears(),
-            totals = periodFlowRepository.sumTotals(year),
-            resultByYear = periodFlowRepository.sumByYear(),
-            periods = periodFlowRepository.findPeriods(year),
+            years = periodFlows.map { it.year }.distinct(),
+            totals = totals(periodsOfTheCut, periodFlowRepository.sumCardToPay(year)),
+            resultByYear = resultByYear(periodFlows),
+            periods = periodsOfTheCut,
             accumulated = accumulated,
             costOfLiving = costOfLiving,
             reserve = Overview.Reserve(
@@ -42,17 +48,42 @@ class OverviewService(
                 accumulated = accumulated,
                 balancesTotal = walletBalances.total,
                 walletCount = walletBalances.count,
-                initialBalances = reliabilityRepository.sumInitialBalances(),
-                adjustmentsTotal = reliabilityRepository.sumAdjustmentsNet(),
-                adjustments = reliabilityRepository.sumAdjustments(year),
+                initialBalances = adjustments.initialBalances,
+                adjustmentsTotal = adjustments.total,
+                adjustments = adjustments.ofTheYear,
                 generic = Overview.Generic(
-                    value = reliabilityRepository.sumGenericExpenses(year),
-                    total = reliabilityRepository.sumExpenses(year),
+                    value = expenses.generic,
+                    total = expenses.total,
                     classifications = reliabilityRepository.findGenericClassifications()
                 )
             )
         )
     }
+
+    private fun totals(periodFlows: List<Overview.PeriodFlow>, cardToPay: BigDecimal): Overview.Totals {
+
+        val withMovement = periodFlows.filter { it.hasMovement }
+
+        return Overview.Totals(
+            revenues = periodFlows.sumOf { it.revenues },
+            expenses = periodFlows.sumOf { it.expenses },
+            redPeriods = withMovement.count { it.result.signum() < 0 },
+            periodsWithMovement = withMovement.size,
+            cardToPay = cardToPay
+        )
+    }
+
+    private fun resultByYear(periodFlows: List<Overview.PeriodFlow>): List<Overview.YearResult> = periodFlows
+        .groupBy { it.year }
+        .filterValues { flowsOfTheYear -> flowsOfTheYear.any { it.hasMovement } }
+        .map { (year, flowsOfTheYear) ->
+            Overview.YearResult(
+                year = year,
+                revenues = flowsOfTheYear.sumOf { it.revenues },
+                expenses = flowsOfTheYear.sumOf { it.expenses },
+                provisional = flowsOfTheYear.any { it.financialPeriod.isOpen() }
+            )
+        }
 
     companion object {
         private const val MONEY_SCALE = 2

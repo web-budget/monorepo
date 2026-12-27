@@ -7,7 +7,9 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.CONCURRENT_UPDATE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.DATA_INTEGRITY_VIOLATION
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.DUPLICATED_RECORD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAILED
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.FILE_TOO_LARGE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INTERNAL_ERROR
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.RESOURCE_NOT_FOUND
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.NonTransientDataAccessException
@@ -98,6 +100,26 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
         )
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(problem)
     }
+
+    override fun createResponseEntity(
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest
+    ): ResponseEntity<Any> {
+        if (body is ProblemDetail && body.properties?.get("error") == null) {
+            body.setProperty("error", defaultErrorOf(statusCode))
+        }
+        return super.createResponseEntity(body, headers, statusCode, request)
+    }
+
+    private fun defaultErrorOf(status: HttpStatusCode): String =
+        when {
+            status == HttpStatus.CONTENT_TOO_LARGE -> FILE_TOO_LARGE
+            status == HttpStatus.NOT_FOUND -> RESOURCE_NOT_FOUND
+            status.is5xxServerError -> INTERNAL_ERROR
+            else -> BAD_REQUEST
+        }
 
     private fun sqlStateOf(exception: Throwable): String? =
         generateSequence(exception) { it.cause }

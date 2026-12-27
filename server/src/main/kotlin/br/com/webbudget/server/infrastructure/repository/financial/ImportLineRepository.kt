@@ -264,17 +264,22 @@ class ImportLineRepository(
     }
 
     fun updateResult(line: ImportLine) {
-        dsl.update(IMPORT_LINES)
-            .set(IMPORT_LINES.ID_CREATED_MOVEMENT, line.createdMovementId)
-            .set(IMPORT_LINES.ID_CREATED_PURCHASE, line.createdPurchaseId)
-            .set(IMPORT_LINES.ID_CREATED_TRANSFER, line.createdTransferId)
-            .set(IMPORT_LINES.ID_CREATED_RECURRING, line.createdRecurringId)
-            .set(IMPORT_LINES.ID_CREATED_COMPARTMENT_MOVEMENT, line.createdCompartmentMovementId)
-            .set(IMPORT_LINES.COMPARTMENT_NAME, line.compartmentName)
-            .set(IMPORT_LINES.PREVIOUS_VALUE, line.previousValue)
-            .where(IMPORT_LINES.ID.eq(line.id))
-            .execute()
+        resultUpdate(line).execute()
     }
+
+    fun updateResults(lines: List<ImportLine>) {
+        dsl.batch(lines.map { resultUpdate(it) }).execute()
+    }
+
+    private fun resultUpdate(line: ImportLine) = dsl.update(IMPORT_LINES)
+        .set(IMPORT_LINES.ID_CREATED_MOVEMENT, line.createdMovementId)
+        .set(IMPORT_LINES.ID_CREATED_PURCHASE, line.createdPurchaseId)
+        .set(IMPORT_LINES.ID_CREATED_TRANSFER, line.createdTransferId)
+        .set(IMPORT_LINES.ID_CREATED_RECURRING, line.createdRecurringId)
+        .set(IMPORT_LINES.ID_CREATED_COMPARTMENT_MOVEMENT, line.createdCompartmentMovementId)
+        .set(IMPORT_LINES.COMPARTMENT_NAME, line.compartmentName)
+        .set(IMPORT_LINES.PREVIOUS_VALUE, line.previousValue)
+        .where(IMPORT_LINES.ID.eq(line.id))
 
     private fun ImportLineCriteria.toCondition(): Condition = DSL.and(
         listOfNotNull(

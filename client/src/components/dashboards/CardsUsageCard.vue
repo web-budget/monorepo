@@ -5,6 +5,7 @@ import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import MiniBars from '@/components/dashboards/MiniBars.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
+import TruncatedText from '@/components/listing/TruncatedText.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
 import type { PeriodCard } from '@/types'
 
@@ -70,8 +71,10 @@ function bars(card: PeriodCard) {
       </span>
     </template>
     <template #cell-name="{ item }">
-      {{ item.name }}
-      <span class="text-muted-foreground font-mono">••{{ item.lastFourDigits }}</span>
+      <span class="md:flex md:items-center md:gap-1">
+        <TruncatedText primary>{{ `${item.name} ` }}</TruncatedText>
+        <span class="text-muted-foreground shrink-0 font-mono">••{{ item.lastFourDigits }}</span>
+      </span>
     </template>
     <template #cell-invoiceStatus="{ item }">
       <InvoiceStatusBadge v-if="item.invoiceStatus !== null" :status="item.invoiceStatus" />

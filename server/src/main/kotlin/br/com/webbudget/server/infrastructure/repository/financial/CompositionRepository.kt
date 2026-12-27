@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
 import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.infrastructure.repository.inYear
 import br.com.webbudget.server.jooq.financial.tables.references.REPORT_LINES
 import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIONS
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
@@ -12,7 +13,6 @@ import org.jooq.DatePart
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
-import java.time.LocalDate
 import java.util.UUID
 
 @Repository
@@ -53,7 +53,7 @@ class CompositionRepository(
         .from(lines)
         .join(periods).on(periods.ID.eq(lines.ID_FINANCIAL_PERIOD))
         .join(tree).on(tree.ID_COST_CENTER.eq(lines.ID_COST_CENTER))
-        .where(isOfType(Movement.Type.EXPENSE).and(inYear(year)))
+        .where(isOfType(Movement.Type.EXPENSE).and(periods.ENDING_AT.inYear(year)))
         .groupBy(tree.ID_ANCESTOR)
         .fetch { record -> CostCenterValue(record.value1()!!, record.value2()!!) }
 
@@ -63,7 +63,7 @@ class CompositionRepository(
         .join(periods).on(periods.ID.eq(lines.ID_FINANCIAL_PERIOD))
         .join(classifications).on(classifications.ID.eq(lines.ID_CLASSIFICATION))
         .join(costCenters).on(costCenters.ID.eq(lines.ID_COST_CENTER))
-        .where(isOfType(Movement.Type.EXPENSE).and(inYear(year)))
+        .where(isOfType(Movement.Type.EXPENSE).and(periods.ENDING_AT.inYear(year)))
         .groupBy(classifications.EXTERNAL_ID, classifications.NAME, costCenters.EXTERNAL_ID)
         .fetch { record ->
             ClassificationValue(record.value1()!!, record.value2()!!, record.value3()!!, record.value4()!!)
@@ -74,7 +74,7 @@ class CompositionRepository(
         .from(lines)
         .join(periods).on(periods.ID.eq(lines.ID_FINANCIAL_PERIOD))
         .join(classifications).on(classifications.ID.eq(lines.ID_CLASSIFICATION))
-        .where(isOfType(Movement.Type.INCOME).and(inYear(year)))
+        .where(isOfType(Movement.Type.INCOME).and(periods.ENDING_AT.inYear(year)))
         .groupBy(classifications.EXTERNAL_ID, classifications.NAME)
         .fetch { record -> ClassificationValue(record.value1()!!, record.value2()!!, null, record.value3()!!) }
 
@@ -82,7 +82,7 @@ class CompositionRepository(
         .select(classifications.EXTERNAL_ID, classifications.NAME, occurredYear, occurredMonth, DSL.sum(lines.VALUE))
         .from(lines)
         .join(classifications).on(classifications.ID.eq(lines.ID_CLASSIFICATION))
-        .where(isOfType(Movement.Type.EXPENSE).and(occurredIn(year)))
+        .where(isOfType(Movement.Type.EXPENSE).and(lines.OCCURRED_ON.inYear(year)))
         .groupBy(classifications.EXTERNAL_ID, classifications.NAME, occurredYear, occurredMonth)
         .fetch { record ->
             MonthValue(record.value1()!!, record.value2()!!, record.value3()!!, record.value4()!!, record.value5()!!)
@@ -91,16 +91,9 @@ class CompositionRepository(
     fun findMonthsWithMovement(year: Int?): List<Month> = dsl
         .selectDistinct(occurredYear, occurredMonth)
         .from(lines)
-        .where(occurredIn(year))
+        .where(lines.OCCURRED_ON.inYear(year))
         .fetch { record -> Month(record.value1()!!, record.value2()!!) }
 
     private fun isOfType(type: Movement.Type): Condition = lines.TYPE.eq(type.name)
 
-    private fun inYear(year: Int?): Condition = year
-        ?.let { periods.ENDING_AT.between(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) }
-        ?: DSL.noCondition()
-
-    private fun occurredIn(year: Int?): Condition = year
-        ?.let { lines.OCCURRED_ON.between(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) }
-        ?: DSL.noCondition()
 }

@@ -5,6 +5,7 @@ web-budget:
     enabled: false
   security:
     admin-default-password: test-admin-password
+    bcrypt-strength: 4
     login:
       max-attempts: 1000
       base-duration: 60s

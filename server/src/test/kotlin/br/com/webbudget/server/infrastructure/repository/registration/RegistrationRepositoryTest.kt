@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.repository.registration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.registration.Card
 import br.com.webbudget.server.domain.entities.registration.Classification
 import br.com.webbudget.server.domain.entities.registration.CostCenter
@@ -17,7 +17,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Sql("/sql/registration/clear-tables.sql")
-class RegistrationRepositoryTest : BaseIntegrationTest() {
+class RegistrationRepositoryTest : BaseContextTest() {
 
     @Autowired
     private lateinit var walletRepository: WalletRepository
