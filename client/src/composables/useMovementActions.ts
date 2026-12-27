@@ -16,7 +16,10 @@ interface MovementTarget {
   financialPeriod?: { id: string; name: string }
 }
 
-export function useMovementActions(reload: () => Promise<unknown> | unknown) {
+export function useMovementActions(
+  reload: () => Promise<unknown> | unknown,
+  onValueInformed: (movement: MovementView) => void = () => {},
+) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
   const { messages, run } = useServerErrors()
@@ -27,6 +30,7 @@ export function useMovementActions(reload: () => Promise<unknown> | unknown) {
   const payTarget = ref<MovementTarget | null>(null)
   const undoTarget = ref<MovementView | null>(null)
   const informValueTarget = ref<MovementTarget | null>(null)
+  let informValueOpening = 0
 
   function openPay(target: MovementTarget) {
     payErrors.clear()
@@ -67,20 +71,34 @@ export function useMovementActions(reload: () => Promise<unknown> | unknown) {
   }
 
   function openInformValue(target: MovementTarget) {
+    informValueOpening++
     informValueErrors.clear()
     informValueTarget.value = target
   }
 
   function closeInformValue() {
+    informValueOpening++
     informValueTarget.value = null
   }
 
   async function informValue(target: Pick<MovementTarget, 'id'>, value: number) {
-    if (await informValueErrors.run(() => store.informValue(target.id, value))) {
-      closeInformValue()
-      showSuccess('movement.toast.value-informed')
-      await reload()
+    const opening = informValueOpening
+    informValueErrors.clear()
+    let informed: MovementView
+    try {
+      informed = await store.informValue(target.id, value)
+    } catch (error) {
+      if (opening === informValueOpening) {
+        await informValueErrors.run(() => Promise.reject(error))
+      }
+      return
     }
+    if (opening === informValueOpening) {
+      closeInformValue()
+    }
+    showSuccess('movement.toast.value-informed')
+    onValueInformed(informed)
+    await reload()
   }
 
   async function openUndo(target: Pick<MovementTarget, 'id'>) {
