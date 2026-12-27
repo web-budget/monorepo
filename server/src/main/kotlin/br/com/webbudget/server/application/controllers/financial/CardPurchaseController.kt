@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.CardPurchaseMapper
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseCreateForm
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseFilter
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -65,10 +65,7 @@ class CardPurchaseController(
 
         val created = cardPurchaseService.create(cardPurchaseMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

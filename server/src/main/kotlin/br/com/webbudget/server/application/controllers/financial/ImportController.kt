@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.ImportMapper
 import br.com.webbudget.server.application.payloads.financial.ImportCandidateView
 import br.com.webbudget.server.application.payloads.financial.ImportCountsView
@@ -44,7 +45,6 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -78,10 +78,7 @@ class ImportController(
 
         val created = importService.create(import, file.bytes)
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.accepted().location(location).body(ImportCreatedView(created))
     }

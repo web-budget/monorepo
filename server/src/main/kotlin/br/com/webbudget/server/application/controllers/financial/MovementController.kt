@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.MovementMapper
 import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
 import br.com.webbudget.server.application.payloads.financial.MovementCountsView
@@ -32,7 +33,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.time.LocalDate
 import java.util.UUID
 
@@ -79,10 +79,7 @@ class MovementController(
             form.payment?.let { movementMapper.mapToDomain(it) }
         )
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

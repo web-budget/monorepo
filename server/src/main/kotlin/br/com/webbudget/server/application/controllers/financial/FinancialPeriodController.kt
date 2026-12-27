@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.RecurringMovementMapper
 import br.com.webbudget.server.application.mappers.registration.FinancialPeriodMapper
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodCountsView
@@ -29,7 +30,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -86,10 +86,7 @@ class FinancialPeriodController(
 
         val created = financialPeriodService.create(financialPeriodMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created.externalId)
-            .toUri()
+        val location = locationOf(created.externalId)
 
         val view = FinancialPeriodCreatedView(recurringMovementMapper.mapToView(created.recurringLaunch))
 

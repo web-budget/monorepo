@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.registration
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.registration.ClassificationMapper
 import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.ClassificationCreateForm
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -59,10 +59,7 @@ class ClassificationController(
 
         val created = classificationService.create(classificationMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

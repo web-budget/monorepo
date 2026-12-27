@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.WalletEntryMapper
 import br.com.webbudget.server.application.payloads.financial.TransferFilter
 import br.com.webbudget.server.application.payloads.financial.TransferForm
@@ -61,10 +62,7 @@ class TransferController(
 
         val created = transferService.transfer(walletEntryMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

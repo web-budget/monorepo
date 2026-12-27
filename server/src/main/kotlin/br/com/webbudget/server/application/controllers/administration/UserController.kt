@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.administration
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.administration.UserMapper
 import br.com.webbudget.server.application.payloads.administration.PasswordChangeForm
 import br.com.webbudget.server.application.payloads.administration.UserApproveForm
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -73,10 +73,7 @@ class UserController(
         val toCreate = userMapper.mapToDomain(form)
         val created = userService.createAccount(toCreate, form.roles.toRoleNames(), form.sendActivationEmail)
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

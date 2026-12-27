@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.registration.CompartmentMapper
 import br.com.webbudget.server.application.payloads.registration.CompartmentCreateForm
 import br.com.webbudget.server.application.payloads.registration.CompartmentUpdateForm
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -50,10 +50,7 @@ class CompartmentController(
 
         val created = compartmentService.create(compartmentMapper.mapToDomain(form, findWallet(id)))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{compartmentId}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }

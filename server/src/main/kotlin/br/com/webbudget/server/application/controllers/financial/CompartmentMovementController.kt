@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.CompartmentMovementMapper
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementCreatedView
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementForm
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -75,10 +75,7 @@ class CompartmentMovementController(
 
         val result = compartmentMovementService.move(compartmentMovementMapper.mapToDomain(form, compartment))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{movementId}")
-            .buildAndExpand(result.movement.externalId)
-            .toUri()
+        val location = locationOf(result.movement.externalId)
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .location(location)
