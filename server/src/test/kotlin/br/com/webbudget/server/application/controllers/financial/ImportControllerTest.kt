@@ -196,9 +196,68 @@ class ImportControllerTest : ImportTestSupport() {
         assertFailure("card-statement.ofx", "card-statement-on-wallet", wallet = WALLET)
         assertFailure("not-an-ofx.txt", "invalid-ofx-file", wallet = WALLET)
         assertFailure("investment-statement.ofx", "unsupported-ofx-type", wallet = WALLET)
-        assertFailure("long-memo.ofx", "import-processing-failed", card = CARD, content = longMemoOfx())
+        assertFailure("huge-amount.ofx", "import-processing-failed", card = CARD, content = hugeAmountOfx())
 
         upload("account-statement.ofx", wallet = WALLET)
+    }
+
+    @Test
+    fun `should import every line when a memo is longer than the column that stores it`() {
+
+        val id = upload(
+            "long-memo.ofx",
+            card = CARD,
+            content = statement(
+                Entry("1", "2024-11-03", "-45.90", "L".repeat(600)),
+                Entry("2", "2024-11-04", "-59.90", "Loja Exemplo")
+            )
+        )
+
+        assertImportReady(id, lines = 2)
+        assertThat(lines(id).map { it["description"] }).containsExactly("L".repeat(500), "Loja Exemplo")
+    }
+
+    @Test
+    fun `should import every line when the fit id takes up to the 255 characters of the ofx standard`() {
+
+        val id = upload(
+            "long-fit-id.ofx",
+            card = CARD,
+            content = statement(
+                Entry("9".repeat(122), "2024-11-03", "-45.90", "Loja Exemplo"),
+                Entry("9".repeat(247), "2024-11-04", "-59.90", "Outra Loja Exemplo"),
+                Entry("3", "2024-11-05", "-10.00", "Padaria Exemplo")
+            )
+        )
+
+        assertImportReady(id, lines = 3)
+    }
+
+    @Test
+    fun `should refuse the file when the fit id is longer than the ofx standard allows`() {
+
+        assertFailure(
+            "too-long-fit-id.ofx",
+            "invalid-ofx-file",
+            card = CARD,
+            content = statement(Entry("9".repeat(248), "2024-11-03", "-45.90", "Loja Exemplo"))
+        )
+    }
+
+    @Test
+    fun `should recognize a line with a long memo that was already imported`() {
+
+        val content = accountStatement(Entry("9".repeat(122), "2024-11-03", "-45.90", "M".repeat(600)))
+
+        val first = upload("first-long.ofx", wallet = WALLET, content = content)
+
+        patchLine(first, lines(first).single(), """{"action": "IGNORE"}""").expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$first/save").exchange().expectStatus().isOk
+
+        val second = upload("second-long.ofx", wallet = WALLET, content = content)
+
+        assertThat(lines(second).single()["alreadyImported"]).isEqualTo(true)
     }
 
     @Test
@@ -722,13 +781,19 @@ class ImportControllerTest : ImportTestSupport() {
         *(1..count).map { index -> Entry("$index", "2024-11-%02d".format(index % 28 + 1), "-10.00", "Compra Exemplo $index") }.toTypedArray()
     )
 
-    private fun longMemoOfx(): ByteArray = String(resource("card-statement.ofx"), Charsets.UTF_8)
-        .replace("Loja Internacional Exemplo", "L".repeat(600))
-        .toByteArray()
+    private fun hugeAmountOfx(): ByteArray = statement(Entry("1", "2024-11-03", "-100000000000000.00", "Loja Exemplo"))
 
     private fun importStatus(id: Long): Pair<String, String?> {
         val record = dsl.selectFrom(IMPORTS).where(IMPORTS.ID.eq(id)).fetchSingle()
         return record.status!! to record.error
+    }
+
+    private fun assertImportReady(id: Any, lines: Int) {
+        restTestClient.get().uri("$IMPORTS_URL/$id").exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.status").isEqualTo("READY")
+            .jsonPath("$.totals.lines").isEqualTo(lines)
     }
 
     private fun assertAfterSave(id: Any, expected: String) {
