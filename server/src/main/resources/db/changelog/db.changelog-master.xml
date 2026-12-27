@@ -48,5 +48,6 @@
     <include file="db/changelog/changes/2026/12/27-1634-import-lines-previous-estimated.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/27-1858-schema-constraints.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/27-1923-statement-and-foreign-key-indexes.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/27-1941-create-invoice-totals-view.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

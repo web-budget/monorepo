@@ -4,8 +4,8 @@ import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Overview
 import br.com.webbudget.server.domain.entities.financial.SuggestedGoals
 import br.com.webbudget.server.infrastructure.repository.inYear
-import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
+import br.com.webbudget.server.jooq.financial.tables.references.INVOICE_TOTALS
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_FLOW
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.DSLContext
@@ -40,9 +40,9 @@ class PeriodFlowRepository(
         .fetchSingle()
         .toPeriodFlow()
 
-    fun sumCardToPay(year: Int?): BigDecimal = dsl.select(DSL.sum(CARD_PURCHASES.VALUE))
-        .from(CARD_PURCHASES)
-        .join(INVOICES).on(INVOICES.ID.eq(CARD_PURCHASES.ID_INVOICE))
+    fun sumCardToPay(year: Int?): BigDecimal = dsl.select(DSL.sum(INVOICE_TOTALS.TOTAL))
+        .from(INVOICE_TOTALS)
+        .join(INVOICES).on(INVOICES.ID.eq(INVOICE_TOTALS.ID_INVOICE))
         .join(financialPeriods).on(financialPeriods.ID.eq(INVOICES.ID_FINANCIAL_PERIOD))
         .where(INVOICES.STATUS.ne(Invoice.Status.PAID.name).and(financialPeriods.ENDING_AT.inYear(year)))
         .fetchSingle()

@@ -9,19 +9,18 @@ import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
+import br.com.webbudget.server.jooq.financial.tables.references.INVOICE_TOTALS
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.jooq.Condition
 import org.jooq.DSLContext
-import org.jooq.Field
 import org.jooq.Record
 import org.jooq.SelectJoinStep
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
-import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -33,20 +32,8 @@ class InvoiceRepository(
     private val invoices = INVOICES.`as`("invoices")
     private val cards = CARDS.`as`("cards")
     private val financialPeriods = FINANCIAL_PERIODS.`as`("financial_periods")
-    private val purchases = CARD_PURCHASES.`as`("card_purchases")
+    private val invoiceTotals = INVOICE_TOTALS.`as`("invoice_totals")
     private val payments = MOVEMENTS.`as`("invoice_payments")
-
-    private val invoiceValue: Field<BigDecimal> = DSL.field(
-        DSL.select(DSL.coalesce(DSL.sum(purchases.VALUE), BigDecimal.ZERO))
-            .from(purchases)
-            .where(purchases.ID_INVOICE.eq(invoices.ID))
-    ).`as`("invoice_value")
-
-    private val purchaseCount: Field<Int> = DSL.field(
-        DSL.selectCount()
-            .from(purchases)
-            .where(purchases.ID_INVOICE.eq(invoices.ID))
-    ).`as`("purchase_count")
 
     fun findActiveCards(): List<CardReference> {
         val activeCards = CARDS.`as`("active_cards")
@@ -94,7 +81,7 @@ class InvoiceRepository(
         val sortable = mapOf(
             "name" to cards.NAME,
             "status" to invoices.STATUS,
-            "value" to invoiceValue,
+            "value" to invoiceTotals.TOTAL,
             "period" to financialPeriods.STARTING_AT,
             "createdOn" to invoices.CREATED_ON
         )
@@ -230,11 +217,12 @@ class InvoiceRepository(
             *cards.fields(),
             *financialPeriods.fields(),
             *payments.fields(),
-            invoiceValue,
-            purchaseCount
+            invoiceTotals.TOTAL,
+            invoiceTotals.PURCHASE_COUNT
         )
         .from(invoices)
         .joinReferences()
+        .join(invoiceTotals).on(invoiceTotals.ID_INVOICE.eq(invoices.ID))
         .leftJoin(payments).on(payments.ID_INVOICE.eq(invoices.ID))
 
     private fun <R : Record> SelectJoinStep<R>.joinReferences(): SelectJoinStep<R> = this
@@ -258,8 +246,8 @@ class InvoiceRepository(
             card = into(cards).toCardReference(),
             financialPeriod = into(financialPeriods).toFinancialPeriodReference(),
             status = Invoice.Status.valueOf(invoiceRecord.status!!),
-            value = get(invoiceValue),
-            purchaseCount = get(purchaseCount),
+            value = get(invoiceTotals.TOTAL)!!,
+            purchaseCount = get(invoiceTotals.PURCHASE_COUNT)!!,
             payment = toInvoicePayment()
         ).also { invoice ->
             invoice.restore(
