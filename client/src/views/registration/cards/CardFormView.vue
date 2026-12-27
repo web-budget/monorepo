@@ -124,7 +124,6 @@ onMounted(() =>
         :label="$t('card.form.wallet')"
         :options="walletOptions"
         :none-label="$t('card.form.wallet-placeholder')"
-        :hint="$t('card.form.wallet-hint')"
       />
     </FormSection>
   </FormCard>

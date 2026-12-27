@@ -238,7 +238,6 @@
       "security": "Security"
     },
     "profile": {
-      "description": "The e-mail cannot be changed.",
       "name": "Name",
       "email": "E-mail",
       "save": "Save",
@@ -246,8 +245,6 @@
     },
     "notifications": {
       "label": "Receive the due date notices by e-mail",
-      "on": "On.",
-      "off": "Off.",
       "daily-lead": "Daily:",
       "daily": "one e-mail a day, only when something falls due that day.",
       "weekly-lead": "Weekly:",
@@ -770,11 +767,9 @@
       "language": "Language",
       "roles": "Access areas",
       "send-activation-email": "Send activation email",
-      "email-hint": "The email does not change after sign-up.",
       "active-label": "Active account",
       "active-hint": "Deactivate to prevent sign-in",
-      "activation-heading": "Account activation",
-      "activation-hint": "The person activates the account through the link sent to their email."
+      "activation-heading": "Account activation"
     },
     "confirm": {
       "create-title": "Create the user “{name}”?",
@@ -825,11 +820,9 @@
     },
     "sections": {
       "data": "Data",
-      "data-help": "How the person appears in the app.",
       "access": "Access",
       "access-help": "The initial password of the account. The person can change it through “Forgot password”.",
-      "roles": "Access areas",
-      "roles-help": "What shows up in this person's menu."
+      "roles": "Access areas"
     },
     "role-description": {
       "dashboards": "Panels of the period, history and forecast.",
@@ -943,7 +936,7 @@
       "quantity": "Quantity",
       "quantity-endless": "From 1 to {maximum}.",
       "value": "Value",
-      "value-hint": "Optional. Blank uses the suggested value, {value}.",
+      "value-hint": "Blank uses the suggested value, {value}.",
       "preview": "Will create:",
       "preview-installments": "{name} {installments}, due {date}.",
       "preview-endless": "{name}, due {date}. | {count} movements of {name}, due {date}.",
@@ -976,7 +969,6 @@
       "title-editing": "Editing recurring movement",
       "detailing": "Viewing",
       "type": "Type",
-      "type-hint": "The type does not change once created.",
       "name": "Name",
       "value": "Value",
       "suggested-value": "Suggested value",
@@ -987,7 +979,6 @@
         "EXPENSE": "Expense classification"
       },
       "value-kind": "Type of value",
-      "repetition-hint": "The recurring movement ends by itself after the last installment.",
       "installments-heading": "Number of installments",
       "indefinite": "Indefinite term",
       "installments": "Installments",
@@ -1671,8 +1662,7 @@
       "number": "Account",
       "type-placeholder": "Select a type",
       "active-label": "Active",
-      "active-hint": "Deactivate to remove from listings",
-      "type-hint": "The type does not change after creation."
+      "active-hint": "Deactivate to keep it out of new entries"
     },
     "type": {
       "bank-account": "Bank account",
@@ -1706,9 +1696,7 @@
     },
     "sections": {
       "identification": "Identification",
-      "identification-help": "How the wallet appears in entries and dashboards.",
-      "bank": "Bank details",
-      "bank-help": "Shown for Bank account and Investment."
+      "bank": "Bank details"
     },
     "actions": {
       "reconcile": "Reconcile",
@@ -1942,13 +1930,12 @@
       "wallet-search-empty": "No wallets found",
       "wallet-search-placeholder": "Type the name",
       "active-label": "Active",
-      "active-hint": "Deactivate to remove from listings",
+      "active-hint": "Deactivate to keep it out of new entries",
       "title-new": "New card",
       "title-edit": "Edit card",
       "description": "Credit cards only. Fields with * are required.",
       "name-example": "E.g.: Visa Platinum",
       "last-four-digits-example": "0000",
-      "wallet-hint": "Suggested when paying; you can change it on the spot.",
       "wallet-placeholder": "No suggested wallet"
     },
     "list": {
@@ -2070,7 +2057,6 @@
       "dates": "Dates",
       "dates-help": "No overlap with another period.",
       "goals": "Goals",
-      "goals-help": "Optional.",
       "result": "Provisional result",
       "result-closed": "Result",
       "movements": "Movements"
@@ -2126,8 +2112,7 @@
       "type": "Type",
       "type-placeholder": "Select a type",
       "active-label": "Active",
-      "active-hint": "Deactivate to remove from listings",
-      "type-hint": "The type does not change after creation.",
+      "active-hint": "Deactivate to keep it out of new entries",
       "generic": "Generic"
     },
     "badge": {
@@ -2154,8 +2139,7 @@
       "removed-detail": "“{name}” left the list."
     },
     "sections": {
-      "identification": "Identification",
-      "identification-help": "How the classification appears in entries."
+      "identification": "Identification"
     }
   },
   "cost-center": {
@@ -2183,7 +2167,7 @@
       "parent-search-empty": "No cost centers found",
       "parent-search-placeholder": "Type the name",
       "active-label": "Active",
-      "active-hint": "Deactivate to remove from listings"
+      "active-hint": "Deactivate to keep it out of new entries"
     },
     "table-columns": {
       "full-name": "Name",
@@ -2212,9 +2196,7 @@
     },
     "sections": {
       "identification": "Identification",
-      "identification-help": "The name and place of the cost center in the hierarchy.",
-      "budget": "Budget",
-      "budget-help": "Optional income and expense limits."
+      "budget": "Budget"
     }
   },
   "layout": {
@@ -2429,12 +2411,10 @@
       "detailing": "Viewing",
       "name": "Name",
       "type": "Type",
-      "type-hint": "The type does not change once posted.",
       "value": "Value",
       "due-date": "Due date",
-      "due-date-hint": "Optional. Empty means today.",
+      "due-date-hint": "Empty means today.",
       "period": "Period",
-      "period-hint": "Open periods only.",
       "cost-center": "Cost center",
       "classification": "Classification",
       "paid": "Post as already paid",
@@ -2451,7 +2431,6 @@
         "INCOME": "E.g.: December salary",
         "EXPENSE": "E.g.: Water bill"
       },
-      "value-hint": "Greater than zero.",
       "wallet-option": "{name} · balance {balance}",
       "paid-by": "Paid by",
       "card": "Card",
@@ -2466,12 +2445,7 @@
       "identification": "Identification",
       "payment": "Payment",
       "type": "Type",
-      "classification": "Classification",
-      "classification-help": {
-        "INCOME": "Only income classifications show up.",
-        "EXPENSE": "Only expense classifications show up."
-      },
-      "payment-help": "Optional."
+      "classification": "Classification"
     },
     "detail": {
       "name": "Name",
@@ -2798,16 +2772,13 @@
       "submit-installments": "Create installment plan",
       "title-new": "New card purchase",
       "name-example": "E.g.: Neighborhood market",
-      "period-hint": "Open periods only.",
-      "classification-hint": "Expense classifications only.",
       "expired-suffix": "expired",
       "title-edit": "Edit purchase"
     },
     "sections": {
       "card": "Card and period",
       "purchase": "Purchase",
-      "installments": "Installments",
-      "installments-help": "An installment purchase becomes a recurring movement."
+      "installments": "Installments"
     },
     "detail": {
       "value": "Value",

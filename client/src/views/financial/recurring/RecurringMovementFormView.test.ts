@@ -126,7 +126,6 @@ describe('RecurringMovementFormView', () => {
       'Repetição',
       'Lançamento',
     ])
-    expect(wrapper.text()).toContain('O recorrente termina sozinho depois da última parcela.')
     expect(wrapper.text()).toContain('Vence no último dia do período.')
     expect(wrapper.text()).not.toContain('Cartão sugerido')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Criar')

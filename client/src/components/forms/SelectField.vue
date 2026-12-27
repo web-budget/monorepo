@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import {
   Select,
   SelectContent,
@@ -26,7 +19,6 @@ withDefaults(
     noneLabel?: string
     disabled?: boolean
     required?: boolean
-    hint?: string
     class?: string
   }>(),
   {
@@ -34,7 +26,6 @@ withDefaults(
     noneLabel: undefined,
     disabled: false,
     required: false,
-    hint: undefined,
     class: undefined,
   },
 )
@@ -65,7 +56,6 @@ withDefaults(
           </SelectItem>
         </SelectContent>
       </Select>
-      <FormDescription v-if="hint">{{ hint }}</FormDescription>
       <FormMessage />
     </FormItem>
   </FormField>
