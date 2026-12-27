@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.MailSecurity
 import br.com.webbudget.server.domain.entities.administration.MailSettings
 import br.com.webbudget.server.domain.mail.MailPasswordCipher
@@ -13,7 +13,7 @@ import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHO
 
 @Sql("/sql/administration/clear-tables.sql")
 @Sql("/sql/administration/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
-class MailSettingsServiceTest : BaseIntegrationTest() {
+class MailSettingsServiceTest : BaseContextTest() {
 
     @Autowired
     private lateinit var mailSettingsService: MailSettingsService

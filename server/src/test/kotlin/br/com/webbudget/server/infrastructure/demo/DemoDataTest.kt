@@ -1,6 +1,6 @@
 package br.com.webbudget.server.infrastructure.demo
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.services.financial.CompositionService
 import br.com.webbudget.server.domain.services.financial.OverviewService
 import br.com.webbudget.server.domain.services.financial.PeriodDashboardService
@@ -20,7 +20,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import javax.sql.DataSource
 
-class DemoDataTest : BaseIntegrationTest() {
+class DemoDataTest : BaseContextTest() {
 
     @Autowired
     private lateinit var dsl: DSLContext

@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.validators.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.utilities.fixtures.createUser
 import org.assertj.core.api.Assertions.assertThat
@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
-class UserAccountEmailValidatorTest : BaseIntegrationTest() {
+class UserAccountEmailValidatorTest : BaseContextTest() {
 
     @Autowired
     private lateinit var userAccountEmailValidator: UserAccountEmailValidator

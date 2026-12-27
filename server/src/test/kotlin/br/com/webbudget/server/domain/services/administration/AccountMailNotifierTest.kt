@@ -1,6 +1,6 @@
 package br.com.webbudget.server.domain.services.administration
 
-import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
@@ -13,7 +13,9 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
-class AccountMailNotifierTest : BaseIntegrationTest() {
+class AccountMailNotifierTest : BaseContextTest() {
+
+    override val checksMail = true
 
     @Autowired
     private lateinit var dsl: DSLContext
