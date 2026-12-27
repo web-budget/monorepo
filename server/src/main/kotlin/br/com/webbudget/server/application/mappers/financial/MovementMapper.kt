@@ -1,26 +1,20 @@
 package br.com.webbudget.server.application.mappers.financial
 
 import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
-import br.com.webbudget.server.application.payloads.financial.InvoiceSummaryView
-import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
-import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
-import br.com.webbudget.server.application.payloads.financial.MovementCreateForm
-import br.com.webbudget.server.application.payloads.financial.MovementFinancialPeriodView
-import br.com.webbudget.server.application.payloads.financial.MovementImportView
-import br.com.webbudget.server.application.payloads.financial.MovementInvoiceView
 import br.com.webbudget.server.application.payloads.financial.ClosingInvoiceView
 import br.com.webbudget.server.application.payloads.financial.ClosingOpenMovementsView
-import br.com.webbudget.server.application.payloads.financial.ClosingPeriodView
 import br.com.webbudget.server.application.payloads.financial.ClosingSummaryView
+import br.com.webbudget.server.application.payloads.financial.InvoiceSummaryView
+import br.com.webbudget.server.application.payloads.financial.MovementCreateForm
+import br.com.webbudget.server.application.payloads.financial.MovementImportView
+import br.com.webbudget.server.application.payloads.financial.MovementInvoiceView
 import br.com.webbudget.server.application.payloads.financial.MovementListView
 import br.com.webbudget.server.application.payloads.financial.MovementMoveForm
 import br.com.webbudget.server.application.payloads.financial.MovementRecurringView
 import br.com.webbudget.server.application.payloads.financial.MovementUpdateForm
 import br.com.webbudget.server.application.payloads.financial.MovementView
-import br.com.webbudget.server.application.payloads.financial.PaymentCardView
 import br.com.webbudget.server.application.payloads.financial.PaymentForm
 import br.com.webbudget.server.application.payloads.financial.PaymentView
-import br.com.webbudget.server.application.payloads.financial.PaymentWalletView
 import br.com.webbudget.server.domain.entities.financial.ClosingSummary
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Invoice
@@ -54,16 +48,16 @@ class MovementMapper(
             dueDate = movement.dueDate,
             status = movement.status.name,
             overdue = movement.isOverdue(today),
-            classification = mapToClassificationView(movement),
-            costCenter = mapToCostCenterView(movement),
-            financialPeriod = mapToPeriodView(movement.financialPeriod, today),
+            classification = movement.classification?.toView(),
+            costCenter = movement.costCenter?.toView(),
+            financialPeriod = movement.financialPeriod.toView(today),
             description = movement.description,
             payment = movement.payment?.let { mapToPaymentView(it, movement) },
             invoice = movement.invoice?.let {
-                MovementInvoiceView(it.externalId!!, it.status.name, PaymentCardView(it.card.externalId, it.card.name, it.card.lastFourDigits))
+                MovementInvoiceView(it.externalId!!, it.status.name, it.card.toView())
             },
             recurringMovement = movement.recurringMovement?.let {
-                MovementRecurringView(it.externalId, it.name, it.card?.let { card -> PaymentCardView(card.externalId, card.name, card.lastFourDigits) })
+                MovementRecurringView(it.externalId, it.name, it.card?.toView())
             },
             importReimbursement = mapToImportView(movement)
         )
@@ -83,9 +77,9 @@ class MovementMapper(
             overdue = movement.isOverdue(today),
             estimated = movement.estimated,
             paymentMethod = movement.payment?.method?.name,
-            classification = mapToClassificationView(movement),
-            costCenter = mapToCostCenterView(movement),
-            financialPeriod = mapToPeriodView(movement.financialPeriod, today),
+            classification = movement.classification?.toView(),
+            costCenter = movement.costCenter?.toView(),
+            financialPeriod = movement.financialPeriod.toView(today),
             invoicePayment = movement.isInvoicePayment(),
             importReimbursement = mapToImportView(movement)
         )
@@ -173,47 +167,29 @@ class MovementMapper(
             invoices = summary.invoices.map { mapToInvoiceView(it) },
             openInvoices = summary.openInvoices.map { mapToInvoiceView(it) },
             emptyInvoices = summary.emptyInvoices.map { mapToInvoiceView(it) },
-            nextOpenPeriod = summary.nextOpenPeriod?.let { mapToClosingPeriodView(it) },
-            targetPeriods = summary.targetPeriods.map { mapToClosingPeriodView(it) },
+            nextOpenPeriod = summary.nextOpenPeriod?.let { it.toClosingView() },
+            targetPeriods = summary.targetPeriods.map { it.toClosingView() },
             canClose = summary.canClose
         )
     }
 
     private fun mapToInvoiceView(invoice: Invoice) = ClosingInvoiceView(
         id = invoice.externalId!!,
-        card = PaymentCardView(invoice.card.externalId, invoice.card.name, invoice.card.lastFourDigits),
+        card = invoice.card.toView(),
         value = invoice.value,
         purchaseCount = invoice.purchaseCount,
         status = invoice.status.name
     )
 
-    private fun mapToClosingPeriodView(period: FinancialPeriodReference) =
-        ClosingPeriodView(period.externalId, period.name, period.startingAt, period.endingAt)
-
     private fun mapToImportView(movement: Movement) = movement.importReimbursement?.let { MovementImportView(it.externalId, it.fileName) }
-
-    private fun mapToClassificationView(movement: Movement) = movement.classification?.let {
-        MovementClassificationView(it.externalId, it.name, it.type.name)
-    }
-
-    private fun mapToCostCenterView(movement: Movement) = movement.costCenter?.let {
-        MovementCostCenterView(it.externalId, it.name, it.fullName)
-    }
-
-    private fun mapToPeriodView(period: FinancialPeriodReference, today: LocalDate) = MovementFinancialPeriodView(
-        id = period.externalId,
-        name = period.name,
-        status = period.status.name,
-        expired = period.isExpired(today)
-    )
 
     private fun mapToPaymentView(payment: Payment, movement: Movement) = PaymentView(
         paidOn = payment.paidOn,
         value = payment.value,
         discount = payment.discount,
         valuePaid = payment.valuePaid,
-        wallet = payment.wallet?.let { PaymentWalletView(it.externalId, it.name) },
-        card = payment.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
+        wallet = payment.wallet?.toView(),
+        card = payment.card?.toView(),
         invoice = payment.card?.let { card ->
             (payment.invoice ?: invoiceRepository.findByCardAndFinancialPeriod(card.id, movement.financialPeriod.id))
                 ?.let { InvoiceSummaryView(it.externalId!!, it.status.name) }

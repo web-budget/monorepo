@@ -7,14 +7,8 @@ import br.com.webbudget.server.application.payloads.financial.CardPurchaseView
 import br.com.webbudget.server.application.payloads.financial.InvoicePaymentView
 import br.com.webbudget.server.application.payloads.financial.InvoiceSummaryView
 import br.com.webbudget.server.application.payloads.financial.InvoiceView
-import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
-import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
-import br.com.webbudget.server.application.payloads.financial.MovementFinancialPeriodView
-import br.com.webbudget.server.application.payloads.financial.PaymentCardView
 import br.com.webbudget.server.application.payloads.financial.PurchaseRecurringView
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
-import br.com.webbudget.server.domain.entities.financial.CardReference
-import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.PurchaseRecurring
 import br.com.webbudget.server.domain.exceptions.orNotFound
@@ -32,19 +26,11 @@ class CardPurchaseMapper(
         name = purchase.name,
         purchasedOn = purchase.purchasedOn,
         value = purchase.value,
-        card = mapToCardView(purchase.card),
+        card = purchase.card.toView(),
         invoice = mapToSummary(purchase.invoice!!),
-        financialPeriod = mapToPeriodView(purchase.financialPeriod),
-        classification = MovementClassificationView(
-            purchase.classification.externalId,
-            purchase.classification.name,
-            purchase.classification.type.name
-        ),
-        costCenter = MovementCostCenterView(
-            purchase.costCenter.externalId,
-            purchase.costCenter.name,
-            purchase.costCenter.fullName
-        ),
+        financialPeriod = purchase.financialPeriod.toView(LocalDate.now()),
+        classification = purchase.classification.toView(),
+        costCenter = purchase.costCenter.toView(),
         movement = purchase.movementExternalId,
         recurringMovement = purchase.recurring?.let { mapToRecurringView(it) }
     )
@@ -54,19 +40,11 @@ class CardPurchaseMapper(
         name = purchase.name,
         purchasedOn = purchase.purchasedOn,
         value = purchase.value,
-        card = mapToCardView(purchase.card),
+        card = purchase.card.toView(),
         invoice = mapToSummary(purchase.invoice!!),
         recurringMovement = purchase.recurring?.let { mapToRecurringView(it) },
-        classification = MovementClassificationView(
-            purchase.classification.externalId,
-            purchase.classification.name,
-            purchase.classification.type.name
-        ),
-        costCenter = MovementCostCenterView(
-            purchase.costCenter.externalId,
-            purchase.costCenter.name,
-            purchase.costCenter.fullName
-        )
+        classification = purchase.classification.toView(),
+        costCenter = purchase.costCenter.toView()
     )
 
     fun mapToView(invoice: Invoice): InvoiceView = InvoiceView(
@@ -75,8 +53,8 @@ class CardPurchaseMapper(
         value = invoice.value,
         purchaseCount = invoice.purchaseCount,
         dueDate = invoice.payment?.dueDate,
-        card = mapToCardView(invoice.card),
-        financialPeriod = mapToPeriodView(invoice.financialPeriod),
+        card = invoice.card.toView(),
+        financialPeriod = invoice.financialPeriod.toView(LocalDate.now()),
         payment = invoice.payment?.let { InvoicePaymentView(it.externalId, it.name, it.value) }
     )
 
@@ -106,14 +84,5 @@ class CardPurchaseMapper(
     private fun mapToRecurringView(recurring: PurchaseRecurring) =
         PurchaseRecurringView(recurring.externalId, recurring.name, recurring.installment, recurring.installments)
 
-    private fun mapToCardView(card: CardReference) = PaymentCardView(card.externalId, card.name, card.lastFourDigits)
-
     private fun mapToSummary(invoice: Invoice) = InvoiceSummaryView(invoice.externalId!!, invoice.status.name)
-
-    private fun mapToPeriodView(period: FinancialPeriodReference) = MovementFinancialPeriodView(
-        id = period.externalId,
-        name = period.name,
-        status = period.status.name,
-        expired = period.isExpired(LocalDate.now())
-    )
 }
