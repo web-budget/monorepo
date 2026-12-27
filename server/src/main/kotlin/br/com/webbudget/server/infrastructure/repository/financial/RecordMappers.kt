@@ -22,7 +22,7 @@ internal fun ClassificationsRecord.toClassificationReference(): ClassificationRe
     id = id!!,
     externalId = externalId!!,
     name = name!!,
-    type = type!!,
+    type = Movement.Type.valueOf(type!!),
     active = active!!
 )
 

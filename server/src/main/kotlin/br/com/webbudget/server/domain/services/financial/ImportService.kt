@@ -16,7 +16,6 @@ import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChan
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_LINK_NOT_AVAILABLE
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_DISCARDABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_VALUE_MISMATCH
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
@@ -58,7 +57,9 @@ class ImportService(
     @OnUpdateValidation
     private val reimbursementValidators: List<ImportReimbursementValidator>,
     @OnDeleteValidation
-    private val reimbursementRemovalValidators: List<ImportReimbursementValidator>
+    private val reimbursementRemovalValidators: List<ImportReimbursementValidator>,
+    @OnDeleteValidation
+    private val discardValidators: List<ImportValidator>
 ) {
 
     @Transactional
@@ -76,9 +77,7 @@ class ImportService(
     @Transactional
     fun discard(import: Import) {
 
-        if (import.status == Import.Status.SAVED || import.status == Import.Status.UNDONE) {
-            throw DomainException.conflict(message = "A saved import cannot be discarded", error = IMPORT_NOT_DISCARDABLE)
-        }
+        discardValidators.forEach { it.validate(import) }
 
         importRepository.delete(import)
     }

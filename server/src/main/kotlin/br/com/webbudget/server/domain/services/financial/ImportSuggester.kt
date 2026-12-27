@@ -351,7 +351,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
             return
         }
 
-        val classificationType = if (line.isCredit) Movement.Type.INCOME.name else Movement.Type.EXPENSE.name
+        val classificationType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
 
         line.fromMemory = true
         memory.displayName?.let { line.name = it }

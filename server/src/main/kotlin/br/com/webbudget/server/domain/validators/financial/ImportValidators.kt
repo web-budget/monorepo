@@ -2,6 +2,7 @@ package br.com.webbudget.server.domain.validators.financial
 
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
+import br.com.webbudget.server.domain.entities.financial.ImportCompartment
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChange
@@ -9,12 +10,12 @@ import br.com.webbudget.server.domain.entities.financial.ImportSave
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.CLASSIFICATION_TYPE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_ACTION_NOT_ALLOWED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_COMPARTMENT_BALANCE_EXCEEDED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_COMPARTMENT_NOT_AVAILABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_DRAFT_ALREADY_EXISTS
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_DISCARDABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_EDITABLE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_READY
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_SAVED
@@ -24,11 +25,8 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_WITH_PENDING_LINES
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_TARGET_REQUIRED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CARD
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CLASSIFICATION
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_COST_CENTER
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_WALLET
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_INSTALLMENTS
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.TRANSFER_BETWEEN_SAME_WALLET
 import br.com.webbudget.server.domain.services.financial.ImportInvoiceProjection
 import br.com.webbudget.server.domain.validators.BusinessValidator
@@ -97,8 +95,17 @@ class ImportOpenInvoiceValidator(
 
         val card = value.card ?: return
 
-        if (invoiceRepository.findByCardAndFinancialPeriod(card.id, value.financialPeriod.id)?.isOpen() != true) {
-            throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
+        OpenInvoiceRule.validate(invoiceRepository.findByCardAndFinancialPeriod(card.id, value.financialPeriod.id))
+    }
+}
+
+@Component
+@OnDeleteValidation
+class ImportDiscardStatusValidator : ImportValidator {
+
+    override fun validate(value: Import) {
+        if (value.status == Import.Status.SAVED || value.status == Import.Status.UNDONE) {
+            throw DomainException.conflict(message = "A saved import cannot be discarded", error = IMPORT_NOT_DISCARDABLE)
         }
     }
 }
@@ -147,22 +154,10 @@ class ImportLineClassificationValidator : ImportLineValidator {
 
     override fun validate(value: ImportLine) {
 
-        val expectedType = if (value.isCredit) Movement.Type.INCOME.name else Movement.Type.EXPENSE.name
+        val expectedType = if (value.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
 
-        value.classification?.let { classification ->
-
-            if (classification.type != expectedType) {
-                throw DomainException("The classification type does not match the line", CLASSIFICATION_TYPE_MISMATCH)
-            }
-
-            if (!classification.active) {
-                throw DomainException("The classification is inactive", INACTIVE_CLASSIFICATION)
-            }
-        }
-
-        if (value.costCenter?.active == false) {
-            throw DomainException("The cost center is inactive", INACTIVE_COST_CENTER)
-        }
+        value.classification?.let { ClassificationRules.requireType(it, expectedType) }
+        ClassificationRules.requireActive(value.classification, value.costCenter)
     }
 }
 
@@ -225,13 +220,7 @@ class ImportLineCompartmentValidator : ImportLineValidator {
             throw DomainException("Only a compartment action takes a compartment", IMPORT_ACTION_NOT_ALLOWED)
         }
 
-        if (compartment.walletId != value.import.wallet?.id) {
-            throw DomainException(
-                "The compartment does not belong to the wallet of the import",
-                IMPORT_COMPARTMENT_NOT_AVAILABLE,
-                status = HttpStatus.UNPROCESSABLE_CONTENT
-            )
-        }
+        ImportCompartmentOwnership.validate(compartment, value.import)
     }
 }
 
@@ -268,12 +257,8 @@ class ImportSaveOpenInvoiceValidator : ImportSaveValidator {
 
     override fun validate(value: ImportSave) {
 
-        if (value.import.card == null) {
-            return
-        }
-
-        if (value.invoice?.isOpen() != true) {
-            throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
+        if (value.import.card != null) {
+            OpenInvoiceRule.validate(value.invoice)
         }
     }
 }
@@ -306,15 +291,7 @@ class ImportSaveCompartmentValidator : ImportSaveValidator {
             .filter { it.action == ImportAction.COMPARTMENT && it.targetCompartment != null }
             .sortedWith(compareBy({ it.postedOn }, { it.position }))
 
-        compartmentLines.forEach { line ->
-            if (line.targetCompartment!!.walletId != value.import.wallet?.id) {
-                throw DomainException(
-                    "The compartment does not belong to the wallet of the import",
-                    IMPORT_COMPARTMENT_NOT_AVAILABLE,
-                    status = HttpStatus.UNPROCESSABLE_CONTENT
-                )
-            }
-        }
+        compartmentLines.forEach { ImportCompartmentOwnership.validate(it.targetCompartment!!, value.import) }
 
         val balances = mutableMapOf<Long, BigDecimal>()
 
@@ -473,16 +450,20 @@ private object ImportReimbursementReferences {
 
     fun validate(reimbursement: ImportReimbursement) {
 
-        if (reimbursement.classification.type != Movement.Type.INCOME.name) {
-            throw DomainException("The classification of a reimbursement must be an income", CLASSIFICATION_TYPE_MISMATCH)
-        }
+        ClassificationRules.requireType(reimbursement.classification, Movement.Type.INCOME)
+        ClassificationRules.requireActive(reimbursement.classification, reimbursement.costCenter)
+    }
+}
 
-        if (!reimbursement.classification.active) {
-            throw DomainException("The classification is inactive", INACTIVE_CLASSIFICATION)
-        }
+private object ImportCompartmentOwnership {
 
-        if (!reimbursement.costCenter.active) {
-            throw DomainException("The cost center is inactive", INACTIVE_COST_CENTER)
+    fun validate(compartment: ImportCompartment, import: Import) {
+        if (compartment.walletId != import.wallet?.id) {
+            throw DomainException(
+                "The compartment does not belong to the wallet of the import",
+                IMPORT_COMPARTMENT_NOT_AVAILABLE,
+                status = HttpStatus.UNPROCESSABLE_CONTENT
+            )
         }
     }
 }

@@ -38,7 +38,7 @@ class CardPurchaseMapper(
         classification = MovementClassificationView(
             purchase.classification.externalId,
             purchase.classification.name,
-            purchase.classification.type
+            purchase.classification.type.name
         ),
         costCenter = MovementCostCenterView(
             purchase.costCenter.externalId,
@@ -60,7 +60,7 @@ class CardPurchaseMapper(
         classification = MovementClassificationView(
             purchase.classification.externalId,
             purchase.classification.name,
-            purchase.classification.type
+            purchase.classification.type.name
         ),
         costCenter = MovementCostCenterView(
             purchase.costCenter.externalId,

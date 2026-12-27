@@ -5,7 +5,6 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_DUPLICATED_MOVEMENT
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_MIXED_TYPES
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_PAYMENT_NOT_BATCHABLE
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.validators.BusinessValidator
 import br.com.webbudget.server.domain.validators.OnBatchPayInvoiceValidation
 import br.com.webbudget.server.domain.validators.OnBatchPayValidation
@@ -57,8 +56,8 @@ class MovementCardOpenInvoiceValidator : MovementValidator {
 
         val payment = value.payment!!
 
-        if (payment.card != null && payment.invoice?.isOpen() != true) {
-            throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
+        if (payment.card != null) {
+            OpenInvoiceRule.validate(payment.invoice)
         }
     }
 }

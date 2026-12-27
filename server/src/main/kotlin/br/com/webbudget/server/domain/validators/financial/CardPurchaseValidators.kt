@@ -3,12 +3,8 @@ package br.com.webbudget.server.domain.validators.financial
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.CLASSIFICATION_TYPE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CLASSIFICATION
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_COST_CENTER
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_NOT_OPEN
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.PURCHASE_BOUND_TO_MOVEMENT
 import br.com.webbudget.server.domain.validators.BusinessValidator
 import br.com.webbudget.server.domain.validators.OnCreateValidation
@@ -23,9 +19,7 @@ interface CardPurchaseValidator : BusinessValidator<CardPurchase>
 class CardPurchaseOpenInvoiceValidator : CardPurchaseValidator {
 
     override fun validate(value: CardPurchase) {
-        if (value.invoice?.isOpen() != true) {
-            throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
-        }
+        OpenInvoiceRule.validate(value.invoice)
     }
 }
 
@@ -61,20 +55,10 @@ class CardPurchaseClassificationValidator : CardPurchaseValidator {
 
     override fun validate(value: CardPurchase) {
 
-        if (value.classification.type != Movement.Type.EXPENSE.name) {
-            throw DomainException("A card purchase needs an expense classification", CLASSIFICATION_TYPE_MISMATCH)
-        }
+        ClassificationRules.requireType(value.classification, Movement.Type.EXPENSE)
 
-        if (value.movementId != null) {
-            return
-        }
-
-        if (!value.classification.active) {
-            throw DomainException("The classification of the purchase is not active", INACTIVE_CLASSIFICATION)
-        }
-
-        if (!value.costCenter.active) {
-            throw DomainException("The cost center of the purchase is not active", INACTIVE_COST_CENTER)
+        if (value.movementId == null) {
+            ClassificationRules.requireActive(value.classification, value.costCenter)
         }
     }
 }

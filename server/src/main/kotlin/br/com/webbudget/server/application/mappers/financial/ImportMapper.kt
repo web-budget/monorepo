@@ -237,7 +237,7 @@ class ImportMapper(
         MovementCostCenterView(costCenter.externalId, costCenter.name, costCenter.fullName)
 
     private fun mapToClassificationView(classification: ClassificationReference) =
-        MovementClassificationView(classification.externalId, classification.name, classification.type)
+        MovementClassificationView(classification.externalId, classification.name, classification.type.name)
 
     private fun mapToPeriodView(period: FinancialPeriodReference) = MovementFinancialPeriodView(
         id = period.externalId,

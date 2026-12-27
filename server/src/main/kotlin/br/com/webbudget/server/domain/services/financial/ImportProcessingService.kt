@@ -10,7 +10,7 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.ACCOUNT_STATEMENT_ON_CARD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.CARD_STATEMENT_ON_WALLET
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
+import br.com.webbudget.server.domain.validators.financial.OpenInvoiceRule
 import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportNameMemoryRepository
@@ -82,8 +82,9 @@ class ImportProcessingService(
 
         !import.financialPeriod.isOpen() -> FINANCIAL_PERIOD_NOT_OPEN
 
-        import.isCard && invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)
-            ?.isOpen() != true -> NO_OPEN_INVOICE
+        import.isCard -> OpenInvoiceRule.violation(
+            invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)
+        )?.error
 
         else -> null
     }

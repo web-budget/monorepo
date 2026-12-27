@@ -3,11 +3,10 @@ package br.com.webbudget.server.domain.services.financial
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
-import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_NOT_OPEN
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
+import br.com.webbudget.server.domain.validators.financial.CardPurchaseInvoiceStatusValidator
 import br.com.webbudget.server.domain.validators.financial.CardPurchaseValidator
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
@@ -20,6 +19,7 @@ import java.util.UUID
 class CardPurchaseService(
     private val invoiceRepository: InvoiceRepository,
     private val cardPurchaseRepository: CardPurchaseRepository,
+    private val invoiceStatusValidator: CardPurchaseInvoiceStatusValidator,
     @OnCreateValidation
     private val creationValidators: List<CardPurchaseValidator>,
     @OnUpdateValidation
@@ -90,9 +90,7 @@ class CardPurchaseService(
 
         val purchase = cardPurchaseRepository.findByMovement(movement.id!!)!!
 
-        if (!purchase.invoice!!.isOpen()) {
-            throw DomainException("The invoice of the purchase is not open", INVOICE_NOT_OPEN)
-        }
+        invoiceStatusValidator.validate(purchase)
 
         cardPurchaseRepository.deleteAll(listOf(purchase))
     }

@@ -193,7 +193,7 @@ class MovementMapper(
     private fun mapToImportView(movement: Movement) = movement.importReimbursement?.let { MovementImportView(it.externalId, it.fileName) }
 
     private fun mapToClassificationView(movement: Movement) = movement.classification?.let {
-        MovementClassificationView(it.externalId, it.name, it.type)
+        MovementClassificationView(it.externalId, it.name, it.type.name)
     }
 
     private fun mapToCostCenterView(movement: Movement) = movement.costCenter?.let {
