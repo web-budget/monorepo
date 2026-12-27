@@ -4,7 +4,7 @@ import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.mail.MailDateFormatter
 import br.com.webbudget.server.domain.mail.MailLinkBuilder
 import br.com.webbudget.server.domain.mail.MailMessage
-import br.com.webbudget.server.domain.mail.MailMessageRequested
+import br.com.webbudget.server.domain.mail.publishMail
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime
@@ -39,10 +39,8 @@ class SecurityNoticeNotifier(
     private fun formattedNow(user: User) = mailDateFormatter.format(LocalDateTime.now(), user.defaultLanguage)
 
     private fun publish(user: User, templateName: String, variables: Map<String, Any?>) {
-        applicationEventPublisher.publishEvent(
-            MailMessageRequested(
-                MailMessage(listOf(user.email), templateName, user.defaultLanguage.locale, variables + ("userName" to user.name))
-            )
+        applicationEventPublisher.publishMail(
+            MailMessage(listOf(user.email), templateName, user.defaultLanguage.locale, variables + ("userName" to user.name))
         )
     }
 }

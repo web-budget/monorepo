@@ -3,6 +3,7 @@ package br.com.webbudget.server.infrastructure.config.bootstrap
 import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.services.administration.UserService
+import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
@@ -72,7 +73,7 @@ class AdminUserBootstrapTest : BaseContextTest() {
         deleteAdmin()
 
         try {
-            AdminUserBootstrap("", userService, userRepository).run(DefaultApplicationArguments())
+            AdminUserBootstrap(SecurityProperties(), userService, userRepository).run(DefaultApplicationArguments())
 
             val admin = userRepository.findByEmail("admin@webbudget.com.br")!!
 
