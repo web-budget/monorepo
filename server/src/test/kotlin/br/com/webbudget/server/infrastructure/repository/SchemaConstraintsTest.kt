@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository
 
 import br.com.webbudget.server.BaseContextTest
+import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.OfxTransactionKind
 import br.com.webbudget.server.domain.entities.registration.Classification
@@ -64,6 +65,8 @@ class SchemaConstraintsTest : BaseContextTest() {
             .containsExactlyInAnyOrderElementsOf(Wallet.Type.entries.map { it.name })
         assertThat(allowedValuesOf("ck_classifications_on_type"))
             .containsExactlyInAnyOrderElementsOf(Classification.Type.entries.map { it.name })
+        assertThat(allowedValuesOf("ck_financial_periods_on_status"))
+            .containsExactlyInAnyOrderElementsOf(FinancialPeriodReference.Status.entries.map { it.name })
         assertThat(allowedValuesOf("ck_import_lines_on_kind"))
             .containsExactlyInAnyOrderElementsOf(OfxTransactionKind.entries.map { it.name })
         assertThat(allowedValuesOf("ck_import_lines_on_ignore_reason")).containsExactlyInAnyOrder(
@@ -74,6 +77,31 @@ class SchemaConstraintsTest : BaseContextTest() {
             ImportLine.ALREADY_IMPORTED,
             ImportLine.ALREADY_REGISTERED
         )
+    }
+
+    @Test
+    fun `should index the statement by wallet and date and the foreign keys used to filter entries`() {
+
+        val indexes = dsl.fetch(
+            "SELECT indexname FROM pg_indexes WHERE schemaname = 'financial'"
+        ).map { it.get(0, String::class.java) }
+
+        assertThat(indexes)
+            .contains(
+                "ix_wallet_entries_on_wallet_and_created_on",
+                "ix_movements_on_classification",
+                "ix_movements_on_cost_center",
+                "ix_card_purchases_on_classification",
+                "ix_card_purchases_on_cost_center",
+                "ix_movements_on_status"
+            )
+            .doesNotContain("ix_wallet_entries_on_wallet")
+
+        val definition = dsl.fetchValue(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_wallet_entries_on_wallet_and_created_on'"
+        ) as String
+
+        assertThat(definition).endsWith("(id_wallet, created_on, id)")
     }
 
     @Test
