@@ -73,6 +73,8 @@ class UserControllerTest : BaseIntegrationTest() {
 
         assertThat(greenMail.receivedMessages).hasSize(1)
         assertThat(greenMail.receivedMessages.first().subject).isEqualTo("Ative sua conta no webBudget")
+        assertThat(greenMail.receivedMessages.first().allRecipients.map { it.toString() })
+            .containsExactly("created@webbudget.com.br")
     }
 
     @Test
