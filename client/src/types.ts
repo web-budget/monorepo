@@ -542,6 +542,7 @@ export interface MovementView {
   name: string
   type: MovementType
   value: number
+  estimated: boolean
   dueDate: string
   status: MovementStatus
   overdue: boolean
@@ -572,6 +573,7 @@ export interface MovementListView {
   dueDate: string
   status: MovementStatus
   overdue: boolean
+  estimated: boolean
   paymentMethod?: 'WALLET' | 'CARD'
   invoicePayment?: boolean
   classification: MovementClassificationView | null
@@ -585,11 +587,13 @@ export interface PaymentForm {
   card?: string | null
   paidOn?: string | null
   discount?: number | null
+  value?: number
 }
 
 export interface BatchPaymentLineForm {
   id: string
   discount: number
+  value?: number
 }
 
 export interface BatchPaymentForm {
@@ -986,6 +990,7 @@ export interface PeriodUpcomingItem {
   name: string
   type: MovementType
   value: number
+  estimated: boolean
   dueDate: string
   financialPeriod: { id: string; name: string }
   invoicePayment: boolean
@@ -1171,7 +1176,7 @@ export interface RecurringMovementQuery {
 
 export interface RecurringLaunchItem {
   id: string
-  value?: number
+  value?: number | null
 }
 
 export interface RecurringExtraLaunchForm {

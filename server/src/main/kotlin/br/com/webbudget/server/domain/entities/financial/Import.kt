@@ -85,7 +85,8 @@ class ImportCandidate(
     val installment: Int? = null,
     val installments: Int? = null,
     val fromWalletId: Long? = null,
-    val toWalletId: Long? = null
+    val toWalletId: Long? = null,
+    val estimated: Boolean = false
 )
 
 class ImportCompartment(
@@ -125,6 +126,7 @@ class ImportLine(
     var createdCompartmentMovementExternalId: UUID? = null,
     var compartmentName: String? = null,
     var previousValue: BigDecimal? = null,
+    var previousEstimated: Boolean = false,
     var ignoreReason: String? = null,
     var ignoreReasonOn: LocalDate? = null,
     var created: List<ImportCandidate> = emptyList()

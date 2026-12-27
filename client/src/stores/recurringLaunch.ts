@@ -86,7 +86,7 @@ export const useRecurringLaunchStore = defineStore('recurringLaunch', () => {
           recurringMovement.valueKind === 'VARIABLE'
             ? {
                 id: recurringMovement.id,
-                value: launchValueOf(recurringMovement, typedValues.value[recurringMovement.id]),
+                value: typedValues.value[recurringMovement.id] ?? null,
               }
             : { id: recurringMovement.id },
         ),

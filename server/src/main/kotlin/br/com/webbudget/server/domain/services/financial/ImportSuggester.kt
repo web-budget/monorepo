@@ -63,6 +63,8 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
                 { current -> ignoreCardLine(current, pair) },
                 { current -> linkRecurringLaunch(current, key, state) },
                 { current -> linkByMemory(current, key, state) },
+                { current -> linkCardEstimate(current, key, state) },
+                { current -> linkEstimateByMemory(current, key, state) },
                 { current -> launchRecurring(current, key, state) },
                 { current -> createRecurring(current, key, state) }
             )
@@ -71,6 +73,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
                 { current -> invoicePayment(current, state) },
                 { current -> linkByMemory(current, key, state) },
                 { current -> registeredTransfer(current, state) },
+                { current -> linkEstimateByMemory(current, key, state) },
                 { current -> transferByMemory(current, key, state) },
                 { current -> compartmentByMemory(current, key, state) }
             )
@@ -118,11 +121,8 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
             state.isFree(movement) &&
                 movement.recurringCardId == card.id &&
                 sameValue(movement, line) &&
-                if (line.installment != null) {
-                    movement.installment == line.installment && movement.installments == line.installments
-                } else {
-                    movement.installments == null && sameName(movement, key, state)
-                }
+                sameInstallment(movement, line) &&
+                (line.installment != null || sameName(movement, key, state))
         } ?: return false
 
         link(line, candidate, state)
@@ -132,28 +132,96 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
 
     private fun linkByMemory(line: ImportLine, key: String, state: State): Boolean {
 
-        val memory = state.context.memories[key]
-            ?.takeIf { it.action == ImportAction.LINK }
-            ?: return false
-
-        val movementType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
+        val memory = linkMemory(key, state) ?: return false
 
         val candidate = memory.recurringId?.let { recurringId ->
-            state.context.movements.firstOrNull { movement ->
-                state.isFree(movement) &&
-                    movement.recurringId == recurringId &&
-                    movement.movementType == movementType &&
-                    sameValue(movement, line)
-            }
+            sameValueMovement(line, recurringMovements(line, recurringId, state), state)
         } ?: state.context.purchases.firstOrNull { purchase ->
             state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, key, state)
         } ?: return false
 
+        linkWithMemory(line, candidate, memory, state)
+
+        return true
+    }
+
+    private fun linkCardEstimate(line: ImportLine, key: String, state: State): Boolean {
+
+        val card = state.import.card!!
+
+        val candidate = state.context.movements.firstOrNull { movement ->
+            state.isFree(movement) &&
+                movement.estimated &&
+                movement.recurringCardId == card.id &&
+                sameInstallment(movement, line) &&
+                sameName(movement, key, state)
+        } ?: return false
+
+        link(line, candidate, state)
+
+        return true
+    }
+
+    private fun linkEstimateByMemory(line: ImportLine, key: String, state: State): Boolean {
+
+        val memory = linkMemory(key, state) ?: return false
+
+        val estimates = memory.recurringId?.let { recurringId ->
+            recurringMovements(line, recurringId, state)
+                .filter { it.estimated && (!state.import.isCard || sameInstallment(it, line)) }
+        } ?: return false
+
+        val candidate = estimateOfTheLine(line, estimates, state) ?: return false
+
+        linkWithMemory(line, candidate, memory, state)
+
+        return true
+    }
+
+    private fun sameValueMovement(line: ImportLine, movements: List<ImportCandidate>, state: State): ImportCandidate? {
+
+        val periodOfTheLine = estimateOfTheLine(line, movements.filter { it.estimated }, state)?.financialPeriod?.id
+
+        return movements.firstOrNull { movement ->
+            sameValue(movement, line) &&
+                (
+                    !movement.estimated ||
+                        if (state.import.isCard) {
+                            sameInstallment(movement, line)
+                        } else {
+                            movement.financialPeriod!!.id == periodOfTheLine
+                        }
+                    )
+        }
+    }
+
+    private fun estimateOfTheLine(line: ImportLine, estimates: List<ImportCandidate>, state: State): ImportCandidate? {
+
+        if (state.import.isCard) {
+            return estimates.firstOrNull()
+        }
+
+        return estimates
+            .filter { it.financialPeriod!!.startingAt <= line.postedOn }
+            .maxByOrNull { it.financialPeriod!!.startingAt }
+    }
+
+    private fun linkMemory(key: String, state: State): ImportNameMemory? =
+        state.context.memories[key]?.takeIf { it.action == ImportAction.LINK }
+
+    private fun recurringMovements(line: ImportLine, recurringId: Long, state: State): List<ImportCandidate> {
+
+        val movementType = if (line.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
+
+        return state.context.movements.filter { movement ->
+            state.isFree(movement) && movement.recurringId == recurringId && movement.movementType == movementType
+        }
+    }
+
+    private fun linkWithMemory(line: ImportLine, candidate: ImportCandidate, memory: ImportNameMemory, state: State) {
         link(line, candidate, state)
         line.fromMemory = true
         memory.displayName?.let { line.name = it }
-
-        return true
     }
 
     private fun launchRecurring(line: ImportLine, key: String, state: State): Boolean {
@@ -307,6 +375,13 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
 
     private fun sameValue(candidate: ImportCandidate, line: ImportLine): Boolean =
         candidate.value.compareTo(line.absoluteValue) == 0
+
+    private fun sameInstallment(candidate: ImportCandidate, line: ImportLine): Boolean =
+        if (line.installment != null) {
+            candidate.installment == line.installment && candidate.installments == line.installments
+        } else {
+            candidate.installments == null
+        }
 
     private fun sameName(candidate: ImportCandidate, key: String, state: State): Boolean =
         matchesKey(candidate.name, key, state)

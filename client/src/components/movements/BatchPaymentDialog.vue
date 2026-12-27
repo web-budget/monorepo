@@ -10,6 +10,7 @@ import MoneyInput from '@/components/forms/MoneyInput.vue'
 import SegmentedField from '@/components/forms/SegmentedField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
+import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -137,6 +138,7 @@ const missingMonths = computed(() =>
 )
 const invoiceMissing = computed(() => onCard.value && openInvoices.missing.value.length > 0)
 const totals = computed(() => batchTotals(lines.value))
+const anyEstimated = computed(() => lines.value.some((line) => line.movement.estimated))
 const balanceAfter = computed(() =>
   balance.value === null
     ? null
@@ -233,8 +235,10 @@ const submit = form.handleSubmit((values) => {
 
 <template>
   <Dialog :open="open" @update:open="emit('close')">
-    <DialogContent class="max-h-[90vh] gap-4 overflow-y-auto sm:max-w-[720px]">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+    <DialogContent
+      class="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto sm:max-w-[720px]"
+    >
+      <form class="flex min-h-0 flex-col gap-4 *:shrink-0" novalidate @submit.prevent="submit">
         <DialogHeader>
           <DialogTitle>
             {{
@@ -311,9 +315,15 @@ const submit = form.handleSubmit((values) => {
           </AlertTitle>
           <AlertDescription>{{ t('movement.form.no-open-invoice-hint') }}</AlertDescription>
         </Alert>
-        <div v-if="!compact" class="overflow-hidden rounded-md border" data-slot="batch-lines">
+        <div
+          v-if="!compact"
+          class="max-h-[296px] min-h-40 shrink! overflow-y-auto rounded-md border"
+          data-slot="batch-lines"
+        >
           <table class="w-full text-sm">
-            <thead class="bg-muted/50 text-muted-foreground text-xs">
+            <thead
+              class="text-muted-foreground [&_th]:bg-muted text-xs [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
+            >
               <tr class="border-b">
                 <th class="px-3 py-2 text-left font-medium">{{ t('movement.batch.movement') }}</th>
                 <th class="px-3 py-2 text-right font-medium">{{ t('movement.batch.expected') }}</th>
@@ -336,7 +346,10 @@ const submit = form.handleSubmit((values) => {
                   data-slot="batch-line"
                 >
                   <td class="px-3 py-2">
-                    <div class="font-medium">{{ line.movement.name }}</div>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                      {{ line.movement.name }}
+                      <EstimatedBadge v-if="line.movement.estimated" />
+                    </div>
                     <div class="text-muted-foreground font-mono text-xs">{{ dueText(line) }}</div>
                   </td>
                   <td class="px-3 py-2 text-right">
@@ -393,7 +406,11 @@ const submit = form.handleSubmit((values) => {
             </tbody>
           </table>
         </div>
-        <div v-else class="grid gap-2" data-slot="batch-lines">
+        <div
+          v-else
+          class="grid max-h-[330px] min-h-40 shrink! content-start gap-2 overflow-y-auto"
+          data-slot="batch-lines"
+        >
           <div
             v-for="(line, index) in lines"
             :key="line.movement.id"
@@ -406,7 +423,10 @@ const submit = form.handleSubmit((values) => {
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-medium">{{ line.movement.name }}</div>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                  {{ line.movement.name }}
+                  <EstimatedBadge v-if="line.movement.estimated" />
+                </div>
                 <div class="text-muted-foreground font-mono text-xs">{{ dueText(line) }}</div>
               </div>
               <div class="flex items-center gap-2">
@@ -476,6 +496,10 @@ const submit = form.handleSubmit((values) => {
           <div class="flex justify-between gap-3">
             <dt class="text-muted-foreground">{{ t('movement.batch.expected-total') }}</dt>
             <dd><CurrencyDisplay :value="totals.value" /></dd>
+          </div>
+          <div v-if="anyEstimated" class="flex justify-between gap-3" data-slot="movements-total">
+            <dt class="text-muted-foreground">{{ t('movement.batch.movements-total') }}</dt>
+            <dd><CurrencyDisplay :value="totals.movements" /></dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt class="text-muted-foreground">{{ t('movement.batch.discount-total') }}</dt>

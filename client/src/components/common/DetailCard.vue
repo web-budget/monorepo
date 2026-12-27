@@ -21,6 +21,7 @@ const props = withDefaults(
     readonly?: boolean
     hideEdit?: boolean
     editVariant?: 'default' | 'outline'
+    actionsClass?: string
   }>(),
   { active: undefined, editVariant: 'default' },
 )
@@ -30,7 +31,7 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
 
 <template>
   <PageContainer v-if="loaded">
-    <PageHeader :title="title" :description="description">
+    <PageHeader :title="title" :description="description" :actions-class="actionsClass">
       <template #badge>
         <slot name="badge">
           <StatusBadge v-if="active !== undefined" :active="active" :feminine="feminineStatus" />

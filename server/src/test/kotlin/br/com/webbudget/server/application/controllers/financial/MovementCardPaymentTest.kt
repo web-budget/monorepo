@@ -64,6 +64,25 @@ class MovementCardPaymentTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should buy on the card the informed value of an estimated movement`() {
+
+        dsl.update(MOVEMENTS).set(MOVEMENTS.ESTIMATED, true).where(MOVEMENTS.NAME.eq("Gym")).execute()
+
+        restTestClient.patch()
+            .uri("$MOVEMENTS_URL/$GYM_ID/pay")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"card": "$CARD", "value": 350.00, "discount": 10.00}""")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.value").isEqualTo(350.0)
+            .jsonPath("$.estimated").isEqualTo(false)
+            .jsonPath("$.payment.valuePaid").isEqualTo(340.0)
+
+        assertThat(dsl.selectFrom(CARD_PURCHASES).fetchSingle().value).isEqualByComparingTo("340.00")
+    }
+
+    @Test
     fun `should not touch any wallet nor the provisional result when paying by card`() {
 
         payByCard(GYM_ID).expectStatus().isOk

@@ -84,6 +84,7 @@ class PeriodDashboard(
         val name: String,
         val type: Movement.Type,
         val value: BigDecimal,
+        val estimated: Boolean,
         val dueDate: LocalDate,
         val financialPeriodId: UUID,
         val financialPeriodName: String,

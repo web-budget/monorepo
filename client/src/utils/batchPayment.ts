@@ -1,17 +1,22 @@
 import { ApiError } from '@/api/client'
 import type {
   BatchPaymentForm,
+  BatchPaymentLineForm,
   BatchPaymentRefusal,
   MovementListView,
   MovementType,
   PaymentForm,
 } from '@/types'
 import { fromCents, toCents } from '@/utils/money'
-import { amountForDiscount, discountForAmount } from '@/utils/paymentAmounts'
+import {
+  amountForDiscount,
+  discountForAmount,
+  movementValueForPayment,
+} from '@/utils/paymentAmounts'
 
 export type BatchMovement = Pick<
   MovementListView,
-  'id' | 'name' | 'type' | 'value' | 'dueDate' | 'financialPeriod'
+  'id' | 'name' | 'type' | 'value' | 'estimated' | 'dueDate' | 'financialPeriod'
 >
 
 export interface BatchLine {
@@ -34,6 +39,7 @@ const BATCH_REFUSAL_CODES = [
   'no-open-invoice',
   'invalid-discount',
   'financial-period-not-open',
+  'movement-not-estimated',
 ] as const
 
 export function refusalsOf(error: unknown): BatchPaymentRefusal[] | null {
@@ -74,12 +80,18 @@ export function startLine(movement: BatchMovement): BatchLine {
 }
 
 export function withAmount(line: BatchLine, amountToPay: number | null): BatchLine {
+  if (line.movement.estimated) {
+    return { ...line, amountToPay }
+  }
   const valueCents = toCents(line.movement.value)
   const amountCents = amountToPay === null ? valueCents : toCents(amountToPay)
   return { ...line, amountToPay, discount: fromCents(discountForAmount(valueCents, amountCents)) }
 }
 
 export function withDiscount(line: BatchLine, discount: number | null): BatchLine {
+  if (line.movement.estimated) {
+    return { ...line, discount }
+  }
   const valueCents = toCents(line.movement.value)
   return {
     ...line,
@@ -92,6 +104,9 @@ export function lineIssue(line: BatchLine): BatchLineIssue | null {
   const valueCents = toCents(line.movement.value)
   if (line.amountToPay === null) {
     return 'required'
+  }
+  if (line.movement.estimated) {
+    return toCents(line.amountToPay) === 0 ? 'required' : null
   }
   if (toCents(line.amountToPay) > valueCents) {
     return 'above-value'
@@ -109,13 +124,23 @@ export function firstIssue(lines: BatchLine[]): BatchLineIssue | null {
   return null
 }
 
+function sumCents(lines: BatchLine[], cents: (line: BatchLine) => number): number {
+  return lines.reduce((total, line) => total + cents(line), 0)
+}
+
 export function batchTotals(lines: BatchLine[]) {
-  const value = lines.reduce((total, line) => total + toCents(line.movement.value), 0)
-  const discount = lines.reduce((total, line) => total + toCents(line.discount ?? 0), 0)
+  const estimated = lines.filter((line) => line.movement.estimated)
+  const known = lines.filter((line) => !line.movement.estimated)
+  const amountCents = (line: BatchLine) => toCents(line.amountToPay ?? 0)
+  const discountCents = (line: BatchLine) => toCents(line.discount ?? 0)
+  const valueCents = (line: BatchLine) => toCents(line.movement.value)
+  const knownValue = sumCents(known, valueCents)
+  const estimatedPaid = sumCents(estimated, amountCents)
   return {
-    value: fromCents(value),
-    discount: fromCents(discount),
-    paid: fromCents(Math.max(0, value - discount)),
+    value: fromCents(sumCents(lines, valueCents)),
+    movements: fromCents(knownValue + estimatedPaid + sumCents(estimated, discountCents)),
+    discount: fromCents(sumCents(lines, discountCents)),
+    paid: fromCents(Math.max(0, knownValue - sumCents(known, discountCents)) + estimatedPaid),
   }
 }
 
@@ -138,12 +163,19 @@ export function monthOf(periodName: string): string {
   return periodName.replace(/ de .*$/, '')
 }
 
+function toBatchPaymentLine({ movement, amountToPay, discount }: BatchLine): BatchPaymentLineForm {
+  const line = { id: movement.id, discount: discount ?? 0 }
+  return movement.estimated
+    ? { ...line, value: movementValueForPayment(amountToPay ?? 0, discount) }
+    : line
+}
+
 export function toBatchPaymentForm(
   payment: Pick<PaymentForm, 'wallet' | 'card' | 'paidOn'>,
   lines: BatchLine[],
 ): BatchPaymentForm {
   return {
     ...payment,
-    movements: lines.map((line) => ({ id: line.movement.id, discount: line.discount ?? 0 })),
+    movements: lines.map(toBatchPaymentLine),
   }
 }

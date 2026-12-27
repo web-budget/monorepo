@@ -27,6 +27,8 @@ import MovementPickBox from '@/components/movements/MovementPickBox.vue'
 import MovementRowActions from '@/components/movements/MovementRowActions.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
+import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
+import InformValueDialog from '@/components/movements/InformValueDialog.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -152,10 +154,13 @@ const {
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(async () => {
-  await reload()
-  await loadResult()
-})
+const actions = useMovementActions(
+  async () => {
+    await reload()
+    await loadResult()
+  },
+  (movement) => selection.informed(movement),
+)
 
 const selection = useMovementSelection(() => pageResponse.value.content)
 const batch = useBatchPayment(async () => {
@@ -603,6 +608,7 @@ onMounted(async () => {
           <span class="inline-flex flex-wrap items-center gap-2 md:flex md:flex-nowrap">
             <TruncatedText primary>{{ `${item.name} ` }}</TruncatedText>
             <InvoicePaymentBadge v-if="item.invoicePayment" />
+            <EstimatedBadge v-if="item.estimated" />
           </span>
         </template>
         <template #cell-dueDate="{ item }">
@@ -637,6 +643,8 @@ onMounted(async () => {
             :type="item.type"
             :period-open="item.financialPeriod.status === 'OPEN'"
             :editable="!item.importReimbursement"
+            :estimated="item.estimated"
+            @inform-value="actions.openInformValue(item)"
             @details="changeToDetail({ data: item, index: 0 })"
             @pay="actions.openPayWithSuggestion(item)"
             @edit="changeToUpdate(item.id)"
@@ -714,6 +722,13 @@ onMounted(async () => {
       :messages="actions.undoMessages.value"
       @close="actions.closeUndo()"
       @confirm="actions.undoPayment"
+    />
+    <InformValueDialog
+      :movement="actions.informValueTarget.value"
+      :loading="loading"
+      :messages="actions.informValueMessages.value"
+      @close="actions.closeInformValue()"
+      @confirm="actions.informValue"
     />
     <PayMovementDialog
       :movement="actions.payTarget.value"

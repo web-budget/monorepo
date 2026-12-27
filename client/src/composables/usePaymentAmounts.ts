@@ -14,7 +14,7 @@ interface PaymentAmountsForm {
 export function usePaymentAmounts(
   form: PaymentAmountsForm,
   movementValue: () => number,
-  active: () => boolean = () => true,
+  active: () => boolean,
 ) {
   const programmaticCents: Record<AmountField, number | null> = {
     amountToPay: null,

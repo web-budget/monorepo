@@ -13,6 +13,7 @@ import br.com.webbudget.server.domain.validators.OnBatchPayInvoiceValidation
 import br.com.webbudget.server.domain.validators.OnBatchPayValidation
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
+import br.com.webbudget.server.domain.validators.OnInformValueValidation
 import br.com.webbudget.server.domain.validators.OnMoveValidation
 import br.com.webbudget.server.domain.validators.OnPayValidation
 import br.com.webbudget.server.domain.validators.OnUndoPaymentValidation
@@ -26,6 +27,7 @@ import br.com.webbudget.server.infrastructure.repository.financial.PaymentReposi
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.util.UUID
 
 @Service
@@ -55,7 +57,9 @@ class MovementService(
     @OnMoveValidation
     private val moveTargetValidators: List<MovementMoveValidator>,
     @OnUndoPaymentValidation
-    private val undoPaymentValidators: List<MovementValidator>
+    private val undoPaymentValidators: List<MovementValidator>,
+    @OnInformValueValidation
+    private val informValueValidators: List<MovementValidator>
 ) {
 
     private val batchLineValidators = batchPaymentLineValidators + paymentValidators + batchPaymentInvoiceValidators
@@ -83,6 +87,17 @@ class MovementService(
             moveTargetValidators.forEach { it.validate(MovementMove(movement, target)) }
             movement.financialPeriod = target
         }
+
+        return movementRepository.update(movement)
+    }
+
+    @Transactional
+    fun informValue(movement: Movement, value: BigDecimal): Movement {
+
+        informValueValidators.forEach { it.validate(movement) }
+
+        movement.value = value
+        movement.estimated = false
 
         return movementRepository.update(movement)
     }
@@ -179,7 +194,25 @@ class MovementService(
         return movement
     }
 
+    @Transactional
+    fun undoPaymentRestoring(movement: Movement, previousValue: BigDecimal?, previousEstimated: Boolean): Movement {
+
+        val reopened = undoPayment(movement)
+
+        if (previousValue == null) {
+            return reopened
+        }
+
+        reopened.value = previousValue
+        reopened.estimated = previousEstimated
+
+        return movementRepository.update(reopened)
+    }
+
     private fun attach(movement: Movement, payment: Payment) {
+        if (movement.estimated) {
+            payment.informedValue?.let { movement.value = it }
+        }
         payment.value = movement.value
         movement.payment = payment
     }
@@ -196,6 +229,7 @@ class MovementService(
         paymentRepository.insert(movement.id!!, payment)
 
         movement.status = Movement.Status.PAID
+        movement.estimated = false
         movementRepository.update(movement)
 
         if (payment.card != null) {

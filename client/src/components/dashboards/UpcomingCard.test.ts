@@ -13,6 +13,7 @@ function item(overrides: Partial<PeriodUpcomingItem>): PeriodUpcomingItem {
     name: 'Aluguel',
     type: 'EXPENSE',
     value: 1500,
+    estimated: false,
     dueDate: '2026-12-05',
     financialPeriod: { id: 'p-1', name: 'Dezembro de 2026' },
     invoicePayment: false,
@@ -151,5 +152,23 @@ describe('UpcomingCard', () => {
 
       expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Movimento 0')
     })
+  })
+
+  it('badges only the estimated movement', () => {
+    const wrapper = render({
+      items: [
+        item({ id: 'energy', name: 'Energia', estimated: true }),
+        item({ id: 'rent', name: 'Aluguel' }),
+      ],
+    } as never)
+
+    const badged = (name: string) =>
+      wrapper
+        .findAll('tbody tr')
+        .find((row) => row.text().includes(name))!
+        .find('[data-slot="estimated"]')
+        .exists()
+    expect(badged('Energia')).toBe(true)
+    expect(badged('Aluguel')).toBe(false)
   })
 })

@@ -101,6 +101,20 @@ describe('movementSchema', () => {
 describe('createPaymentSchema', () => {
   const payment = { paidOn: '2026-11-21', via: 'WALLET' as const, wallet: 'w-1', discount: 0 }
 
+  it('takes any positive amount for an estimated movement, but not zero', async () => {
+    installZodErrorMap()
+    const schema = createPaymentSchema(
+      () => 100,
+      () => false,
+      () => true,
+    )
+
+    expect((await schema.parse({ ...payment, amountToPay: 120 })).errors).toEqual([])
+    expect((await schema.parse({ ...payment, amountToPay: 0 })).errors).toEqual([
+      expect.objectContaining({ path: 'amountToPay', errors: ['Campo obrigatório'] }),
+    ])
+  })
+
   it('is happy with an amount up to the movement value', async () => {
     const schema = createPaymentSchema(
       () => 100,

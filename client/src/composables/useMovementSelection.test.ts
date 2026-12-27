@@ -9,6 +9,7 @@ function movement(overrides: Partial<MovementListView> = {}): MovementListView {
     name: 'Conta de água',
     type: 'EXPENSE',
     value: 100,
+    estimated: false,
     dueDate: '2026-11-10',
     status: 'OPEN',
     overdue: false,
@@ -119,5 +120,19 @@ describe('useMovementSelection', () => {
     expect(selection.isPicked('m-1')).toBe(false)
     expect(selection.selectedMovements.value).toEqual([repriced])
     expect(selection.isPicked('m-3')).toBe(false)
+  })
+
+  it('takes the informed value of a picked movement and ignores one that is not picked', () => {
+    const estimate = movement({ estimated: true })
+    const { selection } = setup([estimate, power])
+    selection.toggle(estimate)
+
+    selection.informed({ id: estimate.id, value: 5000, estimated: false })
+    selection.informed({ id: power.id, value: 1, estimated: false })
+
+    expect(selection.selectedMovements.value).toEqual([
+      { ...estimate, value: 5000, estimated: false },
+    ])
+    expect(selection.total.value).toBe(5000)
   })
 })

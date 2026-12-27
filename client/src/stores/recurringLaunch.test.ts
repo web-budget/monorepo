@@ -113,11 +113,26 @@ describe('useRecurringLaunchStore', () => {
     ])
   })
 
-  it('suggests the value when the typed one was cleared', async () => {
+  it('sends no value for a variable one with nothing typed or with the typed one erased', async () => {
     vi.mocked(recurringMovementsApi.launch).mockResolvedValue({ launched: [], skipped: [] })
     const store = useRecurringLaunchStore()
     store.toggle(energy, true)
+
+    await store.launch('p-1')
     store.type('r-2', null)
+    await store.launch('p-1')
+
+    expect(vi.mocked(recurringMovementsApi.launch).mock.calls).toEqual([
+      ['p-1', [{ id: 'r-2', value: null }]],
+      ['p-1', [{ id: 'r-2', value: null }]],
+    ])
+  })
+
+  it('sends a typed value even when it equals the suggestion', async () => {
+    vi.mocked(recurringMovementsApi.launch).mockResolvedValue({ launched: [], skipped: [] })
+    const store = useRecurringLaunchStore()
+    store.toggle(energy, true)
+    store.type('r-2', 210)
 
     await store.launch('p-1')
 

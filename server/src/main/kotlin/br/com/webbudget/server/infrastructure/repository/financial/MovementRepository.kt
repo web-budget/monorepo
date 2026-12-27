@@ -213,6 +213,7 @@ class MovementRepository(
             .set(MOVEMENTS.ID_CLASSIFICATION, movement.classification?.id)
             .set(MOVEMENTS.ID_COST_CENTER, movement.costCenter?.id)
             .set(MOVEMENTS.ID_INVOICE, movement.invoice?.id)
+            .set(MOVEMENTS.ESTIMATED, movement.estimated)
             .returning()
             .fetchSingle()
 
@@ -230,6 +231,7 @@ class MovementRepository(
             .set(MOVEMENTS.DESCRIPTION, movement.description)
             .set(MOVEMENTS.ID_CLASSIFICATION, movement.classification?.id)
             .set(MOVEMENTS.ID_COST_CENTER, movement.costCenter?.id)
+            .set(MOVEMENTS.ESTIMATED, movement.estimated)
             .set(MOVEMENTS.VERSION, MOVEMENTS.VERSION.plus(1))
             .set(MOVEMENTS.LAST_UPDATE, LocalDateTime.now())
             .where(MOVEMENTS.ID.eq(movement.id))

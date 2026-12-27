@@ -163,7 +163,8 @@ class CardImportSaver(
 
         val movement = movementRepository.findByExternalId(link.externalId)!!
 
-        line.previousValue = previousValue(movement.value, line)
+        line.previousValue = if (movement.estimated) movement.value else previousValue(movement.value, line)
+        line.previousEstimated = movement.estimated
 
         adjustValue(movement, line)
         pay(import, line, movement)
@@ -237,16 +238,12 @@ class CardImportSaver(
                 cardPurchaseService.update(purchase)
             }
         } else {
-
-            val movement = movementService.undoPayment(movementRepository.findByExternalId(link.externalId)!!)
-
-            line.previousValue?.let {
-                movement.value = it
-                movementService.update(movement)
-            }
+            val movement = movementRepository.findByExternalId(link.externalId)!!
+            movementService.undoPaymentRestoring(movement, line.previousValue, line.previousEstimated)
         }
 
         line.previousValue = null
+        line.previousEstimated = false
     }
 
     private fun undoLaunch(line: ImportLine) {

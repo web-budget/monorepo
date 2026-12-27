@@ -279,6 +279,7 @@ class ImportLineRepository(
         .set(IMPORT_LINES.ID_CREATED_COMPARTMENT_MOVEMENT, line.createdCompartmentMovementId)
         .set(IMPORT_LINES.COMPARTMENT_NAME, line.compartmentName)
         .set(IMPORT_LINES.PREVIOUS_VALUE, line.previousValue)
+        .set(IMPORT_LINES.PREVIOUS_ESTIMATED, line.previousEstimated)
         .where(IMPORT_LINES.ID.eq(line.id))
 
     private fun ImportLineCriteria.toCondition(): Condition = DSL.and(
@@ -371,8 +372,8 @@ class ImportLineRepository(
                 createdCompartmentMovementId = lineRecord.idCreatedCompartmentMovement,
                 createdCompartmentMovementExternalId = createdMovementRecord.externalId,
                 compartmentName = lineRecord.compartmentName,
-                previousValue = lineRecord.previousValue
-,
+                previousValue = lineRecord.previousValue,
+                previousEstimated = lineRecord.previousEstimated!!,
                 ignoreReason = lineRecord.ignoreReason,
                 ignoreReasonOn = lineRecord.ignoreReasonOn,
                 created = lineRecord.createdKeys().mapNotNull { candidates[it] }
