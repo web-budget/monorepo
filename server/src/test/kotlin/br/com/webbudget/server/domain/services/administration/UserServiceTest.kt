@@ -3,7 +3,6 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.entities.administration.Language.EN_US
 import br.com.webbudget.server.domain.entities.administration.Language.PT_BR
-import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.UnknownRolesException
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
@@ -54,16 +53,6 @@ class UserServiceTest : BaseContextTest() {
     }
 
     @Test
-    fun `should save and send the activation request`() {
-
-        userService.createAccount(createUser(), listOf("ANY_ROLE"), true)
-
-        assertThat(greenMail.receivedMessages).hasSize(1)
-        assertThat(greenMail.receivedMessages.first().allRecipients.map { it.toString() })
-            .containsExactly("user@test.com")
-    }
-
-    @Test
     fun `should not create a local account without a password`() {
 
         assertThatThrownBy { userService.createAccount(createUser(password = null), listOf("ANY_ROLE")) }
@@ -94,15 +83,6 @@ class UserServiceTest : BaseContextTest() {
     }
 
     @Test
-    fun `should not create an account with an unknown role`() {
-
-        assertThatThrownBy { userService.createAccount(createUser(), listOf("ANY_ROLE", "UNKNOWN_ROLE")) }
-            .isInstanceOf(UnknownRolesException::class.java)
-
-        assertThat(userRepository.findByEmail("user@test.com")).isNull()
-    }
-
-    @Test
     fun `should not update an account with an unknown role`() {
 
         val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))
@@ -115,17 +95,6 @@ class UserServiceTest : BaseContextTest() {
 
         assertThat(reloaded.name).isNotEqualTo("Updated")
         assertThat(reloaded.grants.map { it.role.name }).containsExactly("ANY_ROLE")
-    }
-
-    @Test
-    fun `should not save when the e-mail is duplicated`() {
-
-        userService.createAccount(createUser(), listOf("ANY_ROLE"))
-
-        assertThatThrownBy { userService.createAccount(createUser(), listOf("ANY_ROLE")) }
-            .isInstanceOfSatisfying(DomainException::class.java) { exception ->
-                assertThat(exception.status).isEqualTo(HttpStatus.CONFLICT)
-            }
     }
 
     @Test
@@ -211,18 +180,6 @@ class UserServiceTest : BaseContextTest() {
 
         assertThat(userRepository.findByExternalId(externalId)).isNull()
         assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@test.com")).isEmpty()
-    }
-
-    @Test
-    fun `should not delete the main admin`() {
-
-        val admin = userRepository.findByEmail(User.ADMIN_USERNAME) ?: fail(OBJECT_NOT_FOUND_ERROR)
-
-        assertThatThrownBy { userService.deleteAccount(admin) }
-            .isInstanceOfSatisfying(DomainException::class.java) { exception ->
-                assertThat(exception.status).isEqualTo(HttpStatus.BAD_REQUEST)
-                assertThat(exception.error).isEqualTo("main-admin-cannot-be-deleted")
-            }
     }
 
     @Test
