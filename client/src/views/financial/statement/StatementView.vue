@@ -33,6 +33,7 @@ import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListPage } from '@/composables/useListPage'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
@@ -47,8 +48,7 @@ import {
 } from '@/stores/statement'
 import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
-import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
-import type { ExtraQuery } from '@/utils/listQuery'
+import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -177,11 +177,18 @@ const originChoices = computed(() =>
   WALLET_ENTRY_ORIGINS.map((origin) => ({ value: origin, label: t(`statement.origin.${origin}`) })),
 )
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: STATEMENT_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    pageRequest.value.status = 'ALL'
+    filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
+  },
+})
 
 function labelOf(choices: { value: string; label: string }[], value: string) {
   return choices.find((choice) => choice.value === value)?.label ?? ''
@@ -332,31 +339,6 @@ function search() {
 
 function changeFilter(key: string, value: string) {
   filters.value = { ...filters.value, [key]: value }
-  return search()
-}
-
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
   return search()
 }
 
