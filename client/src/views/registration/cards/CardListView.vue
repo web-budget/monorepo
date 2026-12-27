@@ -16,7 +16,7 @@ import { MASCULINE_STATUS_OPTIONS } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
 import { useCrudList } from '@/composables/useCrudList'
 import { useCardsStore } from '@/stores/cards'
-import type { CardListView, StatusFilter } from '@/types'
+import type { CardListView } from '@/types'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -47,12 +47,11 @@ const {
   statuses: MASCULINE_STATUS_OPTIONS.map((option) => option.value),
   sortFields: ['name', 'invoicePaymentDay'],
   defaultSort: { sortField: 'name', direction: 'asc' },
-  countsFollowFilters: true,
   pageRequest,
   pageResponse,
   loading,
   findAll: store.findAll,
-  count: (status: StatusFilter) => store.count(status, true),
+  counts: () => store.counts(true),
   remove: store.remove,
 })
 

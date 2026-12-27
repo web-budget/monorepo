@@ -49,7 +49,7 @@ import {
   MOVEMENT_FILTER_KEYS,
   useMovementsStore,
 } from '@/stores/movements'
-import type { FinancialPeriodResultView, MovementListView, MovementStatusFilter } from '@/types'
+import type { FinancialPeriodResultView, MovementListView } from '@/types'
 import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
@@ -105,11 +105,6 @@ async function findAll() {
   await store.findAll()
 }
 
-async function count(status: MovementStatusFilter) {
-  await periodsReady
-  return store.count(status)
-}
-
 const {
   messages,
   loadMessages,
@@ -132,12 +127,12 @@ const {
   statuses: ['ALL', 'OPEN', 'PAID'],
   sortFields: ['name', 'dueDate', 'costCenter', 'value', 'status'],
   defaultSort: { sortField: 'dueDate', direction: 'asc' },
-  countsFollowFilters: true,
   pageRequest,
   pageResponse,
   loading,
   findAll,
-  count,
+  counts: store.counts,
+  ready: periodsReady,
   remove: async (id: string) => {
     await store.remove(id)
     selection.remove(id)

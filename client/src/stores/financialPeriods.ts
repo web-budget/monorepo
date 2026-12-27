@@ -144,7 +144,7 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: (status: FinancialPeriodStatusFilter) => resource.count(status, true),
+    counts: () => resource.counts(true),
     findOne: resource.findOne,
     create: resource.create,
     update: resource.update,

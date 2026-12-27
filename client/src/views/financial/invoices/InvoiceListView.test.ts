@@ -12,6 +12,7 @@ import {
   namedTestRoutes,
   pageOf,
   problem,
+  settle,
 } from '@/test/crud'
 import type {
   CardListView,
@@ -84,10 +85,11 @@ function serve(content = invoices, total = content.length, periodList = periods)
     pageOf([{ id: 'c-1', name: 'Visa Platinum' }] as CardListView[]),
   )
   vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf(content, total))
+  vi.mocked(invoicesApi.counts).mockResolvedValue({ open: 2, closed: 1, paid: 4, total: 7 })
 }
 
 function listCalls() {
-  return vi.mocked(invoicesApi.findAll).mock.calls.filter(([query]) => query.size !== 1)
+  return vi.mocked(invoicesApi.findAll).mock.calls
 }
 
 function lastQuery(): InvoiceQuery {
@@ -132,11 +134,14 @@ describe('InvoiceListView', () => {
     })
     expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
     expect(wrapper.findAll('[data-slot="status-count"]').map((count) => count.text())).toEqual([
-      '3',
-      '3',
-      '3',
-      '3',
+      '2',
+      '1',
+      '4',
+      '7',
     ])
+    expect(invoicesApi.counts).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ financialPeriod: 'p-11', statuses: undefined }),
+    )
   })
 
   it('shows the card with its last digits, the period, the purchases, the due date, the total and the status', async () => {
@@ -363,13 +368,13 @@ describe('InvoiceListView', () => {
 
   it('leaves the count out when it cannot be read and opens the detail from the row', async () => {
     serve()
-    vi.mocked(invoicesApi.findAll).mockImplementation((query) =>
-      query.size === 1 ? Promise.reject(problem(500)) : Promise.resolve(pageOf(invoices)),
-    )
+    vi.mocked(invoicesApi.counts).mockRejectedValue(problem(500))
     const { wrapper, router } = await mountView(InvoiceListView, 'invoices')
     await flushPromises()
 
     expect(wrapper.find('[data-slot="status-count"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    expect(toast.error).not.toHaveBeenCalled()
     await wrapper.find('tbody tr').trigger('click')
     await flushPromises()
 
@@ -455,6 +460,7 @@ describe('InvoiceListView', () => {
     expect(dialog).toContain('10/12/2026')
     expect(dialog).toContain('Conta corrente')
     const reloads = listCalls().length
+    vi.mocked(invoicesApi.counts).mockClear()
 
     ;[...document.body.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Fechar fatura')!
@@ -466,6 +472,78 @@ describe('InvoiceListView', () => {
       description: 'Pagamento de fatura de 500,00 gerado, em aberto.',
       duration: 4000,
     })
-    expect(listCalls().length).toBeGreaterThan(reloads)
+    expect(listCalls()).toHaveLength(reloads + 1)
+    expect(invoicesApi.counts).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the counts of the tabs', () => {
+    async function opened(location?: string) {
+      const rendered = await render(location, invoices, 40)
+      await settle()
+      vi.mocked(invoicesApi.findAll).mockClear()
+      vi.mocked(invoicesApi.counts).mockClear()
+      return rendered
+    }
+
+    it.each([
+      ['switching tabs', 'Pagas', { statuses: ['PAID'] }],
+      ['sorting', 'Total (R$)', { sort: 'value,asc' }],
+    ])('does not ask for them again when %s', async (_, button, query) => {
+      const { wrapper } = await opened()
+
+      await buttonWithText(wrapper, button).trigger('click')
+      await settle()
+
+      expect(invoicesApi.findAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(query))
+      expect(invoicesApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('does not ask for them again when turning the page', async () => {
+      const { wrapper } = await opened()
+
+      await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+      await settle()
+
+      expect(invoicesApi.findAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ page: 1 }),
+      )
+      expect(invoicesApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('asks for them once when a filter changes', async () => {
+      const { wrapper } = await opened()
+
+      await chooseBarOption(wrapper, 'Cartão', 'Visa Platinum')
+      await settle()
+
+      expect(invoicesApi.findAll).toHaveBeenCalledTimes(1)
+      expect(invoicesApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ card: 'c-1' }),
+      )
+    })
+
+    it('asks for them once when the URL changes from outside', async () => {
+      const { router } = await opened('/invoices?period=p-11')
+
+      await router.push('/invoices?period=p-10')
+      await settle()
+
+      expect(invoicesApi.findAll).toHaveBeenCalledTimes(1)
+      expect(invoicesApi.counts).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ financialPeriod: 'p-10' }),
+      )
+    })
+
+    it('keeps them on the filter when the table is sorted before its listing arrives', async () => {
+      const { wrapper } = await opened()
+      vi.mocked(invoicesApi.findAll).mockReturnValueOnce(new Promise(() => undefined))
+
+      await chooseBarOption(wrapper, 'Cartão', 'Visa Platinum')
+      await settle()
+      await buttonWithText(wrapper, 'Total (R$)').trigger('click')
+      await settle()
+
+      expect(invoicesApi.counts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'c-1' }))
+    })
   })
 })

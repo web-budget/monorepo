@@ -21,10 +21,10 @@ function render() {
 describe('RegistrationHomeView', () => {
   it('shows one shortcut per registration, with the unfiltered count of each', async () => {
     const { stores, mountView } = render()
-    vi.mocked(stores.wallets.count).mockResolvedValue(6)
-    vi.mocked(stores.cards.count).mockResolvedValue(4)
-    vi.mocked(stores.classifications.count).mockResolvedValue(23)
-    vi.mocked(stores.costCenters.count).mockResolvedValue(12)
+    vi.mocked(stores.wallets.counts).mockResolvedValue({ ALL: 6 })
+    vi.mocked(stores.cards.counts).mockResolvedValue({ ALL: 4 })
+    vi.mocked(stores.classifications.counts).mockResolvedValue({ ALL: 23 })
+    vi.mocked(stores.costCenters.counts).mockResolvedValue({ ALL: 12 })
 
     const wrapper = mountView()
     await flushPromises()
@@ -47,16 +47,16 @@ describe('RegistrationHomeView', () => {
       '12',
     ])
     for (const store of Object.values(stores)) {
-      expect(store.count).toHaveBeenCalledWith('ALL')
+      expect(store.counts).toHaveBeenCalledExactlyOnceWith()
     }
   })
 
   it('shows the card without the count of the registration whose call failed', async () => {
     const { stores, mountView } = render()
-    vi.mocked(stores.wallets.count).mockResolvedValue(null)
-    vi.mocked(stores.cards.count).mockResolvedValue(4)
-    vi.mocked(stores.classifications.count).mockResolvedValue(0)
-    vi.mocked(stores.costCenters.count).mockResolvedValue(0)
+    vi.mocked(stores.wallets.counts).mockResolvedValue(null)
+    vi.mocked(stores.cards.counts).mockResolvedValue({ ALL: 4 })
+    vi.mocked(stores.classifications.counts).mockResolvedValue({ ALL: 0 })
+    vi.mocked(stores.costCenters.counts).mockResolvedValue({ ALL: 0 })
 
     const wrapper = mountView()
     await flushPromises()

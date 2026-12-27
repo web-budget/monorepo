@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import { createdId } from './createdId'
 import type {
+  ListCounts,
   CostCenterListView,
   CostCenterView,
   CostCenterCreateForm,
@@ -16,6 +17,12 @@ export const costCentersApi = {
     return apiClient
       .get<PagedResponse<CostCenterListView>>(PATH, { params: query })
       .then((r) => r.data)
+  },
+
+  counts(query: PageQuery): Promise<ListCounts<'active' | 'inactive'>> {
+    return apiClient
+      .get<ListCounts<'active' | 'inactive'>>(`${PATH}/counts`, { params: query })
+      .then((response) => response.data)
   },
 
   findById(id: string): Promise<CostCenterView> {

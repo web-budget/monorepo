@@ -56,12 +56,11 @@ const {
   statuses: ['ACTIVE', 'FINISHED', 'ALL'],
   sortFields: ['name', 'value', 'valueKind'],
   defaultSort: { sortField: 'name', direction: 'asc' },
-  countsFollowFilters: true,
   pageRequest,
   pageResponse,
   loading,
   findAll: store.findAll,
-  count: store.count,
+  counts: store.counts,
   remove: store.remove,
   extra: {
     keys: RECURRING_FILTER_KEYS,

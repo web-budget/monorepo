@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarRange, Clock, Ellipsis, Lock, LockOpen, Pencil, Plus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -62,19 +62,17 @@ const {
   initialStatus: 'OPEN',
   statuses: ['OPEN', 'CLOSED', 'ALL'],
   sortFields: ['name', 'startingAt', 'endingAt', 'status'],
-  countsFollowFilters: true,
   defaultSort: { sortField: 'startingAt', direction: 'desc' },
   pageRequest,
   pageResponse,
   loading,
   findAll: store.findAll,
-  count: store.count,
+  counts: store.counts,
   remove: store.remove,
 })
 
 const expiredErrors = useServerErrors()
 const expiredPeriods = ref<FinancialPeriodListView[]>([])
-const results = ref<Record<string, number>>({})
 
 async function loadExpired() {
   await expiredErrors.run(async () => {
@@ -82,16 +80,7 @@ async function loadExpired() {
   })
 }
 
-async function loadResults() {
-  const closed = pageResponse.value.content.filter((period) => period.status === 'CLOSED')
-  const entries = await Promise.all(
-    closed.map(async (period) => [period.id, (await store.findResult(period.id)).result] as const),
-  )
-  results.value = Object.fromEntries(entries)
-}
-
 onMounted(loadExpired)
-watch(() => pageResponse.value.content, loadResults, { immediate: true })
 
 const expiredInOrder = computed(() =>
   [...expiredPeriods.value].sort((first, second) => first.endingAt.localeCompare(second.endingAt)),
@@ -265,9 +254,9 @@ const listCopy = computed(() => ({
         </template>
         <template #cell-result="{ item }">
           <CurrencyDisplay
-            v-if="item.status === 'CLOSED' && results[item.id] !== undefined"
-            :value="results[item.id] as number"
-            :signed="(results[item.id] as number) < 0"
+            v-if="item.status === 'CLOSED'"
+            :value="item.result"
+            :signed="(item.result ?? 0) < 0"
             glued
             bare
           />

@@ -1,13 +1,22 @@
 import { apiClient } from './client'
-import type { InvoiceQuery, InvoiceView, PagedResponse } from '@/types'
+import type { ListCounts, InvoiceQuery, InvoiceView, PagedResponse } from '@/types'
 
 const PATH = '/financial/invoices'
 
+function toParams(query: InvoiceQuery) {
+  return { ...query, statuses: query.statuses?.join(',') }
+}
+
 export const invoicesApi = {
   findAll(query: InvoiceQuery): Promise<PagedResponse<InvoiceView>> {
-    const params = { ...query, statuses: query.statuses?.join(',') }
     return apiClient
-      .get<PagedResponse<InvoiceView>>(PATH, { params })
+      .get<PagedResponse<InvoiceView>>(PATH, { params: toParams(query) })
+      .then((response) => response.data)
+  },
+
+  counts(query: InvoiceQuery): Promise<ListCounts<'open' | 'closed' | 'paid'>> {
+    return apiClient
+      .get<ListCounts<'open' | 'closed' | 'paid'>>(`${PATH}/counts`, { params: toParams(query) })
       .then((response) => response.data)
   },
 

@@ -40,7 +40,6 @@ const {
   listState,
   busy,
   counts,
-  loadCounts,
   search,
   clearSearch,
   reload,
@@ -60,7 +59,7 @@ const {
   pageResponse,
   loading,
   findAll: store.findAll,
-  count: store.count,
+  counts: store.counts,
   remove: store.remove,
 })
 
@@ -74,10 +73,7 @@ const {
   block,
   unblock,
   resetTotp,
-} = useUserActions(async () => {
-  await reload()
-  void loadCounts()
-})
+} = useUserActions(reload)
 
 const columns = computed(() => [
   { field: 'name', header: t('users.table-columns.name'), sortable: true },

@@ -24,7 +24,7 @@ const mailSettings: MailSettingsView = {
 
 async function render(mail: MailSettingsView) {
   const { plugins } = createTestPlugins()
-  vi.mocked(useUsersAdminStore().count).mockResolvedValue(6)
+  vi.mocked(useUsersAdminStore().counts).mockResolvedValue({ ALL: 6 })
   vi.mocked(useMailSettingsStore().find).mockResolvedValue(mail)
   const wrapper = mount(ConfigurationHomeView, { global: { plugins } })
   await flushPromises()
@@ -46,7 +46,7 @@ describe('ConfigurationHomeView', () => {
     const link = wrapper.find('a[data-slot="module-card"]')
     expect(link.attributes('href')).toBe('/configuration/users')
     expect(link.find('[data-slot="module-card-count"]').text()).toBe('6')
-    expect(useUsersAdminStore().count).toHaveBeenCalledWith('ALL')
+    expect(useUsersAdminStore().counts).toHaveBeenCalledTimes(1)
     const settings = wrapper.findAll('a[data-slot="module-card"]')[1]!
     expect(settings.attributes('href')).toBe('/configuration/settings')
     expect(settings.text()).toContain('Parâmetros')
@@ -79,7 +79,7 @@ describe('ConfigurationHomeView', () => {
 
   it('shows the cards without a count or a badge when the calls fail', async () => {
     const { plugins } = createTestPlugins()
-    vi.mocked(useUsersAdminStore().count).mockResolvedValue(null)
+    vi.mocked(useUsersAdminStore().counts).mockResolvedValue(null)
     vi.mocked(useMailSettingsStore().find).mockRejectedValue(new ApiError(null, 500))
 
     const wrapper = mount(ConfigurationHomeView, { global: { plugins } })
