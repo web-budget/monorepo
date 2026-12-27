@@ -333,21 +333,24 @@ class AuthService(
 
         try {
 
-            val secret = userRepository.findTotpSecret(user.id!!)
+            ipAttemptLimiter.reserve(clientIp).use { addressAttempt ->
 
-            if (secret == null || !totpService.isCodeValid(secret, code)) {
-                totpAccountAttemptLimiter.recordFailure(accountKey)
+                val secret = userRepository.findTotpSecret(user.id!!)
+
+                if (secret == null || !totpService.isCodeValid(secret, code)) {
+                    totpAccountAttemptLimiter.recordFailure(accountKey)
+                    resolved = true
+                    totpAttemptLimiter.recordFailure(attemptKey)
+                    addressAttempt.fail()
+                    throw InvalidTotpCodeException()
+                }
+
+                totpAccountAttemptLimiter.recordSuccess(accountKey)
                 resolved = true
-                totpAttemptLimiter.recordFailure(attemptKey)
-                ipAttemptLimiter.recordFailure(clientIp)
-                throw InvalidTotpCodeException()
+                totpAttemptLimiter.recordSuccess(attemptKey)
+
+                return secret
             }
-
-            totpAccountAttemptLimiter.recordSuccess(accountKey)
-            resolved = true
-            totpAttemptLimiter.recordSuccess(attemptKey)
-
-            return secret
         } finally {
             if (!resolved) {
                 totpAccountAttemptLimiter.release(accountKey)
