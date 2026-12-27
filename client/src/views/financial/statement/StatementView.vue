@@ -38,7 +38,6 @@ import { useListFilters } from '@/composables/useListFilters'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { useTabChange } from '@/composables/useTabChange'
 import {
   sanitizeStatementFilters,
   STATEMENT_ADVANCED_KEYS,
@@ -122,13 +121,14 @@ async function list() {
   loadFailed.value = !(await loadErrors.run(store.findAll))
 }
 
-const summarized = useTabChange(
-  () => '',
-  () => [pageRequest.value.status, pageRequest.value.filterText, JSON.stringify(filters.value)],
-)
+let summarizedCut = ''
+
+function currentCut() {
+  return JSON.stringify([pageRequest.value.status, pageRequest.value.filterText, filters.value])
+}
 
 async function summarize() {
-  summarized.markCounted()
+  summarizedCut = currentCut()
   summaryFailed.value = !(await summaryErrors.run(store.findSummary))
   if (summaryFailed.value) {
     summary.value = null
@@ -149,7 +149,7 @@ function reload() {
 }
 
 function repage() {
-  return summarized.narrowingChanged() ? reload() : show(list)
+  return currentCut() === summarizedCut ? show(list) : reload()
 }
 
 onMounted(reload)

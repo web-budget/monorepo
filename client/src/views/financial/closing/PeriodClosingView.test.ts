@@ -24,6 +24,7 @@ import {
 } from '@/test/crud'
 import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
+import { isHandled } from '@/utils/handledErrors'
 import type {
   ClosingSummaryView,
   ClosingInvoiceView,
@@ -1344,5 +1345,23 @@ describe('PeriodClosingView', () => {
     await flushPromises()
 
     expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the failure to read the wallets again to the general notice', async () => {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const { wrapper } = await render()
+    const refused = problem(500)
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValueOnce(refused)
+
+    wrapper
+      .getComponent(PayMovementDialog)
+      .vm.$emit(
+        'pay',
+        { id: 'm-1', name: 'Luz', type: 'EXPENSE' },
+        { wallet: 'w-1', paidOn: '2026-11-21' },
+      )
+    await flushPromises()
+
+    expect(isHandled(refused)).toBe(false)
   })
 })
