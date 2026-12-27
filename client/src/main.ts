@@ -6,6 +6,7 @@ import { apiClient } from './api/client'
 import router from './router'
 import i18n from './locales'
 import { installApiErrorHandler } from './plugins/apiErrorHandler'
+import { installChunkReload } from './plugins/chunkReload'
 import { installZodErrorMap } from './schemas/zodErrorMap'
 import { useAppearanceStore } from './stores/appearance'
 import { useLanguageStore } from './stores/language'
@@ -22,6 +23,7 @@ const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
+installChunkReload(router)
 app.use(router)
 app.use(i18n)
 
