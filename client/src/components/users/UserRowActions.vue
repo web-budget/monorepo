@@ -3,7 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { Ellipsis } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
-import UserAvatar from '@/components/users/UserAvatar.vue'
+import UserAvatar from '@/components/layout/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import {
