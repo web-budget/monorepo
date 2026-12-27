@@ -2,7 +2,6 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.registration.CardMapper
 import br.com.webbudget.server.application.payloads.registration.CardFilter
-import br.com.webbudget.server.application.payloads.registration.CardListView
 import br.com.webbudget.server.application.payloads.registration.CardView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.exceptions.orNotFound
@@ -27,9 +26,9 @@ class CardLookupController(
 ) {
 
     @GetMapping
-    fun get(filter: CardFilter, pageable: Pageable): ResponseEntity<PagedModel<CardListView>> =
+    fun get(filter: CardFilter, pageable: Pageable): ResponseEntity<PagedModel<CardView>> =
         cardRepository.findAll(filter.filter, filter.status?.value, pageable)
-            .map { cardMapper.mapToListView(it) }
+            .map { cardMapper.mapToView(it) }
             .let { ResponseEntity.ok(it) }
 
     @GetMapping("/{id}")

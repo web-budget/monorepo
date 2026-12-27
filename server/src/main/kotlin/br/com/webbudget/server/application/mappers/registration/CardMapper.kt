@@ -1,7 +1,6 @@
 package br.com.webbudget.server.application.mappers.registration
 
 import br.com.webbudget.server.application.payloads.registration.CardCreateForm
-import br.com.webbudget.server.application.payloads.registration.CardListView
 import br.com.webbudget.server.application.payloads.registration.CardUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CardView
 import br.com.webbudget.server.domain.entities.registration.Card
@@ -24,16 +23,6 @@ class CardMapper(
         active = card.active,
         flag = card.flag,
         invoicePaymentDay = card.invoicePaymentDay,
-        wallet = card.wallet?.let { walletMapper.mapToListView(it) }
-    )
-
-    fun mapToListView(card: Card): CardListView = CardListView(
-        id = card.externalId!!,
-        name = card.name,
-        lastFourDigits = card.lastFourDigits,
-        invoicePaymentDay = card.invoicePaymentDay,
-        active = card.active,
-        flag = card.flag,
         wallet = card.wallet?.let { walletMapper.mapToListView(it) }
     )
 

@@ -6,6 +6,7 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.domain.entities.financial.Movement
 import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.validation.Valid
@@ -119,11 +120,6 @@ data class MovementFinancialPeriodView(
     val expired: Boolean
 )
 
-data class PaymentWalletView(
-    val id: UUID,
-    val name: String
-)
-
 data class PaymentCardView(
     val id: UUID,
     val name: String,
@@ -135,7 +131,7 @@ data class PaymentView(
     val value: BigDecimal,
     val discount: BigDecimal,
     val valuePaid: BigDecimal,
-    val wallet: PaymentWalletView?,
+    val wallet: NamedReferenceView?,
     val card: PaymentCardView?,
     val invoice: InvoiceSummaryView? = null
 )

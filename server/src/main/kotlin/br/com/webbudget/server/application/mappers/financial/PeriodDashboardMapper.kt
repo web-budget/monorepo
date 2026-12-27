@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.mappers.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.application.payloads.financial.BudgetCostCenterView
 import br.com.webbudget.server.application.payloads.financial.BudgetFiguresView
 import br.com.webbudget.server.application.payloads.financial.BudgetLineView
@@ -11,7 +12,6 @@ import br.com.webbudget.server.application.payloads.financial.PeriodDashboardVie
 import br.com.webbudget.server.application.payloads.financial.PeriodGoalView
 import br.com.webbudget.server.application.payloads.financial.PeriodGoalsView
 import br.com.webbudget.server.application.payloads.financial.UpcomingItemView
-import br.com.webbudget.server.application.payloads.financial.UpcomingPeriodView
 import br.com.webbudget.server.application.payloads.financial.UpcomingView
 import br.com.webbudget.server.domain.entities.financial.PeriodDashboard
 import org.springframework.stereotype.Component
@@ -61,7 +61,7 @@ class PeriodDashboardMapper {
                             value = item.value,
                             estimated = item.estimated,
                             dueDate = item.dueDate,
-                            financialPeriod = UpcomingPeriodView(id = item.financialPeriodId, name = item.financialPeriodName),
+                            financialPeriod = NamedReferenceView(id = item.financialPeriodId, name = item.financialPeriodName),
                             invoicePayment = item.invoicePayment,
                             overdue = item.overdue
                         )
@@ -78,7 +78,7 @@ class PeriodDashboardMapper {
                     purchases = card.purchases,
                     history = card.history.map { entry ->
                         CardHistoryView(
-                            financialPeriod = UpcomingPeriodView(id = entry.financialPeriodId, name = entry.financialPeriodName),
+                            financialPeriod = NamedReferenceView(id = entry.financialPeriodId, name = entry.financialPeriodName),
                             purchases = entry.purchases
                         )
                     }

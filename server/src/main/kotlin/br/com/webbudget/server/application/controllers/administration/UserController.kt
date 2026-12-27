@@ -2,7 +2,7 @@ package br.com.webbudget.server.application.controllers.administration
 
 import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.administration.UserMapper
-import br.com.webbudget.server.application.payloads.administration.PasswordChangeForm
+import br.com.webbudget.server.application.payloads.administration.PasswordResetForm
 import br.com.webbudget.server.application.payloads.administration.UserApproveForm
 import br.com.webbudget.server.application.payloads.administration.UserCountsView
 import br.com.webbudget.server.application.payloads.administration.UserCreateForm
@@ -90,7 +90,7 @@ class UserController(
     }
 
     @PatchMapping("/{id}/update-password")
-    fun updatePassword(@PathVariable id: UUID, @RequestBody @Valid form: PasswordChangeForm): ResponseEntity<Void> {
+    fun updatePassword(@PathVariable id: UUID, @RequestBody @Valid form: PasswordResetForm): ResponseEntity<Void> {
 
         val user = findUser(id)
 

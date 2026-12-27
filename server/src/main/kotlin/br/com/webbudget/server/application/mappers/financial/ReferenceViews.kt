@@ -1,11 +1,11 @@
 package br.com.webbudget.server.application.mappers.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.application.payloads.financial.ClosingPeriodView
 import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
 import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
 import br.com.webbudget.server.application.payloads.financial.MovementFinancialPeriodView
 import br.com.webbudget.server.application.payloads.financial.PaymentCardView
-import br.com.webbudget.server.application.payloads.financial.PaymentWalletView
 import br.com.webbudget.server.domain.entities.financial.CardReference
 import br.com.webbudget.server.domain.entities.financial.ClassificationReference
 import br.com.webbudget.server.domain.entities.financial.CostCenterReference
@@ -19,7 +19,7 @@ internal fun CostCenterReference.toView() = MovementCostCenterView(externalId, n
 
 internal fun CardReference.toView() = PaymentCardView(externalId, name, lastFourDigits)
 
-internal fun WalletReference.toView() = PaymentWalletView(externalId, name)
+internal fun WalletReference.toView() = NamedReferenceView(externalId, name)
 
 internal fun FinancialPeriodReference.toView(today: LocalDate) = MovementFinancialPeriodView(
     id = externalId,

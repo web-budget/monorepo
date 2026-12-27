@@ -1,8 +1,9 @@
 package br.com.webbudget.server.application.payloads.financial
 
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
-import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.WalletEntry
 import br.com.webbudget.server.domain.entities.registration.Wallet
@@ -28,11 +29,6 @@ data class StatementFilter(
     val maxValue: BigDecimal? = null
 )
 
-data class StatementEntryPeriodView(
-    val id: UUID,
-    val name: String
-)
-
 data class StatementEntryReferenceView(
     val type: String,
     val id: UUID,
@@ -47,11 +43,6 @@ data class StatementEntryCompartmentView(
     val movementId: UUID,
     val direction: String,
     val note: String? = null
-)
-
-data class StatementEntryWalletView(
-    val id: UUID,
-    val name: String
 )
 
 data class StatementTotalView(
@@ -74,9 +65,9 @@ data class WalletEntryView(
     val value: BigDecimal,
     val previousBalance: BigDecimal,
     val resultingBalance: BigDecimal,
-    val financialPeriod: StatementEntryPeriodView?,
+    val financialPeriod: NamedReferenceView?,
     val reference: StatementEntryReferenceView?,
-    val wallet: StatementEntryWalletView? = null,
+    val wallet: NamedReferenceView? = null,
     val compartment: StatementEntryCompartmentView? = null,
     val reconciliation: ReconciliationView? = null
 )
@@ -134,18 +125,13 @@ data class TransferForm(
     val description: String?
 )
 
-data class TransferWalletView(
-    val id: UUID,
-    val name: String
-)
-
 data class TransferView(
     val id: UUID,
     val createdOn: LocalDateTime,
     val value: BigDecimal,
     val description: String?,
-    val fromWallet: TransferWalletView,
-    val toWallet: TransferWalletView,
+    val fromWallet: NamedReferenceView,
+    val toWallet: NamedReferenceView,
     val returnedTransfer: UUID?,
     val returned: Boolean,
     val returnOf: TransferReferenceView?,

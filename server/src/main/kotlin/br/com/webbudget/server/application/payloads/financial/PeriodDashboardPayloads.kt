@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.payloads.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -55,11 +56,6 @@ data class BudgetLineView(
     val income: BudgetFiguresView
 )
 
-data class UpcomingPeriodView(
-    val id: UUID,
-    val name: String
-)
-
 data class UpcomingItemView(
     val id: UUID,
     val name: String,
@@ -67,7 +63,7 @@ data class UpcomingItemView(
     val value: BigDecimal,
     val estimated: Boolean,
     val dueDate: LocalDate,
-    val financialPeriod: UpcomingPeriodView,
+    val financialPeriod: NamedReferenceView,
     val invoicePayment: Boolean,
     val overdue: Boolean
 )
@@ -79,7 +75,7 @@ data class UpcomingView(
 )
 
 data class CardHistoryView(
-    val financialPeriod: UpcomingPeriodView,
+    val financialPeriod: NamedReferenceView,
     val purchases: BigDecimal
 )
 

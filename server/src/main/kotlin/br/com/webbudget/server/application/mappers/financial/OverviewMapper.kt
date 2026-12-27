@@ -1,9 +1,9 @@
 package br.com.webbudget.server.application.mappers.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.application.payloads.financial.ClosingPeriodView
 import br.com.webbudget.server.application.payloads.financial.OverviewAdjustmentsView
 import br.com.webbudget.server.application.payloads.financial.OverviewCostOfLivingView
-import br.com.webbudget.server.application.payloads.financial.OverviewGenericClassificationView
 import br.com.webbudget.server.application.payloads.financial.OverviewGenericView
 import br.com.webbudget.server.application.payloads.financial.OverviewInitialBalancesView
 import br.com.webbudget.server.application.payloads.financial.OverviewPeriodView
@@ -84,7 +84,7 @@ class OverviewMapper {
                 value = overview.reliability.generic.value,
                 total = overview.reliability.generic.total,
                 classifications = overview.reliability.generic.classifications.map { classification ->
-                    OverviewGenericClassificationView(id = classification.id, name = classification.name)
+                    NamedReferenceView(id = classification.id, name = classification.name)
                 }
             )
         )
