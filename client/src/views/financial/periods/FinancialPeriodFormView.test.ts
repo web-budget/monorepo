@@ -122,11 +122,11 @@ describe('FinancialPeriodFormView', () => {
   it('opens with the dates of the month after the last period and refills them after creating', async () => {
     vi.mocked(financialPeriodsApi.findAll)
       .mockResolvedValueOnce({
-        content: [{ ...existing, endingAt: '2026-12-31' }],
+        content: [{ ...existing, endingAt: '2026-12-31', result: null }],
         page: { size: 1, number: 0, totalElements: 1, totalPages: 1 },
       })
       .mockResolvedValueOnce({
-        content: [{ ...existing, endingAt: '2027-01-31' }],
+        content: [{ ...existing, endingAt: '2027-01-31', result: null }],
         page: { size: 1, number: 0, totalElements: 1, totalPages: 1 },
       })
     vi.mocked(financialPeriodsApi.create).mockResolvedValue({

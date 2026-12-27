@@ -99,4 +99,14 @@ describe('useWalletsStore', () => {
     expect(store.wallets).toEqual([])
     expect(store.wallet).toBeNull()
   })
+
+  it('counts every registered wallet, whatever the search', async () => {
+    vi.mocked(walletsApi.counts).mockResolvedValue({ active: 2, inactive: 1, total: 3 })
+    const store = useWalletsStore()
+    store.pageRequest.filterText = 'abc'
+
+    await expect(store.counts()).resolves.toEqual({ ACTIVE: 2, INACTIVE: 1, ALL: 3 })
+
+    expect(walletsApi.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
+  })
 })

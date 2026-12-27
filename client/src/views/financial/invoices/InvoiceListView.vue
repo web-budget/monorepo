@@ -23,7 +23,10 @@ import { Button } from '@/components/ui/button'
 import { useCloseInvoice } from '@/composables/useCloseInvoice'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useTabChange } from '@/composables/useTabChange'
+import { latestOnly } from '@/utils/latestOnly'
 import { ALL_PERIODS, INVOICE_FILTER_KEYS, useInvoicesStore } from '@/stores/invoices'
+import type { StatusCounts } from '@/utils/statusCounts'
 import type {
   CardListView,
   FinancialPeriodListView,
@@ -45,11 +48,9 @@ const optionErrors = useServerErrors()
 
 const periods = ref<FinancialPeriodListView[]>([])
 const cards = ref<CardListView[]>([])
-const counts = ref<Partial<Record<InvoiceStatusFilter, number | null>>>({})
+const counts = ref<StatusCounts<InvoiceStatusFilter>>({})
 const loadFailed = ref(false)
 const initializing = ref(true)
-let countedScope: string | undefined
-let latestCountRequest = 0
 
 const statuses: InvoiceStatusFilter[] = ['ALL', 'OPEN', 'CLOSED', 'PAID']
 const statusOptions = [
@@ -87,36 +88,35 @@ function applyDefaultPeriod() {
   }
 }
 
+const listed = useTabChange(
+  () => pageRequest.value.status,
+  () => INVOICE_FILTER_KEYS.map((key) => filters.value[key] ?? ''),
+)
+
+const applyLatestCounts = latestOnly()
+
 async function loadCounts() {
-  const request = ++latestCountRequest
-  const entries = await Promise.all(
-    statuses.map(async (status) => [status, await store.count(status)] as const),
-  )
-  if (request === latestCountRequest) {
-    counts.value = Object.fromEntries(entries)
-  }
+  await ready
+  listed.markCounted()
+  await applyLatestCounts(store.counts, (loaded) => {
+    counts.value = loaded ?? {}
+  })
 }
 
-function recountOnScopeChange() {
-  const scope = JSON.stringify([filters.value.period ?? '', filters.value.card ?? ''])
-  if (scope !== countedScope) {
-    countedScope = scope
-    void loadCounts()
-  }
-}
-
-async function reload() {
+async function list() {
+  listed.markListed()
   await ready
   writeRoute()
-  recountOnScopeChange()
   loadFailed.value = !(await loadErrors.run(store.findAll))
   initializing.value = false
 }
 
-const closing = useCloseInvoice(async () => {
-  await reload()
+function reload() {
   void loadCounts()
-})
+  return list()
+}
+
+const closing = useCloseInvoice(reload)
 
 onMounted(reload)
 
@@ -196,7 +196,7 @@ const listCopy = computed(() => ({
 
 function search() {
   pageRequest.value.current = 0
-  return reload()
+  return listed.onlyTabChanged() ? list() : reload()
 }
 
 function changeFilter(key: string, value: string) {
@@ -221,13 +221,13 @@ function clearFilters() {
 function onPageChange(event: { currentPage: number; pageSize: number }) {
   pageRequest.value.size = event.pageSize
   pageRequest.value.current = event.currentPage
-  return reload()
+  return list()
 }
 
 function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
   pageRequest.value.sortField = event.sortField
   pageRequest.value.direction = event.sortOrder
-  return reload()
+  return list()
 }
 
 function createPurchase(invoice?: InvoiceView) {

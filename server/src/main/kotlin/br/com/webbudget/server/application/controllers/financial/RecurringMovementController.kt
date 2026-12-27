@@ -5,6 +5,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringExtraLaun
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchEntryView
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchForm
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchView
+import br.com.webbudget.server.application.payloads.financial.RecurringMovementCountsView
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementCreateForm
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementFilter
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementUpdateForm
@@ -50,20 +51,23 @@ class RecurringMovementController(
     @GetMapping
     fun get(filter: RecurringMovementFilter, pageable: Pageable): ResponseEntity<PagedModel<RecurringMovementView>> {
 
-        val criteria = RecurringMovementCriteria(
-            text = filter.filter,
-            type = filter.type,
-            valueKinds = filter.valueKinds,
-            active = filter.active,
-            finished = filter.finished,
-            ended = filter.ended,
-            cards = filter.cards,
-            financialPeriod = filter.financialPeriod
-        )
-
-        return recurringMovementRepository.findAll(criteria, pageable)
+        return recurringMovementRepository.findAll(filter.toCriteria(), pageable)
             .map { recurringMovementMapper.mapToView(it) }
             .let { ResponseEntity.ok(it) }
+    }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: RecurringMovementFilter): ResponseEntity<RecurringMovementCountsView> {
+
+        val counts = recurringMovementRepository.countByEnded(filter.toCriteria())
+
+        return ResponseEntity.ok(
+            RecurringMovementCountsView(
+                active = counts.active,
+                finished = counts.finished,
+                total = counts.active + counts.finished
+            )
+        )
     }
 
     @GetMapping("/{id}")
@@ -151,6 +155,17 @@ class RecurringMovementController(
 
         return ResponseEntity.ok(recurringMovementMapper.mapToView(report))
     }
+
+    private fun RecurringMovementFilter.toCriteria() = RecurringMovementCriteria(
+        text = this.filter,
+        type = type,
+        valueKinds = valueKinds,
+        active = active,
+        finished = finished,
+        ended = ended,
+        cards = cards,
+        financialPeriod = financialPeriod
+    )
 
     private fun findRecurringMovement(id: UUID) = recurringMovementRepository.findByExternalId(id)
         ?: throw ResourceNotFoundException()

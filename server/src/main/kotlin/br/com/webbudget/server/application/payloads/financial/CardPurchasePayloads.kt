@@ -119,3 +119,10 @@ data class InvoiceFilter(
     val financialPeriod: UUID? = null,
     val statuses: List<Invoice.Status>? = null
 )
+
+data class InvoiceCountsView(
+    val open: Int,
+    val closed: Int,
+    val paid: Int,
+    val total: Int
+)

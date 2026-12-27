@@ -165,4 +165,19 @@ describe('useUsersAdminStore', () => {
 
     expect(usersApi[apiAction]).toHaveBeenCalledWith('u-1')
   })
+
+  it('counts every account by approval, whatever the search', async () => {
+    vi.mocked(usersApi.counts).mockResolvedValue({ pending: 1, approved: 2, blocked: 0, total: 3 })
+    const store = useUsersAdminStore()
+    store.pageRequest.filterText = 'abc'
+
+    await expect(store.counts()).resolves.toEqual({
+      PENDING: 1,
+      APPROVED: 2,
+      BLOCKED: 0,
+      ALL: 3,
+    })
+
+    expect(usersApi.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
+  })
 })

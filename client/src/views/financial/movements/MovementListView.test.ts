@@ -17,9 +17,11 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
   chooseRowAction,
+  listingCalls,
   mountView,
   pageOf,
   problem,
+  settle,
   useCompactViewport,
 } from '@/test/crud'
 import type {
@@ -54,6 +56,7 @@ const november: FinancialPeriodListView = {
   status: 'OPEN',
   expired: false,
   reopenable: false,
+  result: null,
 }
 const october: FinancialPeriodListView = {
   id: 'p-10',
@@ -63,6 +66,7 @@ const october: FinancialPeriodListView = {
   status: 'OPEN',
   expired: true,
   reopenable: false,
+  result: null,
 }
 const september: FinancialPeriodListView = {
   id: 'p-09',
@@ -72,6 +76,7 @@ const september: FinancialPeriodListView = {
   status: 'CLOSED',
   expired: false,
   reopenable: false,
+  result: null,
 }
 
 const costCenters = [{ id: 'cc-1', name: 'Casa', fullName: 'Casa' }] as CostCenterListView[]
@@ -166,6 +171,7 @@ function serve(periods = [november, october], content = movements) {
         : pageOf(content, content.length),
     ),
   )
+  vi.mocked(movementsApi.counts).mockResolvedValue({ open: 1, paid: 1, total: 2 })
 }
 
 function listing() {
@@ -176,8 +182,12 @@ function lastListing() {
   return listing().slice(-1)[0]![0]
 }
 
-function countingCalls() {
+function previewCalls() {
   return vi.mocked(movementsApi.findAll).mock.calls.filter(([query]) => query.size === 1)
+}
+
+function countQueries() {
+  return vi.mocked(movementsApi.counts).mock.calls.map(([query]) => query)
 }
 
 async function render(location?: string, periods = [november, october], content = movements) {
@@ -591,26 +601,20 @@ describe('MovementListView', () => {
 
     it('makes the counts of the tabs follow the search and the filters', async () => {
       const { wrapper } = await render()
-      const before = countingCalls().length
+      vi.mocked(movementsApi.counts).mockClear()
 
       await wrapper.find('input').setValue('agua')
       await wrapper.find('input').trigger('keydown', { key: 'Enter' })
       await flushPromises()
-      expect(countingCalls().length).toBe(before + 3)
-      expect(
-        countingCalls()
-          .slice(-3)
-          .map(([query]) => query.filter),
-      ).toEqual(['agua', 'agua', 'agua'])
+      expect(countQueries()).toEqual([expect.objectContaining({ filter: 'agua' })])
 
       await openSheet(wrapper)
       await chooseType('Despesas')
       await applyInSheet()
-      expect(
-        countingCalls()
-          .slice(-3)
-          .map(([query]) => query.type),
-      ).toEqual(['EXPENSE', 'EXPENSE', 'EXPENSE'])
+      expect(countQueries()).toEqual([
+        expect.objectContaining({ filter: 'agua' }),
+        expect.objectContaining({ filter: 'agua', type: 'EXPENSE' }),
+      ])
     })
 
     it('summarises the search with the number of movements found', async () => {
@@ -888,7 +892,7 @@ describe('MovementListView', () => {
       await wait(300)
       await flushPromises()
 
-      expect(countingCalls().slice(-1)[0]![0]).toMatchObject({
+      expect(previewCalls().slice(-1)[0]![0]).toMatchObject({
         filter: 'agua',
         statuses: ['OPEN'],
         financialPeriods: ['p-10'],
@@ -1642,6 +1646,7 @@ describe('MovementListView', () => {
     it('shows the empty state of the period and offers to create the first movement', async () => {
       serve([november], [])
       vi.mocked(movementsApi.findAll).mockImplementation(() => Promise.resolve(pageOf([], 0)))
+      vi.mocked(movementsApi.counts).mockResolvedValue({ open: 0, paid: 0, total: 0 })
 
       const { wrapper, router } = await mountView(MovementListViewUnderTest, 'movements')
 
@@ -1656,6 +1661,7 @@ describe('MovementListView', () => {
     it('shows the empty state of all periods', async () => {
       serve([november], [])
       vi.mocked(movementsApi.findAll).mockImplementation(() => Promise.resolve(pageOf([], 0)))
+      vi.mocked(movementsApi.counts).mockResolvedValue({ open: 0, paid: 0, total: 0 })
 
       const { wrapper } = await mountView(
         MovementListViewUnderTest,
@@ -1729,6 +1735,104 @@ describe('MovementListView', () => {
       const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
 
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    })
+  })
+
+  describe('the counts of the tabs', () => {
+    function forget() {
+      vi.mocked(movementsApi.findAll).mockClear()
+      vi.mocked(movementsApi.counts).mockClear()
+    }
+
+    async function opened(location?: string, total = movements.length) {
+      serve()
+      vi.mocked(movementsApi.findAll).mockResolvedValue(pageOf(movements, total))
+      const rendered = await mountView(MovementListViewUnderTest, 'movements', {}, {}, location)
+      await settle()
+      forget()
+      return rendered
+    }
+
+    it('asks for them once when the list opens, with the default period, without waiting for the listing', async () => {
+      serve()
+      vi.mocked(movementsApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+      await mountView(MovementListViewUnderTest, 'movements')
+      await settle()
+
+      expect(countQueries()).toEqual([
+        expect.objectContaining({ financialPeriods: ['p-11'], statuses: undefined }),
+      ])
+      expect(listingCalls(vi.mocked(movementsApi.findAll))).toHaveLength(1)
+    })
+
+    it.each([
+      ['switching tabs', 'Pagos', { statuses: ['PAID'] }],
+      ['sorting', 'Vencimento', { sort: 'dueDate,desc' }],
+    ])('does not ask for them again when %s', async (_, button, query) => {
+      const { wrapper } = await opened()
+
+      await buttonWithText(wrapper, button).trigger('click')
+      await settle()
+
+      expect(listing()).toHaveLength(1)
+      expect(lastListing()).toMatchObject(query)
+      expect(movementsApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('does not ask for them again when turning the page', async () => {
+      const { wrapper } = await opened(undefined, 40)
+
+      await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+      await settle()
+
+      expect(listing()).toHaveLength(1)
+      expect(lastListing()).toMatchObject({ page: 1 })
+      expect(movementsApi.counts).not.toHaveBeenCalled()
+    })
+
+    it('asks for them once when the period changes', async () => {
+      const { wrapper } = await opened()
+
+      periodSelect(wrapper).vm.$emit('update:modelValue', 'p-10')
+      await settle()
+
+      expect(countQueries()).toEqual([expect.objectContaining({ financialPeriods: ['p-10'] })])
+    })
+
+    it('asks for them once when the URL changes from outside', async () => {
+      const { router } = await opened('/movements?period=p-11')
+
+      await router.push('/movements?period=p-10')
+      await settle()
+
+      expect(listing()).toHaveLength(1)
+      expect(countQueries()).toEqual([expect.objectContaining({ financialPeriods: ['p-10'] })])
+    })
+
+    it('asks for them once after removing a movement', async () => {
+      const { wrapper } = await opened()
+      vi.mocked(movementsApi.remove).mockResolvedValue(undefined)
+
+      await chooseRowAction(wrapper, 0, 'Excluir')
+      useConfirmDialog().accept()
+      await settle()
+
+      expect(movementsApi.remove).toHaveBeenCalledTimes(1)
+      expect(movementsApi.counts).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves the tabs without a number, and says nothing, when they cannot be had', async () => {
+      serve()
+      vi.mocked(movementsApi.counts).mockRejectedValue(problem(500))
+
+      const { wrapper } = await mountView(MovementListViewUnderTest, 'movements')
+      await settle()
+
+      expect(wrapper.findAll('tbody tr')).toHaveLength(movements.length)
+      expect(wrapper.findAll('[data-slot="status-count"]')).toHaveLength(0)
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+      expect(toast.error).not.toHaveBeenCalled()
     })
   })
 })

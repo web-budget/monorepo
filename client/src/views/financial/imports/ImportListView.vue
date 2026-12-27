@@ -20,6 +20,7 @@ import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useTabChange } from '@/composables/useTabChange'
 import { IMPORT_FILTER_KEYS, sanitizeImportFilters, useImportsStore } from '@/stores/imports'
 import type { FinancialPeriodListView, ImportListView } from '@/types'
 import {
@@ -63,12 +64,31 @@ const ready = optionErrors.run(async () => {
   await Promise.all([activeCards.load(), activeWallets.load()])
 })
 
-async function reload() {
+const listed = useTabChange(
+  () => filters.value.status ?? '',
+  () => [
+    pageRequest.value.filterText,
+    ...IMPORT_FILTER_KEYS.filter((key) => key !== 'status').map((key) => filters.value[key] ?? ''),
+  ],
+)
+
+async function loadCounts() {
+  await ready
+  listed.markCounted()
+  await store.loadCounts()
+}
+
+async function list() {
+  listed.markListed()
   await ready
   writeRoute()
   loadFailed.value = !(await loadErrors.run(store.findAll))
   initializing.value = false
-  void store.loadCounts()
+}
+
+function reload() {
+  void loadCounts()
+  return list()
 }
 
 onMounted(reload)
@@ -190,7 +210,7 @@ const listCopy = computed(() => {
 
 function search() {
   pageRequest.value.current = 0
-  return reload()
+  return listed.onlyTabChanged() ? list() : reload()
 }
 
 function changeFilter(key: string, value: string) {
@@ -213,13 +233,13 @@ function clearAll() {
 function onPageChange(event: { currentPage: number; pageSize: number }) {
   pageRequest.value.size = event.pageSize
   pageRequest.value.current = event.currentPage
-  return reload()
+  return list()
 }
 
 function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
   pageRequest.value.sortField = event.sortField
   pageRequest.value.direction = event.sortOrder
-  return reload()
+  return list()
 }
 
 function create() {

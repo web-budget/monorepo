@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.registration
 
 import br.com.webbudget.server.application.mappers.registration.CardMapper
+import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.CardCreateForm
 import br.com.webbudget.server.application.payloads.registration.CardFilter
 import br.com.webbudget.server.application.payloads.registration.CardListView
@@ -41,6 +42,10 @@ class CardController(
         cardRepository.findAll(filter.filter, filter.status?.value, pageable)
             .map { cardMapper.mapToListView(it) }
             .let { ResponseEntity.ok(it) }
+
+    @GetMapping("/counts")
+    fun getCounts(filter: CardFilter): ResponseEntity<ActiveCountsView> =
+        ResponseEntity.ok(ActiveCountsView.of(cardRepository.countByActive(filter.filter)))
 
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<CardView> = cardRepository.findByExternalId(id)

@@ -53,6 +53,7 @@ export const useMovementsStore = defineStore('movements', () => {
   const resource = useCrudResource(
     {
       findAll: (query) => movementsApi.findAll(toMovementQuery(query, filters.value)),
+      counts: (query) => movementsApi.counts(toMovementQuery(query, filters.value)),
       findById: movementsApi.findById,
       create: movementsApi.create,
       update: movementsApi.update,
@@ -87,7 +88,7 @@ export const useMovementsStore = defineStore('movements', () => {
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: (status: MovementStatusFilter) => resource.count(status, true),
+    counts: () => resource.counts(true),
     countWith,
     findOne: resource.findOne,
     create: resource.create,

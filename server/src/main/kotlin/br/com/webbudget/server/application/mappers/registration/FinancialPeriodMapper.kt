@@ -5,6 +5,7 @@ import br.com.webbudget.server.application.payloads.registration.FinancialPeriod
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodUpdateForm
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodView
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod
+import br.com.webbudget.server.infrastructure.repository.registration.FinancialPeriodListing
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.util.UUID
@@ -24,17 +25,23 @@ class FinancialPeriodMapper {
         revenuesGoal = financialPeriod.revenuesGoal
     )
 
-    fun mapToListView(financialPeriod: FinancialPeriod, lastClosed: UUID?): FinancialPeriodListView = FinancialPeriodListView(
-        id = financialPeriod.externalId!!,
-        name = financialPeriod.name,
-        startingAt = financialPeriod.startingAt,
-        endingAt = financialPeriod.endingAt,
-        status = financialPeriod.status.name,
-        expired = financialPeriod.isExpired(LocalDate.now()),
-        reopenable = financialPeriod.externalId == lastClosed,
-        revenuesGoal = financialPeriod.revenuesGoal,
-        expensesGoal = financialPeriod.expensesGoal
-    )
+    fun mapToListView(listing: FinancialPeriodListing, lastClosed: UUID?): FinancialPeriodListView {
+
+        val financialPeriod = listing.financialPeriod
+
+        return FinancialPeriodListView(
+            id = financialPeriod.externalId!!,
+            name = financialPeriod.name,
+            startingAt = financialPeriod.startingAt,
+            endingAt = financialPeriod.endingAt,
+            status = financialPeriod.status.name,
+            expired = financialPeriod.isExpired(LocalDate.now()),
+            reopenable = financialPeriod.externalId == lastClosed,
+            revenuesGoal = financialPeriod.revenuesGoal,
+            expensesGoal = financialPeriod.expensesGoal,
+            result = listing.result
+        )
+    }
 
     fun mapToDomain(form: FinancialPeriodCreateForm): FinancialPeriod = FinancialPeriod(
         name = form.name!!,

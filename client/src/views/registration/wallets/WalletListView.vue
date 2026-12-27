@@ -49,7 +49,7 @@ const {
   pageResponse,
   loading,
   findAll: store.findAll,
-  count: store.count,
+  counts: store.counts,
   remove: store.remove,
 })
 

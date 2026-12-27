@@ -88,4 +88,14 @@ describe('useCostCentersStore', () => {
     expect(store.pageRequest.sortField).toBe('fullName')
     expect(store.pageRequest.direction).toBe('asc')
   })
+
+  it('counts every registered cost center, whatever the search', async () => {
+    vi.mocked(costCentersApi.counts).mockResolvedValue({ active: 2, inactive: 1, total: 3 })
+    const store = useCostCentersStore()
+    store.pageRequest.filterText = 'abc'
+
+    await expect(store.counts()).resolves.toEqual({ ACTIVE: 2, INACTIVE: 1, ALL: 3 })
+
+    expect(costCentersApi.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
+  })
 })

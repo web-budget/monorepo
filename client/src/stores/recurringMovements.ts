@@ -43,6 +43,8 @@ export const useRecurringMovementsStore = defineStore('recurringMovements', () =
     {
       findAll: (query) =>
         recurringMovementsApi.findAll(toRecurringMovementQuery(query, filters.value)),
+      counts: (query) =>
+        recurringMovementsApi.counts(toRecurringMovementQuery(query, filters.value)),
       findById: recurringMovementsApi.findById,
       create: recurringMovementsApi.create,
       update: recurringMovementsApi.update,
@@ -100,7 +102,7 @@ export const useRecurringMovementsStore = defineStore('recurringMovements', () =
     pageResponse: resource.pageResponse,
     loading: resource.loading,
     findAll: resource.findAll,
-    count: (status: RecurringMovementStatusFilter) => resource.count(status, true),
+    counts: () => resource.counts(true),
     findOne: resource.findOne,
     create: resource.create,
     update: resource.update,
