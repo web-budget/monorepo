@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
-import { watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionDialog from '@/components/common/ActionDialog.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import { informValueSchema } from '@/schemas/informValueSchema'
+import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 
 interface EstimatedMovement {
   id: string
@@ -38,11 +39,14 @@ watch(
   () => form.resetForm({ values: initialValues() }),
 )
 
-const submit = form.handleSubmit((values) => {
-  if (!props.loading) {
-    emit('confirm', props.movement as EstimatedMovement, values.value as number)
-  }
-})
+const submit = form.handleSubmit(
+  (values) => {
+    if (!props.loading) {
+      emit('confirm', props.movement as EstimatedMovement, values.value as number)
+    }
+  },
+  () => nextTick(focusFirstInvalidControl),
+)
 </script>
 
 <template>

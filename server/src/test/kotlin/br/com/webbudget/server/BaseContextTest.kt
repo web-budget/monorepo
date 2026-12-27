@@ -27,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles
     MailTestConfiguration::class,
     RestClientTestConfiguration::class,
     QueryCounterConfiguration::class,
+    PasswordHashProbeConfiguration::class,
     GravatarTestConfiguration::class
 )
 abstract class BaseContextTest {

@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.PasswordHashProbe
 import br.com.webbudget.server.RestClientTestConfiguration.Companion.SESSION_COOKIE
 import br.com.webbudget.server.TotpAndGoogleEnabled
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
@@ -54,6 +55,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class GoogleAuthenticationTest : BaseIntegrationTest() {
 
     override val checksMail = true
+
+    @Autowired
+    private lateinit var passwordHashProbe: PasswordHashProbe
 
     @Autowired
     private lateinit var successHandler: GoogleLoginSuccessHandler
@@ -334,6 +338,19 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
         assertThat(linked.grants).hasSize(1)
 
         postLogin(EMAIL, PASSWORD).expectStatus().isUnauthorized.expectBody().jsonPath("$.error").isEqualTo("invalid-credentials")
+    }
+
+    @Test
+    fun `should compare the password of the link without holding a connection`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        val token = startLink(EMAIL)
+        passwordHashProbe.reset()
+
+        postLink(token, PASSWORD).expectStatus().isOk
+
+        assertThat(passwordHashProbe.hashes()).isPositive()
+        assertThat(passwordHashProbe.hashesHoldingAConnection()).isZero()
     }
 
     @Test

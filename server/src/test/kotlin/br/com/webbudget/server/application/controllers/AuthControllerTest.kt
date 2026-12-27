@@ -46,6 +46,21 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should read the user of the session and its roles with a single query`() {
+
+        queryCounter.reset()
+
+        restTestClient.get()
+            .uri(SESSION_URL)
+            .exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.roles.length()").isEqualTo(4)
+
+        assertThat(queryCounter.total()).isEqualTo(1)
+    }
+
+    @Test
     fun `should issue an http only session cookie with same site lax`() {
 
         authenticateAnonymously()
