@@ -9,7 +9,7 @@ import org.jooq.impl.DSL
 
 const val ROWS_PER_STATEMENT = 1000
 
-fun <T> typedValue(field: Field<T>, value: Any?): Field<T> = DSL.value(field.dataType.convert(value), field.dataType).cast(field.dataType)
+fun <T> typedValue(field: Field<T>, value: Any?): Field<T> = DSL.value(value, field.dataType).cast(field.dataType)
 
 fun <R : Record> DSLContext.insertRows(table: Table<R>, rows: List<Map<Field<*>, Any?>>): InsertValuesStepN<R> {
 
