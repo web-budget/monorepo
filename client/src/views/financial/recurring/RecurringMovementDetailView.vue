@@ -98,7 +98,7 @@ function onHistoryPageChange(event: { currentPage: number; pageSize: number }) {
   return loadHistory()
 }
 
-const { messages, changeToUpdate, remove } = useCrudDetail({
+const { messages, clearErrors, changeToUpdate, remove } = useCrudDetail({
   routeName: 'recurring-movements',
   entity: 'recurrent-movement',
   id: () => props.id,
@@ -110,6 +110,7 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 const readjust = useReadjustValue(reloadAfterReadjust)
 
 async function reloadAfterLaunch() {
+  clearErrors()
   await historyErrors.run(() => store.findOne(props.id))
 }
 
@@ -138,6 +139,8 @@ watch(
 <template>
   <DetailCard
     :title="title"
+    :loaded="Boolean(recurringMovement)"
+    :back="{ name: 'recurring-movements' }"
     :messages="[...messages, ...historyErrors.messages.value]"
     @edit="changeToUpdate"
     @delete="remove"

@@ -84,6 +84,7 @@ export const useTransfersStore = defineStore('transfers', () => {
 
   function findOne(id: string): Promise<TransferView> {
     return track(async () => {
+      transfer.value = null
       transfer.value = await transfersApi.findById(id)
       return transfer.value
     })

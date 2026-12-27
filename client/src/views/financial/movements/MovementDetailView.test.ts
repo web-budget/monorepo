@@ -328,12 +328,60 @@ describe('MovementDetailView', () => {
     expect(wrapper.find('[data-slot="detail-footer"] a').text()).toBe('Ver no extrato')
   })
 
-  it('shows the title while the movement is loading', async () => {
+  it('shows the skeleton and no actions while the movement is loading', async () => {
     vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
 
     const { wrapper } = await mountDetail('m-1')
 
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('keeps the skeleton when the wallets fail before the movement arrives', async () => {
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
+
+    const { wrapper } = await mountDetail('m-1')
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it('shows the error and the way back when the reload after an undo fails', async () => {
+    vi.mocked(movementsApi.undoPayment).mockResolvedValue({ ...paid, status: 'OPEN' })
+    const { wrapper } = await render(paid)
+
+    await buttonWithText(wrapper, 'Desfazer pagamento').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.getComponent(UndoPaymentDialog)
+    vi.mocked(movementsApi.findById).mockRejectedValue(problem(404))
+    dialog.vm.$emit('confirm', dialog.props('movement'))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'O recurso solicitado não existe',
+    )
+    expect(wrapper.find('a').text()).toBe('Voltar')
+  })
+
+  it('drops the refused removal when a payment reloads the movement', async () => {
+    vi.mocked(movementsApi.remove).mockRejectedValue(problem(409))
+    vi.mocked(movementsApi.pay).mockResolvedValue({ ...open, status: 'PAID', overdue: false })
+    const { wrapper } = await render(open)
+
+    await buttonWithText(wrapper, 'Excluir').trigger('click')
+    useConfirmDialog().accept()
+    await flushPromises()
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    const dialog = wrapper.getComponent(PayMovementDialog)
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => undefined))
+    dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
   })
 
   it('goes to the edit form', async () => {
@@ -516,5 +564,8 @@ describe('MovementDetailView', () => {
     const { wrapper } = await mountDetail('x')
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('a').text()).toBe('Voltar')
+    expect(wrapper.find('a').attributes('href')).toBe('/movements')
   })
 })

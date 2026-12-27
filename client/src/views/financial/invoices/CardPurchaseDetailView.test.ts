@@ -148,10 +148,35 @@ describe('CardPurchaseDetailView', () => {
   it('shows the server error when the purchase cannot be loaded', async () => {
     vi.mocked(cardPurchasesApi.findById).mockRejectedValue(problem(404))
 
-    const { wrapper } = await mountView(CardPurchaseDetailView, 'purchases', { id: 'cp-1' })
+    const { wrapper } = await mountView(
+      CardPurchaseDetailView,
+      'purchases',
+      { id: 'cp-1' },
+      {},
+      undefined,
+      namedTestRoutes('invoices'),
+    )
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
-    expect(wrapper.find('h1').text()).toBe('Detalhando')
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('[data-slot="detail-footer"]').exists()).toBe(false)
+    expect(wrapper.find('a').text()).toBe('Voltar')
+  })
+
+  it('shows nothing of a purchase kept from before that no longer exists', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockRejectedValue(problem(404))
+
+    const { wrapper } = await mountView(
+      CardPurchaseDetailView,
+      'purchases',
+      { id: 'cp-1' },
+      { 'card-purchases': { purchase } },
+      undefined,
+      namedTestRoutes('invoices', 'invoices.detail'),
+    )
+
+    expect(wrapper.text()).not.toContain('Mercado')
+    expect(wrapper.find('button').exists()).toBe(false)
   })
 })

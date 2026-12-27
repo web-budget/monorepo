@@ -32,6 +32,7 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
 })
 
 const extraErrors = useServerErrors()
+const reloadErrors = useServerErrors()
 const periodResult = ref<FinancialPeriodResultView>()
 const movementCounts = ref<{ launched: number; open: number; paid: number }>()
 
@@ -49,7 +50,7 @@ async function loadExtras() {
 }
 
 async function reload() {
-  await extraErrors.run(() => store.findOne(props.id))
+  await reloadErrors.run(() => store.findOne(props.id))
   await loadExtras()
 }
 
@@ -65,7 +66,13 @@ onMounted(loadExtras)
 <template>
   <DetailCard
     :title="financialPeriod?.name ?? $t('financial-period.form.detailing')"
-    :messages="[...messages, ...extraErrors.messages.value]"
+    :loaded="Boolean(financialPeriod)"
+    :back="{ name: 'financial-periods' }"
+    :messages="[
+      ...messages,
+      ...reloadErrors.messages.value,
+      ...(financialPeriod ? extraErrors.messages.value : []),
+    ]"
     readonly
     @edit="changeToUpdate"
     @delete="remove"
@@ -167,12 +174,12 @@ onMounted(loadExtras)
         />
       </DetailSection>
     </template>
-    <ReopenPeriodDialog
-      :period="reopening.target.value"
-      :loading="reopening.loading.value"
-      :messages="reopening.messages.value"
-      @close="reopening.close()"
-      @confirm="reopening.confirm()"
-    />
   </DetailCard>
+  <ReopenPeriodDialog
+    :period="reopening.target.value"
+    :loading="reopening.loading.value"
+    :messages="reopening.messages.value"
+    @close="reopening.close()"
+    @confirm="reopening.confirm()"
+  />
 </template>
