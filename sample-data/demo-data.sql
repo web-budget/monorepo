@@ -119,11 +119,11 @@ BEGIN
         external_id, version, created_on, name, type, current_balance, active, description, bank, agency, number
     )
     VALUES
-        (gen_random_uuid(), 0, registered_on, 'Conta Corrente Aurora', 'BANK_ACCOUNT', 9500.00, TRUE, NULL, 'Banco Aurora', '0001', '12345-6'),
-        (gen_random_uuid(), 0, registered_on, 'Conta Digital Horizonte', 'BANK_ACCOUNT', 3200.00, TRUE, NULL, 'Banco Horizonte', '0231', '67890-1'),
-        (gen_random_uuid(), 0, registered_on, 'Reserva Financeira', 'BANK_ACCOUNT', 12000.00, TRUE, NULL, 'Banco Aurora', '0001', '98765-4'),
-        (gen_random_uuid(), 0, registered_on, 'Carteira de Investimentos', 'INVESTMENT', 5000.00, TRUE, NULL, 'Corretora Demo', '0001', '55501-2'),
-        (gen_random_uuid(), 0, registered_on, 'Dinheiro em Espécie', 'PERSONAL', 150.00, TRUE, NULL, NULL, NULL, NULL);
+        (gen_random_uuid(), 0, registered_on, 'Conta Corrente Aurora', 'BANK_ACCOUNT', 0, TRUE, NULL, 'Banco Aurora', '0001', '12345-6'),
+        (gen_random_uuid(), 0, registered_on, 'Conta Digital Horizonte', 'BANK_ACCOUNT', 0, TRUE, NULL, 'Banco Horizonte', '0231', '67890-1'),
+        (gen_random_uuid(), 0, registered_on, 'Reserva Financeira', 'BANK_ACCOUNT', 0, TRUE, NULL, 'Banco Aurora', '0001', '98765-4'),
+        (gen_random_uuid(), 0, registered_on, 'Carteira de Investimentos', 'INVESTMENT', 0, TRUE, NULL, 'Corretora Demo', '0001', '55501-2'),
+        (gen_random_uuid(), 0, registered_on, 'Dinheiro em Espécie', 'PERSONAL', 0, TRUE, NULL, NULL, NULL, NULL);
 
     INSERT INTO demo_instruments (code, id_wallet)
     SELECT codes.code, wallets.id
@@ -764,13 +764,26 @@ BEGIN
     END LOOP;
 
     CREATE TEMP TABLE demo_reconciliations (
+        id_wallet bigint NOT NULL,
         occurred_at timestamp NOT NULL,
         difference numeric(15, 2) NOT NULL,
         reason text NOT NULL
     );
 
-    INSERT INTO demo_reconciliations (occurred_at, difference, reason)
-    SELECT periods.ending_at::timestamp + interval '20 hours', adjustments.difference, adjustments.reason
+    INSERT INTO demo_reconciliations (id_wallet, occurred_at, difference, reason)
+    SELECT instruments.id_wallet, registered_on + interval '5 minutes', opening.difference, 'Saldo inicial'
+    FROM (VALUES
+        ('MAIN', 9500.00),
+        ('SECONDARY', 3200.00),
+        ('RESERVE', 12000.00),
+        ('INVEST', 5000.00),
+        ('CASH', 150.00)
+    ) AS opening (code, difference)
+    JOIN demo_instruments AS instruments ON instruments.code = opening.code;
+
+    INSERT INTO demo_reconciliations (id_wallet, occurred_at, difference, reason)
+    SELECT (SELECT id_wallet FROM demo_instruments WHERE code = 'MAIN'), periods.ending_at::timestamp + interval '20 hours',
+           adjustments.difference, adjustments.reason
     FROM demo_periods AS periods
     JOIN (VALUES
         (-6, -12.40, 'Tarifa de manutenção da conta'),
@@ -782,7 +795,7 @@ BEGIN
     ) AS adjustments (period_offset, difference, reason) ON adjustments.period_offset = periods.period_offset;
 
     INSERT INTO demo_ledger (id_wallet, occurred_at, direction, origin, value, name)
-    SELECT (SELECT id_wallet FROM demo_instruments WHERE code = 'MAIN'), reconciliations.occurred_at,
+    SELECT reconciliations.id_wallet, reconciliations.occurred_at,
            CASE WHEN reconciliations.difference > 0 THEN 'CREDIT' ELSE 'DEBIT' END, 'ADJUSTMENT',
            abs(reconciliations.difference), reconciliations.reason
     FROM demo_reconciliations AS reconciliations;
@@ -793,24 +806,22 @@ BEGIN
     )
     SELECT
         gen_random_uuid(), 0, ordered.occurred_at, ordered.name, ordered.direction, ordered.origin, ordered.value,
-        ordered.opening_balance + ordered.running_total - ordered.signed_value,
-        ordered.opening_balance + ordered.running_total,
+        ordered.running_total - ordered.signed_value,
+        ordered.running_total,
         ordered.id_wallet, ordered.id_movement, ordered.id_financial_period, ordered.id_transfer, ordered.id_compartment_movement
     FROM (
         SELECT
             ledger.*,
-            wallets.current_balance AS opening_balance,
             sum(ledger.signed_value) OVER (PARTITION BY ledger.id_wallet ORDER BY ledger.occurred_at, ledger.seq) AS running_total
         FROM (
             SELECT demo_ledger.*, CASE demo_ledger.direction WHEN 'CREDIT' THEN demo_ledger.value ELSE -demo_ledger.value END AS signed_value
             FROM demo_ledger
         ) AS ledger
-        JOIN registration.wallets AS wallets ON wallets.id = ledger.id_wallet
     ) AS ordered
     ORDER BY ordered.occurred_at, ordered.seq;
 
     UPDATE registration.wallets AS wallets
-    SET current_balance = wallets.current_balance + totals.signed_total
+    SET current_balance = totals.signed_total
     FROM (
         SELECT id_wallet, sum(CASE direction WHEN 'CREDIT' THEN value ELSE -value END) AS signed_total
         FROM demo_ledger
@@ -826,7 +837,8 @@ BEGIN
         entries.previous_balance, reconciliations.difference, reconciliations.reason, entries.id_wallet, entries.id
     FROM demo_reconciliations AS reconciliations
     JOIN financial.wallet_entries AS entries
-        ON entries.created_on = reconciliations.occurred_at
+        ON entries.id_wallet = reconciliations.id_wallet
+       AND entries.created_on = reconciliations.occurred_at
        AND entries.origin = 'ADJUSTMENT'
        AND entries.name = reconciliations.reason
     ORDER BY entries.id;
