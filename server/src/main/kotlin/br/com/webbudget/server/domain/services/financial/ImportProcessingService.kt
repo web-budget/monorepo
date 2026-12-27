@@ -13,6 +13,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT
 import br.com.webbudget.server.domain.validators.financial.OpenInvoiceRule
 import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineWriteRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportNameMemoryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
@@ -27,6 +28,7 @@ class ImportProcessingService(
     private val importSuggester: ImportSuggester,
     private val importRepository: ImportRepository,
     private val importLineRepository: ImportLineRepository,
+    private val importLineWriteRepository: ImportLineWriteRepository,
     private val importCandidateRepository: ImportCandidateRepository,
     private val importNameMemoryRepository: ImportNameMemoryRepository,
     private val invoiceRepository: InvoiceRepository
@@ -51,7 +53,7 @@ class ImportProcessingService(
 
         val lines = importSuggester.suggest(import, statement.transactions, loadContext(import, statement))
 
-        importLineRepository.insertAll(lines)
+        importLineWriteRepository.insertAll(lines)
 
         import.fileType = statement.type
         import.startingOn = statement.startedOn

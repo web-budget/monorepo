@@ -5,26 +5,21 @@ import br.com.webbudget.server.domain.entities.financial.CostCenterReference
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
-import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
 import br.com.webbudget.server.domain.entities.financial.ImportLineUpdate
-import br.com.webbudget.server.domain.entities.financial.ImportLinkReference
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportReimbursementChange
-import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_LINK_NOT_AVAILABLE
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_VALUE_MISMATCH
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.financial.ImportLineValidator
 import br.com.webbudget.server.domain.validators.financial.ImportReimbursementValidator
 import br.com.webbudget.server.domain.validators.financial.ImportValidator
-import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineWriteRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -47,7 +42,8 @@ private class PropagatedFields(
 class ImportService(
     private val importRepository: ImportRepository,
     private val importLineRepository: ImportLineRepository,
-    private val importCandidateRepository: ImportCandidateRepository,
+    private val importLineWriteRepository: ImportLineWriteRepository,
+    private val importLinkPool: ImportLinkPool,
     private val eventPublisher: ApplicationEventPublisher,
     private val ofxReader: OfxReader,
     @OnCreateValidation
@@ -107,7 +103,7 @@ class ImportService(
 
         val before = PropagatedFields(line.name, line.costCenter, line.classification)
 
-        apply(line, change) { usedTargets(import, line) }
+        apply(line, change)
 
         val saved = saveLine(import, line)
 
@@ -117,7 +113,7 @@ class ImportService(
     @Transactional
     fun updateLines(import: Import, lines: List<ImportLine>, change: ImportLineChange) {
 
-        lines.forEach { line -> apply(line, change) { usedTargets(import, line) } }
+        lines.forEach { line -> apply(line, change) }
 
         val refusals = lines.mapNotNull { line -> refusalOf(line)?.let { refusal -> line to refusal } }
 
@@ -134,20 +130,11 @@ class ImportService(
 
         lines.forEach { line -> refreshDerivedFields(line) }
 
-        importLineRepository.updateAll(lines)
+        importLineWriteRepository.updateAll(lines)
         importRepository.touch(import.id!!)
     }
 
-    fun candidates(import: Import, line: ImportLine): List<ImportCandidate> {
-
-        if (line.action == ImportAction.COMPARTMENT) {
-            return importCandidateRepository.findCompartments(import.wallet!!.id)
-        }
-
-        val used = usedTargets(import, line)
-
-        return pool(import, line).filter { candidate -> (candidate.kind to candidate.id) !in used }
-    }
+    fun candidates(import: Import, line: ImportLine): List<ImportCandidate> = importLinkPool.available(import, line)
 
     private fun propagate(import: Import, edited: ImportLine, before: PropagatedFields): Int {
 
@@ -170,7 +157,7 @@ class ImportService(
                 lineValidators.forEach { it.validate(line) }
                 refreshDerivedFields(line)
             }
-            importLineRepository.updateAll(received)
+            importLineWriteRepository.updateAll(received)
             importRepository.touch(import.id!!)
         }
 
@@ -243,13 +230,13 @@ class ImportService(
 
         refreshDerivedFields(line)
 
-        importLineRepository.update(line)
+        importLineWriteRepository.update(line)
         importRepository.touch(import.id!!)
 
         return line
     }
 
-    private fun apply(line: ImportLine, change: ImportLineChange, used: () -> Set<Pair<ImportCandidateKind, Long>>) {
+    private fun apply(line: ImportLine, change: ImportLineChange) {
 
         if (change.action != null && change.action != line.action) {
             line.clearAction()
@@ -274,75 +261,6 @@ class ImportService(
             line.classification = null
         }
 
-        change.link?.let { reference ->
-            val taken = used()
-
-            line.link = pool(line.import, line).firstOrNull { candidate ->
-                candidate.kind == reference.kind &&
-                    candidate.externalId == reference.externalId &&
-                    (candidate.kind to candidate.id) !in taken
-            } ?: throw linkRefusal(line, reference)
-        }
-    }
-
-    private fun linkRefusal(line: ImportLine, reference: ImportLinkReference): DomainException {
-
-        val reimbursementWithOtherValue = line.action == ImportAction.LINK &&
-            candidatesToLink(line.import, line).any { candidate ->
-                candidate.reimbursement &&
-                    candidate.value.compareTo(line.absoluteValue) != 0 &&
-                    candidate.kind == reference.kind &&
-                    candidate.externalId == reference.externalId
-            }
-
-        return if (reimbursementWithOtherValue) {
-            DomainException("A reimbursement can only be linked to a credit of the same value", IMPORT_REIMBURSEMENT_VALUE_MISMATCH)
-        } else {
-            DomainException("The link target is not available for this line", IMPORT_LINK_NOT_AVAILABLE)
-        }
-    }
-
-    private fun usedTargets(import: Import, line: ImportLine): Set<Pair<ImportCandidateKind, Long>> =
-        importLineRepository.findUsedTargets(import, line.id!!)
-
-    private fun pool(import: Import, line: ImportLine): List<ImportCandidate> = when (line.action) {
-        ImportAction.LINK -> linkPool(import, line)
-        ImportAction.INVOICE_PAYMENT -> importCandidateRepository.findOpenInvoicePayments()
-        ImportAction.LAUNCH_RECURRING -> importCandidateRepository.findLaunchableRecurringMovements(
-            import.card!!.externalId,
-            import.financialPeriod.externalId
-        )
-
-        else -> emptyList()
-    }
-
-    private fun linkPool(import: Import, line: ImportLine): List<ImportCandidate> =
-        candidatesToLink(import, line).filter { candidate -> !candidate.reimbursement || candidate.value.compareTo(line.absoluteValue) == 0 }
-
-    private fun candidatesToLink(import: Import, line: ImportLine): List<ImportCandidate> {
-
-        val card = import.card
-
-        if (card != null) {
-            return importCandidateRepository.findOpenMovements(import.financialPeriod.id, Movement.Type.EXPENSE) +
-                importCandidateRepository.findLoosePurchases(card.id, import.financialPeriod.id)
-        }
-
-        if (line.isCredit) {
-            return importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME)
-        }
-
-        val walletId = import.wallet!!.id
-
-        return importCandidateRepository.findOpenMovements(null, Movement.Type.EXPENSE) +
-            importCandidateRepository.findTransfers(
-                walletId,
-                line.postedOn.minusDays(LINK_WINDOW_DAYS),
-                line.postedOn.plusDays(LINK_WINDOW_DAYS)
-            ).filter { transfer -> transfer.fromWalletId == walletId }
-    }
-
-    companion object {
-        private const val LINK_WINDOW_DAYS = 30L
+        change.link?.let { line.link = importLinkPool.resolve(line, it) }
     }
 }
