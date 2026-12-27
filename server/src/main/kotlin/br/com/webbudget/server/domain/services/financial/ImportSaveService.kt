@@ -22,6 +22,7 @@ import br.com.webbudget.server.infrastructure.repository.financial.InvoiceReposi
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Service
@@ -42,7 +43,7 @@ class ImportSaveService(
 ) {
 
     @Transactional
-    fun save(import: Import): Import {
+    fun save(import: Import, today: LocalDate): Import {
 
         val lines = importLineRepository.findAll(import)
 
@@ -50,7 +51,7 @@ class ImportSaveService(
 
         saveValidators.forEach { it.validate(ImportSave(import, lines, invoice)) }
 
-        saverOf(import).save(import, lines, invoice)
+        saverOf(import).save(import, lines, invoice, today)
 
         importLineWriteRepository.updateResults(lines)
         importNameMemoryRepository.saveAll(lines.filter { remembered(it) }.map { toMemory(import, it) })

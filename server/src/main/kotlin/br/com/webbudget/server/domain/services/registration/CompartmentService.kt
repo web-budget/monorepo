@@ -1,15 +1,18 @@
 package br.com.webbudget.server.domain.services.registration
 
 import br.com.webbudget.server.domain.entities.registration.Compartment
+import br.com.webbudget.server.domain.entities.registration.CompartmentSchedule
 import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
+import br.com.webbudget.server.domain.validators.registration.CompartmentScheduleValidator
 import br.com.webbudget.server.domain.validators.registration.CompartmentValidator
 import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
 import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 import java.util.UUID
 
 @Service
@@ -22,21 +25,24 @@ class CompartmentService(
     @OnUpdateValidation
     private val updateValidators: List<CompartmentValidator>,
     @OnDeleteValidation
-    private val deletionValidators: List<CompartmentValidator>
+    private val deletionValidators: List<CompartmentValidator>,
+    private val scheduleValidators: List<CompartmentScheduleValidator>
 ) {
 
     @Transactional
-    fun create(compartment: Compartment): UUID {
+    fun create(compartment: Compartment, today: LocalDate): UUID {
 
         creationValidators.forEach { it.validate(compartment) }
+        validateSchedule(compartment, today)
 
         return compartmentRepository.insert(compartment).externalId!!
     }
 
     @Transactional
-    fun update(compartment: Compartment): Compartment {
+    fun update(compartment: Compartment, today: LocalDate): Compartment {
 
         updateValidators.forEach { it.validate(compartment) }
+        validateSchedule(compartment, today)
 
         return compartmentRepository.update(compartment)
     }
@@ -52,5 +58,12 @@ class CompartmentService(
         deletionValidators.forEach { it.validate(current) }
 
         compartmentRepository.delete(current)
+    }
+
+    private fun validateSchedule(compartment: Compartment, today: LocalDate) {
+
+        val schedule = CompartmentSchedule(compartment = compartment, today = today)
+
+        scheduleValidators.forEach { it.validate(schedule) }
     }
 }

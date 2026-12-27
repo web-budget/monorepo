@@ -76,7 +76,8 @@ class MovementController(
 
         val created = movementService.create(
             movementMapper.mapToDomain(form),
-            form.payment?.let { movementMapper.mapToDomain(it) }
+            form.payment?.let { movementMapper.mapToDomain(it) },
+            LocalDate.now()
         )
 
         val location = locationOf(created)
@@ -115,7 +116,7 @@ class MovementController(
     @PatchMapping("/{id}/pay")
     fun pay(@PathVariable id: UUID, @RequestBody @Valid form: PaymentForm): ResponseEntity<MovementView> {
 
-        val paid = movementService.pay(findMovement(id), movementMapper.mapToDomain(form))
+        val paid = movementService.pay(findMovement(id), movementMapper.mapToDomain(form), LocalDate.now())
 
         return ResponseEntity.ok(movementMapper.mapToView(paid))
     }
@@ -125,7 +126,7 @@ class MovementController(
 
         val movements = findMovements(form.movements!!.map { it.id!! })
 
-        val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)))
+        val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)), LocalDate.now())
 
         return ResponseEntity.ok(paid.map { movementMapper.mapToView(it) })
     }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -22,5 +23,5 @@ class PeriodDashboardController(
 
     @GetMapping
     fun get(@RequestParam(required = false) financialPeriod: UUID?): ResponseEntity<PeriodDashboardView> =
-        ResponseEntity.ok(periodDashboardMapper.mapToView(periodDashboardService.dashboard(financialPeriod)))
+        ResponseEntity.ok(periodDashboardMapper.mapToView(periodDashboardService.dashboard(financialPeriod, LocalDate.now())))
 }

@@ -15,9 +15,10 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INSUFFICIENT_COMPART
 import br.com.webbudget.server.infrastructure.repository.financial.CompartmentMovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
-import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.TransferRepository
+import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class WalletImportSaver(
@@ -34,12 +35,12 @@ class WalletImportSaver(
 
     override fun supports(import: Import): Boolean = !import.isCard
 
-    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?) {
+    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?, today: LocalDate) {
         lines.forEach { line ->
             when (line.action) {
-                ImportAction.CREATE -> create(import, line)
-                ImportAction.LINK -> link(import, line)
-                ImportAction.INVOICE_PAYMENT -> pay(import, line, findMovement(line))
+                ImportAction.CREATE -> create(import, line, today)
+                ImportAction.LINK -> link(import, line, today)
+                ImportAction.INVOICE_PAYMENT -> pay(import, line, findMovement(line), today)
                 ImportAction.TRANSFER -> transfer(import, line)
                 ImportAction.COMPARTMENT -> moveToCompartment(import, line)
                 else -> Unit
@@ -110,7 +111,7 @@ class WalletImportSaver(
         )
     }
 
-    private fun create(import: Import, line: ImportLine) {
+    private fun create(import: Import, line: ImportLine, today: LocalDate) {
 
         val movement = Movement(
             name = line.name,
@@ -122,22 +123,22 @@ class WalletImportSaver(
             financialPeriod = import.financialPeriod
         )
 
-        movementService.create(movement, payment(import, line))
+        movementService.create(movement, payment(import, line), today)
 
         line.createdMovementId = movement.id
     }
 
-    private fun link(import: Import, line: ImportLine) {
+    private fun link(import: Import, line: ImportLine, today: LocalDate) {
 
         if (line.link!!.kind == ImportCandidateKind.TRANSFER) {
             return
         }
 
-        movementSettlement.settle(line, findMovement(line), payment(import, line))
+        movementSettlement.settle(line, findMovement(line), payment(import, line), today)
     }
 
-    private fun pay(import: Import, line: ImportLine, movement: Movement) {
-        movementService.pay(movement, payment(import, line))
+    private fun pay(import: Import, line: ImportLine, movement: Movement, today: LocalDate) {
+        movementService.pay(movement, payment(import, line), today)
     }
 
     private fun transfer(import: Import, line: ImportLine) {

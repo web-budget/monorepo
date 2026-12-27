@@ -7,12 +7,10 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CARD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_WALLET
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_DISCOUNT
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_PAYMENT_NOT_PAYABLE_BY_CARD
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.PAYMENT_DATE_IN_FUTURE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.PAYMENT_REQUIRES_WALLET_OR_CARD
 import br.com.webbudget.server.domain.validators.OnPayValidation
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
-import java.time.LocalDate
 
 @Component
 @OnPayValidation
@@ -46,10 +44,6 @@ class MovementPaymentValidator : MovementValidator {
 
         if (payment.discount < BigDecimal.ZERO || payment.discount >= payment.value) {
             throw DomainException("The discount must be between zero and the value of the movement", INVALID_DISCOUNT)
-        }
-
-        if (payment.paidOn.isAfter(LocalDate.now())) {
-            throw DomainException("The payment date can not be in the future", PAYMENT_DATE_IN_FUTURE)
         }
     }
 }

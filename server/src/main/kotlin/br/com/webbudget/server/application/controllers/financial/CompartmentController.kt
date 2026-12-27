@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -48,7 +49,7 @@ class CompartmentController(
     @PostMapping
     fun create(@PathVariable id: UUID, @RequestBody @Valid form: CompartmentCreateForm): ResponseEntity<Void> {
 
-        val created = compartmentService.create(compartmentMapper.mapToDomain(form, findWallet(id)))
+        val created = compartmentService.create(compartmentMapper.mapToDomain(form, findWallet(id)), LocalDate.now())
 
         val location = locationOf(created)
 
@@ -64,7 +65,7 @@ class CompartmentController(
 
         val compartment = compartmentMapper.mapToDomain(form, findCompartment(id, compartmentId))
 
-        return ResponseEntity.ok(compartmentMapper.mapToView(compartmentService.update(compartment)))
+        return ResponseEntity.ok(compartmentMapper.mapToView(compartmentService.update(compartment, LocalDate.now())))
     }
 
     @DeleteMapping("/{compartmentId}")

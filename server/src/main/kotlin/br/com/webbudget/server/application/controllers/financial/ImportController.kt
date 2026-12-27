@@ -45,6 +45,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -131,7 +132,7 @@ class ImportController(
     @PostMapping("/{id}/save")
     fun save(@PathVariable id: UUID): ResponseEntity<ImportView> {
 
-        val saved = importSaveService.save(findImport(id))
+        val saved = importSaveService.save(findImport(id), LocalDate.now())
 
         return ResponseEntity.ok(importMapper.mapToView(saved, importSummaryService.summarize(saved)))
     }

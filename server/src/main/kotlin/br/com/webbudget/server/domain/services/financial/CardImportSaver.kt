@@ -15,6 +15,7 @@ import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseR
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.RecurringMovementRepository
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class CardImportSaver(
@@ -31,16 +32,16 @@ class CardImportSaver(
 
     override fun supports(import: Import): Boolean = import.isCard
 
-    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?) {
+    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?, today: LocalDate) {
 
         createPurchases(import, lines.filter { it.action == ImportAction.CREATE }, invoice!!)
 
         lines.forEach { line ->
             when (line.action) {
-                ImportAction.LINK -> link(import, line, invoice)
+                ImportAction.LINK -> link(import, line, invoice, today)
                 ImportAction.LAUNCH_RECURRING ->
-                    launch(import, line, recurringMovementRepository.findByExternalId(line.link!!.externalId)!!, invoice)
-                ImportAction.CREATE_RECURRING -> createRecurring(import, line, invoice)
+                    launch(import, line, recurringMovementRepository.findByExternalId(line.link!!.externalId)!!, invoice, today)
+                ImportAction.CREATE_RECURRING -> createRecurring(import, line, invoice, today)
                 else -> Unit
             }
         }
@@ -112,7 +113,7 @@ class CardImportSaver(
         lines.zip(purchases).forEach { (line, purchase) -> line.createdPurchaseId = purchase.id }
     }
 
-    private fun link(import: Import, line: ImportLine, invoice: Invoice) {
+    private fun link(import: Import, line: ImportLine, invoice: Invoice, today: LocalDate) {
 
         val link = line.link!!
 
@@ -132,10 +133,10 @@ class CardImportSaver(
 
         val movement = movementRepository.findByExternalId(link.externalId)!!
 
-        movementSettlement.settle(line, movement, payment(import, line, invoice))
+        movementSettlement.settle(line, movement, payment(import, line, invoice), today)
     }
 
-    private fun createRecurring(import: Import, line: ImportLine, invoice: Invoice) {
+    private fun createRecurring(import: Import, line: ImportLine, invoice: Invoice, today: LocalDate) {
 
         val recurring = RecurringMovement(
             name = line.name,
@@ -155,16 +156,22 @@ class CardImportSaver(
 
         line.createdRecurringId = recurring.id
 
-        launch(import, line, recurring, invoice)
+        launch(import, line, recurring, invoice, today)
     }
 
-    private fun launch(import: Import, line: ImportLine, recurring: RecurringMovement, invoice: Invoice) {
+    private fun launch(
+        import: Import,
+        line: ImportLine,
+        recurring: RecurringMovement,
+        invoice: Invoice,
+        today: LocalDate
+    ) {
 
         val movement = recurringLaunchService.launchExtra(recurring, import.financialPeriod, 1, null).launched.single().movement
 
         line.createdMovementId = movement.id
 
-        movementSettlement.adjustValueAndPay(line, movement, payment(import, line, invoice))
+        movementSettlement.adjustValueAndPay(line, movement, payment(import, line, invoice), today)
     }
 
     private fun payment(import: Import, line: ImportLine, invoice: Invoice) =

@@ -18,9 +18,8 @@ class PeriodDashboardService(
     private val reportLineRepository: ReportLineRepository
 ) {
 
-    fun dashboard(financialPeriod: UUID?): PeriodDashboard {
+    fun dashboard(financialPeriod: UUID?, today: LocalDate): PeriodDashboard {
 
-        val today = LocalDate.now()
         val currentPeriod = periodDashboardRepository.findCurrent(today).orNotFound()
 
         val period = financialPeriod
