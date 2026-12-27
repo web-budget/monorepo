@@ -21,7 +21,9 @@ import br.com.webbudget.server.domain.services.administration.AccountRegistratio
 import br.com.webbudget.server.domain.services.administration.AuthService
 import br.com.webbudget.server.domain.services.administration.GoogleLinkResult
 import br.com.webbudget.server.domain.services.administration.LoginResult
+import br.com.webbudget.server.domain.services.administration.ProfileService
 import br.com.webbudget.server.domain.services.administration.TrustedDeviceService
+import br.com.webbudget.server.domain.services.sha256Hex
 import br.com.webbudget.server.infrastructure.config.GravatarProperties
 import br.com.webbudget.server.infrastructure.config.security.ClientIpResolver
 import br.com.webbudget.server.infrastructure.config.security.DemoModeProperties
@@ -54,7 +56,8 @@ class AuthController(
     private val securityProperties: SecurityProperties,
     private val demoModeProperties: DemoModeProperties,
     private val gravatarProperties: GravatarProperties,
-    private val avatarService: AvatarService
+    private val avatarService: AvatarService,
+    private val profileService: ProfileService
 ) {
 
     private val totpRequired: Boolean get() = securityProperties.totp.required
@@ -184,17 +187,17 @@ class AuthController(
         return ResponseEntity.ok()
             .contentType(avatar.contentType)
             .cacheControl(AVATAR_CACHE_CONTROL)
-            .eTag(AvatarService.sha256Hex(avatar.bytes))
+            .eTag(sha256Hex(avatar.bytes))
             .body(avatar.bytes)
     }
 
     @PatchMapping("/profile")
     fun changeProfile(@RequestBody @Valid form: ProfileForm): ResponseEntity<SessionView> =
-        ResponseEntity.ok(sessionOf(authService.changeName(form.name!!)))
+        ResponseEntity.ok(sessionOf(profileService.changeName(form.name!!)))
 
     @PatchMapping("/language")
     fun changeLanguage(@RequestBody @Valid form: LanguageForm): ResponseEntity<SessionView> =
-        ResponseEntity.ok(sessionOf(authService.changeLanguage(form.language!!)))
+        ResponseEntity.ok(sessionOf(profileService.changeLanguage(form.language!!)))
 
     @PatchMapping("/password")
     fun changePassword(
@@ -210,7 +213,7 @@ class AuthController(
 
     @PatchMapping("/due-date-notices")
     fun changeDueDateNotices(@RequestBody @Valid form: DueDateNoticesForm): ResponseEntity<SessionView> =
-        ResponseEntity.ok(sessionOf(authService.changeDueDateNotices(form.enabled!!)))
+        ResponseEntity.ok(sessionOf(profileService.changeDueDateNotices(form.enabled!!)))
 
     @PostMapping("/logout")
     fun logout(request: HttpServletRequest): ResponseEntity<Void> {
