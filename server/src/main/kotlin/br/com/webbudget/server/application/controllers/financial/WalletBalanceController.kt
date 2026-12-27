@@ -45,7 +45,7 @@ class WalletBalanceController(
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<WalletBalanceView> {
 
-        val wallet = walletRepository.findByExternalId(id)
+        val wallet = walletRepository.findWithBalancesByExternalId(id)
             ?: throw ResourceNotFoundException()
 
         val upcomingInvoices = walletBalanceService.upcomingInvoices(listOf(wallet), LocalDate.now())
