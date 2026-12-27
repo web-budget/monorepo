@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monthOf } from '@/utils/periods'
 import { useMediaQuery } from '@vueuse/core'
 import { Check, CircleAlert, CreditCard, Wallet, X } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
@@ -35,7 +36,6 @@ import {
   firstIssue,
   joinWords,
   lineIssue,
-  monthOf,
   refusalKey,
   startLine,
   toBatchPaymentForm,

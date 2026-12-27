@@ -6,7 +6,6 @@ import {
   firstIssue,
   joinWords,
   lineIssue,
-  monthOf,
   notPickableReason,
   refusalKey,
   refusalsOf,
@@ -144,11 +143,6 @@ describe('batchPayment utils', () => {
     expect(joinWords(['Novembro'], 'e')).toBe('Novembro')
     expect(joinWords(['Novembro', 'Dezembro'], 'e')).toBe('Novembro e Dezembro')
     expect(joinWords(['Outubro', 'Novembro', 'Dezembro'], 'e')).toBe('Outubro, Novembro e Dezembro')
-  })
-
-  it('takes the month out of the period name', () => {
-    expect(monthOf('Novembro de 2026')).toBe('Novembro')
-    expect(monthOf('Quinzena')).toBe('Quinzena')
   })
 
   it('builds the request with the common fields and one entry per line', () => {

@@ -28,7 +28,7 @@ import type {
 } from '@/types'
 import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
 import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 import { formatBare } from '@/utils/money'
 
@@ -131,7 +131,7 @@ function key(candidate: Pick<ImportCandidateView, 'kind' | 'id'>) {
 
 function describe(candidate: ImportCandidateView) {
   const period = candidate.financialPeriod
-  const other = period && period.id !== props.periodId ? ` · ${periodMonth(period.name)}` : ''
+  const other = period && period.id !== props.periodId ? ` · ${monthOf(period.name)}` : ''
   return `${candidate.name} · ${n(candidate.value, 'currency')}${other}`
 }
 

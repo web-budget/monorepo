@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  cardLabel,
-  invoicePaymentDueDate,
-  periodMonth,
-  purchaseDisplayName,
-} from '@/utils/invoices'
+import { cardLabel, invoicePaymentDueDate, purchaseDisplayName } from '@/utils/invoices'
 import type { PurchaseRecurringView } from '@/types'
 
 describe('invoicePaymentDueDate', () => {
@@ -20,16 +15,6 @@ describe('invoicePaymentDueDate', () => {
   it('stops at the last day of a short month and rolls over the year', () => {
     expect(invoicePaymentDueDate('2027-01-31', 30)).toBe('2027-02-28')
     expect(invoicePaymentDueDate('2026-12-31', 15)).toBe('2027-01-15')
-  })
-})
-
-describe('periodMonth', () => {
-  it('keeps only the month of a period named "Month of Year"', () => {
-    expect(periodMonth('Novembro de 2026')).toBe('Novembro')
-  })
-
-  it('keeps the whole name when it has no year', () => {
-    expect(periodMonth('Férias')).toBe('Férias')
   })
 })
 

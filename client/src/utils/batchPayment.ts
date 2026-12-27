@@ -159,10 +159,6 @@ export function joinWords(words: string[], conjunction: string): string {
   return `${words.slice(0, -1).join(', ')} ${conjunction} ${words[words.length - 1]}`
 }
 
-export function monthOf(periodName: string): string {
-  return periodName.replace(/ de .*$/, '')
-}
-
 function toBatchPaymentLine({ movement, amountToPay, discount }: BatchLine): BatchPaymentLineForm {
   const line = { id: movement.id, discount: discount ?? 0 }
   return movement.estimated

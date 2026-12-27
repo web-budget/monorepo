@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monthOf } from '@/utils/periods'
 import { Check, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
@@ -90,7 +91,7 @@ const methodOptions = computed(() =>
 )
 const selectedCard = computed(() => props.cards.find((card) => card.id === form.values.card))
 const invoiceLabel = computed(() => {
-  const month = (props.movement?.financialPeriod?.name ?? '').split(' de ')[0]
+  const month = monthOf(props.movement?.financialPeriod?.name)
   return `${selectedCard.value?.name ?? ''}, ${month}`
 })
 const cardOptions = computed(() => choicesOfCards(props.cards))

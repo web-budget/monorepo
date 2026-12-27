@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
 import type { ImportLineView } from '@/types'
 import { missingKey } from '@/utils/imports'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 import { parseLocalDate } from '@/utils/localDate'
 
 const props = defineProps<{ line: ImportLineView; periodId: string }>()
@@ -23,7 +23,7 @@ const fileText = computed(() =>
 )
 const other = computed(() => {
   const period = props.line.link?.financialPeriod
-  return period && period.id !== props.periodId ? periodMonth(period.name) : null
+  return period && period.id !== props.periodId ? monthOf(period.name) : null
 })
 const ignored = computed(() => {
   const reason = props.line.ignoreReason
