@@ -1317,4 +1317,32 @@ describe('PeriodClosingView', () => {
       expect(bar(wrapper).exists()).toBe(true)
     })
   })
+
+  it('asks for the wallets and cards without waiting for the periods, its only option', async () => {
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(1)
+    expect(financialCardsApi.findAll).toHaveBeenCalledTimes(1)
+    expect(financialCostCentersApi.findAll).not.toHaveBeenCalled()
+    expect(financialClassificationsApi.findAll).not.toHaveBeenCalled()
+  })
+
+  it('reads the wallets again after a payment, without waiting for the closing', async () => {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const { wrapper } = await render()
+    vi.mocked(financialPeriodsApi.findClosing).mockReturnValue(new Promise(() => {}))
+
+    wrapper
+      .getComponent(PayMovementDialog)
+      .vm.$emit(
+        'pay',
+        { id: 'm-1', name: 'Luz', type: 'EXPENSE' },
+        { wallet: 'w-1', paidOn: '2026-11-21' },
+      )
+    await flushPromises()
+
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
+  })
 })

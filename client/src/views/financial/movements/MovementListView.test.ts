@@ -1930,4 +1930,30 @@ describe('MovementListView', () => {
       expect(toast.error).not.toHaveBeenCalled()
     })
   })
+
+  it('lists with only the periods answered, while the other options load', async () => {
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+    vi.mocked(financialClassificationsApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(movementsApi.findAll).toHaveBeenCalled()
+  })
+
+  it('reads the wallets again after a payment, without waiting for the list', async () => {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const { wrapper } = await render()
+    vi.mocked(movementsApi.findAll).mockReturnValue(new Promise(() => {}))
+
+    wrapper
+      .getComponent(PayMovementDialog)
+      .vm.$emit(
+        'pay',
+        { id: 'm-1', name: 'Luz', type: 'EXPENSE' },
+        { wallet: 'w-1', paidOn: '2026-11-21' },
+      )
+    await flushPromises()
+
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
+  })
 })

@@ -27,6 +27,7 @@ import type {
   InvoiceView,
   PagedResponse,
 } from '@/types'
+import { isHandled } from '@/utils/handledErrors'
 import InvoiceDetailView from '@/views/financial/invoices/InvoiceDetailView.vue'
 
 vi.mock('@/api/invoices')
@@ -1115,5 +1116,24 @@ describe('InvoiceDetailView', () => {
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
       'O recurso solicitado não existe',
     )
+  })
+
+  it('asks for the purchases without waiting for the invoice', async () => {
+    vi.mocked(invoicesApi.findById).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(cardPurchasesApi.findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps quiet about the purchases of an invoice that was not found', async () => {
+    const refused = problem(404)
+    vi.mocked(invoicesApi.findById).mockRejectedValueOnce(problem(404))
+    vi.mocked(cardPurchasesApi.findAll).mockRejectedValueOnce(refused)
+
+    await render()
+    await flushPromises()
+
+    expect(isHandled(refused)).toBe(true)
   })
 })

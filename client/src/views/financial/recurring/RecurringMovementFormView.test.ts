@@ -412,4 +412,10 @@ describe('RecurringMovementFormView', () => {
       card: null,
     })
   })
+
+  it('asks for no period, which the form does not have', async () => {
+    await render()
+
+    expect(financialPeriodsApi.findAll).not.toHaveBeenCalled()
+  })
 })

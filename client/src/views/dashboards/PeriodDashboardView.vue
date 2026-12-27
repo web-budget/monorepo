@@ -38,7 +38,9 @@ const periodChoices = computed(() =>
 
 async function load() {
   loadFailed.value = !(await run(async () => {
-    await store.findPeriods()
+    if (periods.value.length === 0) {
+      await store.findPeriods()
+    }
     if (periods.value.length > 0) {
       await store.find(requestedPeriod.value || undefined)
     }

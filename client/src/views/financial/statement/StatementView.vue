@@ -9,7 +9,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -36,9 +36,9 @@ import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListFilters } from '@/composables/useListFilters'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
-import { usePending } from '@/composables/usePending'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useTabChange } from '@/composables/useTabChange'
 import {
   sanitizeStatementFilters,
   STATEMENT_ADVANCED_KEYS,
@@ -75,7 +75,6 @@ const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 
-const balance = ref<number | null>(null)
 const loadFailed = ref(false)
 const summaryFailed = ref(false)
 const initializing = ref(true)
@@ -105,7 +104,7 @@ const { writeRoute } = useListFilters({
 
 const ready = optionErrors
   .run(async () => {
-    await Promise.all([activeWallets.load('ALL'), options.load()])
+    await Promise.all([activeWallets.load('ALL'), options.loadPeriods()])
   })
   .then(applyDefaultWallet)
 
@@ -119,50 +118,46 @@ function applyDefaultWallet() {
   }
 }
 
-async function reload() {
+async function list() {
+  loadFailed.value = !(await loadErrors.run(store.findAll))
+}
+
+const summarized = useTabChange(
+  () => '',
+  () => [pageRequest.value.status, pageRequest.value.filterText, JSON.stringify(filters.value)],
+)
+
+async function summarize() {
+  summarized.markCounted()
+  summaryFailed.value = !(await summaryErrors.run(store.findSummary))
+  if (summaryFailed.value) {
+    summary.value = null
+  }
+}
+
+async function show(...loads: (() => Promise<void>)[]) {
   await ready
   writeRoute()
-  if (filters.value.wallet === undefined) {
-    initializing.value = false
-    return
-  }
-  const [listed, summarized] = await Promise.all([
-    loadErrors.run(store.findAll),
-    summaryErrors.run(store.findSummary),
-  ])
-  loadFailed.value = !listed
-  summaryFailed.value = !summarized
-  if (!summarized) {
-    summary.value = null
+  if (filters.value.wallet !== undefined) {
+    await Promise.all(loads.map((load) => load()))
   }
   initializing.value = false
 }
 
-const loadLatestBalance = usePending().latestOnly()
-
-async function loadBalance() {
-  const walletId = filters.value.wallet
-  balance.value = null
-  await actionErrors.run(() =>
-    loadLatestBalance(
-      async () => (walletId ? await activeWallets.balanceOf(walletId) : null),
-      (found) => {
-        balance.value = found
-      },
-    ),
-  )
+function reload() {
+  return show(list, summarize)
 }
 
-onMounted(async () => {
-  await reload()
-  await loadBalance()
-})
+function repage() {
+  return summarized.narrowingChanged() ? reload() : show(list)
+}
 
-watch(() => filters.value.wallet, loadBalance)
+onMounted(reload)
 
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
 )
+const balance = computed(() => wallet.value?.currentBalance ?? null)
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
 const busy = computed(() => loading.value || initializing.value)
 const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
@@ -388,18 +383,17 @@ function clearAll() {
 function onPageChange(event: { currentPage: number; pageSize: number }) {
   pageRequest.value.size = event.pageSize
   pageRequest.value.current = event.currentPage
-  return reload()
+  return repage()
 }
 
 function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
   pageRequest.value.sortField = event.sortField
   pageRequest.value.direction = event.sortOrder
-  return reload()
+  return repage()
 }
 
 const reconciliation = useReconciliation(async () => {
-  await reload()
-  await loadBalance()
+  await Promise.all([reload(), actionErrors.run(() => activeWallets.load('ALL'))])
 })
 </script>
 
@@ -681,7 +675,7 @@ const reconciliation = useReconciliation(async () => {
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="transfers.loading"
-      :balance-of="giveBack.balanceOf"
+      :balance-of="activeWallets.balanceOf"
       :messages="giveBack.messages.value"
       @close="giveBack.close()"
       @confirm="giveBack.confirm"

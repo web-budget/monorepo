@@ -54,6 +54,7 @@ import {
   useMovementsStore,
 } from '@/stores/movements'
 import type { FinancialPeriodResultView, MovementListView } from '@/types'
+import { markHandled } from '@/utils/handledErrors'
 import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
@@ -94,7 +95,15 @@ const advancedOpen = ref(false)
 
 const defaultPeriodId = computed(() => defaultPeriod(filterOptions.periods.value)?.id)
 
-const periodsReady = optionErrors.run(filterOptions.load).then(applyDefaultPeriod)
+const periodsRequest = filterOptions.loadPeriods()
+void optionErrors.run(() =>
+  Promise.all([
+    periodsRequest,
+    filterOptions.loadCostCenters(),
+    filterOptions.loadClassifications(),
+  ]),
+)
+const periodsReady = periodsRequest.catch(markHandled).then(applyDefaultPeriod)
 
 function applyDefaultPeriod(): boolean {
   if (filters.value.period !== undefined || defaultPeriodId.value === undefined) {
@@ -156,16 +165,16 @@ const {
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(async () => {
-  await reload()
-  await loadResult()
-})
+async function reloadAfterPayment() {
+  await Promise.all([reload().then(loadResult), activeWallets.load().catch(() => undefined)])
+}
+
+const actions = useMovementActions(reloadAfterPayment)
 
 const selection = useMovementSelection(() => pageResponse.value.content)
 const batch = useBatchPayment(async () => {
   selection.clear()
-  await reload()
-  await loadResult()
+  await reloadAfterPayment()
 })
 
 watch(

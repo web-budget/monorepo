@@ -5,7 +5,9 @@ import { importsApi } from '@/api/imports'
 import { walletBalancesApi } from '@/api/walletBalances'
 import { toast } from 'vue-sonner'
 import { filterFields } from '@/test/combobox'
+import SearchControls from '@/components/listing/SearchControls.vue'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
@@ -1344,5 +1346,18 @@ describe('ImportDraftView reimbursement', () => {
 
       expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(false)
     })
+  })
+
+  it.each([
+    ['turning the page', ItemsTable, 'page-changed', { currentPage: 1, pageSize: 25 }],
+    ['searching', SearchControls, 'on-filter-change', undefined],
+  ])('reads only the lines again when %s', async (_, component, event, payload) => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(component).vm.$emit(event, payload)
+    await flushPromises()
+
+    expect(importsApi.findById).toHaveBeenCalledTimes(1)
+    expect(importsApi.findLines).toHaveBeenCalledTimes(2)
   })
 })

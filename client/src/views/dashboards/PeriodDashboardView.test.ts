@@ -301,4 +301,14 @@ describe('PeriodDashboardView', () => {
     expect(stateOf(wrapper)).toBeUndefined()
     expect(dashboardsApi.findPeriod).toHaveBeenLastCalledWith('p-oct')
   })
+
+  it('keeps the periods when the period changes', async () => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(ContextSelect).vm.$emit('update:modelValue', 'p-oct')
+    await flushPromises()
+
+    expect(dashboardsApi.findPeriod).toHaveBeenLastCalledWith('p-oct')
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledTimes(1)
+  })
 })
