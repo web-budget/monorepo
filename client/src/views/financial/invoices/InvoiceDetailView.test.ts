@@ -182,6 +182,24 @@ async function choose(wrapper: Rendered, index: number, value: string) {
 }
 
 describe('InvoiceDetailView', () => {
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('opens a purchase by the button on its name, on %s', async (_, phone) => {
+    useCompactViewport(phone)
+    const { wrapper, router } = await render()
+
+    await buttonWithText(wrapper, 'Expandir').trigger('click')
+    const push = vi.spyOn(router, 'push')
+    const name = wrapper.find('[data-slot="purchase"] button')
+    await name.trigger('click')
+    await flushPromises()
+
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.name).toBe('purchases.detail')
+    useCompactViewport(false)
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

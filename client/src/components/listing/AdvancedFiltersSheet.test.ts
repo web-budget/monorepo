@@ -81,6 +81,18 @@ async function open(wrapper: ReturnType<typeof render>['wrapper']) {
 }
 
 describe('AdvancedFiltersSheet', () => {
+  it('describes the sheet for screen readers', async () => {
+    const { wrapper } = render()
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    const describedBy = part('advanced-filters-sheet').getAttribute('aria-describedby')!
+    expect(document.getElementById(describedBy)?.textContent?.trim()).toBe(
+      'Filtros adicionais da lista.',
+    )
+  })
+
   beforeEach(() => {
     document.body.replaceChildren()
   })
@@ -105,7 +117,7 @@ describe('AdvancedFiltersSheet', () => {
     expect(sheet.className).toContain('w-100')
     expect(sheet.className).toContain('sm:max-w-100')
     expect(sheet.className).toContain('slide-in-from-right')
-    expect(sheet.querySelector('.sr-only')!.textContent).toBe('Fechar')
+    expect(sheet.querySelector('button .sr-only')!.textContent).toBe('Fechar')
     expect(document.body.querySelector('[data-slot="sheet-overlay"]')).not.toBeNull()
   })
 

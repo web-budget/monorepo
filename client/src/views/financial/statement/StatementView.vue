@@ -540,6 +540,7 @@ const reconciliation = useReconciliation(async () => {
         :noun="$t('statement.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        focusable-rows
         :hide-actions="!hasGiveBack"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"

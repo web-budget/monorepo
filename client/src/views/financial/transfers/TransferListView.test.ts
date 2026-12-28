@@ -126,6 +126,14 @@ async function render(location?: string, content = transfers, total = content.le
 }
 
 describe('TransferListView', () => {
+  it('opens a transfer by a link, within reach of the keyboard', async () => {
+    const { wrapper } = await render()
+
+    const link = wrapper.find('tbody tr a')
+
+    expect(link.attributes('href')).toBe(`/transfers/${transfers[0]!.id}/detail`)
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

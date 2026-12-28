@@ -554,6 +554,7 @@
   },
   "advanced-filters": {
     "title": "Filtros avançados",
+    "description": "Filtros adicionais da lista.",
     "applied": "Filtros avançados ({count} aplicado) | Filtros avançados ({count} aplicados)",
     "close": "Fechar",
     "remove": "Remover o filtro {name}",

@@ -374,7 +374,9 @@ onMounted(load)
             @update:model-value="changeRecipient"
             @keydown.enter.prevent="sendTest"
           />
-          <p v-if="recipientError" class="text-destructive text-xs">{{ recipientError }}</p>
+          <p v-if="recipientError" role="alert" class="text-destructive text-xs">
+            {{ recipientError }}
+          </p>
         </div>
         <div class="grid gap-2">
           <span class="invisible text-sm leading-none max-md:hidden" aria-hidden="true">.</span>
