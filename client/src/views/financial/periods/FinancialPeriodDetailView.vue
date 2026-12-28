@@ -33,22 +33,27 @@ const { messages, changeToList } = useCrudDetail({
   remove: store.remove,
 })
 
-const extraErrors = useServerErrors()
+const resultErrors = useServerErrors()
+const countErrors = useServerErrors()
 const reloadErrors = useServerErrors()
 const periodResult = ref<FinancialPeriodResultView>()
 const movementCounts = ref<{ launched: number; open: number; paid: number }>()
 
 const router = useRouter()
 
-async function loadExtras() {
-  await extraErrors.run(async () => {
-    const [result, counts] = await Promise.all([
-      store.findResult(props.id),
-      store.findMovementCounts(props.id),
-    ])
-    periodResult.value = result
-    movementCounts.value = counts
-  })
+const extraMessages = computed(() => [
+  ...new Set([...resultErrors.messages.value, ...countErrors.messages.value]),
+])
+
+function loadExtras() {
+  return Promise.all([
+    resultErrors.run(async () => {
+      periodResult.value = await store.findResult(props.id)
+    }),
+    countErrors.run(async () => {
+      movementCounts.value = await store.findMovementCounts(props.id)
+    }),
+  ])
 }
 
 async function reload() {
@@ -83,7 +88,7 @@ onMounted(loadExtras)
     :messages="[
       ...messages,
       ...reloadErrors.messages.value,
-      ...(financialPeriod ? extraErrors.messages.value : []),
+      ...(financialPeriod ? extraMessages : []),
     ]"
     readonly
   >

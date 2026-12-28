@@ -286,7 +286,49 @@ describe('FinancialPeriodDetailView', () => {
     })
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
-    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual(['Identificação'])
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Identificação',
+      'Movimentos',
+    ])
+  })
+
+  it('keeps the removal available when only the result fails', async () => {
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockRejectedValue(problem(500))
+
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    expect(deleteButton(wrapper)!.attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('[data-slot="server-error"] li')).toHaveLength(1)
+  })
+
+  it('keeps the result and blocks the removal when only the counts fail', async () => {
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    vi.mocked(movementsApi.findAll).mockRejectedValue(problem(500))
+
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    expect(wrapper.findAll('h2').map((title) => title.text())).toContain('Resultado provisório')
+    expect(deleteButton(wrapper)!.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('[data-slot="server-error"] li')).toHaveLength(1)
+  })
+
+  it('says it once when the result and the counts fail alike', async () => {
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockRejectedValue(problem(500))
+    vi.mocked(movementsApi.findAll).mockRejectedValue(problem(500))
+
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    expect(wrapper.findAll('[data-slot="server-error"] li')).toHaveLength(1)
   })
 
   it('shows no status while the period is loading', async () => {
