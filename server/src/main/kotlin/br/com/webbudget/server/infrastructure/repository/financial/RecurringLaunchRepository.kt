@@ -1,5 +1,6 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
+import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_LAUNCHES
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -16,6 +17,13 @@ class RecurringLaunchRepository(
         dsl.selectOne().from(RECURRING_LAUNCHES)
             .where(RECURRING_LAUNCHES.ID_RECURRING_MOVEMENT.eq(recurringMovementId))
             .and(RECURRING_LAUNCHES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
+    )
+
+    fun existsMovedFromFinancialPeriod(financialPeriodId: Long): Boolean = dsl.fetchExists(
+        dsl.selectOne().from(RECURRING_LAUNCHES)
+            .join(MOVEMENTS).on(MOVEMENTS.ID.eq(RECURRING_LAUNCHES.ID_MOVEMENT))
+            .where(RECURRING_LAUNCHES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
+            .and(MOVEMENTS.ID_FINANCIAL_PERIOD.ne(financialPeriodId))
     )
 
     fun countByRecurringMovements(recurringMovementIds: Collection<Long>): Map<Long, Int> = dsl

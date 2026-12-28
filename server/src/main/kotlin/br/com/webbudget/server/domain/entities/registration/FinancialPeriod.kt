@@ -17,6 +17,8 @@ class FinancialPeriod(
 
     fun isExpired(today: LocalDate): Boolean = isOpen() && endingAt.isBefore(today)
 
+    fun isLatest(lastStartingAt: LocalDate?): Boolean = lastStartingAt?.isAfter(endingAt) != true
+
     enum class Status {
         OPEN, CLOSED
     }

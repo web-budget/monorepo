@@ -7,9 +7,11 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.infrastructure.repository.registration.FinancialPeriodRepository
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 @Component
+@Order(0)
 @OnUpdateValidation
 @OnDeleteValidation
 class FinancialPeriodStateValidator(
