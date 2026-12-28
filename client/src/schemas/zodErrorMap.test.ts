@@ -62,6 +62,16 @@ describe('zodErrorMap', () => {
     expect(firstMessage(schema, 'x')).toBe('Informe um e-mail válido')
   })
 
+  it('fills the message of a custom issue with its params', () => {
+    const schema = z.string().refine(() => false, {
+      params: { i18n: 'installments-below-first', first: 5 },
+    })
+
+    expect(firstMessage(schema, 'x')).toBe(
+      'O número de parcelas não pode ser menor que a parcela atual do cadastro, que é 5.',
+    )
+  })
+
   it('keeps the default message for a custom issue without an i18n key', () => {
     expect(
       firstMessage(

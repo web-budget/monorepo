@@ -75,6 +75,23 @@ function segment(wrapper: Wrapper, text: string) {
   return wrapper.findAll('button[aria-pressed]').find((candidate) => candidate.text() === text)!
 }
 
+function formItemOf(wrapper: Wrapper, name: string) {
+  return wrapper
+    .findAll('[data-slot="form-item"]')
+    .find((item) => item.find(`[name="${name}"]`).exists())!
+}
+
+async function renderStartedAtFifth(installments: number | null) {
+  serve()
+  const startedAtFifth = { ...existing, installments, firstInstallment: 5 }
+  vi.mocked(recurringMovementsApi.findById).mockResolvedValue(startedAtFifth)
+  vi.mocked(recurringMovementsApi.update).mockResolvedValue(startedAtFifth)
+  return mountView(RecurringMovementFormView, 'recurring-movements', { id: 'r-1' })
+}
+
+const belowStarting =
+  'O número de parcelas não pode ser menor que a parcela atual do cadastro, que é 5.'
+
 async function submit(wrapper: Wrapper) {
   await wrapper.find('form').trigger('submit')
   await settle()
@@ -248,7 +265,9 @@ describe('RecurringMovementFormView', () => {
     await submit(wrapper)
 
     expect(recurringMovementsApi.create).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('A parcela atual não pode passar do número de parcelas.')
+    expect(formItemOf(wrapper, 'firstInstallment').text()).toContain(
+      'A parcela atual não pode passar do número de parcelas.',
+    )
   })
 
   it('does not accept more than six hundred installments', async () => {
@@ -410,6 +429,40 @@ describe('RecurringMovementFormView', () => {
       costCenter: 'cc-1',
       card: null,
     })
+  })
+
+  it('refuses fewer installments than the starting one on the installments field', async () => {
+    const { wrapper } = await renderStartedAtFifth(12)
+
+    await field(wrapper, 'installments').setValue('3')
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.update).not.toHaveBeenCalled()
+    expect(formItemOf(wrapper, 'installments').text()).toContain(belowStarting)
+    expect(field(wrapper, 'installments').attributes('aria-invalid')).toBe('true')
+
+    await field(wrapper, 'installments').setValue('5')
+    await settle()
+
+    expect(wrapper.text()).not.toContain(belowStarting)
+
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.update).toHaveBeenCalledWith(
+      'r-1',
+      expect.objectContaining({ installments: 5 }),
+    )
+  })
+
+  it('applies the same rule when one with no deadline gets installments', async () => {
+    const { wrapper } = await renderStartedAtFifth(null)
+
+    await radio(wrapper, 'Número de parcelas').trigger('click')
+    await field(wrapper, 'installments').setValue('3')
+    await submit(wrapper)
+
+    expect(recurringMovementsApi.update).not.toHaveBeenCalled()
+    expect(formItemOf(wrapper, 'installments').text()).toContain(belowStarting)
   })
 
   it('asks for no period, which the form does not have', async () => {
