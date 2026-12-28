@@ -28,8 +28,8 @@ const reconciliations: ReconciliationView[] = [
   },
 ]
 
-function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$props']> = {}) {
-  const { plugins } = createTestPlugins({
+function statementPlugins() {
+  return createTestPlugins({
     routes: [
       {
         path: '/statement/:wallet/:id/detail',
@@ -38,6 +38,12 @@ function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$prop
       },
     ],
   })
+}
+
+function render(
+  props: Partial<InstanceType<typeof ReconciliationHistory>['$props']> = {},
+  plugins = statementPlugins().plugins,
+) {
   return mount(ReconciliationHistory, {
     props: {
       walletId: 'w-1',
@@ -261,8 +267,8 @@ describe('ReconciliationHistory', () => {
     })
 
     it('opens the adjustment once from the link of the card', async () => {
-      const wrapper = render()
-      const router = wrapper.vm.$router
+      const { router, plugins } = statementPlugins()
+      const wrapper = render({}, plugins)
       const push = vi.spyOn(router, 'push')
 
       await wrapper.find('[data-layout="compact"] a').trigger('click')
