@@ -1,8 +1,10 @@
 package br.com.webbudget.server.application.payloads.financial
 
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.domain.entities.financial.CompartmentMovement.Direction
+import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
@@ -13,6 +15,7 @@ data class CompartmentMovementForm(
     @field:NotNull(message = IS_NULL)
     val direction: Direction?,
     @field:NotNull(message = IS_NULL)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     @field:Size(message = MAX_CHARS, max = 150)
     val note: String? = null

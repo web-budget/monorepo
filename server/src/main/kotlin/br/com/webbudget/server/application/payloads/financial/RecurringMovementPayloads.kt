@@ -11,6 +11,7 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
@@ -32,6 +33,7 @@ data class RecurringMovementCreateForm(
     val valueKind: RecurringMovement.ValueKind?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     @field:Positive(message = IS_NOT_POSITIVE)
     @field:Max(value = RecurringMovement.MAX_INSTALLMENTS.toLong(), message = IS_OUT_OF_RANGE)
@@ -69,6 +71,7 @@ data class RecurringMovementUpdateForm(
 data class RecurringValueForm(
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     @field:Size(message = MAX_CHARS, max = 150)
     val reason: String?
@@ -78,6 +81,7 @@ data class RecurringLaunchItemForm(
     @field:NotNull(message = IS_NULL)
     val id: UUID?,
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?
 )
 
@@ -97,6 +101,7 @@ data class RecurringExtraLaunchForm(
     @field:Positive(message = IS_NOT_POSITIVE)
     val quantity: Int?,
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?
 )
 

@@ -288,6 +288,45 @@ class CostCenterControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should create and rename a tree of three levels with names at the limit`() {
+
+        val names = listOf("a", "b", "c").map { it.repeat(150) }
+        val ids = names.fold(emptyList<String>()) { created, name -> created + createCostCenter(name, created.lastOrNull()) }
+
+        assertThat(fullNameOf(ids.last())).isEqualTo(names.joinToString(" > "))
+
+        val renamed = "d".repeat(150)
+
+        restTestClient.put()
+            .uri("$ENDPOINT_URL/${ids.first()}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "$renamed", "active": true}""")
+            .exchange()
+            .expectStatus().isOk
+
+        assertThat(fullNameOf(ids.last())).isEqualTo(listOf(renamed, names[1], names[2]).joinToString(" > "))
+    }
+
+    private fun createCostCenter(name: String, parentId: String?): String {
+
+        val parent = parentId?.let { """, "parentCostCenter": "$it"""" }.orEmpty()
+
+        return restTestClient.post()
+            .uri(ENDPOINT_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name": "$name"$parent}""")
+            .exchange()
+            .expectStatus().isCreated
+            .returnResult()
+            .responseHeaders
+            .location!!
+            .path
+            .substringAfterLast('/')
+    }
+
+    private fun fullNameOf(id: String): String = costCenterRepository.findByExternalId(UUID.fromString(id))!!.fullName
+
+    @Test
     fun `should move a cost center to another parent and to the root`() {
 
         restTestClient.put()

@@ -4,10 +4,12 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NEGATIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.domain.entities.financial.Movement
 import com.fasterxml.jackson.annotation.JsonInclude
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
@@ -24,8 +26,10 @@ data class PaymentForm(
     val card: UUID?,
     val paidOn: LocalDate?,
     @field:PositiveOrZero(message = IS_NEGATIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val discount: BigDecimal?,
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?
 )
 
@@ -42,8 +46,10 @@ data class BatchPaymentLineForm(
     @field:NotNull(message = IS_NULL)
     val id: UUID?,
     @field:PositiveOrZero(message = IS_NEGATIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val discount: BigDecimal?,
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?
 )
 
@@ -55,6 +61,7 @@ data class MovementCreateForm(
     val type: Movement.Type?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     val dueDate: LocalDate?,
     @field:NotNull(message = IS_NULL)
@@ -74,6 +81,7 @@ data class MovementUpdateForm(
     val name: String?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     val dueDate: LocalDate?,
     @field:NotNull(message = IS_NULL)
@@ -88,6 +96,7 @@ data class MovementUpdateForm(
 data class MovementValueForm(
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?
 )
 
