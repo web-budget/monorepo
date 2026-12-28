@@ -30,6 +30,7 @@
         "email": "Email \"{value}\" is already in use"
       },
       "invalid-user-status-transition": "The account changed status while the screen was open. Refresh the list.",
+      "concurrent-update": "The record was changed while the screen was open. Reload the page and try again.",
       "transfer-already-returned": "The transfer was already returned.",
       "reconciliation-balance-changed": "The wallet balance changed while you were reconciling",
       "transfer-is-a-return": "A return cannot be returned.",
