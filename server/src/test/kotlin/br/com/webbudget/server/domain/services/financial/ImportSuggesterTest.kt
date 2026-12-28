@@ -37,8 +37,8 @@ class ImportSuggesterTest {
     private val otherWallet = WalletReference(2, UUID.randomUUID(), "Other wallet", true, BigDecimal.ZERO)
     private val inactiveWallet = WalletReference(3, UUID.randomUUID(), "Inactive wallet", false, BigDecimal.ZERO)
     private val costCenter = CostCenterReference(1, UUID.randomUUID(), "Home", "Home", true)
-    private val expenseClassification = ClassificationReference(1, UUID.randomUUID(), "Market", "EXPENSE", true)
-    private val incomeClassification = ClassificationReference(2, UUID.randomUUID(), "Salary", "INCOME", true)
+    private val expenseClassification = ClassificationReference(1, UUID.randomUUID(), "Market", Movement.Type.EXPENSE, true)
+    private val incomeClassification = ClassificationReference(2, UUID.randomUUID(), "Salary", Movement.Type.INCOME, true)
 
     private val cardImport = Import(period, card, null, "card.ofx")
     private val walletImport = Import(period, null, wallet, "account.ofx")

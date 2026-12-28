@@ -49,7 +49,7 @@ class RecurringMovementMapper(
         autoLaunch = recurringMovement.autoLaunch,
         active = recurringMovement.active,
         classification = recurringMovement.classification.let {
-            MovementClassificationView(it.externalId, it.name, it.type)
+            MovementClassificationView(it.externalId, it.name, it.type.name)
         },
         costCenter = recurringMovement.costCenter.let { MovementCostCenterView(it.externalId, it.name, it.fullName) },
         card = recurringMovement.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
