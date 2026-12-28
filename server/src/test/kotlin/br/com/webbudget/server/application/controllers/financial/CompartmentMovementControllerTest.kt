@@ -50,11 +50,6 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isUnauthorized
 
-        restTestClient.get()
-            .uri(RESERVE_URL)
-            .exchange()
-            .expectStatus().isUnauthorized
-
         authenticateWithRoles("REGISTRATION")
 
         restTestClient.get()
@@ -63,11 +58,6 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
             .expectStatus().isForbidden
 
         move(STOCKS, "DEPOSIT", "10.00").expectStatus().isForbidden
-
-        restTestClient.get()
-            .uri(RESERVE_URL)
-            .exchange()
-            .expectStatus().isForbidden
     }
 
     @Test
@@ -341,26 +331,6 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should sum the reserve of all the wallets, active or not`() {
-
-        restTestClient.get()
-            .uri(RESERVE_URL)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.balance").isEqualTo(1200.0)
-
-        move(EMERGENCY, "WITHDRAWAL", "300.00").expectStatus().isCreated
-
-        restTestClient.get()
-            .uri(RESERVE_URL)
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.balance").isEqualTo(900.0)
-    }
-
-    @Test
     fun `should show the compartment lines on the statement, filter them and detail them`() {
 
         restTestClient.get()
@@ -452,7 +422,6 @@ class CompartmentMovementControllerTest : BaseIntegrationTest() {
         private const val OTHER_WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a05"
         private const val ENDPOINT_URL = "$WALLETS_URL_FINANCIAL/$WALLET/compartments"
         private const val STATEMENT_URL = "$WALLETS_URL_FINANCIAL/$WALLET/statement"
-        private const val RESERVE_URL = "/private/v1/financial/compartments/reserve"
         private const val EMERGENCY = "c0a1e9a0-0000-4000-8000-000000009101"
         private const val STOCKS = "c0a1e9a0-0000-4000-8000-000000009102"
         private const val TRIP = "c0a1e9a0-0000-4000-8000-000000009103"

@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.PasswordHashProbe
 import br.com.webbudget.server.RestClientTestConfiguration.Companion.SESSION_COOKIE
 import br.com.webbudget.server.TotpAndGoogleEnabled
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
@@ -19,6 +20,8 @@ import br.com.webbudget.server.infrastructure.repository.administration.UserRepo
 import br.com.webbudget.server.jooq.administration.tables.references.GRANTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.utilities.contents
+import br.com.webbudget.server.utilities.findByUserEmail
+import br.com.webbudget.server.utilities.postLogin
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import dev.samstevens.totp.time.SystemTimeProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -54,6 +57,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class GoogleAuthenticationTest : BaseIntegrationTest() {
 
     override val checksMail = true
+
+    @Autowired
+    private lateinit var passwordHashProbe: PasswordHashProbe
 
     @Autowired
     private lateinit var successHandler: GoogleLoginSuccessHandler
@@ -334,6 +340,19 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
         assertThat(linked.grants).hasSize(1)
 
         postLogin(EMAIL, PASSWORD).expectStatus().isUnauthorized.expectBody().jsonPath("$.error").isEqualTo("invalid-credentials")
+    }
+
+    @Test
+    fun `should compare the password of the link without holding a connection`() {
+
+        createLoginUser(EMAIL, PASSWORD)
+        val token = startLink(EMAIL)
+        passwordHashProbe.reset()
+
+        postLink(token, PASSWORD).expectStatus().isOk
+
+        assertThat(passwordHashProbe.hashes()).isPositive()
+        assertThat(passwordHashProbe.hashesHoldingAConnection()).isZero()
     }
 
     @Test
@@ -720,7 +739,7 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
         .exchange()
 
     private fun postLogin(email: String, password: String): ResponseSpec =
-        post("login", """{"email": "$email", "password": "$password"}""")
+        restTestClient.postLogin(email, password, mapOf("X-Forwarded-For" to address))
 
     private fun post(path: String, body: String): ResponseSpec = restTestClient.post()
         .uri("$AUTH_URL/$path")

@@ -1,6 +1,7 @@
 package br.com.webbudget.server.domain.validators.registration
 
 import br.com.webbudget.server.domain.entities.registration.Compartment
+import br.com.webbudget.server.domain.entities.registration.CompartmentSchedule
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.COMPARTMENT_GOAL_FIELDS_NOT_ALLOWED
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.COMPARTMENT_TARGET_DATE_IN_PAST
@@ -14,9 +15,10 @@ import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
 import org.springframework.stereotype.Component
-import java.time.LocalDate
 
 interface CompartmentValidator : BusinessValidator<Compartment>
+
+interface CompartmentScheduleValidator : BusinessValidator<CompartmentSchedule>
 
 @Component
 @OnCreateValidation
@@ -75,15 +77,16 @@ class CompartmentTargetValueValidator : CompartmentValidator {
 @Component
 @OnCreateValidation
 @OnUpdateValidation
-class CompartmentTargetDateValidator : CompartmentValidator {
+class CompartmentTargetDateValidator : CompartmentScheduleValidator {
 
-    override fun validate(value: Compartment) {
+    override fun validate(value: CompartmentSchedule) {
 
-        val targetDate = value.targetDate ?: return
+        val compartment = value.compartment
+        val targetDate = compartment.targetDate ?: return
 
-        val isChanging = !value.isSaved() || value.hasTargetDateChanged()
+        val isChanging = !compartment.isSaved() || compartment.hasTargetDateChanged()
 
-        if (isChanging && targetDate.isBefore(LocalDate.now())) {
+        if (isChanging && targetDate.isBefore(value.today)) {
             throw DomainException("The target date can not be before today", COMPARTMENT_TARGET_DATE_IN_PAST)
         }
     }

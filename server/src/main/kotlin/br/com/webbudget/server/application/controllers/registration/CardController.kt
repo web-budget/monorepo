@@ -1,14 +1,14 @@
 package br.com.webbudget.server.application.controllers.registration
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.registration.CardMapper
 import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.CardCreateForm
 import br.com.webbudget.server.application.payloads.registration.CardFilter
-import br.com.webbudget.server.application.payloads.registration.CardListView
 import br.com.webbudget.server.application.payloads.registration.CardUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CardView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.CardService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -38,9 +37,9 @@ class CardController(
 ) {
 
     @GetMapping
-    fun get(filter: CardFilter, pageable: Pageable): ResponseEntity<PagedModel<CardListView>> =
+    fun get(filter: CardFilter, pageable: Pageable): ResponseEntity<PagedModel<CardView>> =
         cardRepository.findAll(filter.filter, filter.status?.value, pageable)
-            .map { cardMapper.mapToListView(it) }
+            .map { cardMapper.mapToView(it) }
             .let { ResponseEntity.ok(it) }
 
     @GetMapping("/counts")
@@ -51,17 +50,14 @@ class CardController(
     fun getById(@PathVariable id: UUID): ResponseEntity<CardView> = cardRepository.findByExternalId(id)
         ?.let { cardMapper.mapToView(it) }
         ?.let { ResponseEntity.ok(it) }
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: CardCreateForm): ResponseEntity<Void> {
 
         val created = cardService.create(cardMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -69,8 +65,7 @@ class CardController(
     @PutMapping("/{id}")
     fun update(@PathVariable id: UUID, @RequestBody @Valid form: CardUpdateForm): ResponseEntity<CardView> {
 
-        val card = cardRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val card = findCard(id)
 
         cardMapper.mapToDomain(form, card)
 
@@ -80,11 +75,12 @@ class CardController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val card = cardRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val card = findCard(id)
 
         cardService.delete(card)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findCard(id: UUID) = cardRepository.findByExternalId(id).orNotFound()
 }

@@ -8,3 +8,5 @@ class ResourceNotFoundException : ApplicationException(
     status = HttpStatus.NOT_FOUND,
     message = "Can't find any resource with the filters provided"
 )
+
+fun <T : Any> T?.orNotFound(): T = this ?: throw ResourceNotFoundException()

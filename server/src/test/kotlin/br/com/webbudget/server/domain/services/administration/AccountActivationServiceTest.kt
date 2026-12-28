@@ -4,6 +4,7 @@ import br.com.webbudget.server.BaseContextTest
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.infrastructure.repository.administration.AccountActivationAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.utilities.findByUserEmail
 import jakarta.mail.internet.MimeMessage
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -14,7 +15,6 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDateTime
-import java.util.UUID
 
 @Sql("/sql/administration/clear-tables.sql", "/sql/administration/create-user.sql")
 class AccountActivationServiceTest : BaseContextTest() {
@@ -76,13 +76,6 @@ class AccountActivationServiceTest : BaseContextTest() {
             accountActivationAttemptRepository.findPendingByTokenAndUserEmail(attempt.token, attempt.user.email)
         ).isNull()
         assertThat(userRepository.findByEmail("other-user@webbudget.com.br")?.active).isTrue()
-    }
-
-    @Test
-    fun `should fail for an unknown token`() {
-
-        assertThatThrownBy { accountActivationService.activate(UUID.randomUUID(), "unknown@webbudget.com.br") }
-            .isInstanceOf(DomainException::class.java)
     }
 
     @Test

@@ -35,10 +35,7 @@ class OfxReaderTest {
 
         assertThat(transactions[0].postedOn).isEqualTo(LocalDate.of(2026, 10, 31))
         assertThat(transactions[0].amount).isEqualTo(BigDecimal("-39.90"))
-        assertThat(transactions[0].isCredit).isFalse()
-        assertThat(transactions[0].type).isEqualTo("DEBIT")
         assertThat(transactions[5].amount).isEqualTo(BigDecimal("1500.00"))
-        assertThat(transactions[5].isCredit).isTrue()
         assertThat(transactions[6].amount).isEqualByComparingTo("-1200.00")
     }
 
@@ -97,9 +94,7 @@ class OfxReaderTest {
         val transactions = reader.read(resource("card-statement.ofx")).transactions
 
         assertThat(transactions[2].fitId).isEqualTo(transactions[3].fitId)
-        assertThat(transactions[2].identity).isNotEqualTo(transactions[3].identity)
-        assertThat(transactions.map { it.identity }.toSet()).hasSize(transactions.size)
-        assertThat(transactions[0].identity.amount).isEqualTo(BigDecimal("-39.9"))
+        assertThat(transactions.map { Triple(it.fitId, it.amount, it.memo) }.toSet()).hasSize(transactions.size)
     }
 
     @Test

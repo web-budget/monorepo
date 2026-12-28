@@ -7,6 +7,5 @@ class DueMovement(
     val name: String,
     val type: Movement.Type,
     val value: BigDecimal,
-    val dueDate: LocalDate,
-    val financialPeriod: String
+    val dueDate: LocalDate
 )

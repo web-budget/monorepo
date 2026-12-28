@@ -1,8 +1,6 @@
-package br.com.webbudget.server.domain.entities
+package br.com.webbudget.server.domain.entities.registration
 
-import br.com.webbudget.server.domain.entities.registration.Compartment
 import br.com.webbudget.server.domain.entities.registration.Compartment.Type
-import br.com.webbudget.server.domain.entities.registration.Wallet
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal

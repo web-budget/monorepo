@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="27-1923-1" author="${claude}">
+        <sql>
+            CREATE INDEX ix_wallet_entries_on_wallet_and_created_on ON financial.wallet_entries (id_wallet, created_on, id);
+            DROP INDEX financial.ix_wallet_entries_on_wallet;
+        </sql>
+        <rollback>
+            <sql>
+                CREATE INDEX ix_wallet_entries_on_wallet ON financial.wallet_entries (id_wallet, id);
+                DROP INDEX financial.ix_wallet_entries_on_wallet_and_created_on;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1923-2" author="${claude}">
+        <sql>
+            CREATE INDEX ix_movements_on_classification ON financial.movements (id_classification);
+            CREATE INDEX ix_movements_on_cost_center ON financial.movements (id_cost_center);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX financial.ix_movements_on_classification;
+                DROP INDEX financial.ix_movements_on_cost_center;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="27-1923-3" author="${claude}">
+        <sql>
+            CREATE INDEX ix_card_purchases_on_classification ON financial.card_purchases (id_classification);
+            CREATE INDEX ix_card_purchases_on_cost_center ON financial.card_purchases (id_cost_center);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX financial.ix_card_purchases_on_classification;
+                DROP INDEX financial.ix_card_purchases_on_cost_center;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

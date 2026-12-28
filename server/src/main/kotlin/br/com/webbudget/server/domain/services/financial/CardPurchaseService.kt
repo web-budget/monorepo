@@ -3,11 +3,10 @@ package br.com.webbudget.server.domain.services.financial
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
-import br.com.webbudget.server.domain.exceptions.DomainException
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_NOT_OPEN
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
+import br.com.webbudget.server.domain.validators.financial.CardPurchaseInvoiceStatusValidator
 import br.com.webbudget.server.domain.validators.financial.CardPurchaseValidator
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
@@ -20,6 +19,7 @@ import java.util.UUID
 class CardPurchaseService(
     private val invoiceRepository: InvoiceRepository,
     private val cardPurchaseRepository: CardPurchaseRepository,
+    private val invoiceStatusValidator: CardPurchaseInvoiceStatusValidator,
     @OnCreateValidation
     private val creationValidators: List<CardPurchaseValidator>,
     @OnUpdateValidation
@@ -31,25 +31,39 @@ class CardPurchaseService(
     @Transactional
     fun create(purchase: CardPurchase): UUID {
 
-        purchase.invoice = invoiceRepository.findByCardAndFinancialPeriod(purchase.card.id, purchase.financialPeriod.id)
+        createAll(listOf(purchase))
 
-        creationValidators.forEach { it.validate(purchase) }
-
-        return cardPurchaseRepository.insert(purchase).externalId!!
+        return purchase.externalId!!
     }
 
     @Transactional
-    fun createFromMovement(movement: Movement, payment: Payment): UUID = create(
-        CardPurchase(
-            name = movement.name,
-            purchasedOn = payment.paidOn,
-            value = payment.valuePaid,
-            classification = movement.classification!!,
-            costCenter = movement.costCenter!!,
-            card = payment.card!!,
-            financialPeriod = movement.financialPeriod,
-            movementId = movement.id
-        )
+    fun createAll(purchases: List<CardPurchase>) {
+
+        purchases.forEach { purchase ->
+            if (purchase.invoice == null) {
+                purchase.invoice = invoiceRepository.findByCardAndFinancialPeriod(purchase.card.id, purchase.financialPeriod.id)
+            }
+            creationValidators.forEach { it.validate(purchase) }
+        }
+
+        cardPurchaseRepository.insertAll(purchases)
+    }
+
+    @Transactional
+    fun createFromMovements(lines: List<Pair<Movement, Payment>>) = createAll(
+        lines.map { (movement, payment) ->
+            CardPurchase(
+                name = movement.name,
+                purchasedOn = payment.paidOn,
+                value = payment.valuePaid,
+                classification = movement.classification!!,
+                costCenter = movement.costCenter!!,
+                card = payment.card!!,
+                financialPeriod = movement.financialPeriod,
+                invoice = payment.invoice,
+                movementId = movement.id
+            )
+        }
     )
 
     @Transactional
@@ -76,9 +90,7 @@ class CardPurchaseService(
 
         val purchase = cardPurchaseRepository.findByMovement(movement.id!!)!!
 
-        if (!purchase.invoice!!.isOpen()) {
-            throw DomainException("The invoice of the purchase is not open", INVOICE_NOT_OPEN)
-        }
+        invoiceStatusValidator.validate(purchase)
 
         cardPurchaseRepository.deleteAll(listOf(purchase))
     }

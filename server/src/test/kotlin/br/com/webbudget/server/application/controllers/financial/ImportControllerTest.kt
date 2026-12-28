@@ -14,6 +14,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.registration.tables.references.CARDS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.assertTotal
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
@@ -21,11 +22,9 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.http.client.MultipartBodyBuilder
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 import java.util.UUID
 
 @Sql(
@@ -803,12 +802,7 @@ class ImportControllerTest : ImportTestSupport() {
             .jsonPath("$.warnings.afterSave").isEqualTo(expected.toDouble())
     }
 
-    private fun assertTotal(query: String, expected: Int) {
-        restTestClient.get().uri("$IMPORTS_URL?size=50&$query").exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(expected)
-    }
+    private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$IMPORTS_URL?size=50&$query", expected)
 
     private fun assertLines(id: Any, query: String, expected: Int) {
         restTestClient.get().uri("$IMPORTS_URL/$id/lines?size=50&$query").exchange()

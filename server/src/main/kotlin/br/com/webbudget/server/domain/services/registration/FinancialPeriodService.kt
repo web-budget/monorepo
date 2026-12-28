@@ -2,6 +2,7 @@ package br.com.webbudget.server.domain.services.registration
 
 import br.com.webbudget.server.domain.entities.financial.RecurringLaunchReport
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod
+import br.com.webbudget.server.domain.services.financial.RecurringAutoLauncher
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.domain.validators.OnUpdateValidation
@@ -12,11 +13,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-class FinancialPeriodCreated(val financialPeriodId: Long) {
-    var recurringLaunch: RecurringLaunchReport? = null
-}
+data class FinancialPeriodCreated(val financialPeriodId: Long)
 
-data class FinancialPeriodCreation(val externalId: UUID, val recurringLaunch: RecurringLaunchReport?)
+data class FinancialPeriodCreation(val externalId: UUID, val recurringLaunch: RecurringLaunchReport)
 
 data class FinancialPeriodDeleting(val financialPeriodId: Long)
 
@@ -25,6 +24,7 @@ data class FinancialPeriodDeleting(val financialPeriodId: Long)
 class FinancialPeriodService(
     private val financialPeriodRepository: FinancialPeriodRepository,
     private val eventPublisher: ApplicationEventPublisher,
+    private val recurringAutoLauncher: RecurringAutoLauncher,
     @OnCreateValidation
     private val creationValidators: List<FinancialPeriodValidator>,
     @OnUpdateValidation
@@ -40,11 +40,9 @@ class FinancialPeriodService(
 
         val created = financialPeriodRepository.insert(financialPeriod)
 
-        val event = FinancialPeriodCreated(created.id!!)
+        eventPublisher.publishEvent(FinancialPeriodCreated(created.id!!))
 
-        eventPublisher.publishEvent(event)
-
-        return FinancialPeriodCreation(created.externalId!!, event.recurringLaunch)
+        return FinancialPeriodCreation(created.externalId!!, recurringAutoLauncher.launch(created.id!!))
     }
 
     @Transactional

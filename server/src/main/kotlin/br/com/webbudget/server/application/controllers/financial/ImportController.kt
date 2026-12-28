@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.ImportMapper
 import br.com.webbudget.server.application.payloads.financial.ImportCandidateView
 import br.com.webbudget.server.application.payloads.financial.ImportCountsView
@@ -16,7 +17,7 @@ import br.com.webbudget.server.application.payloads.financial.ImportView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportLine
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.ImportSaveService
 import br.com.webbudget.server.domain.services.financial.ImportService
 import br.com.webbudget.server.domain.services.financial.ImportSummaryService
@@ -44,7 +45,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -70,18 +71,15 @@ class ImportController(
 
         val import = Import(
             financialPeriod = movementReferenceRepository.findFinancialPeriod(financialPeriod)
-                ?: throw ResourceNotFoundException(),
-            card = card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() },
-            wallet = wallet?.let { movementReferenceRepository.findWallet(it) ?: throw ResourceNotFoundException() },
+                .orNotFound(),
+            card = card?.let { movementReferenceRepository.findCard(it).orNotFound() },
+            wallet = wallet?.let { movementReferenceRepository.findWallet(it).orNotFound() },
             fileName = file.originalFilename.orEmpty().take(FILE_NAME_MAX_LENGTH)
         )
 
         val created = importService.create(import, file.bytes)
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.accepted().location(location).body(ImportCreatedView(created))
     }
@@ -134,7 +132,7 @@ class ImportController(
     @PostMapping("/{id}/save")
     fun save(@PathVariable id: UUID): ResponseEntity<ImportView> {
 
-        val saved = importSaveService.save(findImport(id))
+        val saved = importSaveService.save(findImport(id), LocalDate.now())
 
         return ResponseEntity.ok(importMapper.mapToView(saved, importSummaryService.summarize(saved)))
     }
@@ -221,17 +219,17 @@ class ImportController(
         financialPeriod = financialPeriod
     )
 
-    private fun findImport(id: UUID): Import = importRepository.findByExternalId(id) ?: throw ResourceNotFoundException()
+    private fun findImport(id: UUID): Import = importRepository.findByExternalId(id).orNotFound()
 
     private fun findLine(import: Import, id: UUID): ImportLine =
-        importLineRepository.findByExternalId(import, id) ?: throw ResourceNotFoundException()
+        importLineRepository.findByExternalId(import, id).orNotFound()
 
     private fun findLines(import: Import, ids: List<UUID>): List<ImportLine> {
 
         val distinctIds = ids.distinct()
         val found = importLineRepository.findByExternalIds(import, distinctIds).associateBy { it.externalId }
 
-        return distinctIds.map { id -> found[id] ?: throw ResourceNotFoundException() }
+        return distinctIds.map { id -> found[id].orNotFound() }
     }
 
     companion object {

@@ -2,8 +2,10 @@ package br.com.webbudget.server.application.payloads.registration
 
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.domain.entities.registration.Compartment.Type
+import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -20,6 +22,7 @@ data class CompartmentCreateForm(
     val type: Type?,
     @field:Size(message = MAX_CHARS, max = 150)
     val description: String? = null,
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val targetValue: BigDecimal? = null,
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     val targetDate: LocalDate? = null
@@ -31,6 +34,7 @@ data class CompartmentUpdateForm(
     val name: String?,
     @field:Size(message = MAX_CHARS, max = 150)
     val description: String? = null,
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val targetValue: BigDecimal? = null,
     @param:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     val targetDate: LocalDate? = null

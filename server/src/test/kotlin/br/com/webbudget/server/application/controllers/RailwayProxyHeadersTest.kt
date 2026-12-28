@@ -4,11 +4,11 @@ import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
+import br.com.webbudget.server.utilities.postLogin
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
@@ -82,12 +82,14 @@ class RailwayProxyHeadersTest : BaseIntegrationTest() {
         repeat(securityProperties.ipLockout.maxAttempts) { ipAttemptLimiter.recordFailure(visitor) }
     }
 
-    private fun postLogin(forwardedFor: String, forwardedProtocol: String = "http"): ResponseSpec = restTestClient.post()
-        .uri("/private/v1/auth/login")
-        .header("X-Forwarded-For", forwardedFor)
-        .header("X-Real-IP", forwardedFor.substringAfterLast(",").trim())
-        .header("X-Forwarded-Proto", forwardedProtocol)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"email": "${User.ADMIN_USERNAME}", "password": "$ADMIN_PASSWORD"}""")
-        .exchange()
+    private fun postLogin(forwardedFor: String, forwardedProtocol: String = "http"): ResponseSpec =
+        restTestClient.postLogin(
+            User.ADMIN_USERNAME,
+            ADMIN_PASSWORD,
+            mapOf(
+                "X-Forwarded-For" to forwardedFor,
+                "X-Real-IP" to forwardedFor.substringAfterLast(",").trim(),
+                "X-Forwarded-Proto" to forwardedProtocol
+            )
+        )
 }

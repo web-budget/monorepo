@@ -35,27 +35,34 @@ class ImportSummaryService(
 
     fun summarize(import: Import): ImportSummary {
 
-        val totals = importLineRepository.totals(import.id!!)
-
         if (import.status != Import.Status.READY) {
-            return ImportSummary(
-                totals,
-                importSaveService.undoBlockers(import),
-                emptyList(),
-                null,
-                BigDecimal.ZERO,
-                import.ledgerBalance,
-                null,
-                BigDecimal.ZERO,
-                null,
-                import.wallet?.let { movementReferenceRepository.findWalletBalances(it.id).compartments.size } ?: 0,
-                import.reimbursement?.movementId?.let { movementRepository.findById(it) }
-            )
+            return summarizeClosed(import)
         }
 
         val lines = importLineRepository.findAll(import)
+        val totals = ImportTotals.of(lines)
 
         return if (import.isCard) summarizeCard(import, totals, lines) else summarizeWallet(import, totals, lines)
+    }
+
+    private fun summarizeClosed(import: Import): ImportSummary {
+
+        val reimbursementMovement = import.reimbursement?.movementId?.let { movementRepository.findById(it) }
+        val savedLines = if (import.status == Import.Status.SAVED) importLineRepository.findAll(import) else null
+
+        return ImportSummary(
+            totals = savedLines?.let { ImportTotals.of(it) } ?: importLineRepository.totals(import.id!!),
+            undoBlockers = savedLines?.let { importSaveService.undoBlockers(import, it, reimbursementMovement) } ?: emptyList(),
+            unlinkedRecurring = emptyList(),
+            fileTotal = null,
+            afterSave = BigDecimal.ZERO,
+            ledgerBalance = import.ledgerBalance,
+            currentBalance = null,
+            ignoredCredits = BigDecimal.ZERO,
+            totalAfterSave = null,
+            compartmentCount = import.wallet?.let { movementReferenceRepository.findWalletBalances(it.id).compartments.size } ?: 0,
+            reimbursementMovement = reimbursementMovement
+        )
     }
 
     private fun summarizeCard(import: Import, totals: ImportTotals, lines: List<ImportLine>): ImportSummary {
@@ -99,10 +106,9 @@ class ImportSummaryService(
             .filter { it.action != ImportAction.COMPARTMENT }
             .fold(balances.totalBalance) { total, line -> total.add(walletEffect(line)) }
 
-        val unlinked = (
-            importCandidateRepository.findOpenMovements(import.financialPeriod.id, Movement.Type.INCOME) +
-                importCandidateRepository.findOpenMovements(import.financialPeriod.id, Movement.Type.EXPENSE)
-            ).filter { it.recurringId != null && it.recurringCardId == null }
+        val unlinked = importCandidateRepository
+            .findOpenMovements(import.financialPeriod.id, Movement.Type.INCOME, Movement.Type.EXPENSE)
+            .filter { it.recurringId != null && it.recurringCardId == null }
 
         return ImportSummary(
             totals = totals,

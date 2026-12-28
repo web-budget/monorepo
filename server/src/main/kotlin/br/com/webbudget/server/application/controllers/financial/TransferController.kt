@@ -1,11 +1,12 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.WalletEntryMapper
 import br.com.webbudget.server.application.payloads.financial.TransferFilter
 import br.com.webbudget.server.application.payloads.financial.TransferForm
 import br.com.webbudget.server.application.payloads.financial.TransferView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.TransferService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.TransferCriteria
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
-import java.net.URI
 import java.util.UUID
 
 @RestController
@@ -61,10 +61,7 @@ class TransferController(
 
         val created = transferService.transfer(walletEntryMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -74,8 +71,11 @@ class TransferController(
 
         val created = transferService.returnTransfer(findTransfer(id))
 
-        val location: URI = ServletUriComponentsBuilder.fromCurrentRequest()
-            .replacePath("/private/v1/financial/transfers/{id}")
+        val request = ServletUriComponentsBuilder.fromCurrentRequest()
+        val transfers = request.build().pathSegments.dropLast(2)
+
+        val location = request.replacePath(null)
+            .pathSegment(*transfers.toTypedArray(), "{id}")
             .buildAndExpand(created)
             .toUri()
 
@@ -83,5 +83,5 @@ class TransferController(
     }
 
     private fun findTransfer(id: UUID) = transferRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

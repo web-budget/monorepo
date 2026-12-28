@@ -10,9 +10,10 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.ACCOUNT_STATEMENT_ON_CARD
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.CARD_STATEMENT_ON_WALLET
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
+import br.com.webbudget.server.domain.validators.financial.OpenInvoiceRule
 import br.com.webbudget.server.infrastructure.repository.financial.ImportCandidateRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineWriteRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportNameMemoryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
@@ -27,6 +28,7 @@ class ImportProcessingService(
     private val importSuggester: ImportSuggester,
     private val importRepository: ImportRepository,
     private val importLineRepository: ImportLineRepository,
+    private val importLineWriteRepository: ImportLineWriteRepository,
     private val importCandidateRepository: ImportCandidateRepository,
     private val importNameMemoryRepository: ImportNameMemoryRepository,
     private val invoiceRepository: InvoiceRepository
@@ -51,7 +53,7 @@ class ImportProcessingService(
 
         val lines = importSuggester.suggest(import, statement.transactions, loadContext(import, statement))
 
-        lines.forEach { importLineRepository.insert(it) }
+        importLineWriteRepository.insertAll(lines)
 
         import.fileType = statement.type
         import.startingOn = statement.startedOn
@@ -82,8 +84,9 @@ class ImportProcessingService(
 
         !import.financialPeriod.isOpen() -> FINANCIAL_PERIOD_NOT_OPEN
 
-        import.isCard && invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)
-            ?.isOpen() != true -> NO_OPEN_INVOICE
+        import.isCard -> OpenInvoiceRule.violation(
+            invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)
+        )?.error
 
         else -> null
     }
@@ -92,7 +95,7 @@ class ImportProcessingService(
 
         val names = statement.transactions.map { ImportNameMemory.normalize(it.name) }.toSet()
         val memories = importNameMemoryRepository.findByNames(import.target, names)
-        val importedBefore = importLineRepository.findImportedBefore(import).map { before ->
+        val importedBefore = importLineRepository.findImportedBefore(import, statement.transactions).map { before ->
             ImportedLine(
                 fitId = before.fitId,
                 value = before.value,
@@ -125,10 +128,8 @@ class ImportProcessingService(
         return ImportSuggestionContext(
             importedBefore = importedBefore,
             memories = memories,
-            movements = (
-                importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME) +
-                    importCandidateRepository.findOpenMovements(null, Movement.Type.EXPENSE)
-                ).filterNot { it.reimbursement },
+            movements = importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME, Movement.Type.EXPENSE)
+                .filterNot { it.reimbursement },
             purchases = emptyList(),
             invoicePayments = importCandidateRepository.findOpenInvoicePayments(),
             transfers = dates.minOrNull()?.let { first ->

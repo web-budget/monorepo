@@ -11,11 +11,7 @@ import org.springframework.stereotype.Component
 @OnInformValueValidation
 class MovementInformedValueValidator : MovementValidator {
 
-    override fun validate(value: Movement) {
-        if (!value.isPaid() && !value.estimated) {
-            throw DomainException("Only an estimated movement takes an informed value", MOVEMENT_NOT_ESTIMATED)
-        }
-    }
+    override fun validate(value: Movement) = requireEstimated(value)
 }
 
 @Component
@@ -23,8 +19,14 @@ class MovementInformedValueValidator : MovementValidator {
 class MovementInformedPaymentValueValidator : MovementValidator {
 
     override fun validate(value: Movement) {
-        if (!value.isPaid() && !value.estimated && value.payment!!.informedValue != null) {
-            throw DomainException("Only an estimated movement takes a value on payment", MOVEMENT_NOT_ESTIMATED)
+        if (value.payment!!.informedValue != null) {
+            requireEstimated(value)
         }
+    }
+}
+
+private fun requireEstimated(movement: Movement) {
+    if (!movement.isPaid() && !movement.estimated) {
+        throw DomainException("Only an estimated movement takes an informed value", MOVEMENT_NOT_ESTIMATED)
     }
 }

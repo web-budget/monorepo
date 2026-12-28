@@ -5,6 +5,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_RESULTS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.createMovement
 import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
@@ -263,18 +264,8 @@ class FinancialPeriodClosingTest : BaseIntegrationTest() {
     private fun createMovement(name: String, type: String, value: String, period: String, paid: Boolean = false): ResponseSpec {
 
         val classification = if (type == "INCOME") INCOME else EXPENSE
-        val payment = if (paid) """, "payment": {"wallet": "$WALLET"}""" else ""
 
-        return restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$period",
-                 "classification": "$classification", "costCenter": "$COST_CENTER"$payment}
-                """.trimIndent()
-            )
-            .exchange()
+        return restTestClient.createMovement(name, type, value, period, classification, COST_CENTER, WALLET.takeIf { paid })
     }
 
     companion object {

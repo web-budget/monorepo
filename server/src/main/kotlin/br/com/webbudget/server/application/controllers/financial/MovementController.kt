@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.MovementMapper
 import br.com.webbudget.server.application.payloads.financial.BatchPaymentForm
 import br.com.webbudget.server.application.payloads.financial.MovementCountsView
@@ -13,7 +14,7 @@ import br.com.webbudget.server.application.payloads.financial.MovementView
 import br.com.webbudget.server.application.payloads.financial.PaymentForm
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Movement
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.MovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.MovementCriteria
@@ -32,7 +33,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.time.LocalDate
 import java.util.UUID
 
@@ -76,13 +76,11 @@ class MovementController(
 
         val created = movementService.create(
             movementMapper.mapToDomain(form),
-            form.payment?.let { movementMapper.mapToDomain(it) }
+            form.payment?.let { movementMapper.mapToDomain(it) },
+            LocalDate.now()
         )
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -118,7 +116,7 @@ class MovementController(
     @PatchMapping("/{id}/pay")
     fun pay(@PathVariable id: UUID, @RequestBody @Valid form: PaymentForm): ResponseEntity<MovementView> {
 
-        val paid = movementService.pay(findMovement(id), movementMapper.mapToDomain(form))
+        val paid = movementService.pay(findMovement(id), movementMapper.mapToDomain(form), LocalDate.now())
 
         return ResponseEntity.ok(movementMapper.mapToView(paid))
     }
@@ -126,9 +124,9 @@ class MovementController(
     @PatchMapping("/pay")
     fun payAll(@RequestBody @Valid form: BatchPaymentForm): ResponseEntity<List<MovementView>> {
 
-        val movements = form.movements!!.map { findMovement(it.id!!) }
+        val movements = findMovements(form.movements!!.map { it.id!! })
 
-        val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)))
+        val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)), LocalDate.now())
 
         return ResponseEntity.ok(paid.map { movementMapper.mapToView(it) })
     }
@@ -168,5 +166,12 @@ class MovementController(
     )
 
     private fun findMovement(id: UUID) = movementRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
+
+    private fun findMovements(ids: List<UUID>): List<Movement> {
+
+        val movements = movementRepository.findByExternalIds(ids).associateBy { it.externalId }
+
+        return ids.map { movements[it].orNotFound() }
+    }
 }

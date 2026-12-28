@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportBlocker
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.ImportLine
+import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.Transfer
@@ -14,9 +15,10 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INSUFFICIENT_COMPART
 import br.com.webbudget.server.infrastructure.repository.financial.CompartmentMovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
-import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.TransferRepository
+import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class WalletImportSaver(
@@ -27,17 +29,18 @@ class WalletImportSaver(
     private val compartmentMovementService: CompartmentMovementService,
     private val compartmentMovementRepository: CompartmentMovementRepository,
     private val movementReferenceRepository: MovementReferenceRepository,
-    private val walletEntryRepository: WalletEntryRepository
+    private val walletEntryRepository: WalletEntryRepository,
+    private val movementSettlement: ImportMovementSettlement
 ) : ImportSaver {
 
     override fun supports(import: Import): Boolean = !import.isCard
 
-    override fun save(import: Import, lines: List<ImportLine>) {
+    override fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?, today: LocalDate) {
         lines.forEach { line ->
             when (line.action) {
-                ImportAction.CREATE -> create(import, line)
-                ImportAction.LINK -> link(import, line)
-                ImportAction.INVOICE_PAYMENT -> pay(import, line, findMovement(line))
+                ImportAction.CREATE -> create(import, line, today)
+                ImportAction.LINK -> link(import, line, today)
+                ImportAction.INVOICE_PAYMENT -> pay(import, line, findMovement(line), today)
                 ImportAction.TRANSFER -> transfer(import, line)
                 ImportAction.COMPARTMENT -> moveToCompartment(import, line)
                 else -> Unit
@@ -72,7 +75,7 @@ class WalletImportSaver(
         movementService.deleteAll(created)
     }
 
-    override fun blockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> =
+    override fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> =
         lineBlockers(import, lines) + compartmentBlockers(import, lines)
 
     private fun lineBlockers(import: Import, lines: List<ImportLine>): List<ImportBlocker> {
@@ -108,7 +111,7 @@ class WalletImportSaver(
         )
     }
 
-    private fun create(import: Import, line: ImportLine) {
+    private fun create(import: Import, line: ImportLine, today: LocalDate) {
 
         val movement = Movement(
             name = line.name,
@@ -120,34 +123,22 @@ class WalletImportSaver(
             financialPeriod = import.financialPeriod
         )
 
-        movementService.create(movement, payment(import, line))
+        movementService.create(movement, payment(import, line), today)
 
         line.createdMovementId = movement.id
     }
 
-    private fun link(import: Import, line: ImportLine) {
+    private fun link(import: Import, line: ImportLine, today: LocalDate) {
 
         if (line.link!!.kind == ImportCandidateKind.TRANSFER) {
             return
         }
 
-        val movement = findMovement(line)
-
-        val differentValue = movement.value.compareTo(line.absoluteValue) != 0
-
-        line.previousEstimated = movement.estimated
-        line.previousValue = movement.value.takeIf { movement.estimated || differentValue }
-
-        if (differentValue) {
-            movement.value = line.absoluteValue
-            movementService.update(movement)
-        }
-
-        pay(import, line, movement)
+        movementSettlement.settle(line, findMovement(line), payment(import, line), today)
     }
 
-    private fun pay(import: Import, line: ImportLine, movement: Movement) {
-        movementService.pay(movement, payment(import, line))
+    private fun pay(import: Import, line: ImportLine, movement: Movement, today: LocalDate) {
+        movementService.pay(movement, payment(import, line), today)
     }
 
     private fun transfer(import: Import, line: ImportLine) {
@@ -239,10 +230,7 @@ class WalletImportSaver(
             return
         }
 
-        movementService.undoPaymentRestoring(findMovement(line), line.previousValue, line.previousEstimated)
-
-        line.previousValue = null
-        line.previousEstimated = false
+        movementSettlement.revert(line, findMovement(line))
     }
 
     private fun createBlocker(import: Import, line: ImportLine, records: WalletImportRecords): String? {

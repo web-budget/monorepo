@@ -1,7 +1,8 @@
 package br.com.webbudget.server.application.controllers.administration
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.administration.UserMapper
-import br.com.webbudget.server.application.payloads.administration.PasswordChangeForm
+import br.com.webbudget.server.application.payloads.administration.PasswordResetForm
 import br.com.webbudget.server.application.payloads.administration.UserApproveForm
 import br.com.webbudget.server.application.payloads.administration.UserCountsView
 import br.com.webbudget.server.application.payloads.administration.UserCreateForm
@@ -10,7 +11,7 @@ import br.com.webbudget.server.application.payloads.administration.UserUpdateFor
 import br.com.webbudget.server.application.payloads.administration.UserView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.UserStatus
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.administration.UserService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -65,7 +65,7 @@ class UserController(
     fun getById(@PathVariable id: UUID): ResponseEntity<UserView> = userRepository.findByExternalId(id)
         ?.let { userMapper.mapToView(it) }
         ?.let { ResponseEntity.ok(it) }
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: UserCreateForm): ResponseEntity<Void> {
@@ -73,10 +73,7 @@ class UserController(
         val toCreate = userMapper.mapToDomain(form)
         val created = userService.createAccount(toCreate, form.roles.toRoleNames(), form.sendActivationEmail)
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -84,8 +81,7 @@ class UserController(
     @PutMapping("/{id}")
     fun update(@PathVariable id: UUID, @RequestBody @Valid form: UserUpdateForm): ResponseEntity<UserView> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userMapper.mapToDomain(form, user)
         val updated = userService.updateAccount(user, form.roles.toRoleNames())
@@ -94,10 +90,9 @@ class UserController(
     }
 
     @PatchMapping("/{id}/update-password")
-    fun updatePassword(@PathVariable id: UUID, @RequestBody @Valid form: PasswordChangeForm): ResponseEntity<Void> {
+    fun updatePassword(@PathVariable id: UUID, @RequestBody @Valid form: PasswordResetForm): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.resetPassword(user, form.password!!)
 
@@ -110,8 +105,7 @@ class UserController(
         @RequestBody @Valid form: UserApproveForm
     ): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.approve(user, form.roles.toRoleNames())
 
@@ -121,8 +115,7 @@ class UserController(
     @PatchMapping("/{id}/totp-reset")
     fun resetTotp(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.resetTotp(user)
 
@@ -132,8 +125,7 @@ class UserController(
     @PatchMapping("/{id}/block")
     fun block(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.block(user)
 
@@ -143,8 +135,7 @@ class UserController(
     @PatchMapping("/{id}/unblock")
     fun unblock(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.unblock(user)
 
@@ -154,13 +145,14 @@ class UserController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val user = userRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val user = findUser(id)
 
         userService.deleteAccount(user)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findUser(id: UUID) = userRepository.findByExternalId(id).orNotFound()
 
     private fun List<String?>?.toRoleNames(): List<String> = orEmpty().map { it.orEmpty() }
 }

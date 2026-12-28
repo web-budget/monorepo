@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.util.UUID
 
-// TODO essa classe deveria usar a classe ErrorCodes
 data class ActivateAccountForm(
     @field:NotNull(message = IS_NULL)
     val token: UUID?,
@@ -30,5 +29,6 @@ data class RecoverPasswordForm(
     @field:NotBlank(message = IS_NULL_OR_BLANK)
     val email: String?,
     @field:NotBlank(message = IS_NULL_OR_BLANK)
+    @field:MaxUtf8Bytes(max = MAX_REGISTRATION_PASSWORD_BYTES)
     val password: String?
 )

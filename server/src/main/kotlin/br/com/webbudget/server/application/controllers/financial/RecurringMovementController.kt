@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.RecurringMovementMapper
 import br.com.webbudget.server.application.payloads.financial.RecurringExtraLaunchForm
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchEntryView
@@ -13,7 +14,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringMovementV
 import br.com.webbudget.server.application.payloads.financial.RecurringValueForm
 import br.com.webbudget.server.application.payloads.financial.RecurringValueView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.RecurringLaunchService
 import br.com.webbudget.server.domain.services.financial.RecurringMovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
@@ -34,7 +35,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -91,10 +91,7 @@ class RecurringMovementController(
 
         val created = recurringMovementService.create(recurringMovementMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -133,7 +130,7 @@ class RecurringMovementController(
     fun launch(@RequestBody @Valid form: RecurringLaunchForm): ResponseEntity<RecurringLaunchView> {
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val report = recurringLaunchService.launch(financialPeriod, recurringMovementMapper.mapToDomain(form))
 
@@ -149,7 +146,7 @@ class RecurringMovementController(
         val recurringMovement = findRecurringMovement(id)
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(form.financialPeriod!!)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val report = recurringLaunchService.launchExtra(recurringMovement, financialPeriod, form.quantity!!, form.value)
 
@@ -168,5 +165,5 @@ class RecurringMovementController(
     )
 
     private fun findRecurringMovement(id: UUID) = recurringMovementRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

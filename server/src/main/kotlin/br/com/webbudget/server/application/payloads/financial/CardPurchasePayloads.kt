@@ -3,8 +3,10 @@ package br.com.webbudget.server.application.payloads.financial
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NOT_POSITIVE
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
+import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.domain.entities.financial.Invoice
+import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
@@ -21,6 +23,7 @@ data class CardPurchaseCreateForm(
     val purchasedOn: LocalDate?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     @field:NotNull(message = IS_NULL)
     val card: UUID?,
@@ -39,6 +42,7 @@ data class CardPurchaseUpdateForm(
     val purchasedOn: LocalDate?,
     @field:NotNull(message = IS_NULL)
     @field:Positive(message = IS_NOT_POSITIVE)
+    @field:Digits(integer = 13, fraction = 10, message = IS_OUT_OF_RANGE)
     val value: BigDecimal?,
     @field:NotNull(message = IS_NULL)
     val classification: UUID?,

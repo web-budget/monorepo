@@ -4,6 +4,7 @@ import br.com.webbudget.server.domain.entities.administration.PasswordRecoverAtt
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.normalizedEmail
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
+import br.com.webbudget.server.jooq.administration.tables.PasswordRecoverAttempts as PasswordRecoverAttemptsTable
 import br.com.webbudget.server.jooq.administration.tables.Users
 import br.com.webbudget.server.jooq.administration.tables.records.PasswordRecoverAttemptsRecord
 import br.com.webbudget.server.jooq.administration.tables.references.PASSWORD_RECOVER_ATTEMPTS
@@ -14,15 +15,11 @@ import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.UUID
-import br.com.webbudget.server.jooq.administration.tables.PasswordRecoverAttempts as PasswordRecoverAttemptsTable
 
 @Repository
 class PasswordRecoverAttemptRepository(
     private val dsl: DSLContext
 ) {
-
-    fun findByUserEmail(email: String): List<PasswordRecoverAttempt> =
-        find { _, users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
 
     fun findUnusedByTokenAndUserEmail(token: UUID, email: String): PasswordRecoverAttempt? =
         find { attempts, users ->
@@ -75,7 +72,7 @@ class PasswordRecoverAttemptRepository(
             .execute()
     }
 
-    private fun find(condition: (PasswordRecoverAttemptsTable, Users) -> Condition): List<PasswordRecoverAttempt> {
+    internal fun find(condition: (PasswordRecoverAttemptsTable, Users) -> Condition): List<PasswordRecoverAttempt> {
 
         val attempts = PASSWORD_RECOVER_ATTEMPTS.`as`("password_recover_attempts")
         val users = USERS.`as`("users")

@@ -12,6 +12,7 @@ import br.com.webbudget.server.infrastructure.repository.administration.AccountA
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import br.com.webbudget.server.utilities.contents
+import br.com.webbudget.server.utilities.findByUserEmail
 import jakarta.mail.internet.MimeMessage
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
@@ -19,8 +20,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 import org.springframework.test.json.JsonCompareMode
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID

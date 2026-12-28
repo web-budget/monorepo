@@ -4,7 +4,7 @@ import br.com.webbudget.server.domain.entities.financial.ReconciliationResult
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Direction
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Origin
 import br.com.webbudget.server.domain.entities.financial.WalletReconciliation
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.validators.OnCreateValidation
 import br.com.webbudget.server.domain.validators.financial.WalletReconciliationValidator
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
@@ -30,7 +30,7 @@ class WalletReconciliationService(
         walletEntryRepository.lockWallets(listOf(request.wallet.id))
 
         val current = movementReferenceRepository.findWallet(request.wallet.externalId)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         val balances = movementReferenceRepository.findWalletBalances(current.id)
 

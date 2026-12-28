@@ -7,7 +7,11 @@ import br.com.webbudget.server.domain.services.financial.CardPurchaseService
 import br.com.webbudget.server.domain.services.financial.MovementService
 import br.com.webbudget.server.domain.services.financial.RecurringMovementService
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
+import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
+import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_LINES
+import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_NAME_MEMORIES
 import org.assertj.core.api.Assertions.assertThat
+import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.jdbc.Sql
@@ -25,6 +29,9 @@ class ImportSavedQueryCountTest : ImportTestSupport() {
 
     @Autowired
     private lateinit var references: MovementReferenceRepository
+
+    @Autowired
+    private lateinit var dsl: DSLContext
 
     @Autowired
     private lateinit var cardPurchaseService: CardPurchaseService
@@ -54,6 +61,30 @@ class ImportSavedQueryCountTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should process and save 100 card lines with at most 20 queries more than 10`() {
+
+        val (smallProcessing, smallSaving) = statementsToImport(1..10)
+        val (largeProcessing, largeSaving) = statementsToImport(101..200)
+
+        assertThat(largeProcessing).isLessThanOrEqualTo(smallProcessing + 20)
+        assertThat(largeSaving).isLessThanOrEqualTo(smallSaving + 20)
+
+        val lines = IMPORT_LINES
+        val purchases = CARD_PURCHASES
+        val saved = dsl.select(lines.NAME, lines.VALUE, purchases.NAME, purchases.VALUE)
+            .from(lines)
+            .join(purchases).on(purchases.ID.eq(lines.ID_CREATED_PURCHASE))
+            .fetch()
+
+        assertThat(saved).hasSize(110)
+        assertThat(saved).allSatisfy { record ->
+            assertThat(record.value3()).isEqualTo(record.value1())
+            assertThat(record.value4()).isEqualByComparingTo(record.value2()!!.abs())
+        }
+        assertThat(dsl.fetchCount(IMPORT_NAME_MEMORIES)).isEqualTo(110)
+    }
+
+    @Test
     fun `should undo a card import of new purchases with the same number of queries whatever the number of lines`() {
 
         val small = savedCardImportOfNewPurchases(1..10)
@@ -61,6 +92,27 @@ class ImportSavedQueryCountTest : ImportTestSupport() {
 
         assertThat(statementsToUndo(large)).isEqualTo(statementsToUndo(small))
     }
+
+    private fun statementsToImport(indexes: IntRange): Pair<Int, Int> {
+
+        val content = statement(*entries(indexes) { index -> "Loja ${letters(index)}" })
+
+        queryCounter.reset()
+
+        val id = upload("card.ofx", card = CARD, content = content)
+
+        val processing = queryCounter.total()
+
+        linesByIndex(id, indexes).forEach { (_, line) -> patchLine(id, line, create()).expectStatus().isOk }
+
+        queryCounter.reset()
+
+        save(id)
+
+        return processing to queryCounter.total()
+    }
+
+    private fun letters(index: Int): String = index.toString().map { digit -> 'a' + digit.digitToInt() }.joinToString("")
 
     private fun statementsToOpen(id: String): Int {
 
@@ -138,8 +190,8 @@ class ImportSavedQueryCountTest : ImportTestSupport() {
         return id
     }
 
-    private fun entries(indexes: IntRange): Array<Entry> = indexes
-        .map { index -> Entry("count-$index", "2024-11-%02d".format(index % 28 + 1), "-${1000 + index}.00", "Lancamento Exemplo $index") }
+    private fun entries(indexes: IntRange, memo: (Int) -> String = { "Lancamento Exemplo $it" }): Array<Entry> = indexes
+        .map { index -> Entry("count-$index", "2024-11-%02d".format(index % 28 + 1), "-${1000 + index}.00", memo(index)) }
         .toTypedArray()
 
     private fun linesByIndex(id: String, indexes: IntRange): List<Pair<Int, Map<String, Any?>>> {
