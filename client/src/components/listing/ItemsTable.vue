@@ -256,7 +256,11 @@ function toggleSort(field: string) {
               :key="column.field"
               :aria-sort="ariaSort(column.field)"
               :class="
-                cn(column.align === 'end' && 'text-right', column.field === 'active' && 'w-[10%]')
+                cn(
+                  column.align === 'end' && 'text-right',
+                  column.field === 'active' && 'w-[10%]',
+                  column.pinned && [PINNED_CELL, PINNED_BACKGROUND],
+                )
               "
             >
               <button
@@ -312,7 +316,15 @@ function toggleSort(field: string) {
               <TableCell
                 v-for="column in props.columns"
                 :key="column.field"
-                :class="cellClass(column)"
+                :class="
+                  cn(
+                    cellClass(column),
+                    column.pinned && [
+                      PINNED_CELL,
+                      isPicked(item) ? PINNED_PICKED_BACKGROUND : PINNED_BACKGROUND,
+                    ],
+                  )
+                "
               >
                 <TruncatedText :disabled="!column.truncate" :primary="column.field === titleColumn">
                   <RouterLink

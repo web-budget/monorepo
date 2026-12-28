@@ -482,6 +482,19 @@ describe('BatchPaymentDialog', () => {
     expect(field('Valor recebido: Salário').value).not.toBe('')
   })
 
+  it('compacts itself while the form does not fit the screen', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+
+    await render([water, power])
+
+    const form = document.body.querySelector('form')!
+    expect(form.getAttributeNames()).toEqual(
+      expect.arrayContaining(['data-tight', 'data-compact', 'data-short']),
+    )
+    vi.restoreAllMocks()
+  })
+
   it('lays the lines out as cards on a small screen', async () => {
     useCompactViewport(true)
     await render([water, power], { refusals: { 'm-1': 'movement-already-paid' } })
