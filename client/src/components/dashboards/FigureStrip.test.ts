@@ -51,25 +51,34 @@ describe('FigureStrip', () => {
     expect(render(5).find('[role="listitem"]').classes()).toContain('bg-card')
   })
 
+  it('shrinks a value only when its cell is too narrow for it', () => {
+    const cell = render(5).find('[role="listitem"]')
+
+    expect(cell.classes()).toContain('@container')
+    expect(cell.findAll('span')[1]!.classes()).toEqual(
+      expect.arrayContaining(['md:text-xl', 'md:@[11.25rem]:text-2xl']),
+    )
+  })
+
   it('lays five figures in two columns on the phone, three and two on the tablet and five on the desktop', () => {
     const wrapper = render(5)
 
     expect(wrapper.find('[data-slot="figure-strip"]').classes()).toEqual(
-      expect.arrayContaining(['grid-cols-2', 'md:grid-cols-6', 'lg:grid-cols-5']),
+      expect.arrayContaining(['grid-cols-2', 'md:grid-cols-6', 'xl:grid-cols-5']),
     )
     const cells = wrapper.findAll('[role="listitem"]')
     expect(cells.map((cell) => cell.classes().filter((name) => name.includes('span')))).toEqual([
-      ['md:col-span-2', 'lg:col-span-1'],
-      ['md:col-span-2', 'lg:col-span-1'],
-      ['md:col-span-2', 'lg:col-span-1'],
-      ['md:col-span-3', 'lg:col-span-1'],
-      ['col-span-2', 'md:col-span-3', 'lg:col-span-1'],
+      ['md:col-span-2', 'xl:col-span-1'],
+      ['md:col-span-2', 'xl:col-span-1'],
+      ['md:col-span-2', 'xl:col-span-1'],
+      ['md:col-span-3', 'xl:col-span-1'],
+      ['col-span-2', 'md:col-span-3', 'xl:col-span-1'],
     ])
   })
 
   it('lays four figures in two columns, four on the desktop', () => {
     expect(render(4).find('[data-slot="figure-strip"]').classes()).toEqual(
-      expect.arrayContaining(['grid-cols-2', 'lg:grid-cols-4']),
+      expect.arrayContaining(['grid-cols-2', 'xl:grid-cols-4']),
     )
   })
 
@@ -77,7 +86,7 @@ describe('FigureStrip', () => {
     const wrapper = render(8)
 
     expect(wrapper.find('[data-slot="figure-strip"]').classes()).toEqual(
-      expect.arrayContaining(['grid-cols-2', 'lg:grid-cols-4']),
+      expect.arrayContaining(['grid-cols-2', 'xl:grid-cols-4']),
     )
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(8)
   })
@@ -86,19 +95,19 @@ describe('FigureStrip', () => {
     const wrapper = render(9)
 
     expect(wrapper.find('[data-slot="figure-strip"]').classes()).toEqual(
-      expect.arrayContaining(['grid-cols-2', 'lg:grid-cols-20']),
+      expect.arrayContaining(['grid-cols-2', 'md:grid-cols-3', 'xl:grid-cols-20']),
     )
     const cells = wrapper.findAll('[role="listitem"]')
     expect(cells.map((cell) => cell.classes().filter((name) => name.includes('span')))).toEqual([
-      ['lg:col-span-4'],
-      ['lg:col-span-4'],
-      ['lg:col-span-4'],
-      ['lg:col-span-4'],
-      ['lg:col-span-4'],
-      ['lg:col-span-5'],
-      ['lg:col-span-5'],
-      ['lg:col-span-5'],
-      ['col-span-2', 'lg:col-span-5'],
+      ['xl:col-span-4'],
+      ['xl:col-span-4'],
+      ['xl:col-span-4'],
+      ['xl:col-span-4'],
+      ['xl:col-span-4'],
+      ['xl:col-span-5'],
+      ['xl:col-span-5'],
+      ['xl:col-span-5'],
+      ['col-span-2', 'md:col-span-1', 'xl:col-span-5'],
     ])
   })
 

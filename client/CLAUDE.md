@@ -144,7 +144,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 - **`PageContainer`** empilha os blocos da página (as listas passam `gap-6`). **Os filhos podem encolher:** todo bloco que agrupa conteúdo de largura variável faz o mesmo (`grid grid-cols-1 … *:min-w-0`), senão a grade cresce até a largura mínima do que tem dentro e empurra a página para o lado; a rolagem horizontal fica só dentro da tabela.
 - **`PageHeader`** leva no máximo uma ação primária; as secundárias vão em botão de contorno ou no menu. Só a lista leva descrição; o detalhe mostra o nome e a situação.
 - **`SectionCard`** é o único cartão com título: nunca um `Card` com cabeçalho à mão.
-- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`).
+- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`). Com o menu lateral aberto sobram cerca de 700px a 1024px: uma linha de 4 ou mais valores usa `md:grid-cols-2 xl:grid-cols-<N>`, e o valor encolhe pela largura do próprio cartão (`@container`), nunca pela da janela.
 - **`CurrencyDisplay`** mostra todo valor em dinheiro, com `tone` para o que nunca é negativo e `:signed="valor < 0"` para o que pode ser (veja a [regra do sinal](#regras-de-tela)).
 
 **Formulário e detalhe** têm a mesma ordem de blocos: Situação (só na edição), depois o que identifica o registro, depois o que depende do tipo e por fim valores e metas.
@@ -155,7 +155,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 
 O `App.vue` monta uma vez só o `Toaster`, o `ConfirmDialog` e o `AccountDialog`; não monte outro.
 
-As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
+As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. Abaixo de 1024px (`SIDEBAR_MOBILE_BREAKPOINT`) a navegação é a do celular: o menu fica na gaveta e a barra superior mostra só a seção atual. As classes da casca (`TopBar`, `UserMenu`, `Sidebar`) usam `lg:`; o conteúdo das telas continua separando celular de desktop em 768px. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
 
 **A raiz `/` (rota `start`) não tem tela.** O registro existe só para a raiz não cair na rota coringa pública, e o `authGuard` redireciona depois de restaurar a sessão. Não use `redirect` no registro: ele resolve antes dos guards. O destino padrão do login, do "Ir para home" e da marca é essa rota.
 
