@@ -83,6 +83,20 @@ function dialogButton(label: string) {
 }
 
 describe('FinancialPeriodDetailView', () => {
+  it('shows zero, without warnings, for the goals the server omits', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const { revenuesGoal, expensesGoal, ...withoutGoals } = period
+
+    const { wrapper } = await render(withoutGoals)
+
+    const goals = wrapper
+      .findAll('[data-slot="currency"]')
+      .filter((value) => /^R\$\s0,00$/.test(value.text()))
+    expect(goals).toHaveLength(2)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

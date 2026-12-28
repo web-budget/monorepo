@@ -84,7 +84,6 @@ const entries: WalletEntryView[] = [
     value: 129.9,
     previousBalance: 4900,
     resultingBalance: 5029.9,
-    financialPeriod: null,
     reference: { type: 'MOVEMENT', id: 'm-2' },
   },
   {
@@ -96,7 +95,6 @@ const entries: WalletEntryView[] = [
     value: 0.03,
     previousBalance: 4899.97,
     resultingBalance: 4900,
-    financialPeriod: null,
     reference: null,
   },
   {
@@ -108,7 +106,6 @@ const entries: WalletEntryView[] = [
     value: 3000,
     previousBalance: 7900,
     resultingBalance: 4900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-1', returnTransfer: false, returnable: true },
   },
   {
@@ -120,7 +117,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7600,
     resultingBalance: 7900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-2', returnTransfer: false, returnable: false },
   },
   {
@@ -132,7 +128,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7900,
     resultingBalance: 7600,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-3', returnTransfer: true, returnable: false },
   },
   {
@@ -144,7 +139,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7600,
     resultingBalance: 7900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-4', returnTransfer: true, returnable: false },
   },
 ]
@@ -158,7 +152,6 @@ const reconciledEntry: WalletEntryView = {
   value: 12.4,
   previousBalance: 100,
   resultingBalance: 87.6,
-  financialPeriod: null,
   reference: { type: 'RECONCILIATION', id: 'r-1' },
 }
 
