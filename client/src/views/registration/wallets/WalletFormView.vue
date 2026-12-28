@@ -64,12 +64,7 @@ const walletTypes = computed(() => typeOptions('wallet', WALLET_TYPES, t))
       :label="$t('wallet.form.active-label')"
       :hint="$t('wallet.form.active-hint')"
     />
-    <FormSection
-      :title="$t('wallet.sections.identification')"
-      :description="
-        updating ? $t('wallet.form.type-hint') : $t('wallet.sections.identification-help')
-      "
-    >
+    <FormSection :title="$t('wallet.sections.identification')">
       <InputField name="name" :label="$t('wallet.form.name')" required />
       <SelectField
         name="type"
@@ -89,7 +84,6 @@ const walletTypes = computed(() => typeOptions('wallet', WALLET_TYPES, t))
     <FormSection
       v-if="bankEnabled"
       :title="$t('wallet.sections.bank')"
-      :description="$t('wallet.sections.bank-help')"
       columns="md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.3fr)]"
       conditional
     >

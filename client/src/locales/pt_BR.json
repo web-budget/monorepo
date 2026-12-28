@@ -238,7 +238,6 @@
       "security": "Segurança"
     },
     "profile": {
-      "description": "O e-mail não muda.",
       "name": "Nome",
       "email": "E-mail",
       "save": "Salvar",
@@ -246,8 +245,6 @@
     },
     "notifications": {
       "label": "Receber os avisos de vencimento por e-mail",
-      "on": "Ligado.",
-      "off": "Desligado.",
       "daily-lead": "Diário:",
       "daily": "um e-mail por dia, só quando algo vence naquele dia.",
       "weekly-lead": "Semanal:",
@@ -770,11 +767,9 @@
       "language": "Idioma",
       "roles": "Áreas de acesso",
       "send-activation-email": "Enviar e-mail de ativação",
-      "email-hint": "O e-mail não muda depois do cadastro.",
       "active-label": "Cadastro ativo",
       "active-hint": "Inativar para impedir o login",
-      "activation-heading": "Ativação da conta",
-      "activation-hint": "A pessoa ativa a conta pelo link enviado ao e-mail dela."
+      "activation-heading": "Ativação da conta"
     },
     "confirm": {
       "create-title": "Criar o usuário “{name}”?",
@@ -825,11 +820,9 @@
     },
     "sections": {
       "data": "Dados",
-      "data-help": "Como a pessoa aparece no app.",
       "access": "Acesso",
       "access-help": "A senha inicial da conta. A pessoa pode trocá-la pelo “Esqueci a senha”.",
-      "roles": "Áreas de acesso",
-      "roles-help": "O que aparece no menu dessa pessoa."
+      "roles": "Áreas de acesso"
     },
     "role-description": {
       "dashboards": "Painéis do período, histórico e previsão.",
@@ -943,7 +936,7 @@
       "quantity": "Quantidade",
       "quantity-endless": "De 1 a {maximum}.",
       "value": "Valor",
-      "value-hint": "Opcional. Em branco usa o valor sugerido, {value}.",
+      "value-hint": "Em branco usa o valor sugerido, {value}.",
       "preview": "Vai criar:",
       "preview-installments": "{name} {installments}, vencendo em {date}.",
       "preview-endless": "{name}, vencendo em {date}. | {count} lançamentos de {name}, vencendo em {date}.",
@@ -976,7 +969,6 @@
       "title-editing": "Editando recorrente",
       "detailing": "Detalhando",
       "type": "Tipo",
-      "type-hint": "O tipo não muda depois de criado.",
       "name": "Nome",
       "value": "Valor",
       "suggested-value": "Valor sugerido",
@@ -987,7 +979,6 @@
         "EXPENSE": "Classificação de despesa"
       },
       "value-kind": "Modalidade",
-      "repetition-hint": "O recorrente termina sozinho depois da última parcela.",
       "installments-heading": "Número de parcelas",
       "indefinite": "Prazo indeterminado",
       "installments": "Parcelas",
@@ -1671,8 +1662,7 @@
       "number": "Conta",
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
-      "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada."
+      "active-hint": "Inativar para não aparecer em novos lançamentos"
     },
     "type": {
       "bank-account": "Conta bancária",
@@ -1706,9 +1696,7 @@
     },
     "sections": {
       "identification": "Identificação",
-      "identification-help": "Como a carteira aparece nos lançamentos e dashboards.",
-      "bank": "Dados do banco",
-      "bank-help": "Aparece para Conta bancária e Investimento."
+      "bank": "Dados do banco"
     },
     "actions": {
       "reconcile": "Conciliar",
@@ -1942,13 +1930,12 @@
       "wallet-search-empty": "Nenhuma carteira encontrada",
       "wallet-search-placeholder": "Digite o nome",
       "active-label": "Ativo",
-      "active-hint": "Inativar para remover das listagens",
+      "active-hint": "Inativar para não aparecer em novos lançamentos",
       "title-new": "Novo cartão",
       "title-edit": "Editar cartão",
       "description": "Só cartão de crédito. Campos com * são obrigatórios.",
       "name-example": "Ex.: Visa Platinum",
       "last-four-digits-example": "0000",
-      "wallet-hint": "Vem sugerida ao pagar; dá para trocar na hora.",
       "wallet-placeholder": "Sem carteira sugerida"
     },
     "list": {
@@ -2070,7 +2057,6 @@
       "dates": "Datas",
       "dates-help": "Sem sobreposição com outro período.",
       "goals": "Metas",
-      "goals-help": "Opcionais.",
       "result": "Resultado provisório",
       "result-closed": "Resultado",
       "movements": "Movimentos"
@@ -2126,8 +2112,7 @@
       "type": "Tipo",
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
-      "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada.",
+      "active-hint": "Inativar para não aparecer em novos lançamentos",
       "generic": "Genérica"
     },
     "badge": {
@@ -2154,8 +2139,7 @@
       "removed-detail": "“{name}” saiu da lista."
     },
     "sections": {
-      "identification": "Identificação",
-      "identification-help": "Como a classificação aparece nos lançamentos."
+      "identification": "Identificação"
     }
   },
   "cost-center": {
@@ -2183,7 +2167,7 @@
       "parent-search-empty": "Nenhum centro de custo encontrado",
       "parent-search-placeholder": "Digite o nome",
       "active-label": "Ativo",
-      "active-hint": "Inativar para remover das listagens"
+      "active-hint": "Inativar para não aparecer em novos lançamentos"
     },
     "table-columns": {
       "full-name": "Nome",
@@ -2212,9 +2196,7 @@
     },
     "sections": {
       "identification": "Identificação",
-      "identification-help": "O nome e o lugar do centro de custo na hierarquia.",
-      "budget": "Orçamento",
-      "budget-help": "Limites opcionais de receitas e despesas."
+      "budget": "Orçamento"
     }
   },
   "layout": {
@@ -2429,12 +2411,10 @@
       "detailing": "Detalhando",
       "name": "Nome",
       "type": "Tipo",
-      "type-hint": "O tipo não muda depois de lançado.",
       "value": "Valor",
       "due-date": "Vencimento",
-      "due-date-hint": "Opcional. Vazio vale hoje.",
+      "due-date-hint": "Vazio vale hoje.",
       "period": "Período",
-      "period-hint": "Só períodos abertos.",
       "cost-center": "Centro de custo",
       "classification": "Classificação",
       "paid": "Lançar já pago",
@@ -2451,7 +2431,6 @@
         "INCOME": "Ex.: Salário de dezembro",
         "EXPENSE": "Ex.: Conta de água"
       },
-      "value-hint": "Maior que zero.",
       "wallet-option": "{name} · saldo {balance}",
       "paid-by": "Pago por",
       "card": "Cartão",
@@ -2466,12 +2445,7 @@
       "identification": "Identificação",
       "payment": "Pagamento",
       "type": "Tipo",
-      "classification": "Classificação",
-      "classification-help": {
-        "INCOME": "Só aparecem classificações de receita.",
-        "EXPENSE": "Só aparecem classificações de despesa."
-      },
-      "payment-help": "Opcional."
+      "classification": "Classificação"
     },
     "detail": {
       "name": "Nome",
@@ -2798,16 +2772,13 @@
       "submit-installments": "Criar parcelamento",
       "title-new": "Nova compra no cartão",
       "name-example": "Ex.: Mercado do bairro",
-      "period-hint": "Só períodos abertos.",
-      "classification-hint": "Só classificações de despesa.",
       "expired-suffix": "expirado",
       "title-edit": "Editar compra"
     },
     "sections": {
       "card": "Cartão e período",
       "purchase": "Compra",
-      "installments": "Parcelamento",
-      "installments-help": "Compra parcelada vira um recorrente."
+      "installments": "Parcelamento"
     },
     "detail": {
       "value": "Valor",
