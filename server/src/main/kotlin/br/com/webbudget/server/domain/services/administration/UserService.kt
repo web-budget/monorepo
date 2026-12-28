@@ -195,7 +195,7 @@ class UserService(
 
         trustedDeviceRepository.deleteByUserId(userId)
         userRepository.resetTotp(userId)
-        totpAccountAttemptLimiter.recordSuccess(requireNotNull(user.externalId).toString())
+        totpAccountAttemptLimiter.clearFailures(requireNotNull(user.externalId).toString())
 
         securityNoticeNotifier.notifyTotpReset(user)
     }
