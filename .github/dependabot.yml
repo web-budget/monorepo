@@ -8,6 +8,13 @@ updates:
       gradle-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "jvm"
+        versions: [">=2.4.30"]
+      - dependency-name: "plugin.spring"
+        versions: [">=2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">=2.4.30"]
 
   - package-ecosystem: "npm"
     directory: "/client"
