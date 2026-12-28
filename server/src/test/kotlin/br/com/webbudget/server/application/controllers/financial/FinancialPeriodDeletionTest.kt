@@ -7,6 +7,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.RECURRING_MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.assertTotal
 import br.com.webbudget.server.utilities.insertPeriod
 import br.com.webbudget.server.utilities.postJson
 import org.assertj.core.api.Assertions.assertThat
@@ -142,6 +143,7 @@ class FinancialPeriodDeletionTest : BaseMovementTest() {
         assertThat(statementLines()).isEqualTo(statement)
         assertThat(balanceOf(WALLET_DATABASE_ID)).isEqualByComparingTo(balance)
         assertThat(dsl.fetchCount(WALLET_ENTRIES, WALLET_ENTRIES.ID_FINANCIAL_PERIOD.isNotNull)).isZero()
+        restTestClient.assertTotal("/private/v1/financial/wallets/$WALLET/statement", 2)
     }
 
     @Test
