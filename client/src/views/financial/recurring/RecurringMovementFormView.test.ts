@@ -265,7 +265,9 @@ describe('RecurringMovementFormView', () => {
     await submit(wrapper)
 
     expect(recurringMovementsApi.create).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('A parcela atual não pode passar do número de parcelas.')
+    expect(formItemOf(wrapper, 'firstInstallment').text()).toContain(
+      'A parcela atual não pode passar do número de parcelas.',
+    )
   })
 
   it('does not accept more than six hundred installments', async () => {

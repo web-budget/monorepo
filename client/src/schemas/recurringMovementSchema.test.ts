@@ -5,11 +5,11 @@ import {
   readjustSchema,
   recurringMovementCreateSchema,
   recurringMovementFormDefaults,
+  recurringMovementUpdateSchema,
   toRecurringExtraLaunchForm,
   toRecurringMovementCreateForm,
   toRecurringMovementFormValues,
   toRecurringMovementUpdateForm,
-  recurringMovementUpdateSchema,
   toRecurringValueForm,
 } from '@/schemas/recurringMovementSchema'
 import type { RecurringMovementView } from '@/types'

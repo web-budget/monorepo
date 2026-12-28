@@ -20,10 +20,10 @@ import {
   RECURRING_VALUE_KINDS,
   recurringMovementCreateFormSchema,
   recurringMovementFormDefaults,
+  recurringMovementUpdateFormSchema,
   toRecurringMovementCreateForm,
   toRecurringMovementFormValues,
   toRecurringMovementUpdateForm,
-  recurringMovementUpdateFormSchema,
 } from '@/schemas/recurringMovementSchema'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
 import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
