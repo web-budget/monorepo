@@ -481,6 +481,9 @@ describe('MovementDetailView', () => {
     const { wrapper } = await render(open)
 
     await buttonWithText(wrapper, 'Pagar').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(PayMovementDialog).props('movement')).not.toBeNull()
+
     wrapper.getComponent(PayMovementDialog).vm.$emit('close')
     await flushPromises()
 

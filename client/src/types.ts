@@ -1481,6 +1481,7 @@ export interface ImportLineTotals {
 export interface ImportResult {
   created: number
   linked: number
+  linkedTransfers: number
   recurring: number
   transfers: number
   compartments: number

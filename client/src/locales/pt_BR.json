@@ -552,7 +552,12 @@
       "first": "Primeira página",
       "last": "Última página",
       "page": "Página {page}",
-      "more-pages": "Mais páginas"
+      "more-pages": "Mais páginas",
+      "label": "Paginação",
+      "first-text": "Primeira",
+      "previous-text": "Anterior",
+      "next-text": "Próxima",
+      "last-text": "Última"
     }
   },
   "status": {
@@ -2199,6 +2204,7 @@
     "string-min": "Informe ao menos {minimum} caracteres",
     "string-max": "Informe no máximo {maximum} caracteres",
     "number-min": "O valor mínimo é {minimum}",
+    "number-greater": "Informe um valor maior que {minimum}",
     "number-max": "O valor máximo é {maximum}",
     "end-before-start": "A data de fim não pode ser anterior à data de início",
     "roles-required": "Escolha pelo menos uma área.",

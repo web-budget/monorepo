@@ -16,7 +16,9 @@ export const zodErrorMap: z.core.$ZodErrorMap = (issue) => {
           minimum: issue.minimum,
         })
       }
-      return translate('number-min', { minimum: issue.minimum })
+      return translate(issue.inclusive ? 'number-min' : 'number-greater', {
+        minimum: issue.minimum,
+      })
     case 'too_big':
       return translate(issue.origin === 'string' ? 'string-max' : 'number-max', {
         maximum: issue.maximum,

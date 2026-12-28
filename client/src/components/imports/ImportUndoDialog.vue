@@ -21,12 +21,13 @@ const effects = computed(() => {
   const card = target === 'CARD'
   const prefix = `imports.saved.undo.${card ? 'card' : 'wallet'}`
   const extra = card ? result.recurring : result.transfers
+  const paid = result.linked - result.linkedTransfers
   return [
     ...(result.created > 0 ? [t(`${prefix}.created`, result.created)] : []),
-    ...(result.linked > 0 ? [t(`${prefix}.linked`, result.linked)] : []),
+    ...(paid > 0 ? [t(`${prefix}.linked`, paid)] : []),
     ...(extra > 0 ? [t(`${prefix}.extra`, extra)] : []),
     ...(result.compartments > 0 ? [t(`${prefix}.compartments`, result.compartments)] : []),
-    ...(!card && result.linked > 0 ? [t(`${prefix}.note`)] : []),
+    ...(result.linkedTransfers > 0 ? [t(`${prefix}.note`)] : []),
   ]
 })
 const reimbursementEffect = computed(() => {

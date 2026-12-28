@@ -552,7 +552,12 @@
       "first": "First page",
       "last": "Last page",
       "page": "Page {page}",
-      "more-pages": "More pages"
+      "more-pages": "More pages",
+      "label": "Pagination",
+      "first-text": "First",
+      "previous-text": "Previous",
+      "next-text": "Next",
+      "last-text": "Last"
     }
   },
   "status": {
@@ -2199,6 +2204,7 @@
     "string-min": "Enter at least {minimum} characters",
     "string-max": "Enter at most {maximum} characters",
     "number-min": "The minimum value is {minimum}",
+    "number-greater": "Enter a value greater than {minimum}",
     "number-max": "The maximum value is {maximum}",
     "end-before-start": "The end date cannot be before the start date",
     "roles-required": "Choose at least one area.",

@@ -587,6 +587,12 @@ describe('ItemsTable column span', () => {
   })
 })
 
+describe('ItemsTable pagination label', () => {
+  it('names the pagination in the language of the interface', () => {
+    expect(render().find('nav[aria-label="Paginação"]').exists()).toBe(true)
+  })
+})
+
 describe('ItemsTable pagination noun', () => {
   it('names what is being counted in the range', () => {
     const wrapper = render({ noun: 'movimentos' })

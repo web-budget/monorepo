@@ -111,6 +111,9 @@ describe('TransferDetailView', () => {
     const { wrapper } = await render()
 
     await buttonWithText(wrapper, 'Devolver').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(GiveBackDialog).props('transfer')).not.toBeNull()
+
     wrapper.getComponent(GiveBackDialog).vm.$emit('close')
     await flushPromises()
 

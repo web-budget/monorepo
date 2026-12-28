@@ -516,6 +516,7 @@ describe('BalanceListView', () => {
     it('closes the dialog', async () => {
       const { wrapper } = await render()
       await wrapper.find('button[aria-label="Avisos de Conta digital"]').trigger('click')
+      expect(wrapper.getComponent(WalletWarningsDialog).props('wallet')).not.toBeNull()
 
       wrapper.getComponent(WalletWarningsDialog).vm.$emit('close')
       await flushPromises()

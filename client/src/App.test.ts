@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { toast } from 'vue-sonner'
 import App from '@/App.vue'
 import { useAccountDialog } from '@/composables/useAccountDialog'
 import * as inactivity from '@/composables/useInactivityLogout'
@@ -49,6 +50,23 @@ describe('App', () => {
 
     expect(wrapper.text()).toContain('root')
     expect(wrapper.find('section[aria-label^="Avisos"]').exists()).toBe(true)
+  })
+
+  it('writes the description of a toast in the text colour of the theme', async () => {
+    const { router, plugins } = createTestPlugins()
+    await router.push('/')
+    await router.isReady()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins } })
+
+    toast('Carteira salva', { description: 'Conta corrente atualizada' })
+
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[data-description]')?.classList).toContain(
+        'text-popover-foreground!',
+      ),
+    )
+    toast.dismiss()
+    wrapper.unmount()
   })
 
   it('covers the page with the loading state while the session is being restored', async () => {
