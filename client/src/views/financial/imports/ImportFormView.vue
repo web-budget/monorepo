@@ -212,12 +212,12 @@ function openDraft() {
         </div>
         <fieldset :disabled="submitting" class="min-w-0">
           <FormSection :title="$t('imports.form.destination')">
-            <div class="grid gap-4 md:col-span-2">
+            <div class="grid grid-cols-1 gap-4 *:min-w-0 md:col-span-2">
               <SegmentedField
                 name="target"
                 :options="kinds.map((kind) => ({ ...kind, label: $t(kind.label) }))"
               />
-              <div class="grid gap-4 md:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 *:min-w-0 md:grid-cols-2">
                 <SelectField
                   v-if="isCard"
                   name="card"

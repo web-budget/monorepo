@@ -140,7 +140,7 @@ const submit = form.handleSubmit((submitted) => {
     <SegmentedField
       name="direction"
       :label="$t('compartment.movement.direction')"
-      class="[&>div]:w-full [&>div>button]:flex-1"
+      class="[&>div]:w-full [&>div>button]:min-w-min [&>div>button]:flex-1 [&>div>button]:whitespace-nowrap"
       :options="[
         { value: 'DEPOSIT', label: $t('compartment.movement.deposit'), icon: ArrowDownToLine },
         {
