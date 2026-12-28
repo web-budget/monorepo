@@ -94,7 +94,14 @@ class AttemptLockoutTracker(
     }
 
     fun recordSuccess(key: String) {
-        attemptStateByKey.remove(key)
+        clearFailures(key)
+        release(key)
+    }
+
+    fun clearFailures(key: String) {
+        attemptStateByKey.computeIfPresent(key) { _, existingState ->
+            existingState.copy(failureCount = 0, lockoutCount = 0, lockedUntil = null).takeUnless { it.isIdle() }
+        }
     }
 
     fun trackedKeyCount(): Int = attemptStateByKey.size

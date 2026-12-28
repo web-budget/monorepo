@@ -112,6 +112,18 @@ class TotpAccountAttemptLimiterTest {
     }
 
     @Test
+    fun `should forget the wrong codes without giving back the attempts in flight when cleared`() {
+
+        limiter.recordFailure(ACCOUNT)
+        repeat(MAX_ATTEMPTS - 1) { limiter.acquire(ACCOUNT) }
+
+        limiter.clearFailures(ACCOUNT)
+
+        assertThatCode { limiter.acquire(ACCOUNT) }.doesNotThrowAnyException()
+        assertThatThrownBy { limiter.acquire(ACCOUNT) }.isInstanceOf(TooManyTotpAttemptsException::class.java)
+    }
+
+    @Test
     fun `should default to ten wrong codes in twenty four hours`() {
 
         val defaults = SecurityProperties().totp.accountLockout

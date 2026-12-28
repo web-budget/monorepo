@@ -117,6 +117,20 @@ class SchemaConstraintsTest : BaseContextTest() {
     }
 
     @Test
+    @Transactional
+    fun `should keep the uuid extension when something else depends on it`() {
+
+        dsl.execute("""CREATE EXTENSION "uuid-ossp" WITH SCHEMA public""")
+
+        assertThat(dsl.fetchValue(textOf("27-1858-16", "sqlCheck"))).isEqualTo("ok")
+
+        dsl.execute("CREATE TABLE public.other_application (id uuid DEFAULT public.uuid_generate_v4())")
+
+        assertThat(dsl.fetchValue(textOf("27-1858-16", "sqlCheck")) as String)
+            .contains("other objects depend on it", "other_application")
+    }
+
+    @Test
     fun `should have applied every changeset through the master changelog`() {
 
         val applied = dsl.fetchValue(
