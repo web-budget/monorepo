@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarRange, Clock, Ellipsis, Lock, LockOpen, Pencil, Plus } from 'lucide-vue-next'
+import { CalendarRange, Clock, Lock, LockOpen, Pencil, Plus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,16 +12,11 @@ import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import ListState from '@/components/listing/ListState.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
+import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import ReopenPeriodDialog from '@/components/periods/ReopenPeriodDialog.vue'
 import { useCrudList } from '@/composables/useCrudList'
 import { useReopenPeriod } from '@/composables/useReopenPeriod'
@@ -269,34 +264,27 @@ const listCopy = computed(() => ({
           <PeriodStatusBadge :status="item.status" :expired="item.expired" />
         </template>
         <template #actions="{ item }">
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="ghost" size="icon-sm" :aria-label="$t('crud.actions.more')">
-                <Ellipsis />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="min-w-52">
-              <template v-if="item.status === 'OPEN'">
-                <DropdownMenuItem @select="closePeriod(item.id)">
-                  <Lock />{{ $t('period-closing.actions.close') }}
-                </DropdownMenuItem>
-                <DropdownMenuItem @select="changeToUpdate(item.id)">
-                  <Pencil />{{ $t('financial-period.list.edit') }}
-                </DropdownMenuItem>
-              </template>
-              <DropdownMenuItem
-                v-else
-                :disabled="!item.reopenable"
-                :title="item.reopenable ? undefined : $t('period-closing.reopen.only-last-hint')"
-                @select="reopening.open(item)"
-              >
-                <LockOpen />{{ $t('period-closing.actions.reopen') }}
-                <DropdownMenuShortcut v-if="!item.reopenable">
-                  {{ $t('period-closing.reopen.only-last') }}
-                </DropdownMenuShortcut>
+          <RowActionsMenu content-class="min-w-52">
+            <template v-if="item.status === 'OPEN'">
+              <DropdownMenuItem @select="closePeriod(item.id)">
+                <Lock />{{ $t('period-closing.actions.close') }}
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <DropdownMenuItem @select="changeToUpdate(item.id)">
+                <Pencil />{{ $t('financial-period.list.edit') }}
+              </DropdownMenuItem>
+            </template>
+            <DropdownMenuItem
+              v-else
+              :disabled="!item.reopenable"
+              :title="item.reopenable ? undefined : $t('period-closing.reopen.only-last-hint')"
+              @select="reopening.open(item)"
+            >
+              <LockOpen />{{ $t('period-closing.actions.reopen') }}
+              <DropdownMenuShortcut v-if="!item.reopenable">
+                {{ $t('period-closing.reopen.only-last') }}
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          </RowActionsMenu>
         </template>
       </ItemsTable>
     </div>

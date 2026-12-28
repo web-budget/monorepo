@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ListChecks, RefreshCw } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -14,13 +13,14 @@ import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import TruncatedText from '@/components/listing/TruncatedText.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { useListFilters } from '@/composables/useListFilters'
+import { useCompact } from '@/composables/useCompact'
+import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -29,13 +29,14 @@ import {
   RECURRING_LAUNCH_FILTER_KEYS,
   useRecurringLaunchStore,
 } from '@/stores/recurringLaunch'
+import { choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodListView, RecurringMovementView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
 
 const { t, d } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const router = useRouter()
 const { showSuccess, showWarn } = useNotification()
 
@@ -45,21 +46,7 @@ const { pageRequest, pageResponse, loading, filters, typedValues, selection, sel
 
 const openPeriods = useOpenPeriods()
 const optionErrors = useServerErrors()
-const loadErrors = useServerErrors()
 const launchErrors = useServerErrors()
-
-const loadFailed = ref(false)
-const initializing = ref(true)
-
-const { writeRoute } = useListFilters({
-  pageRequest,
-  initialStatus: 'ALL',
-  statuses: ['ALL'],
-  sortFields: ['name'],
-  defaultSort: { sortField: 'name', direction: 'asc' },
-  extra: { keys: RECURRING_LAUNCH_FILTER_KEYS, values: filters },
-  onExternalChange: reload,
-})
 
 const ready = optionErrors.run(openPeriods.load).then(applyDefaultPeriod)
 
@@ -73,11 +60,22 @@ function applyDefaultPeriod() {
   }
 }
 
-async function reload() {
-  await ready
-  writeRoute()
-  loadFailed.value = filters.value.period ? !(await loadErrors.run(store.findAll)) : false
-  initializing.value = false
+const { busy, initializing, listState, loadErrors, load, onPageChange } = useListPage({
+  pageRequest,
+  pageResponse,
+  loading,
+  initialStatus: 'ALL',
+  statuses: ['ALL'],
+  sortFields: ['name'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
+  extra: { keys: RECURRING_LAUNCH_FILTER_KEYS, values: filters },
+  onExternalChange: reload,
+  fetch: () => (filters.value.period ? store.findAll() : Promise.resolve()),
+  ready,
+})
+
+function reload() {
+  return load()
 }
 
 onMounted(reload)
@@ -87,27 +85,11 @@ const selectedPeriod = computed(() =>
 )
 const periodChoices = computed(() => [
   { value: '', label: t('recurrent-movement.launch.period-none') },
-  ...openPeriods.periods.value.map((period) => ({
-    value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired')}`
-      : period.name,
-  })),
+  ...choicesOfPeriods(t, openPeriods.periods.value),
 ])
 function dueDateOf(period: FinancialPeriodListView) {
   return d(parseLocalDate(period.endingAt), 'short')
 }
-
-const busy = computed(() => loading.value || initializing.value)
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  return 'empty'
-})
 
 const columns = computed(() => [
   {
@@ -165,12 +147,6 @@ function changePeriod(value: string) {
   store.clearSelection()
   filters.value = { ...filters.value, period: value }
   pageRequest.value.current = 0
-  return reload()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
   return reload()
 }
 

@@ -19,14 +19,14 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { RESULT_STATUSES, useImportsStore } from '@/stores/imports'
 import type { ImportBlocker, ImportLineView, ImportResultFilter, ImportView } from '@/types'
 import { compartmentTarget, resultTarget, retryQuery } from '@/utils/imports'
 import { signedAmount } from '@/utils/reconciliation'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 
 const props = defineProps<{ item: ImportView }>()
 
@@ -37,21 +37,21 @@ const { showSuccess } = useNotification()
 const store = useImportsStore()
 const { resultRequest, resultResponse, loading } = storeToRefs(store)
 
-const loadErrors = useServerErrors()
 const undoErrors = useServerErrors()
 const refreshErrors = useServerErrors()
 
-const loadFailed = ref(false)
-const initializing = ref(true)
 const undoing = ref(false)
 
-const { writeRoute } = useListFilters({
+const { busy, listState, loadErrors, load, onPageChange } = useListPage({
   pageRequest: resultRequest,
+  pageResponse: resultResponse,
+  loading,
   initialStatus: 'CREATED',
   statuses: RESULT_STATUSES,
   sortFields: [],
   defaultSort: { sortField: 'postedOn', direction: 'asc' },
   onExternalChange: reload,
+  fetch: () => store.findResults(props.item.id),
 })
 
 const card = computed(() => props.item.target === 'CARD')
@@ -63,7 +63,6 @@ const withCompartments = computed(
     !card.value &&
     ((props.item.wallet?.compartmentCount ?? 0) > 0 || props.item.result.compartments > 0),
 )
-const busy = computed(() => loading.value || initializing.value)
 
 const tabOptions = computed<StatusOption<ImportResultFilter>[]>(() => [
   { label: 'imports.saved.tabs.CREATED', value: 'CREATED' },
@@ -127,12 +126,6 @@ const columns = computed(() => [
   },
   { field: 'open', header: t('imports.saved.columns.open'), srOnly: true, mobile: 'hide' as const },
 ])
-const listState = computed(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  return busy.value || resultResponse.value.totalElements > 0 ? 'table' : 'empty'
-})
 
 function blockerText(blocker: ImportBlocker): string {
   const key = `imports.saved.blockers.${blocker.reason}`
@@ -147,10 +140,8 @@ function blockerText(blocker: ImportBlocker): string {
   })
 }
 
-async function reload() {
-  writeRoute()
-  loadFailed.value = !(await loadErrors.run(() => store.findResults(props.item.id)))
-  initializing.value = false
+function reload() {
+  return load()
 }
 
 onMounted(reload)
@@ -158,12 +149,6 @@ onMounted(reload)
 function selectTab(status: string) {
   resultRequest.value.status = status as ImportResultFilter
   resultRequest.value.current = 0
-  return reload()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  resultRequest.value.size = event.pageSize
-  resultRequest.value.current = event.currentPage
   return reload()
 }
 
@@ -184,7 +169,7 @@ async function undo() {
       'imports.saved.undone',
       card.value ? 'imports.saved.undone-card' : 'imports.saved.undone-wallet',
       true,
-      { period: periodMonth(props.item.financialPeriod.name), wallet: props.item.wallet?.name },
+      { period: monthOf(props.item.financialPeriod.name), wallet: props.item.wallet?.name },
     )
   } else {
     await refreshErrors.run(() => store.findOne(props.item.id, true))

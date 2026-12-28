@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useDebounceFn, useMediaQuery } from '@vueuse/core'
+import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useCompact } from '@/composables/useCompact'
 
 type FilterValues = Record<string, string>
 
@@ -20,7 +21,7 @@ const open = defineModel<boolean>('open', { required: true })
 
 const emit = defineEmits<{ apply: [draft: FilterValues] }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const draft = ref<FilterValues>({})
 const total = ref(props.currentCount)
@@ -80,12 +81,14 @@ watch(draft, (values) => {
     <SheetContent
       :side="compact ? 'bottom' : 'right'"
       :close-label="$t('advanced-filters.close')"
-      :aria-describedby="undefined"
       data-slot="advanced-filters-sheet"
       :class="compact ? 'max-h-[88dvh] gap-0 rounded-t-lg p-0' : 'w-100 gap-0 p-0 sm:max-w-100'"
     >
       <div class="flex h-12 shrink-0 items-center border-b px-4">
         <SheetTitle class="text-base font-semibold">{{ $t('advanced-filters.title') }}</SheetTitle>
+        <SheetDescription class="sr-only">
+          {{ $t('advanced-filters.description') }}
+        </SheetDescription>
       </div>
       <div :key="version" class="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-4">
         <slot :draft="draft" :set="set" />

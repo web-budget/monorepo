@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { findAllPages } from '@/api/allPages'
 import { cardPurchasesApi } from '@/api/cardPurchases'
 import { invoicesApi } from '@/api/invoices'
+import { usePending } from '@/composables/usePending'
 import type {
   CardPurchaseListView,
   InvoiceQuery,
@@ -20,11 +21,10 @@ import {
   type PageResponse,
 } from '@/utils/pageRequest'
 import { markHandled } from '@/utils/handledErrors'
+import { ALL_PERIODS } from '@/utils/periods'
 import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
 
 export const INVOICE_FILTER_KEYS = ['period', 'card']
-
-export const ALL_PERIODS = 'all'
 
 export function toInvoiceQuery(query: PageQuery, filters: ExtraQuery): InvoiceQuery {
   const status = query.status as InvoiceStatusFilter | undefined
@@ -48,25 +48,19 @@ export const useInvoicesStore = defineStore('invoices', () => {
   const pageRequest = ref<PageRequest<InvoiceStatusFilter>>(newPageRequest())
   const pageResponse = ref<PageResponse<InvoiceView>>(createPageResponse())
   const purchases = ref<CardPurchaseListView[]>([])
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const purchasesInvoice = ref('')
+  const { loading, write, latest, discard } = usePending()
+  const loadPage = latest()
+  const loadInvoice = latest()
+  const loadPurchases = latest()
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function findAll(): Promise<void> {
-    return track(async () => {
-      const { content, page } = await invoicesApi.findAll(
-        toInvoiceQuery(toPageQuery(pageRequest.value), filters.value),
-      )
-      pageResponse.value = { content, ...page }
-    })
+  async function findAll(): Promise<void> {
+    await loadPage(
+      () => invoicesApi.findAll(toInvoiceQuery(toPageQuery(pageRequest.value), filters.value)),
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   async function counts(): Promise<StatusCounts<InvoiceStatusFilter> | null> {
@@ -80,34 +74,44 @@ export const useInvoicesStore = defineStore('invoices', () => {
   }
 
   function findOne(id: string): Promise<InvoiceView> {
-    return track(async () => {
-      invoice.value = await invoicesApi.findById(id)
-      return invoice.value
-    })
+    return loadInvoice(
+      () => invoicesApi.findById(id),
+      (found) => {
+        invoice.value = found
+      },
+    )
   }
 
-  function findPurchases(id: string): Promise<void> {
-    return track(async () => {
-      purchases.value = await findAllPages(
-        (query) => cardPurchasesApi.findAll({ ...query, invoice: id }),
-        { sort: 'purchasedOn,desc' },
-      )
-    })
+  async function findPurchases(id: string): Promise<void> {
+    await loadPurchases(
+      () =>
+        findAllPages((query) => cardPurchasesApi.findAll({ ...query, invoice: id }), {
+          sort: 'purchasedOn,desc',
+        }),
+      (found) => {
+        purchasesInvoice.value = id
+        purchases.value = found
+      },
+    )
   }
 
   function close(id: string): Promise<InvoiceView> {
-    return track(async () => {
-      invoice.value = await invoicesApi.close(id)
-      return invoice.value
-    })
+    return write(
+      () => invoicesApi.close(id),
+      (closed) => {
+        invoice.value = closed
+      },
+    )
   }
 
   function reset() {
+    discard()
     invoice.value = null
     filters.value = {}
     pageRequest.value = newPageRequest()
     pageResponse.value = createPageResponse()
     purchases.value = []
+    purchasesInvoice.value = ''
   }
 
   return {
@@ -116,6 +120,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
     pageRequest,
     pageResponse,
     purchases,
+    purchasesInvoice,
     loading,
     findAll,
     counts,

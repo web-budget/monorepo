@@ -25,12 +25,10 @@ import PageContainer from '@/components/common/PageContainer.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import type { ItemsTablePageEvent, ItemsTableSortEvent } from '@/components/listing/itemsTable'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useCompartmentActions } from '@/composables/useCompartmentActions'
-import { useListFilters } from '@/composables/useListFilters'
-import { useServerErrors } from '@/composables/useServerErrors'
+import { useListPage } from '@/composables/useListPage'
 import { useCompartmentsStore } from '@/stores/compartments'
 import type { CompartmentMovementView, WalletBalanceView } from '@/types'
 import { typeKey } from '@/utils/typeLabels'
@@ -50,7 +48,6 @@ async function loadWallet() {
   wallet.value = await walletBalancesApi.findById(props.id)
 }
 
-const loadErrors = useServerErrors()
 const movementsFailed = ref(false)
 
 async function fetchMovements() {
@@ -70,13 +67,17 @@ const movementsError = computed(() =>
 )
 const highlighted = ref<Record<string, string>>({})
 
-const filters = useListFilters({
+const { loadErrors, writeRoute, onPageChange, onTableSorted } = useListPage({
   pageRequest,
+  pageResponse,
+  loading,
   initialStatus: 'ALL' as const,
   statuses: ['ALL'] as const,
   sortFields: ['createdOn', 'value'],
   extra: { keys: ['movement'], values: highlighted },
   onExternalChange: reloadMovements,
+  fetch: fetchMovements,
+  sortsFromFirstPage: true,
 })
 
 const walletActive = computed(() => wallet.value?.active ?? false)
@@ -110,6 +111,9 @@ async function load() {
       compartmentsStore.findAll(props.id),
       loadWallet(),
     ])
+    if (compartment.value?.id !== props.compartmentId) {
+      return
+    }
     const movement = highlighted.value.movement
     if (movement && !route.query.page) {
       const sort = `${pageRequest.value.sortField},${pageRequest.value.direction}`
@@ -121,27 +125,12 @@ async function load() {
       )
       pageRequest.value.current = Math.floor(position / pageRequest.value.size)
     }
-    filters.writeRoute()
+    writeRoute()
     await fetchMovements()
   })
 }
 
 onMounted(load)
-
-function onPageChange(event: ItemsTablePageEvent) {
-  pageRequest.value.current = event.currentPage
-  pageRequest.value.size = event.pageSize
-  filters.writeRoute()
-  return reloadMovements()
-}
-
-function onTableSorted(event: ItemsTableSortEvent) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  pageRequest.value.current = 0
-  filters.writeRoute()
-  return reloadMovements()
-}
 
 function openEntry(movement: CompartmentMovementView) {
   return router.push({

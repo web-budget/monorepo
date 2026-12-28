@@ -34,7 +34,7 @@ const { n } = useI18n()
     <div
       class="text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
     >
-      <i18n-t keypath="compartment.goal.progress" tag="span">
+      <i18n-t keypath="compartment.goal.progress" tag="span" scope="global">
         <template #percentage>
           <span class="text-foreground font-mono tabular-nums"
             >{{ percentageOf(compartment.progress ?? 0) }}%</span
@@ -49,7 +49,7 @@ const { n } = useI18n()
       </Badge>
       <Badge v-else-if="compartment.overdue && compartment.targetDate" variant="blocked">
         <CalendarX />
-        <i18n-t keypath="compartment.goal.overdue" tag="span">
+        <i18n-t keypath="compartment.goal.overdue" tag="span" scope="global">
           <template #date>
             <DateTimeDisplay :value="compartment.targetDate" fix-time />
           </template>
@@ -59,6 +59,7 @@ const { n } = useI18n()
         v-else-if="compartment.monthlyAmount && compartment.targetDate"
         keypath="compartment.goal.monthly"
         tag="span"
+        scope="global"
       >
         <template #amount>
           <CurrencyDisplay :value="compartment.monthlyAmount" bare />
@@ -74,7 +75,7 @@ const { n } = useI18n()
     class="text-muted-foreground text-xs"
     data-slot="goal-info"
   >
-    <i18n-t keypath="compartment.goal.until" tag="span">
+    <i18n-t keypath="compartment.goal.until" tag="span" scope="global">
       <template #date>
         <DateTimeDisplay class="font-mono" :value="compartment.targetDate" fix-time />
       </template>

@@ -13,6 +13,7 @@ import {
   stateOf,
   useCompactViewport,
 } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
 import type {
   FinancialPeriodListView,
@@ -261,6 +262,64 @@ describe('PeriodDashboardView', () => {
     expect(router.currentRoute.value.query).toEqual({ period: 'p-nov', card: 'card-1' })
   })
 
+  it('asks again when the link goes back before the other period answers', async () => {
+    const { wrapper, router } = await render()
+    const late = deferred<PeriodDashboardResponse>()
+    vi.mocked(dashboardsApi.findPeriod).mockImplementation((id) =>
+      id === 'p-oct' ? late.promise : Promise.resolve(current),
+    )
+
+    await router.replace({ query: { period: 'p-oct' } })
+    await settle()
+    await router.replace({ query: {} })
+    await settle()
+    late.resolve(closed)
+    await settle()
+
+    expect(router.currentRoute.value.query.period).toBeUndefined()
+    expect(wrapper.find('[data-slot="page-description"]').text()).toBe('01/11/2026 a 30/11/2026')
+    expect(dashboardsApi.findPeriod).toHaveBeenCalledTimes(3)
+  })
+
+  it('drops the error of the other period when the link goes back', async () => {
+    const { wrapper, router } = await render()
+    vi.mocked(dashboardsApi.findPeriod).mockImplementation((id) =>
+      id === 'p-oct' ? Promise.reject(problem(500)) : Promise.resolve(current),
+    )
+
+    await router.replace({ query: { period: 'p-oct' } })
+    await settle()
+    expect(stateOf(wrapper)).toBe('error')
+    await router.replace({ query: {} })
+    await settle()
+
+    expect(stateOf(wrapper)).toBeUndefined()
+    expect(wrapper.find('[data-slot="goals"]').exists()).toBe(true)
+  })
+
+  it('keeps the period of the link when the current one answers after it was left', async () => {
+    const { wrapper, router } = await render('/dashboards/period?period=p-oct')
+    const late = deferred<PeriodDashboardResponse>()
+    const listing = deferred<ReturnType<typeof pageOf<FinancialPeriodListView>>>()
+    vi.mocked(dashboardsApi.findPeriod).mockImplementation((id) =>
+      id === 'p-nov' ? late.promise : Promise.resolve(closed),
+    )
+
+    await router.replace({ query: { period: 'p-nov' } })
+    await settle()
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValue(listing.promise)
+    await router.replace({ query: { period: 'p-oct' } })
+    await settle()
+    late.resolve(current)
+    await settle()
+    expect(router.currentRoute.value.query.period).toBe('p-oct')
+    listing.resolve(pageOf(periods))
+    await settle()
+
+    expect(router.currentRoute.value.query.period).toBe('p-oct')
+    expect(wrapper.find('[data-slot="page-description"]').text()).toBe('01/10/2026 a 31/10/2026')
+  })
+
   it('invites to create a period when there is none', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
     const { wrapper, router } = await render()
@@ -300,5 +359,15 @@ describe('PeriodDashboardView', () => {
 
     expect(stateOf(wrapper)).toBeUndefined()
     expect(dashboardsApi.findPeriod).toHaveBeenLastCalledWith('p-oct')
+  })
+
+  it('keeps the periods when the period changes', async () => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(ContextSelect).vm.$emit('update:modelValue', 'p-oct')
+    await flushPromises()
+
+    expect(dashboardsApi.findPeriod).toHaveBeenLastCalledWith('p-oct')
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledTimes(1)
   })
 })

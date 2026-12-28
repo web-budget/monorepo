@@ -15,15 +15,16 @@ import BarFilter from '@/components/listing/BarFilter.vue'
 import DateRangeField from '@/components/listing/DateRangeField.vue'
 import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import MoneyRangeField from '@/components/listing/MoneyRangeField.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters } from '@/composables/useAdvancedFilters'
 import { useGiveBack } from '@/composables/useGiveBack'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
   sanitizeTransferFilters,
@@ -31,14 +32,11 @@ import {
   TRANSFER_FILTER_KEYS,
   useTransfersStore,
 } from '@/stores/transfers'
-import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
-import type { ExtraQuery } from '@/utils/listQuery'
+import { choicesOfWallets } from '@/utils/choices'
+import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { formatDayMonth } from '@/utils/localDate'
-import { walletLabel } from '@/utils/walletLabel'
 
 const ADVANCED_CHIP_KEYS = { value: ['minValue', 'maxValue'], date: ['from', 'to'] }
-
-type AdvancedChipKey = keyof typeof ADVANCED_CHIP_KEYS
 
 const { t, n, locale } = useI18n()
 const router = useRouter()
@@ -47,45 +45,35 @@ const store = useTransfersStore()
 const { pageRequest, pageResponse, loading, filters } = storeToRefs(store)
 
 const activeWallets = useActiveWallets()
-const loadErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const giveBack = useGiveBack()
 
-const loadFailed = ref(false)
-const initializing = ref(true)
 const advancedOpen = ref(false)
 
-const { writeRoute } = useListFilters({
+const ready = optionErrors.run(() => activeWallets.load('ALL'))
+const hasFilters = computed(() => TRANSFER_FILTER_KEYS.some((key) => filters.value[key]))
+
+const { busy, listState, loadErrors, load, onPageChange, onTableSorted } = useListPage({
   pageRequest,
+  pageResponse,
+  loading,
   initialStatus: 'ALL',
   statuses: ['ALL'],
   sortFields: ['createdOn', 'value', 'fromWallet', 'toWallet'],
   extra: { keys: TRANSFER_FILTER_KEYS, values: filters, sanitize: sanitizeTransferFilters },
   onExternalChange: reload,
+  fetch: store.findAll,
+  ready,
+  emptyState: () =>
+    hasFilters.value || pageRequest.value.filterText !== '' ? 'no-result' : 'empty',
 })
 
-const ready = optionErrors.run(() => activeWallets.load('ALL'))
-
-async function reload() {
-  await ready
-  writeRoute()
-  loadFailed.value = !(await loadErrors.run(store.findAll))
-  initializing.value = false
+function reload() {
+  return load()
 }
 
 onMounted(reload)
 
-const busy = computed(() => loading.value || initializing.value)
-const hasFilters = computed(() => TRANSFER_FILTER_KEYS.some((key) => filters.value[key]))
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  return hasFilters.value || pageRequest.value.filterText !== '' ? 'no-result' : 'empty'
-})
 const listCopy = computed(() => ({
   emptyTitle: t('transfer.list.empty-title'),
   emptyDescription: t('transfer.list.empty-description'),
@@ -96,15 +84,20 @@ const listCopy = computed(() => ({
   noResultAction: t('transfer.list.no-result-action'),
 }))
 
-const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletChoices = computed(() => choicesOfWallets(activeWallets.wallets.value))
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: TRANSFER_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    filters.value = {}
+  },
+})
+
 const advancedChips = computed(() => {
   const valueText = moneyRangeText(
     filters.value.minValue,
@@ -175,42 +168,6 @@ function search() {
 function changeFilter(key: string, value: string) {
   filters.value = { ...filters.value, [key]: value }
   return search()
-}
-
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, TRANSFER_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, TRANSFER_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key as AdvancedChipKey])
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  filters.value = {}
-  return search()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
-  return reload()
-}
-
-function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  return reload()
 }
 
 function openDetail(transfer: { id: string }) {
@@ -291,6 +248,8 @@ function create() {
         :noun="$t('transfer.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        detail-route="transfers.detail"
+        link-field="fromWallet"
         :loading="busy"
         :current-page="pageRequest.current"
         :page-size="pageRequest.size"
@@ -367,7 +326,7 @@ function create() {
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="loading"
-      :balance-of="giveBack.balanceOf"
+      :balance-of="activeWallets.balanceOf"
       :messages="giveBack.messages.value"
       @close="giveBack.close()"
       @confirm="giveBack.confirm"

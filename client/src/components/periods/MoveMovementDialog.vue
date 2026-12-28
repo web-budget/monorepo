@@ -6,6 +6,7 @@ import ActionDialog from '@/components/common/ActionDialog.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import type { ClosingPeriodView } from '@/types'
 import { formatLocalDate } from '@/utils/localDate'
+import { periodLabel } from '@/utils/periods'
 
 interface MovableMovement {
   id: string
@@ -42,10 +43,10 @@ watch(
 const choices = computed(() =>
   props.targets.map((period) => ({
     value: period.id,
-    label:
-      period.endingAt < formatLocalDate(new Date())
-        ? `${period.name} · ${t('period-closing.move.expired')}`
-        : period.name,
+    label: periodLabel(t, {
+      name: period.name,
+      expired: period.endingAt < formatLocalDate(new Date()),
+    }),
   })),
 )
 

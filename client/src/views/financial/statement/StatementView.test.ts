@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { toast } from 'vue-sonner'
 import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
@@ -9,11 +9,16 @@ import { reconciliationsApi } from '@/api/reconciliations'
 import { walletEntriesApi } from '@/api/walletEntries'
 import { walletBalancesApi } from '@/api/walletBalances'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
+import SearchControls from '@/components/listing/SearchControls.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { buttonWithText, mountView, pageOf, problem, useCompactViewport } from '@/test/crud'
+import { deferred } from '@/test/deferred'
+import { settle } from '@/test/settle'
 import type {
   StatementQuery,
+  PagedResponse,
   StatementSummary,
   TransferView,
   WalletEntryView,
@@ -44,6 +49,7 @@ const wallets = [
     bank: 'Banco',
     active: true,
     lastEntryOn: null,
+    currentBalance: 4781.65,
   },
   {
     id: 'w-2',
@@ -52,6 +58,7 @@ const wallets = [
     bank: 'Banco Alfa',
     active: false,
     lastEntryOn: null,
+    currentBalance: -50,
   },
 ]
 
@@ -285,6 +292,31 @@ function chipTexts(wrapper: Wrapper) {
 }
 
 describe('StatementView', () => {
+  it('opens an entry with the keyboard alone', async () => {
+    const { wrapper, router } = await render()
+    const push = vi.spyOn(router, 'push')
+    const row = wrapper.find('tbody tr')
+
+    expect(row.attributes('tabindex')).toBe('0')
+    await row.trigger('keydown', { key: 'Enter' })
+
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the error and drops the totals when the summary fails', async () => {
+    const { wrapper } = await render()
+    vi.mocked(walletEntriesApi.findSummary).mockRejectedValue(problem(500))
+
+    walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    for (const card of ['credits', 'debits']) {
+      expect(wrapper.find(`[data-slot="${card}"] [data-slot="currency"]`).exists()).toBe(false)
+      expect(wrapper.find(`[data-slot="${card}"]`).text()).not.toContain('linha')
+    }
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(reconciliationsApi.findBalance).mockResolvedValue({
@@ -294,6 +326,48 @@ describe('StatementView', () => {
     })
     document.body.replaceChildren()
     useCompactViewport(false)
+  })
+
+  it('asks for the totals again on the next page after they failed', async () => {
+    const { wrapper } = await render('/statement?wallet=w-1')
+    vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(entries, 40))
+    vi.mocked(walletEntriesApi.findSummary).mockRejectedValue(problem(500))
+    await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    vi.mocked(walletEntriesApi.findSummary).mockResolvedValue(summary)
+    const asked = vi.mocked(walletEntriesApi.findSummary).mock.calls.length
+
+    await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
+    await flushPromises()
+
+    expect(walletEntriesApi.findSummary).toHaveBeenCalledTimes(asked + 1)
+    expect(wrapper.find('[data-slot="credits"] [data-slot="currency"]').exists()).toBe(true)
+  })
+
+  it('keeps the lines and the totals of the last tab when an earlier answer arrives late', async () => {
+    const { wrapper } = await render()
+    const credits = deferred<PagedResponse<WalletEntryView>>()
+    const creditTotals = deferred<StatementSummary>()
+    vi.mocked(walletEntriesApi.findStatement)
+      .mockReturnValueOnce(credits.promise)
+      .mockResolvedValueOnce(pageOf([entries[0]!]))
+    vi.mocked(walletEntriesApi.findSummary)
+      .mockReturnValueOnce(creditTotals.promise)
+      .mockResolvedValueOnce({ ...summary, debits: { total: 218.35, count: 1 } })
+
+    await buttonWithText(wrapper, 'Créditos').trigger('click')
+    await flushPromises()
+    await buttonWithText(wrapper, 'Débitos').trigger('click')
+    await flushPromises()
+    credits.resolve(pageOf([entries[1]!]))
+    creditTotals.resolve({ ...summary, debits: { total: 999.99, count: 9 } })
+    await settle()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.text()).toContain('Conta de luz')
+    expect(wrapper.text()).toContain('218,35')
+    expect(wrapper.text()).not.toContain('999,99')
   })
 
   describe('the wallet it opens on', () => {
@@ -368,10 +442,7 @@ describe('StatementView', () => {
   })
 
   it('shows red when the balance is negative and no update date without lines', async () => {
-    serve()
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
-      currentBalance: -50,
-    } as WalletBalanceView)
+    serve(entries, [{ ...wallets[0], currentBalance: -50 }, wallets[1]!])
     vi.mocked(walletEntriesApi.findSummary).mockResolvedValue({
       credits: { total: 0, count: 0 },
       debits: { total: 0, count: 0 },
@@ -721,6 +792,8 @@ describe('StatementView', () => {
   })
 
   describe('advanced filters', () => {
+    afterEach(() => wait(300))
+
     it('opens the drawer with Data, Período, Operação and Valor, in this order', async () => {
       const { wrapper } = await render('/statement?wallet=w-1')
 
@@ -979,18 +1052,41 @@ describe('StatementView', () => {
     })
   })
 
-  it('changes the wallet and reads its balance', async () => {
+  it.each([
+    ['page-changed', { currentPage: 1, pageSize: 25 }],
+    ['table-sorted', { sortField: 'value', sortOrder: 'asc' }],
+  ])('reads only the lines again on %s', async (event, payload) => {
+    const { wrapper } = await render('/statement?wallet=w-1')
+    vi.mocked(walletEntriesApi.findSummary).mockClear()
+    const before = calls().length
+
+    wrapper.getComponent(ItemsTable).vm.$emit(event, payload)
+    await flushPromises()
+
+    expect(calls().length).toBe(before + 1)
+    expect(walletEntriesApi.findSummary).not.toHaveBeenCalled()
+  })
+
+  it('reads the totals again when turning the page with a search typed and not sent', async () => {
+    const { wrapper } = await render('/statement?wallet=w-1')
+    vi.mocked(walletEntriesApi.findSummary).mockClear()
+
+    wrapper.getComponent(SearchControls).vm.$emit('update:filter', 'mercado')
+    wrapper.getComponent(ItemsTable).vm.$emit('page-changed', { currentPage: 1, pageSize: 25 })
+    await flushPromises()
+
+    expect(walletEntriesApi.findSummary).toHaveBeenCalledTimes(1)
+  })
+
+  it('changes the wallet and shows its balance from the list', async () => {
     const { wrapper } = await render('/statement?wallet=w-1')
 
-    vi.mocked(walletBalancesApi.findById).mockResolvedValue({
-      currentBalance: -50,
-    } as WalletBalanceView)
     walletSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
 
     expect(calls().slice(-1)[0]![0]).toBe('w-2')
     expect(walletEntriesApi.findSummary).toHaveBeenLastCalledWith('w-2', expect.anything())
-    expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-2')
+    expect(walletBalancesApi.findById).not.toHaveBeenCalled()
     expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/−R\$\s50,00/)
   })
 
@@ -1109,9 +1205,9 @@ describe('StatementView', () => {
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
     })
 
-    it('shows the server error when the balance cannot be read', async () => {
+    it('shows the server error when the wallets cannot be read', async () => {
       serve()
-      vi.mocked(walletBalancesApi.findById).mockRejectedValue(problem(500))
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
 
       const { wrapper } = await mountView(
         StatementView,
@@ -1214,6 +1310,9 @@ describe('StatementView', () => {
       expect(reconciliationsApi.findBalance).toHaveBeenCalledWith('w-1')
 
       const before = calls().length
+      vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+        pageOf([{ ...wallets[0], currentBalance: 4794.05 }] as never[]),
+      )
       const form = { informedBalance: 4794.05, shownBalance: 4781.65, reason: 'Centavos' }
       dialog.vm.$emit('reconcile', dialog.props('wallet'), form)
       await flushPromises()
@@ -1225,6 +1324,87 @@ describe('StatementView', () => {
       })
       expect(dialog.props('wallet')).toBeNull()
       expect(calls().length).toBe(before + 1)
+      expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.794,05/)
+    })
+
+    it.each([
+      ['a wallet', {}],
+      ['a wallet with compartments', { compartmentCount: 1, totalBalance: 4781.65 }],
+    ])('hides the balance of %s that could not be read again', async (_, extra) => {
+      vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
+        reconciliation: { difference: 12.4 },
+      } as never)
+      const { wrapper } = await render('/statement?wallet=w-1', entries, [
+        { ...wallets[0], ...extra },
+      ])
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 4794.05,
+        shownBalance: 4781.65,
+        reason: 'x',
+      })
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance"]').text()).not.toMatch(/4\.781,65/)
+      expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeDefined()
+    })
+
+    it('reads the wallets again on the next search after they could not be read', async () => {
+      vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
+        reconciliation: { difference: 12.4 },
+      } as never)
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 4794.05,
+        shownBalance: 4781.65,
+        reason: 'x',
+      })
+      await flushPromises()
+      vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+        pageOf([{ ...wallets[0], currentBalance: 4794.05 }] as never[]),
+      )
+
+      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.794,05/)
+      expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeUndefined()
+    })
+
+    it.each([
+      ['page-changed', { currentPage: 1, pageSize: 25 }],
+      ['table-sorted', { sortField: 'value', sortOrder: 'asc' }],
+    ])('reads the wallets again on %s after they could not be read', async (event, payload) => {
+      vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
+        reconciliation: { difference: 12.4 },
+      } as never)
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 4794.05,
+        shownBalance: 4781.65,
+        reason: 'x',
+      })
+      await flushPromises()
+      vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+        pageOf([{ ...wallets[0], currentBalance: 4794.05 }] as never[]),
+      )
+
+      wrapper.getComponent(ItemsTable).vm.$emit(event, payload)
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.794,05/)
     })
 
     it('keeps the dialog open and shows the error when the reconciliation fails', async () => {

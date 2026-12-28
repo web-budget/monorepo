@@ -440,24 +440,6 @@ export interface ClosingSummaryView {
   canClose: boolean
 }
 
-export interface PeriodResultView {
-  id: string
-  name: string
-  financialPeriod: ClosingPeriodView
-  revenues: number
-  expenses: number
-  result: number
-}
-
-export interface PeriodResultQuery {
-  from?: string
-  to?: string
-  filter?: string
-  page?: number
-  size?: number
-  sort?: string
-}
-
 export interface AccumulatedView {
   recorded: number
   provisional: number

@@ -16,10 +16,6 @@ declare module 'chart.js' {
 const OUTLINE_DASH = [3, 2]
 const MINIMUM_BAR_HEIGHT = 1
 
-/**
- * Draws what the design has and Chart.js does not: a dash on the baseline of the months without
- * movement and a dashed outline on the bars of the provisional (open) periods.
- */
 export const flowMarksPlugin: Plugin<'bar'> = {
   id: 'flowMarks',
   afterDatasetsDraw(chart: Chart<'bar'>, _args, options: FlowMarksOptions) {

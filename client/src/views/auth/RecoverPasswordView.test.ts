@@ -19,10 +19,10 @@ vi.mock('vue-sonner', () => ({
 
 async function render(options: { query?: string; loading?: boolean } = {}) {
   const { router, plugins } = createTestPlugins({
-    initialState: { account: { loading: options.loading ?? false } },
     routes: [{ path: '/login', name: 'login', component: { render: () => null } }],
   })
   const account = useAccountStore()
+  Object.assign(account, { loading: options.loading ?? false })
   vi.mocked(account.recoverPassword).mockResolvedValue(undefined)
   await router.push(`/${options.query ?? '?token=abc&email=ana%40example.com'}`)
   await router.isReady()

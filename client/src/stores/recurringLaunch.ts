@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { recurringMovementsApi } from '@/api/recurringMovements'
+import { usePending } from '@/composables/usePending'
 import type { RecurringLaunchReport, RecurringMovementView } from '@/types'
 import type { ExtraQuery } from '@/utils/listQuery'
 import {
@@ -30,8 +31,8 @@ export const useRecurringLaunchStore = defineStore('recurringLaunch', () => {
   const pageResponse = ref<PageResponse<RecurringMovementView>>(createPageResponse())
   const typedValues = ref<Record<string, number | null>>({})
   const selection = ref<Record<string, RecurringMovementView>>({})
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, latest, discard } = usePending()
+  const loadPage = latest()
 
   const selected = computed(() => Object.values(selection.value))
   const effect = computed(() =>
@@ -41,27 +42,22 @@ export const useRecurringLaunchStore = defineStore('recurringLaunch', () => {
     }, 0),
   )
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function findAll(): Promise<void> {
-    return track(async () => {
-      const query = toPageQuery(pageRequest.value)
-      const { content, page } = await recurringMovementsApi.findAll({
-        ended: false,
-        financialPeriod: filters.value.period || undefined,
-        page: query.page,
-        size: query.size,
-        sort: query.sort,
-      })
-      pageResponse.value = { content, ...page }
-    })
+  async function findAll(): Promise<void> {
+    await loadPage(
+      () => {
+        const query = toPageQuery(pageRequest.value)
+        return recurringMovementsApi.findAll({
+          ended: false,
+          financialPeriod: filters.value.period || undefined,
+          page: query.page,
+          size: query.size,
+          sort: query.sort,
+        })
+      },
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   function toggle(recurringMovement: RecurringMovementView, checked: boolean) {
@@ -100,6 +96,7 @@ export const useRecurringLaunchStore = defineStore('recurringLaunch', () => {
   }
 
   function reset() {
+    discard()
     filters.value = {}
     pageRequest.value = createPageRequest<string>({
       status: 'ALL',

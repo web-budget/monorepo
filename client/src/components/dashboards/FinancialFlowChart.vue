@@ -9,11 +9,11 @@ import {
   type ChartOptions,
   type TooltipItem,
 } from 'chart.js'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { useI18n } from 'vue-i18n'
 import { flowMarksPlugin } from '@/components/dashboards/flowMarksPlugin'
-import { useAppearanceStore } from '@/stores/appearance'
+import { useChartTheme } from '@/composables/useChartTheme'
 import type { OverviewPeriod } from '@/types'
 import { axisScale, flowPeriods, truncateLabel } from '@/utils/overview'
 
@@ -32,29 +32,14 @@ const MIN_LABEL_LENGTH = 4
 const props = defineProps<{ periods: OverviewPeriod[] }>()
 
 const { t, n, locale } = useI18n()
-const appearance = useAppearanceStore()
 
-function readColors() {
-  const styles = getComputedStyle(document.documentElement)
-  const read = (token: string) => styles.getPropertyValue(token).trim()
-  return {
-    income: read('--income'),
-    expense: read('--expense'),
-    border: read('--border'),
-    text: read('--muted-foreground'),
-    mono: read('--font-mono'),
-  }
-}
-
-const colors = ref(readColors())
-
-watch(
-  () => appearance.dark,
-  async () => {
-    await nextTick()
-    colors.value = readColors()
-  },
-)
+const { colors, integer } = useChartTheme({
+  income: '--income',
+  expense: '--expense',
+  border: '--border',
+  text: '--muted-foreground',
+  mono: '--font-mono',
+})
 
 const slots = computed(() => flowPeriods(props.periods, locale.value))
 
@@ -63,8 +48,6 @@ const withoutMovement = computed(() => slots.value.every((slot) => slot.empty))
 const axis = computed(() =>
   axisScale(Math.max(...slots.value.flatMap((slot) => [slot.revenues, slot.expenses]))),
 )
-
-const integer = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }))
 
 function fills(color: string) {
   return slots.value.map((slot) =>

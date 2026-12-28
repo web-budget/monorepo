@@ -25,6 +25,7 @@ import {
   toRecurringMovementUpdateForm,
 } from '@/schemas/recurringMovementSchema'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
+import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 
 const props = defineProps<{ id?: string }>()
 
@@ -71,23 +72,20 @@ const repetitionChoices = computed(() => [
   { value: false, label: t('recurrent-movement.form.installments-heading') },
   { value: true, label: t('recurrent-movement.form.indefinite') },
 ])
-const costCenterChoices = computed(() =>
-  options.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(options.costCenters.value))
 const classificationChoices = computed(() =>
-  options.classifications.value
-    .filter((classification) => classification.type === form.values.type)
-    .map((classification) => ({ value: classification.id, label: classification.name })),
+  choicesByName(
+    options.classifications.value.filter(
+      (classification) => classification.type === form.values.type,
+    ),
+  ),
 )
 
 useConditionalFields(form, [
   { fields: ['installments', 'firstInstallment'], visible: () => !form.values.indefinite },
 ])
 
-onMounted(() => run(options.load))
+onMounted(() => run(() => Promise.all([options.loadCostCenters(), options.loadClassifications()])))
 </script>
 
 <template>
@@ -113,10 +111,7 @@ onMounted(() => run(options.load))
       :label="$t('recurrent-movement.form.active-label')"
       :hint="$t('recurrent-movement.form.active-hint')"
     />
-    <FormSection
-      :title="$t('recurrent-movement.sections.type')"
-      :description="updating ? $t('recurrent-movement.form.type-hint') : undefined"
-    >
+    <FormSection :title="$t('recurrent-movement.sections.type')">
       <SegmentedField name="type" :options="typeChoices" :disabled="updating" />
     </FormSection>
     <FormSection :title="$t('recurrent-movement.sections.identification')">
@@ -165,10 +160,7 @@ onMounted(() => run(options.load))
         :disabled="updating"
       />
     </FormSection>
-    <FormSection
-      :title="$t('recurrent-movement.sections.repetition')"
-      :description="$t('recurrent-movement.form.repetition-hint')"
-    >
+    <FormSection :title="$t('recurrent-movement.sections.repetition')">
       <RadioOptionsField
         name="indefinite"
         class="md:col-span-2"

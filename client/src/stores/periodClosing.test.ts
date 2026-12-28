@@ -5,6 +5,7 @@ import { invoicesApi } from '@/api/invoices'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
+import { deferred } from '@/test/deferred'
 import type { ClosingSummaryView } from '@/types'
 
 vi.mock('@/api/financialPeriods')
@@ -62,9 +63,25 @@ describe('usePeriodClosingStore', () => {
       statuses: ['OPEN'],
       financialPeriods: ['p-1'],
       size: 100,
+      page: 0,
       sort: 'dueDate,asc',
     })
     expect(store.loading).toBe(false)
+  })
+
+  it('brings every pending movement, beyond the first page', async () => {
+    serveLoad()
+    vi.mocked(movementsApi.findAll).mockImplementation((query) =>
+      Promise.resolve({
+        content: [{ id: `m-${query.page}` }],
+        page: { size: 100, number: query.page, totalElements: 101, totalPages: 2 },
+      } as never),
+    )
+    const store = usePeriodClosingStore()
+
+    await store.load('p-1')
+
+    expect(store.pendencies.map((movement) => movement.id)).toEqual(['m-0', 'm-1'])
   })
 
   it('stops loading when the load fails', async () => {
@@ -75,6 +92,32 @@ describe('usePeriodClosingStore', () => {
     await expect(store.load('p-1')).rejects.toThrow('boom')
 
     expect(store.loading).toBe(false)
+  })
+
+  it('no longer takes a period as loaded after it cannot be read again', async () => {
+    serveLoad()
+    const store = usePeriodClosingStore()
+    await store.load('p-1')
+    vi.mocked(financialPeriodsApi.findClosing).mockRejectedValue(new Error('boom'))
+
+    await expect(store.load('p-1')).rejects.toThrow('boom')
+
+    expect(store.loadedPeriod).toBe('')
+  })
+
+  it('keeps the period loaded when a reading from before a reset fails after it', async () => {
+    serveLoad()
+    const late = deferred<ClosingSummaryView>()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementationOnce(() => late.promise)
+    const store = usePeriodClosingStore()
+    const forgotten = store.load('p-1')
+    store.reset()
+    await store.load('p-2')
+
+    late.reject(new Error('boom'))
+    await expect(forgotten).rejects.toThrow('boom')
+
+    expect(store.loadedPeriod).toBe('p-2')
   })
 
   it('moves a movement, closes the period and closes an invoice', async () => {

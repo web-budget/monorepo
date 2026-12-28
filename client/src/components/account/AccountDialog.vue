@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import {
   ArrowLeft,
   Bell,
@@ -20,12 +19,13 @@ import SecurityTab from '@/components/account/SecurityTab.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAccountDialog, type AccountTab } from '@/composables/useAccountDialog'
+import { useCompact } from '@/composables/useCompact'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const { open, tab, select, close } = useAccountDialog()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const allTabs = [
   { id: 'profile', icon: UserRound },
@@ -55,7 +55,7 @@ const header = computed(() => {
   const email = auth.session?.email
   switch (currentTab.value) {
     case 'profile':
-      return { title: t('account.tabs.profile'), description: t('account.profile.description') }
+      return { title: t('account.tabs.profile'), description: '' }
     case 'preferences':
       return { title: t('account.tabs.preferences'), description: '' }
     case 'notifications':

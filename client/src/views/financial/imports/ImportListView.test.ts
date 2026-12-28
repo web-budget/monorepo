@@ -103,6 +103,14 @@ async function render(location?: string, content = items, total = content.length
 }
 
 describe('ImportListView', () => {
+  it('asks for the periods from the newest to the oldest', async () => {
+    await render()
+
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'startingAt,desc' }),
+    )
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
@@ -562,5 +570,16 @@ describe('ImportListView', () => {
 
       expect(importsApi.counts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'c-1' }))
     })
+  })
+
+  it('asks for the list and the counts without waiting for the filter options', async () => {
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(importsApi.findAll).toHaveBeenCalledTimes(1)
+    expect(importsApi.counts).toHaveBeenCalledTimes(1)
+    expect(financialCardsApi.findAll).toHaveBeenCalledTimes(1)
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(1)
   })
 })

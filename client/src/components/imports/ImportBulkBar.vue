@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import FilterCombobox from '@/components/forms/FilterCombobox.vue'
 import FilterSelect from '@/components/forms/FilterSelect.vue'
 import { Button } from '@/components/ui/button'
+import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 import type { ClassificationListView, CostCenterListView, ImportAction } from '@/types'
 
 const props = defineProps<{
@@ -29,13 +30,11 @@ const classification = ref('')
 const actionOptions = computed(() =>
   props.actions.map((value) => ({ value, label: t(`imports.draft.actions.${value}`) })),
 )
-const costCenterOptions = computed(() =>
-  props.costCenters.map((item) => ({ value: item.id, label: item.fullName })),
+const costCenterOptions = computed(() => choicesOfCostCenters(props.costCenters))
+const classificationOptions = computed(() => choicesByName(props.classifications))
+const changing = computed(
+  () => action.value !== '' || costCenter.value !== '' || classification.value !== '',
 )
-const classificationOptions = computed(() =>
-  props.classifications.map((item) => ({ value: item.id, label: item.name })),
-)
-const changing = computed(() => action.value !== '' || costCenter.value !== '' || classification.value !== '')
 
 function apply() {
   emit('apply', {

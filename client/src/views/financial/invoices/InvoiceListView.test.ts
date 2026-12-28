@@ -123,6 +123,14 @@ async function render(location?: string, content = invoices, total = content.len
 }
 
 describe('InvoiceListView', () => {
+  it('asks for the periods from the newest to the oldest', async () => {
+    await render()
+
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'startingAt,desc' }),
+    )
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
@@ -532,7 +540,7 @@ describe('InvoiceListView', () => {
 
     expect(invoicesApi.close).toHaveBeenCalledWith('i-1')
     expect(toast.success).toHaveBeenCalledWith('Fatura fechada', {
-      description: 'Pagamento de fatura de 500,00 gerado, em aberto.',
+      description: 'Pagamento de fatura de R$\u00a0500,00 gerado, em aberto.',
       duration: 4000,
     })
     expect(listCalls()).toHaveLength(reloads + 1)

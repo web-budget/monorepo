@@ -13,7 +13,7 @@ import { useModuleCounts } from '@/composables/useModuleCounts'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
 import type { FinancialPeriodListView, PagedResponse } from '@/types'
-import { markHandled } from '@/utils/handledErrors'
+import { safely } from '@/utils/safely'
 import { formatBalance } from '@/utils/money'
 import { defaultPeriod } from '@/utils/movements'
 import { oldestExpired, periodMonthName } from '@/utils/periods'
@@ -25,15 +25,6 @@ const financialPeriods = useFinancialPeriodsStore()
 const openPeriods = useOpenPeriods()
 const wallets = useActiveWallets()
 
-async function safely<T>(operation: () => Promise<T>): Promise<T | null> {
-  try {
-    return await operation()
-  } catch (error) {
-    markHandled(error)
-    return null
-  }
-}
-
 function totalOf(page: Promise<PagedResponse<unknown>>): Promise<number> {
   return page.then((response) => response.page.totalElements)
 }
@@ -44,6 +35,7 @@ function attention(total: number | null, key: string): string | null {
 
 const periodsLoaded = safely(() => openPeriods.load())
 const balancesLoaded = safely(() => walletBalancesApi.balances())
+const importsCounted = safely(() => importsApi.counts({}))
 
 async function inDefaultPeriod(count: (period: FinancialPeriodListView) => Promise<number>) {
   const loaded = await periodsLoaded
@@ -68,7 +60,7 @@ const { counts } = useModuleCounts<number | string>({
     }),
   '/financial/recurring-movements': () =>
     safely(() => totalOf(recurringMovementsApi.findAll({ ended: false, size: 1 }))),
-  '/financial/imports': () => safely(async () => (await importsApi.counts({})).total),
+  '/financial/imports': async () => (await importsCounted)?.total ?? null,
   '/financial/invoices': () =>
     inDefaultPeriod((period) =>
       totalOf(invoicesApi.findAll({ financialPeriod: period.id, size: 1 })),
@@ -87,7 +79,7 @@ const { counts: attentions } = useModuleCounts<string>({
     return balances === null ? null : attention(balances.shortfallCount, 'balance.home.attention')
   },
   '/financial/imports': async () => {
-    const imports = await safely(() => importsApi.counts({}))
+    const imports = await importsCounted
     const parts = imports
       ? [
           attention(imports.ready, 'module-home.attention.imports-ready'),

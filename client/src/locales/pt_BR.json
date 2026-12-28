@@ -57,10 +57,13 @@
       "overlapping-start-end-dates": "Já existe um período financeiro que compreende a data de inicio e fim selecionada",
       "start-date-after-end-date": "Data de início precisa ser antes da data de fim",
       "invalid-invoice-payment-day": "{payment-day} não é um dia do mês válido, use algo entre 1 e 30",
+      "invalid-parent-cost-center": "O centro de custo pai não pode ser o próprio centro nem um que esteja abaixo dele",
       "financial-period-not-open": "O período financeiro não está aberto e não pode receber modificações",
       "accounted-period-movement": "O movimento pertence a um período contabilizado e não pode ser alterado",
       "invalid-token": "Token inválido ou expirado",
       "self-action-not-allowed": "Esta ação não vale para a sua própria conta",
+      "main-admin-cannot-be-deleted": "A conta do administrador principal não pode ser excluída",
+      "account_without_password": "A conta entra com o Google e não tem senha para redefinir",
       "movement-already-paid": "O movimento já foi pago e não pode ser alterado",
       "movement-not-paid": "O movimento não tem pagamento",
       "movement-not-estimated": "O movimento não é mais estimado. Atualize a tela e confira o valor.",
@@ -96,6 +99,7 @@
       "launch-value-only-for-variable": "Só o recorrente variável aceita um valor no lançamento",
       "recurring-movement-inactive": "O recorrente está inativo",
       "recurring-movement-finished": "O recorrente já lançou todas as parcelas",
+      "invalid-installments": "Confira as parcelas: a atual não pode passar do total, que vai até 600 e não pode ser menor que as já lançadas",
       "launch-quantity-out-of-range": "A quantidade passa do que dá para lançar",
       "import-target-required": "A importação precisa de um cartão ou de uma carteira, só um dos dois",
       "import-action-not-allowed": "Essa ação não vale para este destino e esta linha",
@@ -126,6 +130,10 @@
     "demo-mode": {
       "title": "Indisponível na demonstração",
       "details": "Esta ação não está disponível no modo de demonstração"
+    },
+    "file-too-large": {
+      "title": "Arquivo grande demais",
+      "details": "O arquivo passa do limite de envio. Envie um arquivo menor."
     },
     "invalid-csrf-token": {
       "title": "Requisição não autorizada",
@@ -238,7 +246,6 @@
       "security": "Segurança"
     },
     "profile": {
-      "description": "O e-mail não muda.",
       "name": "Nome",
       "email": "E-mail",
       "save": "Salvar",
@@ -246,8 +253,6 @@
     },
     "notifications": {
       "label": "Receber os avisos de vencimento por e-mail",
-      "on": "Ligado.",
-      "off": "Desligado.",
       "daily-lead": "Diário:",
       "daily": "um e-mail por dia, só quando algo vence naquele dia.",
       "weekly-lead": "Semanal:",
@@ -425,9 +430,7 @@
     "financial-cards": "Cartões",
     "financial-period": "Período",
     "registration-money": "Dinheiro",
-    "registration-organization": "Organização",
-    "home": "Início",
-    "sections": "Seções"
+    "registration-organization": "Organização"
   },
   "module-home": {
     "description": {
@@ -463,10 +466,7 @@
     }
   },
   "action-button": {
-    "delete": "Deletar",
-    "edit": "Editar",
     "go-home": "Ir para home",
-    "go-login": "Ir para login",
     "try-again": "Tentar de novo"
   },
   "form": {
@@ -478,7 +478,6 @@
     "back": "Voltar",
     "yes": "Sim",
     "no": "Não",
-    "recover": "Recuperar",
     "clear-selection": "Limpar seleção",
     "combobox": {
       "loading": "Carregando…"
@@ -486,53 +485,14 @@
   },
   "notification": {
     "success": "Sucesso!",
-    "error": "Erro",
     "confirm-delete": "Confirma a exclusão do registro?",
-    "record-deleted": "Registro excluído",
-    "record-created": "Registro criado",
-    "record-updated": "Registro atualizado",
-    "cost-center": {
-      "deleted": "Centro de custo excluído com sucesso",
-      "created": "Centro de custo criado com sucesso",
-      "updated": "Centro de custo atualizado com sucesso"
-    },
-    "wallet": {
-      "deleted": "Carteira excluída com sucesso",
-      "created": "Carteira criada com sucesso",
-      "updated": "Carteira atualizada com sucesso"
-    },
-    "card": {
-      "deleted": "Cartão excluído com sucesso",
-      "created": "Cartão criado com sucesso",
-      "updated": "Cartão atualizado com sucesso"
-    },
-    "financial-period": {
-      "deleted": "Período financeiro excluído com sucesso",
-      "created": "Período financeiro criado com sucesso",
-      "updated": "Período financeiro atualizado com sucesso"
-    },
-    "classification": {
-      "deleted": "Classificação excluída com sucesso",
-      "created": "Classificação criada com sucesso",
-      "updated": "Classificação atualizada com sucesso"
-    },
-    "user": {
-      "deleted": "Usuário excluído com sucesso",
-      "created": "Usuário criado com sucesso",
-      "updated": "Usuário atualizado com sucesso"
-    },
-    "forgot-password": {
-      "requested": "Solicitação realizada, aguarde pelo e-mail de recuperação"
-    },
     "recover-password": {
-      "success": "Senha recuperada, realize login para continuar",
-      "error": "Falha ao recuperar senha, token inválido ou expirado"
+      "success": "Senha recuperada, realize login para continuar"
     }
   },
   "search-control": {
     "field": "Campo de busca",
     "actions": {
-      "new": "Novo",
       "search": "Buscar",
       "clear": "Limpar filtro",
       "reset": "Limpar"
@@ -549,6 +509,7 @@
   },
   "advanced-filters": {
     "title": "Filtros avançados",
+    "description": "Filtros adicionais da lista.",
     "applied": "Filtros avançados ({count} aplicado) | Filtros avançados ({count} aplicados)",
     "close": "Fechar",
     "remove": "Remover o filtro {name}",
@@ -568,12 +529,9 @@
       "loading": "Carregando..."
     },
     "columns": {
-      "actions": "Ações",
-      "status": "Status"
+      "actions": "Ações"
     },
     "footer": {
-      "until": " até ",
-      "total": ", total ",
       "range": "{first}–{last} de {total}",
       "range-noun": "{first}–{last} de {total} {noun}"
     },
@@ -585,10 +543,6 @@
       "last": "Última página",
       "page": "Página {page}",
       "more-pages": "Mais páginas"
-    },
-    "sort": {
-      "ascending": "Ordenar crescente",
-      "descending": "Ordenar decrescente"
     }
   },
   "status": {
@@ -770,11 +724,9 @@
       "language": "Idioma",
       "roles": "Áreas de acesso",
       "send-activation-email": "Enviar e-mail de ativação",
-      "email-hint": "O e-mail não muda depois do cadastro.",
       "active-label": "Cadastro ativo",
       "active-hint": "Inativar para impedir o login",
-      "activation-heading": "Ativação da conta",
-      "activation-hint": "A pessoa ativa a conta pelo link enviado ao e-mail dela."
+      "activation-heading": "Ativação da conta"
     },
     "confirm": {
       "create-title": "Criar o usuário “{name}”?",
@@ -825,11 +777,9 @@
     },
     "sections": {
       "data": "Dados",
-      "data-help": "Como a pessoa aparece no app.",
       "access": "Acesso",
       "access-help": "A senha inicial da conta. A pessoa pode trocá-la pelo “Esqueci a senha”.",
-      "roles": "Áreas de acesso",
-      "roles-help": "O que aparece no menu dessa pessoa."
+      "roles": "Áreas de acesso"
     },
     "role-description": {
       "dashboards": "Painéis do período, histórico e previsão.",
@@ -943,7 +893,7 @@
       "quantity": "Quantidade",
       "quantity-endless": "De 1 a {maximum}.",
       "value": "Valor",
-      "value-hint": "Opcional. Em branco usa o valor sugerido, {value}.",
+      "value-hint": "Em branco usa o valor sugerido, {value}.",
       "preview": "Vai criar:",
       "preview-installments": "{name} {installments}, vencendo em {date}.",
       "preview-endless": "{name}, vencendo em {date}. | {count} lançamentos de {name}, vencendo em {date}.",
@@ -975,8 +925,6 @@
       "title-new": "Novo recorrente",
       "title-editing": "Editando recorrente",
       "detailing": "Detalhando",
-      "type": "Tipo",
-      "type-hint": "O tipo não muda depois de criado.",
       "name": "Nome",
       "value": "Valor",
       "suggested-value": "Valor sugerido",
@@ -987,7 +935,6 @@
         "EXPENSE": "Classificação de despesa"
       },
       "value-kind": "Modalidade",
-      "repetition-hint": "O recorrente termina sozinho depois da última parcela.",
       "installments-heading": "Número de parcelas",
       "indefinite": "Prazo indeterminado",
       "installments": "Parcelas",
@@ -1114,7 +1061,6 @@
       "card": "Cartão",
       "wallet": "Carteira",
       "period": "Período",
-      "expired": "{name} · expirado",
       "file": "Arquivo",
       "file-info": "OFX · {size}",
       "drop": "Arraste o arquivo ou clique para escolher",
@@ -1497,16 +1443,12 @@
       "value": "Total (R$)",
       "status": "Situação",
       "purchases": "Compras",
-      "due-date": "Vencimento",
-      "actions": "Ações"
+      "due-date": "Vencimento"
     },
     "status": {
       "OPEN": "Aberta",
       "CLOSED": "Fechada",
       "PAID": "Paga"
-    },
-    "sections": {
-      "purchases": "Compras"
     },
     "purchases": {
       "date": "Data",
@@ -1579,12 +1521,14 @@
       "resolved": "Resolvidas",
       "actions": "O que fazer",
       "none-title": "Nenhuma pendência",
+      "error": "Não foi possível carregar as pendências",
       "due-on": "Vence em",
       "noun": "pendência | pendências"
     },
     "invoices": {
       "title": "Faturas",
       "none": "Nenhum cartão ativo neste período.",
+      "error": "Não foi possível carregar as faturas",
       "close": "Fechar fatura",
       "note": {
         "blocking": "Bloqueia o fechamento",
@@ -1610,7 +1554,6 @@
     "move": {
       "title": "Mover “{name}”",
       "period": "Período",
-      "expired": "expirado",
       "confirm": "Mover"
     },
     "close": {
@@ -1662,7 +1605,6 @@
       "detailing": "Detalhando",
       "title-new": "Nova carteira",
       "title-editing": "Editar carteira",
-      "deleting": "Excluindo carteira",
       "name": "Nome",
       "description": "Descrição",
       "type": "Tipo",
@@ -1671,8 +1613,7 @@
       "number": "Conta",
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
-      "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada."
+      "active-hint": "Inativar para não aparecer em novos lançamentos"
     },
     "type": {
       "bank-account": "Conta bancária",
@@ -1706,9 +1647,7 @@
     },
     "sections": {
       "identification": "Identificação",
-      "identification-help": "Como a carteira aparece nos lançamentos e dashboards.",
-      "bank": "Dados do banco",
-      "bank-help": "Aparece para Conta bancária e Investimento."
+      "bank": "Dados do banco"
     },
     "actions": {
       "reconcile": "Conciliar",
@@ -1933,22 +1872,18 @@
       "new": "Criando",
       "editing": "Editando",
       "detailing": "Detalhando",
-      "deleting": "Excluindo cartão",
       "name": "Nome",
       "flag": "Bandeira",
       "last-four-digits": "Últimos 4 dígitos",
       "wallet": "Carteira que paga a fatura",
       "invoice-payment-day": "Dia do pagamento da fatura",
-      "wallet-search-empty": "Nenhuma carteira encontrada",
-      "wallet-search-placeholder": "Digite o nome",
       "active-label": "Ativo",
-      "active-hint": "Inativar para remover das listagens",
+      "active-hint": "Inativar para não aparecer em novos lançamentos",
       "title-new": "Novo cartão",
       "title-edit": "Editar cartão",
       "description": "Só cartão de crédito. Campos com * são obrigatórios.",
       "name-example": "Ex.: Visa Platinum",
       "last-four-digits-example": "0000",
-      "wallet-hint": "Vem sugerida ao pagar; dá para trocar na hora.",
       "wallet-placeholder": "Sem carteira sugerida"
     },
     "list": {
@@ -2008,8 +1943,7 @@
     "status": {
       "open": "Aberto",
       "closed": "Encerrado",
-      "expired": "Aberto · expirado",
-      "expired-short": "expirado",
+      "expired": "expirado",
       "closed-short": "encerrado"
     },
     "options": {
@@ -2023,7 +1957,6 @@
       "detailing": "Detalhando",
       "title-new": "Novo período",
       "title-editing": "Editar nome e metas",
-      "deleting": "Excluindo período financeiro",
       "name": "Nome",
       "starting-at": "Data inicial",
       "ending-at": "Data final",
@@ -2031,11 +1964,6 @@
       "revenues-goal": "Meta de receita",
       "name-example": "Ex.: Janeiro de 2027",
       "status": "Situação"
-    },
-    "errors": {
-      "overlapping-dates": "Data de início e fim estão sobrepondo com outro período financeiro existente",
-      "invalid-dates": "Data de início e fim são inválidas",
-      "period-not-open": "Período financeiro não está aberto e não pode ser alterado ou excluído"
     },
     "list": {
       "description": "Intervalos de datas dos lançamentos.",
@@ -2070,7 +1998,6 @@
       "dates": "Datas",
       "dates-help": "Sem sobreposição com outro período.",
       "goals": "Metas",
-      "goals-help": "Opcionais.",
       "result": "Resultado provisório",
       "result-closed": "Resultado",
       "movements": "Movimentos"
@@ -2078,8 +2005,7 @@
     "result": {
       "revenues": "Receitas",
       "expenses": "Despesas",
-      "result": "Resultado",
-      "provisional": "provisório"
+      "result": "Resultado"
     },
     "actions": {
       "view-movements": "Ver movimentos"
@@ -2120,14 +2046,12 @@
       "detailing": "Detalhando",
       "title-new": "Nova classificação",
       "title-editing": "Editar classificação",
-      "deleting": "Excluindo classificação",
       "name": "Nome",
       "description": "Descrição",
       "type": "Tipo",
       "type-placeholder": "Selecione um tipo",
       "active-label": "Ativa",
-      "active-hint": "Inativar para remover das listagens",
-      "type-hint": "O tipo não muda depois de criada.",
+      "active-hint": "Inativar para não aparecer em novos lançamentos",
       "generic": "Genérica"
     },
     "badge": {
@@ -2154,8 +2078,7 @@
       "removed-detail": "“{name}” saiu da lista."
     },
     "sections": {
-      "identification": "Identificação",
-      "identification-help": "Como a classificação aparece nos lançamentos."
+      "identification": "Identificação"
     }
   },
   "cost-center": {
@@ -2174,7 +2097,6 @@
       "detailing": "Detalhando",
       "title-new": "Novo centro de custo",
       "title-editing": "Editar centro de custo",
-      "deleting": "Excluindo centro de custo",
       "name": "Nome",
       "description": "Descrição",
       "income-budget": "Orçamento receitas",
@@ -2183,7 +2105,7 @@
       "parent-search-empty": "Nenhum centro de custo encontrado",
       "parent-search-placeholder": "Digite o nome",
       "active-label": "Ativo",
-      "active-hint": "Inativar para remover das listagens"
+      "active-hint": "Inativar para não aparecer em novos lançamentos"
     },
     "table-columns": {
       "full-name": "Nome",
@@ -2212,17 +2134,13 @@
     },
     "sections": {
       "identification": "Identificação",
-      "identification-help": "O nome e o lugar do centro de custo na hierarquia.",
-      "budget": "Orçamento",
-      "budget-help": "Limites opcionais de receitas e despesas."
+      "budget": "Orçamento"
     }
   },
   "layout": {
     "toggle-menu": "Alternar menu lateral",
     "main-menu": "Seções",
     "user-menu": "Menu do usuário",
-    "dark-theme": "Tema escuro",
-    "light-theme": "Tema claro",
     "logout": "Sair",
     "account": "Minha conta",
     "breadcrumb": "Trilha de navegação",
@@ -2428,15 +2346,11 @@
       "editing": "Editando",
       "detailing": "Detalhando",
       "name": "Nome",
-      "type": "Tipo",
-      "type-hint": "O tipo não muda depois de lançado.",
       "value": "Valor",
       "due-date": "Vencimento",
-      "due-date-hint": "Opcional. Vazio vale hoje.",
+      "due-date-hint": "Vazio vale hoje.",
       "period": "Período",
-      "period-hint": "Só períodos abertos.",
       "cost-center": "Centro de custo",
-      "classification": "Classificação",
       "paid": "Lançar já pago",
       "paid-income": "Lançar já recebido",
       "paid-on": "Data do pagamento",
@@ -2451,7 +2365,6 @@
         "INCOME": "Ex.: Salário de dezembro",
         "EXPENSE": "Ex.: Conta de água"
       },
-      "value-hint": "Maior que zero.",
       "wallet-option": "{name} · saldo {balance}",
       "paid-by": "Pago por",
       "card": "Cartão",
@@ -2466,12 +2379,7 @@
       "identification": "Identificação",
       "payment": "Pagamento",
       "type": "Tipo",
-      "classification": "Classificação",
-      "classification-help": {
-        "INCOME": "Só aparecem classificações de receita.",
-        "EXPENSE": "Só aparecem classificações de despesa."
-      },
-      "payment-help": "Opcional."
+      "classification": "Classificação"
     },
     "detail": {
       "name": "Nome",
@@ -2720,8 +2628,7 @@
       "name": "Lançamento",
       "value": "Valor (R$)",
       "previous-balance": "Saldo anterior",
-      "resulting-balance": "Saldo atual",
-      "reference": "Origem"
+      "resulting-balance": "Saldo atual"
     },
     "open-origin": "Abrir a origem de {name}",
     "open-reconciliation": "Abrir a conciliação de {name}",
@@ -2774,11 +2681,9 @@
       "compartment-withdrawal": "Resgatado de {name}"
     },
     "free-balance": "Saldo livre",
-    "total-label": "Total",
-    "open-compartment": "Abrir o cofrinho de {name}"
+    "total-label": "Total"
   },
   "card-purchase": {
-    "title": "Compras no cartão",
     "menu": "Compras no cartão",
     "form": {
       "new": "Lançando",
@@ -2798,16 +2703,12 @@
       "submit-installments": "Criar parcelamento",
       "title-new": "Nova compra no cartão",
       "name-example": "Ex.: Mercado do bairro",
-      "period-hint": "Só períodos abertos.",
-      "classification-hint": "Só classificações de despesa.",
-      "expired-suffix": "expirado",
       "title-edit": "Editar compra"
     },
     "sections": {
       "card": "Cartão e período",
       "purchase": "Compra",
-      "installments": "Parcelamento",
-      "installments-help": "Compra parcelada vira um recorrente."
+      "installments": "Parcelamento"
     },
     "detail": {
       "value": "Valor",

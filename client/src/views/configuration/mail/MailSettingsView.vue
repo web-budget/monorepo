@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, KeyRound, LoaderCircle, Mail, Send } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/api/client'
 import { mailSettingsApi } from '@/api/mailSettings'
@@ -29,9 +29,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useDemoMode } from '@/composables/useDemoMode'
-import { useDiscardGuard } from '@/composables/useDiscardGuard'
+import { useConfigurationForm } from '@/composables/useConfigurationForm'
 import { useNotification } from '@/composables/useNotification'
-import { useServerErrors } from '@/composables/useServerErrors'
 import {
   MAIL_SECURITIES,
   mailSettingsFormSchema,
@@ -51,14 +50,32 @@ const store = useMailSettingsStore()
 const auth = useAuthStore()
 const { demoMode } = useDemoMode()
 const { showSuccess } = useNotification()
-const { messages, fields, run } = useServerErrors()
 const testFailure = ref<string[]>([])
 
 const form = useForm({ validationSchema: mailSettingsFormSchema })
 
-const submitting = ref(false)
-const loadingRecord = ref(false)
-const loadFailed = ref(false)
+const {
+  messages,
+  fields,
+  run,
+  submitting,
+  loadingRecord,
+  loadFailed,
+  dirty,
+  load,
+  onSubmit,
+  discard,
+} = useConfigurationForm({
+  form,
+  find: store.find,
+  update: (values) => store.update(toMailSettingsForm(values)),
+  toFormValues: toMailSettingsFormValues,
+  onSaved: () => {
+    testOutcome.value = null
+    showSuccess('mail-settings.toast.saved')
+  },
+})
+
 const switching = ref(false)
 const testing = ref(false)
 const recipient = ref(demoMode.value ? '' : (auth.session?.email ?? ''))
@@ -66,7 +83,6 @@ const recipientError = ref('')
 const testOutcome = ref<'sent' | 'failed' | null>(null)
 const testedRecipient = ref('')
 
-const dirty = computed(() => form.meta.value.dirty)
 const settings = computed(() => store.settings)
 const configured = computed(() => settings.value?.configured ?? false)
 const locked = computed(
@@ -105,41 +121,6 @@ const passwordHint = computed(() => {
 
 const canTest = computed(
   () => configured.value && !locked.value && !demoMode.value && !dirty.value && !testing.value,
-)
-
-useDiscardGuard(
-  () => dirty.value,
-  () => '',
-)
-
-function focusFirstInvalidControl() {
-  document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
-}
-
-async function load() {
-  loadingRecord.value = true
-  const loaded = await run(async () => {
-    form.resetForm({ values: toMailSettingsFormValues(await store.find()) })
-  })
-  loadFailed.value = !loaded
-  loadingRecord.value = false
-}
-
-const onSubmit = form.handleSubmit(
-  async (values) => {
-    submitting.value = true
-    try {
-      await run(async () => {
-        const saved = await store.update(toMailSettingsForm(values))
-        form.resetForm({ values: toMailSettingsFormValues(saved) })
-        testOutcome.value = null
-        showSuccess('mail-settings.toast.saved')
-      })
-    } finally {
-      submitting.value = false
-    }
-  },
-  () => nextTick(focusFirstInvalidControl),
 )
 
 async function toggleEnabled(enabled: boolean) {
@@ -210,7 +191,7 @@ onMounted(load)
     :fields="fields"
     :submit-label="$t('form.save')"
     @submit="onSubmit"
-    @back="form.resetForm()"
+    @back="discard"
   >
     <template #before>
       <template v-if="settings">
@@ -259,7 +240,7 @@ onMounted(load)
     </template>
 
     <template v-if="settings?.lastUpdate" #saved>
-      <i18n-t keypath="mail-settings.saved-at" tag="span">
+      <i18n-t keypath="mail-settings.saved-at" tag="span" scope="global">
         <template #date><DateTimeDisplay :value="settings.lastUpdate" with-time /></template>
       </i18n-t>
     </template>
@@ -374,7 +355,9 @@ onMounted(load)
             @update:model-value="changeRecipient"
             @keydown.enter.prevent="sendTest"
           />
-          <p v-if="recipientError" class="text-destructive text-xs">{{ recipientError }}</p>
+          <p v-if="recipientError" role="alert" class="text-destructive text-xs">
+            {{ recipientError }}
+          </p>
         </div>
         <div class="grid gap-2">
           <span class="invisible text-sm leading-none max-md:hidden" aria-hidden="true">.</span>

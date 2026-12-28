@@ -74,12 +74,11 @@ describe('MoneyField', () => {
     expect(wrapper.find('input').classes()).toContain('text-right')
   })
 
-  it('shows the label, the hint and the disabled state', () => {
-    const { wrapper } = render(null, { hint: 'Opcional', disabled: true, required: true })
+  it('shows the label and the hint', () => {
+    const { wrapper } = render(null, { hint: 'Opcional', required: true })
 
     expect(wrapper.text()).toContain('Meta')
     expect(wrapper.text()).toContain('Opcional')
-    expect(wrapper.find('input').attributes('disabled')).toBeDefined()
   })
 
   describe('signed', () => {

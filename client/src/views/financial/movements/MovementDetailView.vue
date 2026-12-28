@@ -10,7 +10,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted } from 'vue'
+import { computed, watch } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import DetailCard from '@/components/common/DetailCard.vue'
@@ -56,22 +56,33 @@ const actions = useMovementActions(() => {
   return reloadErrors.run(() => store.findOne(props.id))
 })
 
-onMounted(() =>
-  walletErrors.run(async () => {
-    await Promise.all([activeWallets.load(), activeCards.load()])
-  }),
-)
-
 const periodClosed = computed(() => movement.value?.financialPeriod.status === 'CLOSED')
 const paidInOpenPeriod = computed(() => movement.value?.status === 'PAID' && !periodClosed.value)
 const locked = computed(() => movement.value?.status === 'PAID' || periodClosed.value)
 const canPay = computed(() => movement.value?.status === 'OPEN' && !periodClosed.value)
+
+let supportAsked = false
+let support: Promise<unknown> | undefined
+
+watch(
+  () => (movement.value?.id === props.id ? canPay.value : undefined),
+  (payable) => {
+    if (payable === false) {
+      supportAsked = false
+    } else if (payable && !supportAsked) {
+      supportAsked = true
+      support = walletErrors.run(() => Promise.all([activeWallets.load(), activeCards.load()]))
+    }
+  },
+  { immediate: true },
+)
 const canUndo = computed(() => paidInOpenPeriod.value)
 const canInformValue = computed(() => canPay.value && movement.value?.estimated === true)
 
-function openPay() {
+async function openPay() {
   const { id, name, type, value, estimated, invoice, financialPeriod, recurringMovement } =
     movement.value!
+  await support
   actions.openPay({
     id,
     name,

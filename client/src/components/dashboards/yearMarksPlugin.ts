@@ -41,11 +41,6 @@ function fontSize(chart: Chart<'bar'>, size: number) {
   )
 }
 
-/**
- * Draws what the design has and Chart.js does not: the baseline, the result above (or under, when
- * negative) each bar, the year with the savings rate under it, and the dashed outline of the
- * provisional year. The rate is a label, never a second axis.
- */
 export const yearMarksPlugin: Plugin<'bar'> = {
   id: 'yearMarks',
   afterDatasetsDraw(chart: Chart<'bar'>, _args, options: YearMarksOptions) {

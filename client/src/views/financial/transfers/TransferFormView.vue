@@ -19,9 +19,10 @@ import {
   type TransferFormValues,
 } from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
+import { choicesOfWallets } from '@/utils/choices'
 import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
-import { walletLabel } from '@/utils/walletLabel'
+import { typedValues } from '@/utils/typedValues'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -34,7 +35,6 @@ const { messages, fields, clearFields, run } = useServerErrors()
 const form = useForm({ validationSchema: transferFormSchema })
 
 const submitting = ref(false)
-const balances = ref<Record<string, number>>({})
 
 const dirty = computed(() => form.meta.value.dirty)
 useDiscardGuard(
@@ -42,29 +42,20 @@ useDiscardGuard(
   () => t('transfer.form.new'),
 )
 
-const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletChoices = computed(() => choicesOfWallets(activeWallets.wallets.value))
+
+const outdatedBalances = ref(false)
 
 function side(walletId: string | undefined) {
   const wallet = activeWallets.wallets.value.find((candidate) => candidate.id === walletId)
-  return wallet ? { name: wallet.name, balance: balances.value[wallet.id] ?? null } : null
+  return wallet
+    ? { name: wallet.name, balance: outdatedBalances.value ? null : wallet.currentBalance }
+    : null
 }
 
 const from = computed(() => side(form.values.fromWallet))
 const to = computed(() => side(form.values.toWallet))
 
-async function loadBalance(walletId: string | undefined) {
-  if (walletId && balances.value[walletId] === undefined) {
-    const current = balances.value
-    await run(async () => {
-      current[walletId] = await activeWallets.balanceOf(walletId)
-    })
-  }
-}
-
-watch(() => form.values.fromWallet, loadBalance)
-watch(() => form.values.toWallet, loadBalance)
 watch(() => form.values, clearFields, { deep: true })
 
 function cancel() {
@@ -77,19 +68,9 @@ function initialValues() {
   return { fromWallet: active ? origin : undefined }
 }
 
-async function resetToInitialState(kept: Partial<TransferFormValues> = {}) {
-  const previousOrigin = form.values.fromWallet
+function resetToInitialState(kept: Partial<TransferFormValues> = {}) {
   form.resetForm({ values: initialValues() })
   form.setValues(kept)
-  if (form.values.fromWallet === previousOrigin) {
-    await loadBalance(form.values.fromWallet)
-  }
-}
-
-function typedValues() {
-  return Object.fromEntries(
-    Object.entries(form.values).filter(([, value]) => value !== undefined),
-  ) as Partial<TransferFormValues>
 }
 
 const onSubmit = form.handleSubmit(async (values) => {
@@ -99,8 +80,12 @@ const onSubmit = form.handleSubmit(async (values) => {
     created = await run(() => store.create(toTransferForm(values)))
     if (created) {
       showSuccess('transfer.toast.created', 'transfer.toast.created-detail')
-      balances.value = {}
-      await resetToInitialState()
+      outdatedBalances.value = true
+      resetToInitialState()
+      await run(async () => {
+        await activeWallets.load()
+        outdatedBalances.value = false
+      })
     }
   } finally {
     submitting.value = false
@@ -112,7 +97,7 @@ const onSubmit = form.handleSubmit(async (values) => {
 
 onMounted(async () => {
   await run(() => activeWallets.load())
-  await resetToInitialState(typedValues())
+  resetToInitialState(typedValues(form.values) as Partial<TransferFormValues>)
 })
 </script>
 

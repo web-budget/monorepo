@@ -25,6 +25,7 @@ import {
   settle,
   useCompactViewport,
 } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { isHandled } from '@/utils/handledErrors'
 import type {
   ClassificationListView,
@@ -34,6 +35,7 @@ import type {
   MovementListView,
   MovementQuery,
   MovementView,
+  PagedResponse,
 } from '@/types'
 import MovementListViewUnderTest from '@/views/financial/movements/MovementListView.vue'
 
@@ -289,6 +291,25 @@ describe('MovementListView', () => {
   })
 
   describe('listing', () => {
+    it('keeps the rows of the last tab when the answer of an earlier one arrives late', async () => {
+      const { wrapper } = await render()
+      const paid = deferred<PagedResponse<MovementListView>>()
+      vi.mocked(movementsApi.findAll)
+        .mockReturnValueOnce(paid.promise)
+        .mockResolvedValueOnce(pageOf([movements[0]!]))
+
+      await buttonWithText(wrapper, 'Pagos').trigger('click')
+      await flushPromises()
+      await buttonWithText(wrapper, 'Em aberto').trigger('click')
+      await flushPromises()
+      paid.resolve(pageOf([movements[1]!]))
+      await settle()
+
+      const rows = wrapper.findAll('tbody tr')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]!.text()).toContain('Conta de água')
+    })
+
     it('opens on the period that contains today, ordered by the due date, and writes it to the URL', async () => {
       const { wrapper, router } = await render()
 
@@ -487,6 +508,7 @@ describe('MovementListView', () => {
       const { wrapper } = await render()
 
       const note = wrapper.find('[data-slot="paid-note"]')
+      expect(note.classes()).toContain('whitespace-normal')
       expect(note.text()).toBe('Despesas pagas')
       expect(note.find('[data-slot="currency"]').exists()).toBe(false)
     })
@@ -2000,5 +2022,49 @@ describe('MovementListView', () => {
       expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
       expect(toast.error).not.toHaveBeenCalled()
     })
+  })
+
+  it('lists with only the periods answered, while the other options load', async () => {
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+    vi.mocked(financialClassificationsApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(movementsApi.findAll).toHaveBeenCalled()
+  })
+
+  it('reads the wallets again after a payment, without waiting for the list', async () => {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const { wrapper } = await render()
+    vi.mocked(movementsApi.findAll).mockReturnValue(new Promise(() => {}))
+
+    wrapper
+      .getComponent(PayMovementDialog)
+      .vm.$emit(
+        'pay',
+        { id: 'm-1', name: 'Luz', type: 'EXPENSE' },
+        { wallet: 'w-1', paidOn: '2026-11-21' },
+      )
+    await flushPromises()
+
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the failure to read the wallets again to the general notice', async () => {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const { wrapper } = await render()
+    const refused = problem(500)
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValueOnce(refused)
+
+    wrapper
+      .getComponent(PayMovementDialog)
+      .vm.$emit(
+        'pay',
+        { id: 'm-1', name: 'Luz', type: 'EXPENSE' },
+        { wallet: 'w-1', paidOn: '2026-11-21' },
+      )
+    await flushPromises()
+
+    expect(isHandled(refused)).toBe(false)
   })
 })

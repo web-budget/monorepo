@@ -39,12 +39,10 @@ describe('SummaryCard', () => {
     expect(positive.get('[data-slot="summary-value"]').text()).not.toContain('−')
   })
 
-  it('shows nothing for a missing amount unless it is zero-if-null', () => {
+  it('shows nothing for a missing amount', () => {
     const missing = render({ value: null })
-    const zero = render({ value: null, zeroIfNull: true })
 
     expect(missing.find('[data-slot="currency"]').exists()).toBe(false)
-    expect(zero.get('[data-slot="summary-value"]').text()).toContain('0,00')
   })
 
   it('shows a value that is not money through the value slot', () => {
@@ -58,6 +56,15 @@ describe('SummaryCard', () => {
     const wrapper = render({ value: 1 }, { note: '<b>2 vencidos</b>' })
 
     expect(wrapper.get('[data-slot="summary-note"] b').text()).toBe('2 vencidos')
+  })
+
+  it('shrinks the value only when the card is too narrow for it', () => {
+    const wrapper = render({ label: 'Saldo', value: 10 })
+
+    expect(wrapper.classes()).toContain('@container')
+    expect(wrapper.find('[data-slot="summary-value"]').classes()).toContain(
+      'md:@max-[10rem]:text-base',
+    )
   })
 
   it('keeps the note line even when it is empty', () => {

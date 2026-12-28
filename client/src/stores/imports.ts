@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { importsApi } from '@/api/imports'
+import { usePending } from '@/composables/usePending'
 import type {
   ImportAction,
   ImportCandidateView,
@@ -18,7 +19,6 @@ import type {
   ImportView,
   PageQuery,
 } from '@/types'
-import { latestOnly } from '@/utils/latestOnly'
 import { markHandled } from '@/utils/handledErrors'
 import { importStatusesOf, sanitizeImportStatus } from '@/utils/imports'
 import type { ExtraQuery } from '@/utils/listQuery'
@@ -125,25 +125,19 @@ export const useImportsStore = defineStore('imports', () => {
   const lineResponse = ref<PageResponse<ImportLineView>>(createPageResponse())
   const resultRequest = ref<PageRequest<ImportResultFilter>>(newResultRequest())
   const resultResponse = ref<PageResponse<ImportLineView>>(createPageResponse())
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, write, latest, latestOnly, discard } = usePending()
+  const loadPage = latest()
+  const loadRecord = latestOnly()
+  const loadLinePage = latest()
+  const loadResultPage = latest()
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function findAll(): Promise<void> {
-    return track(async () => {
-      const { content, page } = await importsApi.findAll(
-        toImportQuery(toPageQuery(pageRequest.value), filters.value),
-      )
-      pageResponse.value = { content, ...page }
-    })
+  async function findAll(): Promise<void> {
+    await loadPage(
+      () => importsApi.findAll(toImportQuery(toPageQuery(pageRequest.value), filters.value)),
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   const applyLatestCounts = latestOnly()
@@ -164,37 +158,44 @@ export const useImportsStore = defineStore('imports', () => {
   }
 
   function findOne(id: string, silent = false): Promise<ImportView> {
-    return track(async () => {
-      current.value = await importsApi.findById(id, silent)
-      return current.value
-    })
+    return track(() => loadRecord(() => importsApi.findById(id, silent), keep))
   }
 
-  function findLines(id: string): Promise<void> {
-    return track(async () => {
-      const { content, page } = await importsApi.findLines(
-        id,
-        toImportLineQuery(toPageQuery(lineRequest.value)),
-      )
-      lineResponse.value = { content, ...page }
-    })
+  function refresh(id: string, wanted: () => boolean): Promise<ImportView> {
+    return loadRecord(
+      () => importsApi.findById(id),
+      (view) => {
+        if (wanted()) {
+          keep(view)
+        }
+      },
+    )
   }
 
-  function findResults(id: string): Promise<void> {
-    return track(async () => {
-      const { content, page } = await importsApi.findLines(
-        id,
-        toImportResultQuery(toPageQuery(resultRequest.value)),
-      )
-      resultResponse.value = { content, ...page }
-    })
+  async function findLines(id: string): Promise<void> {
+    await loadLinePage(
+      () => importsApi.findLines(id, toImportLineQuery(toPageQuery(lineRequest.value))),
+      ({ content, page }) => {
+        lineResponse.value = { content, ...page }
+      },
+    )
+  }
+
+  async function findResults(id: string): Promise<void> {
+    await loadResultPage(
+      () => importsApi.findLines(id, toImportResultQuery(toPageQuery(resultRequest.value))),
+      ({ content, page }) => {
+        resultResponse.value = { content, ...page }
+      },
+    )
+  }
+
+  function keep(view: ImportView) {
+    current.value = view
   }
 
   function undo(id: string): Promise<ImportView> {
-    return track(async () => {
-      current.value = await importsApi.undo(id)
-      return current.value
-    })
+    return write(() => importsApi.undo(id), keep)
   }
 
   function updateLine(
@@ -214,24 +215,15 @@ export const useImportsStore = defineStore('imports', () => {
   }
 
   function save(id: string): Promise<ImportView> {
-    return track(async () => {
-      current.value = await importsApi.save(id)
-      return current.value
-    })
+    return write(() => importsApi.save(id), keep)
   }
 
   function saveReimbursement(id: string, form: ImportReimbursementForm): Promise<ImportView> {
-    return track(async () => {
-      current.value = await importsApi.saveReimbursement(id, form)
-      return current.value
-    })
+    return write(() => importsApi.saveReimbursement(id, form), keep)
   }
 
   function removeReimbursement(id: string): Promise<ImportView> {
-    return track(async () => {
-      current.value = await importsApi.removeReimbursement(id)
-      return current.value
-    })
+    return write(() => importsApi.removeReimbursement(id), keep)
   }
 
   function create(form: FormData): Promise<string> {
@@ -243,6 +235,7 @@ export const useImportsStore = defineStore('imports', () => {
   }
 
   function reset() {
+    discard()
     current.value = null
     filters.value = {}
     pageRequest.value = newPageRequest()
@@ -277,6 +270,7 @@ export const useImportsStore = defineStore('imports', () => {
     removeReimbursement,
     loadCounts,
     findOne,
+    refresh,
     create,
     remove,
     reset,

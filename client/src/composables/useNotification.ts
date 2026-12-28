@@ -4,7 +4,7 @@ import type { ApiErrorNotice, LocalizedMessage } from '@/utils/apiErrorNotice'
 
 const NOTIFICATION_DURATION = 4000
 
-type Severity = 'success' | 'info' | 'warning' | 'error'
+type Severity = 'success' | 'warning' | 'error'
 
 function translate(
   message: string,
@@ -41,10 +41,6 @@ export function useNotification() {
     show('success', title, detail, localize, params)
   }
 
-  function showInfo(title: string, detail?: string, localize = true) {
-    show('info', title, detail, localize)
-  }
-
   function showWarn(title: string, detail?: string, localize = true) {
     show('warning', title, detail, localize)
   }
@@ -63,5 +59,5 @@ export function useNotification() {
     )
   }
 
-  return { showSuccess, showInfo, showWarn, showError, showApiNotice }
+  return { showSuccess, showWarn, showError, showApiNotice }
 }

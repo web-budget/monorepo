@@ -28,9 +28,10 @@ import {
 } from '@/schemas/cardPurchaseSchema'
 import { useCardPurchasesStore } from '@/stores/cardPurchases'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
-import { cardLabel } from '@/utils/invoices'
+import { choicesOfCards, choicesOfCostCenters, choicesByName } from '@/utils/choices'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
+import { periodLabel } from '@/utils/periods'
 
 const props = defineProps<{ id?: string }>()
 
@@ -100,29 +101,20 @@ async function createDefaults() {
   return { ...cardPurchaseFormDefaults(), card: card?.id, financialPeriod: period?.id }
 }
 
-const cardChoices = computed(() =>
-  activeCards.cards.value.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardChoices = computed(() => choicesOfCards(activeCards.cards.value))
 const periodChoices = computed(() =>
   options.periods.value
     .filter((period) => period.status === 'OPEN' || period.id === form.values.financialPeriod)
     .map((period) => ({
       value: period.id,
-      label: period.expired
-        ? `${period.name} · ${t('card-purchase.form.expired-suffix')}`
-        : period.name,
+      label: periodLabel(t, { name: period.name, expired: period.expired }),
     })),
 )
-const costCenterChoices = computed(() =>
-  options.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(options.costCenters.value))
 const classificationChoices = computed(() =>
-  options.classifications.value
-    .filter((classification) => classification.type === 'EXPENSE')
-    .map((classification) => ({ value: classification.id, label: classification.name })),
+  choicesByName(
+    options.classifications.value.filter((classification) => classification.type === 'EXPENSE'),
+  ),
 )
 
 const selectedCard = computed(() =>
@@ -205,7 +197,6 @@ useConditionalFields(form, [
         name="financialPeriod"
         :label="$t('card-purchase.form.period')"
         :options="periodChoices"
-        :hint="$t('card-purchase.form.period-hint')"
         :disabled="updating"
         required
       />
@@ -242,7 +233,6 @@ useConditionalFields(form, [
         :search-placeholder="$t('classification.combobox.search')"
         :empty-message="$t('classification.combobox.empty')"
         :loading="options.loading.value"
-        :hint="$t('card-purchase.form.classification-hint')"
         required
       />
     </FormSection>

@@ -24,6 +24,7 @@ import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
+import ItemsTableState from '@/components/listing/ItemsTableState.vue'
 import ListState from '@/components/listing/ListState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
@@ -41,6 +42,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useBatchPayment } from '@/composables/useBatchPayment'
@@ -52,6 +54,7 @@ import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
+import { choicesOfPeriods } from '@/utils/choices'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
 import { formatBalance } from '@/utils/money'
 import { accumulatedUntil, monthOf, oldestOpen } from '@/utils/periods'
@@ -63,7 +66,7 @@ const router = useRouter()
 const { showSuccess } = useNotification()
 
 const store = usePeriodClosingStore()
-const { summary, result, accumulated, pendencies, invoices, loading } = storeToRefs(store)
+const { accumulated, invoices, loading, loadedPeriod } = storeToRefs(store)
 
 const options = useMovementFilterOptions()
 const activeWallets = useActiveWallets()
@@ -79,34 +82,49 @@ const periodsLoaded = ref(false)
 const closing = ref(false)
 const moving = ref<MovementListView | null>(null)
 
+const loaded = computed(() => loadedPeriod.value === selectedId.value)
+const summary = computed(() => (loaded.value ? store.summary : null))
+const result = computed(() => (loaded.value ? store.result : null))
+const pendencies = computed(() => (loaded.value ? store.pendencies : []))
+
 const openPeriods = computed(() =>
   options.periods.value.filter((period) => period.status === 'OPEN'),
 )
 const selected = computed(() => openPeriods.value.find((period) => period.id === selectedId.value))
-const periodChoices = computed(() =>
-  openPeriods.value.map((period) => ({
-    value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired-short')}`
-      : period.name,
-  })),
-)
+const periodChoices = computed(() => choicesOfPeriods(t, openPeriods.value))
 
 const accumulatedValue = computed(() =>
   accumulatedUntil(accumulated.value, selected.value?.startingAt),
 )
 
-function reload() {
-  return loadErrors.run(() => store.load(selectedId.value))
+const failedPeriod = ref('')
+const loadFailed = computed(() => !loaded.value && failedPeriod.value === selectedId.value)
+
+async function reload() {
+  const id = selectedId.value
+  failedPeriod.value = ''
+  const read = await loadErrors.run(() => store.load(id))
+  if (!read && id === selectedId.value) {
+    moving.value = null
+    closing.value = false
+    batch.close()
+    selection.clear()
+    failedPeriod.value = id
+  }
+  return read
 }
 
-const actions = useMovementActions(reload)
+async function reloadAfterPayment() {
+  await Promise.all([reload(), activeWallets.load().catch(() => undefined)])
+}
+
+const actions = useMovementActions(reloadAfterPayment)
 const closeInvoice = useCloseClosingInvoice(reload)
 const pagination = useClientPagination(() => pendencies.value)
 const selection = useMovementSelection(() => pagination.pageItems.value)
 const batch = useBatchPayment(async () => {
   selection.clear()
-  await reload()
+  await reloadAfterPayment()
 })
 
 function removeFromBatch(id: string) {
@@ -117,6 +135,7 @@ function removeFromBatch(id: string) {
 async function choose(id: string) {
   selection.clear()
   pagination.reset()
+  closing.value = false
   selectedId.value = id
   if (id === '') {
     store.reset()
@@ -127,14 +146,38 @@ async function choose(id: string) {
   await reload()
 }
 
+const checklist = computed(() => [
+  {
+    title: 'period-closing.checklist.pendencies',
+    done: pendenciesDone.value,
+    note: pendenciesDone.value
+      ? t('period-closing.checklist.pendencies-done')
+      : t('period-closing.checklist.pendencies-open', pendencies.value.length),
+  },
+  {
+    title: 'period-closing.checklist.invoices',
+    done: blockingInvoices.value === 0,
+    note:
+      blockingInvoices.value === 0
+        ? t('period-closing.checklist.invoices-done')
+        : t('period-closing.checklist.invoices-open', blockingInvoices.value),
+  },
+  {
+    title: 'period-closing.checklist.next-period',
+    done: nextPeriodDone.value,
+    note: nextPeriodNote.value,
+  },
+])
+
 onMounted(async () => {
-  periodsLoaded.value = await optionErrors.run(options.load)
+  const supportLoaded = supportErrors.run(() =>
+    Promise.all([activeWallets.load(), activeCards.load()]),
+  )
+  periodsLoaded.value = await optionErrors.run(options.loadPeriods)
   const requested = queryValue(route.query.period)
   const known = openPeriods.value.find((period) => period.id === requested)
   await choose(known?.id ?? oldestOpen(options.periods.value)?.id ?? '')
-  await supportErrors.run(async () => {
-    await Promise.all([activeWallets.load(), activeCards.load()])
-  })
+  await supportLoaded
 })
 
 watch(
@@ -151,7 +194,7 @@ watch(
 
 const noNextPeriod = computed(() => summary.value != null && summary.value.nextOpenPeriod == null)
 const pendenciesDone = computed(() => pendencies.value.length === 0)
-const blockingInvoices = computed(() => summary.value?.openInvoices.length ?? 0)
+const blockingInvoices = computed(() => summary.value!.openInvoices.length)
 const nextPeriodDone = computed(() => !noNextPeriod.value || pendenciesDone.value)
 const nextPeriodNote = computed(() => {
   if (!noNextPeriod.value) {
@@ -264,7 +307,7 @@ async function closePeriod() {
       name: period.name,
       result: formatBalance(n, recordedResult),
     })
-    await optionErrors.run(options.load)
+    await optionErrors.run(options.loadPeriods)
     await choose(oldestOpen(options.periods.value)?.id ?? '')
   }
 }
@@ -318,8 +361,11 @@ function createPeriod() {
       }"
       @create="createPeriod()"
     />
-    <div v-else-if="selected" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div class="grid gap-5">
+    <div
+      v-else-if="selected"
+      class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]"
+    >
+      <div class="grid grid-cols-1 gap-5 *:min-w-0">
         <section v-if="result && accumulated" data-slot="summary">
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 *:min-w-0">
             <SummaryCard
@@ -361,7 +407,9 @@ function createPeriod() {
           :page-size="pagination.pageSize.value"
           :marked-row="() => true"
           :picked-row="(movement) => selection.isPicked(movement.id)"
-          :empty-message="$t('period-closing.pendencies.none-title')"
+          :empty-message="summary ? $t('period-closing.pendencies.none-title') : undefined"
+          :error-message="loadFailed ? $t('period-closing.pendencies.error') : undefined"
+          @retry="reload"
           @page-changed="pagination.change"
           @row-selected="openMovement($event.data)"
         >
@@ -369,7 +417,7 @@ function createPeriod() {
             <Badge v-if="!pendenciesDone" variant="highlight" data-slot="remaining">
               {{ $t('period-closing.pendencies.remaining', pendencies.length) }}
             </Badge>
-            <Badge v-else variant="approved" data-slot="resolved">
+            <Badge v-else-if="summary" variant="approved" data-slot="resolved">
               {{ $t('period-closing.pendencies.resolved') }}
             </Badge>
           </template>
@@ -496,8 +544,17 @@ function createPeriod() {
           @pay="batch.openDialog()"
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
+          <ItemsTableState
+            v-if="loadFailed"
+            kind="error"
+            :message="$t('period-closing.invoices.error')"
+            @retry="reload"
+          />
+          <div v-else-if="!summary" class="grid gap-3 px-5 py-4" data-slot="invoices-loading">
+            <Skeleton v-for="line in 2" :key="line" class="h-10" />
+          </div>
           <ListStateCompact
-            v-if="invoices.length === 0"
+            v-else-if="invoices.length === 0"
             data-slot="no-invoices"
             :message="$t('period-closing.invoices.none')"
           />
@@ -552,53 +609,22 @@ function createPeriod() {
           </ul>
         </SectionCard>
       </div>
-      <Card class="content-start gap-4 p-4 lg:sticky lg:top-0" data-slot="checklist">
+      <Card class="content-start gap-4 p-4 xl:sticky xl:top-0" data-slot="checklist">
         <p class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
           {{ $t('period-closing.checklist.title') }}
         </p>
-        <ul class="grid gap-3">
-          <li class="flex gap-2.5" :data-done="pendenciesDone">
-            <CircleCheck v-if="pendenciesDone" class="text-income mt-0.5 size-4 shrink-0" />
+        <ul v-if="summary" class="grid gap-3">
+          <li
+            v-for="item in checklist"
+            :key="item.title"
+            class="flex gap-2.5"
+            :data-done="item.done"
+          >
+            <CircleCheck v-if="item.done" class="text-income mt-0.5 size-4 shrink-0" />
             <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
             <span class="grid gap-0.5">
-              <span :class="['text-sm', !pendenciesDone && 'font-medium']">{{
-                $t('period-closing.checklist.pendencies')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{
-                  pendenciesDone
-                    ? $t('period-closing.checklist.pendencies-done')
-                    : $t('period-closing.checklist.pendencies-open', pendencies.length)
-                }}
-              </span>
-            </span>
-          </li>
-          <li class="flex gap-2.5" :data-done="blockingInvoices === 0">
-            <CircleCheck v-if="blockingInvoices === 0" class="text-income mt-0.5 size-4 shrink-0" />
-            <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
-            <span class="grid gap-0.5">
-              <span :class="['text-sm', blockingInvoices > 0 && 'font-medium']">{{
-                $t('period-closing.checklist.invoices')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{
-                  blockingInvoices === 0
-                    ? $t('period-closing.checklist.invoices-done')
-                    : $t('period-closing.checklist.invoices-open', blockingInvoices)
-                }}
-              </span>
-            </span>
-          </li>
-          <li class="flex gap-2.5" :data-done="nextPeriodDone">
-            <CircleCheck v-if="nextPeriodDone" class="text-income mt-0.5 size-4 shrink-0" />
-            <CircleDashed v-else class="text-highlight-foreground mt-0.5 size-4 shrink-0" />
-            <span class="grid gap-0.5">
-              <span :class="['text-sm', !nextPeriodDone && 'font-medium']">{{
-                $t('period-closing.checklist.next-period')
-              }}</span>
-              <span class="text-muted-foreground text-xs">
-                {{ nextPeriodNote }}
-              </span>
+              <span :class="['text-sm', !item.done && 'font-medium']">{{ $t(item.title) }}</span>
+              <span class="text-muted-foreground text-xs">{{ item.note }}</span>
             </span>
           </li>
         </ul>

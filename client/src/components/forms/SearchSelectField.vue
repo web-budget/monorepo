@@ -9,18 +9,13 @@ import type { SelectedOption } from '@/schemas/fields'
 
 const MINIMUM_QUERY_LENGTH = 2
 
-withDefaults(
-  defineProps<{
-    name: string
-    label: string
-    options: SelectedOption[]
-    placeholder: string
-    emptyMessage: string
-    disabled?: boolean
-    required?: boolean
-  }>(),
-  { disabled: false, required: false },
-)
+defineProps<{
+  name: string
+  label: string
+  options: SelectedOption[]
+  placeholder: string
+  emptyMessage: string
+}>()
 
 const emit = defineEmits<{ search: [query: string] }>()
 
@@ -50,7 +45,7 @@ function choose(option: SelectedOption, setValue: (value: SelectedOption) => voi
 <template>
   <FormField v-slot="{ value, setValue }" :name="name">
     <FormItem>
-      <FormLabel :required="required">{{ label }}</FormLabel>
+      <FormLabel>{{ label }}</FormLabel>
       <Popover v-model:open="open">
         <div class="flex gap-2">
           <PopoverTrigger as-child>
@@ -60,7 +55,6 @@ function choose(option: SelectedOption, setValue: (value: SelectedOption) => voi
                 variant="outline"
                 role="combobox"
                 class="min-w-0 flex-1 justify-between font-normal"
-                :disabled="disabled"
                 :aria-expanded="open"
                 :data-field="name"
               >
@@ -72,7 +66,7 @@ function choose(option: SelectedOption, setValue: (value: SelectedOption) => voi
             </FormControl>
           </PopoverTrigger>
           <Button
-            v-if="value && !disabled"
+            v-if="value"
             type="button"
             variant="ghost"
             size="icon"

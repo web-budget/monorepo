@@ -6,6 +6,7 @@ import {
   oldestExpired,
   oldestOpen,
   periodMonthName,
+  periodLabel,
 } from '@/utils/periods'
 
 function period(
@@ -22,6 +23,20 @@ const october = period('october', '2026-10-01', '2026-10-31', 'OPEN', true)
 const september = period('september', '2026-09-01', '2026-09-30', 'OPEN', true)
 const november = period('november', '2026-11-01', '2026-11-30', 'OPEN', false)
 const august = period('august', '2026-08-01', '2026-08-31', 'CLOSED', false)
+
+describe('periodLabel', () => {
+  const translate = (key: string) => key.split('.').pop()!
+
+  it('marks an expired period and a closed one, and leaves the others with the name', () => {
+    expect(periodLabel(translate, { name: 'Outubro', expired: true, status: 'OPEN' })).toBe(
+      'Outubro · expired',
+    )
+    expect(periodLabel(translate, { name: 'Setembro', expired: false, status: 'CLOSED' })).toBe(
+      'Setembro · closed-short',
+    )
+    expect(periodLabel(translate, { name: 'Novembro', expired: false })).toBe('Novembro')
+  })
+})
 
 describe('oldestOpen', () => {
   it('finds the open period that ended first, expired or not', () => {

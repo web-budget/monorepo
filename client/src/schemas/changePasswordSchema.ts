@@ -17,5 +17,3 @@ export const changePasswordSchema = z
   })
 
 export const changePasswordFormSchema = toTypedSchema(changePasswordSchema)
-
-export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>

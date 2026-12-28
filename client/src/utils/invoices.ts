@@ -8,10 +8,6 @@ export function invoicePaymentDueDate(periodEnd: string, paymentDay: number): st
   return formatLocalDate(new Date(end.getFullYear(), month, Math.min(paymentDay, lastDay)))
 }
 
-export function periodMonth(periodName: string): string {
-  return periodName.replace(/ de .*$/, '')
-}
-
 export function cardLabel(card: { name: string; lastFourDigits: string }): string {
   return `${card.name} ••${card.lastFourDigits}`
 }

@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { useWalletsStore } from '@/stores/wallets'
-import type { SessionResponse, WalletListView, WalletView } from '@/types'
+import type { SessionResponse, WalletView } from '@/types'
 
 vi.mock('@/api/auth')
 vi.mock('@/router', () => ({
@@ -41,27 +41,15 @@ const previousUserWallet: WalletView = {
   agency: null,
 }
 
-const previousUserOption: WalletListView = {
-  id: 'wallet-1',
-  name: 'Previous user wallet',
-  type: 'PERSONAL',
-  bank: null,
-  agency: null,
-  number: null,
-  active: true,
-}
-
 function loadPreviousUserData() {
   const wallets = useWalletsStore()
   wallets.wallet = previousUserWallet
-  wallets.wallets = [previousUserOption]
   wallets.pageResponse.totalElements = 1
 }
 
 function expectWalletsAtInitialState() {
   const wallets = useWalletsStore()
   expect(wallets.wallet).toBeNull()
-  expect(wallets.wallets).toEqual([])
   expect(wallets.pageResponse.totalElements).toBe(0)
 }
 
