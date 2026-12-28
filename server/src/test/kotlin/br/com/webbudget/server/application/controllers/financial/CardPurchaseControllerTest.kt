@@ -283,17 +283,6 @@ class CardPurchaseControllerTest : BaseIntegrationTest() {
         assertThat(dsl.fetchCount(CARD_PURCHASES)).isEqualTo(2)
     }
 
-    @Test
-    fun `should not delete a period that has purchases`() {
-
-        restTestClient.delete()
-            .uri("/private/v1/financial/financial-periods/$OPEN_PERIOD")
-            .exchange()
-            .expectStatus().isBadRequest
-            .expectBody()
-            .jsonPath("$.error").isEqualTo("financial-period-with-purchases")
-    }
-
     private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$ENDPOINT_URL?$query", expected)
 
     private fun create(

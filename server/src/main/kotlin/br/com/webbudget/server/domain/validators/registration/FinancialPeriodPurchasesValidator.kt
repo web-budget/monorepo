@@ -5,9 +5,11 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_WITH_PURCHASES
 import br.com.webbudget.server.domain.validators.OnDeleteValidation
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseRepository
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 @Component
+@Order(4)
 @OnDeleteValidation
 class FinancialPeriodPurchasesValidator(
     private val cardPurchaseRepository: CardPurchaseRepository

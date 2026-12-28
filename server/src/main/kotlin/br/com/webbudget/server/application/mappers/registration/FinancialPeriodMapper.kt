@@ -13,7 +13,12 @@ import java.util.UUID
 @Component
 class FinancialPeriodMapper {
 
-    fun mapToView(financialPeriod: FinancialPeriod, lastClosed: UUID?): FinancialPeriodView = FinancialPeriodView(
+    fun mapToView(
+        financialPeriod: FinancialPeriod,
+        lastClosed: UUID?,
+        lastStartingAt: LocalDate?,
+        undoableImports: Int?
+    ): FinancialPeriodView = FinancialPeriodView(
         id = financialPeriod.externalId!!,
         name = financialPeriod.name,
         startingAt = financialPeriod.startingAt,
@@ -21,6 +26,8 @@ class FinancialPeriodMapper {
         status = financialPeriod.status.name,
         expired = financialPeriod.isExpired(LocalDate.now()),
         reopenable = financialPeriod.externalId == lastClosed,
+        latest = financialPeriod.isLatest(lastStartingAt),
+        undoableImports = undoableImports,
         expensesGoal = financialPeriod.expensesGoal,
         revenuesGoal = financialPeriod.revenuesGoal
     )

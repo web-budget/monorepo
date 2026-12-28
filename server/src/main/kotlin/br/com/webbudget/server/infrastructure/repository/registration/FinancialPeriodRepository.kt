@@ -99,6 +99,11 @@ class FinancialPeriodRepository(
         .fetchOne()
         ?.value1()
 
+    fun findLastStartingAt(): LocalDate? = dsl.select(DSL.max(FINANCIAL_PERIODS.STARTING_AT))
+        .from(FINANCIAL_PERIODS)
+        .fetchSingle()
+        .value1()
+
     fun existsClosedEndingAfter(endingAt: LocalDate): Boolean = dsl.fetchExists(
         dsl.selectOne().from(FINANCIAL_PERIODS)
             .where(FINANCIAL_PERIODS.STATUS.eq(Status.CLOSED.name))

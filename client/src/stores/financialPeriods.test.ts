@@ -18,7 +18,7 @@ const row: FinancialPeriodListView = {
   reopenable: false,
   result: null,
 }
-const view: FinancialPeriodView = { ...row, revenuesGoal: 1000, expensesGoal: 800 }
+const view: FinancialPeriodView = { ...row, latest: true, revenuesGoal: 1000, expensesGoal: 800 }
 const report = { launched: [{ recurringMovement: 'r-1' }], skipped: [] } as never
 const page = { content: [row], page: { size: 25, number: 0, totalElements: 1, totalPages: 1 } }
 
