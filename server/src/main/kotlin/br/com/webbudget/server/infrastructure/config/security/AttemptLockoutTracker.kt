@@ -7,11 +7,13 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 
 class AttemptLockoutTracker(
-    private val maxAttempts: Int,
-    private val baseDuration: Duration,
-    private val clock: Clock,
-    private val failureWindow: Duration? = null
+    lockout: SecurityProperties.LockoutProperties,
+    private val clock: Clock
 ) {
+
+    private val maxAttempts = lockout.maxAttempts
+    private val baseDuration = lockout.baseDuration
+    private val failureWindow = lockout.failureWindow
 
     private val attemptStateByKey = ConcurrentHashMap<String, AttemptState>()
     private val lastPurgeAt = AtomicReference(clock.instant())
