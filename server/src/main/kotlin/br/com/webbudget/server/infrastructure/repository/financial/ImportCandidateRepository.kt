@@ -46,15 +46,15 @@ class ImportCandidateRepository(
     private val compartments = COMPARTMENTS.`as`("compartments")
     private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
-    fun findOpenMovements(financialPeriodId: Long?, type: Movement.Type): List<ImportCandidate> = selectMovements(
+    fun findOpenMovements(financialPeriodId: Long?, vararg types: Movement.Type): List<ImportCandidate> = selectMovements(
         DSL.and(
             movements.STATUS.eq(Movement.Status.OPEN.name),
             movements.ID_INVOICE.isNull,
-            movements.TYPE.eq(type.name),
+            movements.TYPE.`in`(types.map { it.name }),
             financialPeriods.STATUS.eq(FinancialPeriodReference.Status.OPEN.name),
             financialPeriodId?.let { movements.ID_FINANCIAL_PERIOD.eq(it) } ?: DSL.noCondition()
         )
-    )
+    ).sortedBy { types.indexOf(it.movementType) }
 
     fun findOpenInvoicePayments(): List<ImportCandidate> = selectMovements(
         DSL.and(

@@ -51,7 +51,7 @@ class ImportProcessingService(
 
         val lines = importSuggester.suggest(import, statement.transactions, loadContext(import, statement))
 
-        lines.forEach { importLineRepository.insert(it) }
+        importLineRepository.insertAll(lines)
 
         import.fileType = statement.type
         import.startingOn = statement.startedOn
@@ -92,7 +92,7 @@ class ImportProcessingService(
 
         val names = statement.transactions.map { ImportNameMemory.normalize(it.name) }.toSet()
         val memories = importNameMemoryRepository.findByNames(import.target, names)
-        val importedBefore = importLineRepository.findImportedBefore(import).map { before ->
+        val importedBefore = importLineRepository.findImportedBefore(import, statement.transactions).map { before ->
             ImportedLine(
                 fitId = before.fitId,
                 value = before.value,
@@ -125,10 +125,8 @@ class ImportProcessingService(
         return ImportSuggestionContext(
             importedBefore = importedBefore,
             memories = memories,
-            movements = (
-                importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME) +
-                    importCandidateRepository.findOpenMovements(null, Movement.Type.EXPENSE)
-                ).filterNot { it.reimbursement },
+            movements = importCandidateRepository.findOpenMovements(null, Movement.Type.INCOME, Movement.Type.EXPENSE)
+                .filterNot { it.reimbursement },
             purchases = emptyList(),
             invoicePayments = importCandidateRepository.findOpenInvoicePayments(),
             transfers = dates.minOrNull()?.let { first ->

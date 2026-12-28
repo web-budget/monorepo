@@ -264,15 +264,15 @@ class ImportSaveFinancialPeriodValidator : ImportSaveValidator {
 
 @Component
 @OnSaveValidation
-class ImportSaveOpenInvoiceValidator(
-    private val invoiceRepository: InvoiceRepository
-) : ImportSaveValidator {
+class ImportSaveOpenInvoiceValidator : ImportSaveValidator {
 
     override fun validate(value: ImportSave) {
 
-        val card = value.import.card ?: return
+        if (value.import.card == null) {
+            return
+        }
 
-        if (invoiceRepository.findByCardAndFinancialPeriod(card.id, value.import.financialPeriod.id)?.isOpen() != true) {
+        if (value.invoice?.isOpen() != true) {
             throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
         }
     }
@@ -454,7 +454,6 @@ class ImportSaveReimbursementLinkValidator : ImportSaveValidator {
 @Component
 @OnSaveValidation
 class ImportSaveReimbursementValidator(
-    private val invoiceRepository: InvoiceRepository,
     private val importInvoiceProjection: ImportInvoiceProjection
 ) : ImportSaveValidator {
 
@@ -464,7 +463,7 @@ class ImportSaveReimbursementValidator(
 
         ImportReimbursementReferences.validate(reimbursement)
 
-        val invoice = invoiceRepository.findByCardAndFinancialPeriod(value.import.card!!.id, value.import.financialPeriod.id) ?: return
+        val invoice = value.invoice ?: return
 
         ImportReimbursementCeiling.validate(reimbursement, importInvoiceProjection.afterSave(invoice, value.lines))
     }

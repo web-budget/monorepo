@@ -162,9 +162,20 @@ class ImportService(
 
         val key = establishmentKey(import, edited)
 
-        return importLineRepository.findAll(import)
+        val received = importLineRepository.findAll(import)
             .filter { other -> sharesEstablishment(import, other, edited, key) }
-            .count { other -> receive(import, other, name, costCenter, classification) }
+            .filter { other -> receive(import, other, name, costCenter, classification) }
+
+        if (received.isNotEmpty()) {
+            received.forEach { line ->
+                lineValidators.forEach { it.validate(line) }
+                refreshDerivedFields(line)
+            }
+            importLineRepository.updateAll(received)
+            importRepository.touch(import.id!!)
+        }
+
+        return received.size
     }
 
     private fun receive(
@@ -192,8 +203,6 @@ class ImportService(
         receivedName?.let { line.name = it }
         receivedCostCenter?.let { line.costCenter = it }
         receivedClassification?.let { line.classification = it }
-
-        saveLine(import, line)
 
         return true
     }
@@ -294,11 +303,8 @@ class ImportService(
         }
     }
 
-    private fun usedTargets(import: Import, line: ImportLine): Set<Pair<ImportCandidateKind, Long>> = importLineRepository.findAll(import)
-        .filter { other -> other.id != line.id }
-        .mapNotNull { other -> other.link }
-        .map { candidate -> candidate.kind to candidate.id }
-        .toSet()
+    private fun usedTargets(import: Import, line: ImportLine): Set<Pair<ImportCandidateKind, Long>> =
+        importLineRepository.findUsedTargets(import, line.id!!)
 
     private fun pool(import: Import, line: ImportLine): List<ImportCandidate> = when (line.action) {
         ImportAction.LINK -> linkPool(import, line)

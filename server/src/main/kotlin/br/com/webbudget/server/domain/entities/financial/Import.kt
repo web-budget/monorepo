@@ -245,7 +245,23 @@ class ImportTotals(
     val pending: Int,
     val ignored: Int,
     val byAction: Map<ImportAction, Int>
-)
+) {
+
+    companion object {
+
+        fun of(lines: List<ImportLine>): ImportTotals {
+
+            val byAction = lines.groupingBy { it.action }.eachCount()
+
+            return ImportTotals(
+                lines = lines.size,
+                pending = lines.count { it.pendingReasons().isNotEmpty() },
+                ignored = byAction[ImportAction.IGNORE] ?: 0,
+                byAction = byAction
+            )
+        }
+    }
+}
 
 class ImportedLine(
     val fitId: String,
@@ -306,7 +322,8 @@ class ImportLineChange(
 
 class ImportSave(
     val import: Import,
-    val lines: List<ImportLine>
+    val lines: List<ImportLine>,
+    val invoice: Invoice?
 )
 
 class ImportReimbursementChange(
