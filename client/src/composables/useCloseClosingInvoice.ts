@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { financialCardsApi } from '@/api/financialLookups'
-import { useLatestOpening } from '@/composables/useLatestOpening'
 import { useNotification } from '@/composables/useNotification'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStillMounted } from '@/composables/useStillMounted'
 import i18n from '@/locales'
@@ -17,10 +17,10 @@ interface ClosablePeriod {
 export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown) {
   const store = usePeriodClosingStore()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const { messages, run, clear: clearMessages } = useServerErrors()
   const closeErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  const opening = useLatestOpening()
+  const opening = usePending().dismissible()
 
   const target = ref<{ invoice: ClosingInvoiceView; period: ClosablePeriod } | null>(null)
   const card = ref<CardView | null>(null)
@@ -46,7 +46,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   }
 
   function close() {
-    opening.discard()
+    opening.dismiss()
     target.value = null
   }
 
@@ -80,6 +80,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
 
   return {
     messages,
+    clearMessages,
     closeMessages: closeErrors.messages,
     target,
     purchases,

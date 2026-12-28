@@ -655,7 +655,7 @@ onMounted(async () => {
         :total="selection.total.value"
         :loading="loading"
         @clear="selection.clear()"
-        @pay="batch.openDialog()"
+        @pay="batch.openDialog(selection.selectedMovements.value.map(({ id }) => id))"
       />
     </div>
     <AdvancedFiltersSheet

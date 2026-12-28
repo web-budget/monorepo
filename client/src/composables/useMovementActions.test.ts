@@ -160,3 +160,30 @@ describe('useMovementActions', () => {
     expect(isHandled(failure)).toBe(true)
   })
 })
+
+describe('useMovementActions late messages', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it.each([
+    [
+      'the payment',
+      (actions: ReturnType<typeof setup>['actions']) => actions.openPay(movementOf('m-1')),
+    ],
+    [
+      'the value to inform',
+      (actions: ReturnType<typeof setup>['actions']) => actions.openInformValue(movementOf('m-1')),
+    ],
+  ])('drops them when %s is opened again', async (_, reopen) => {
+    const { actions, late, paid } = await payThenOpenAnother()
+    late.reject(problem(500))
+    await paid
+    expect(actions.messages.value).toHaveLength(1)
+
+    reopen(actions)
+
+    expect(actions.messages.value).toEqual([])
+  })
+})

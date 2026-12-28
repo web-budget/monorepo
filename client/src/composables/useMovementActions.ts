@@ -1,6 +1,6 @@
 import { ref } from 'vue'
-import { useLatestOpening } from '@/composables/useLatestOpening'
 import { useNotification } from '@/composables/useNotification'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStillMounted } from '@/composables/useStillMounted'
 import { movementsApi } from '@/api/movements'
@@ -24,7 +24,7 @@ export function useMovementActions(
 ) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const { messages, run, clear: clearMessages } = useServerErrors()
   const payErrors = useServerErrors()
   const undoErrors = useServerErrors()
   const informValueErrors = useServerErrors()
@@ -34,16 +34,17 @@ export function useMovementActions(
   const informValueTarget = ref<MovementTarget | null>(null)
   let informValueOpening = 0
   const stillMounted = useStillMounted()
-  const dialogs = useLatestOpening()
+  const dialogs = usePending().dismissible()
 
   function openPay(target: MovementTarget) {
-    dialogs.discard()
+    dialogs.dismiss()
+    clearMessages()
     payErrors.clear()
     payTarget.value = target
   }
 
   function closePay() {
-    dialogs.discard()
+    dialogs.dismiss()
     payTarget.value = null
   }
 
@@ -109,8 +110,9 @@ export function useMovementActions(
   }
 
   function openInformValue(target: MovementTarget) {
-    dialogs.discard()
+    dialogs.dismiss()
     informValueOpening++
+    clearMessages()
     informValueErrors.clear()
     informValueTarget.value = target
   }
@@ -155,7 +157,7 @@ export function useMovementActions(
   }
 
   function closeUndo() {
-    dialogs.discard()
+    dialogs.dismiss()
     undoTarget.value = null
   }
 
@@ -175,6 +177,7 @@ export function useMovementActions(
 
   return {
     messages,
+    clearMessages,
     payMessages: payErrors.messages,
     undoMessages: undoErrors.messages,
     informValueMessages: informValueErrors.messages,

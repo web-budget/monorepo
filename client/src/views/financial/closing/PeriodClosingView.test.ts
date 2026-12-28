@@ -1738,6 +1738,59 @@ describe('PeriodClosingView answers that arrive late', () => {
     expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(readings)
   })
 
+  it('drops the late message of a move when moving again', async () => {
+    const { wrapper, late, dialog } = await moveThenOpenAnother()
+    late.reject(problem(500))
+    await settle()
+
+    dialog().vm.$emit('close')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button')
+      .find((button) => button.text() === 'Mover')!
+      .trigger('click')
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it.each(['the payment', 'the batch'])(
+    'drops the late message of %s when another period is chosen',
+    async (what) => {
+      const late = deferred<never>()
+      vi.mocked(movementsApi.pay).mockReturnValue(late.promise)
+      vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+      const { wrapper, router } = await render()
+      if (what === 'the batch') {
+        await rowOf(wrapper, 'Conta de luz').get('[role="checkbox"]').trigger('click')
+        wrapper.getComponent({ name: 'SelectionBar' }).vm.$emit('pay')
+        await flushPromises()
+        const batch = wrapper.getComponent(BatchPaymentDialog)
+        batch.vm.$emit(
+          'pay',
+          { wallet: 'w-1', paidOn: '2026-11-21', movements: [{ id: 'm-1', discount: 0 }] },
+          { receiving: false, total: 100 },
+        )
+        batch.vm.$emit('close')
+      } else {
+        await rowOf(wrapper, 'Conta de luz')
+          .findAll('button')
+          .find((button) => button.text() === 'Pagar')!
+          .trigger('click')
+        await flushPromises()
+        const dialog = wrapper.getComponent(PayMovementDialog)
+        dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+        dialog.vm.$emit('close')
+      }
+      late.reject(problem(500))
+      await settle()
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+
+      await router.push('/financial/closing?period=p-11')
+      await settle()
+
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    },
+  )
+
   it('keeps what was picked while a batch was being paid and names the failed one', async () => {
     const late = deferred<never[]>()
     vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)

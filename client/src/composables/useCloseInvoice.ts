@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
 import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
-import { useLatestOpening } from '@/composables/useLatestOpening'
 import { useNotification } from '@/composables/useNotification'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStillMounted } from '@/composables/useStillMounted'
 import i18n from '@/locales'
@@ -17,7 +17,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   const { messages, run } = useServerErrors()
   const closeErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  const opening = useLatestOpening()
+  const opening = usePending().dismissible()
 
   const target = ref<InvoiceView | null>(null)
   const card = ref<CardView | null>(null)
@@ -58,7 +58,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   }
 
   function cancel() {
-    opening.discard()
+    opening.dismiss()
     target.value = null
   }
 

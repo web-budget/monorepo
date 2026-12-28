@@ -1453,6 +1453,21 @@ describe('StatementView', () => {
       expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(true)
     })
 
+    it('shows the balance as soon as the wallets are read, whatever the periods do', async () => {
+      serve()
+      vi.mocked(financialPeriodsApi.findAll).mockReturnValue(new Promise(() => {}))
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement?wallet=w-1',
+        extraRoutes,
+      )
+
+      expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(false)
+    })
+
     it('keeps the dialog open and shows the error when the reconciliation fails', async () => {
       vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(
         problem(400, { error: 'reconciliation-without-difference' }),

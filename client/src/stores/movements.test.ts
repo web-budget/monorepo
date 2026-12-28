@@ -179,6 +179,17 @@ describe('useMovementsStore', () => {
     expect(store.movement?.status).toBe('OPEN')
   })
 
+  it('leaves the movement on the screen when another one answers', async () => {
+    vi.mocked(movementsApi.findById).mockResolvedValue({ ...view, id: 'm-2' })
+    vi.mocked(movementsApi.pay).mockResolvedValue({ ...view, status: 'PAID' })
+    const store = useMovementsStore()
+    await store.findOne('m-2')
+
+    await store.pay('m-1', { wallet: 'w-1' })
+
+    expect(store.movement?.id).toBe('m-2')
+  })
+
   it('finds the card a recurring movement suggests, if any', async () => {
     const store = useMovementsStore()
     vi.mocked(movementsApi.findById).mockResolvedValueOnce({

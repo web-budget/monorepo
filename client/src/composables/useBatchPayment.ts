@@ -21,14 +21,14 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
   const errors = useServerErrors()
   const lateErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  let opening = 0
+  let openedFor = ''
 
   const open = ref(false)
   const refusals = ref<Record<string, string>>({})
   const refusedCount = computed(() => Object.keys(refusals.value).length)
 
-  function openDialog() {
-    opening++
+  function openDialog(ids: string[]) {
+    openedFor = [...ids].sort().join()
     errors.clear()
     lateErrors.clear()
     refusals.value = {}
@@ -36,7 +36,7 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
   }
 
   function close() {
-    opening++
+    openedFor = ''
     open.value = false
   }
 
@@ -71,16 +71,16 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
   async function payAll(form: BatchPaymentForm, summary: BatchPaymentSummary) {
     refusals.value = {}
     errors.clear()
-    const paying = opening
+    const paying = openedFor
     try {
       await store.payAll(form)
     } catch (error) {
       if (stillMounted()) {
-        await tellFailure(error, form.movements.length, paying === opening)
+        await tellFailure(error, form.movements.length, paying === openedFor)
       }
       return
     }
-    if (paying === opening) {
+    if (paying === openedFor) {
       close()
     }
     const count = form.movements.length
@@ -109,6 +109,7 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
     open,
     messages: errors.messages,
     lateMessages: lateErrors.messages,
+    clearLate: lateErrors.clear,
     refusals,
     refusedCount,
     loading: computed(() => store.loading),

@@ -92,12 +92,12 @@ const readingBalances = ref(true)
 
 const ready = optionErrors
   .run(async () => {
-    await Promise.all([activeWallets.load('ALL'), options.loadPeriods()])
+    const balances = activeWallets.load('ALL').finally(() => {
+      readingBalances.value = false
+    })
+    await Promise.all([balances, options.loadPeriods()])
   })
-  .then(() => {
-    readingBalances.value = false
-    applyDefaultWallet()
-  })
+  .then(applyDefaultWallet)
 
 function applyDefaultWallet() {
   if (filters.value.wallet !== undefined) {

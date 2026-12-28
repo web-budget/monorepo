@@ -161,6 +161,9 @@ async function choose(id: string) {
   }
   closeDialogs()
   lateErrors.clear()
+  actions.clearMessages()
+  batch.clearLate()
+  closeInvoice.clearMessages()
   selection.clear()
   pagination.reset()
   selectedId.value = id
@@ -275,6 +278,7 @@ function toneOf(movement: MovementListView) {
 }
 
 function openMove(movement: MovementListView) {
+  lateErrors.clear()
   moveErrors.messages.value = []
   moving.value = movement
 }
@@ -607,7 +611,7 @@ function createPeriod() {
           :total="selection.total.value"
           :loading="loading || batch.loading.value"
           @clear="selection.clear()"
-          @pay="batch.openDialog()"
+          @pay="batch.openDialog(selection.selectedMovements.value.map(({ id }) => id))"
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
           <div v-if="!summary" class="grid gap-3 px-5 py-4" data-slot="invoices-loading">
