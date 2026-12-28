@@ -450,7 +450,8 @@ describe('FinancialPeriodDetailView', () => {
       'financial-period-with-undoable-imports',
       'O período tem importação que ainda pode ser desfeita.',
     ],
-  ])('keeps the dialog open and explains the refusal %s', async (code, message) => {
+    ['financial-period-not-open', 'O período financeiro não está aberto'],
+  ])('explains the refusal %s and offers only to close', async (code, message) => {
     serveNoMovements()
     vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
     vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
@@ -471,12 +472,39 @@ describe('FinancialPeriodDetailView', () => {
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
     expect(toast.success).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
+    expect(dialogButton('Excluir')).toBeUndefined()
+    expect(dialogButton('Cancelar')).toBeUndefined()
+    expect(document.body.querySelector('[role="dialog"]')!.textContent).not.toContain(
+      'também serão excluídas',
+    )
 
-    dialogButton('Cancelar').click()
+    dialogButton('Fechar').click()
     await flushPromises()
     await deleteButton(wrapper)!.trigger('click')
     await flushPromises()
     expect(document.body.querySelector('[role="dialog"] [data-slot="server-error"]')).toBeNull()
+    expect(dialogButton('Excluir')).toBeDefined()
+  })
+
+  it.each([
+    ['the server fails', 500, {}],
+    ['the demonstration refuses it', 403, { error: 'demo_mode' }],
+  ])('keeps offering to delete when %s', async (_, status, body) => {
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    vi.mocked(financialPeriodsApi.remove).mockRejectedValue(problem(status, body))
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    dialogButton('Excluir').click()
+    await flushPromises()
+
+    expect(dialogButton('Excluir')).toBeDefined()
+    expect(dialogButton('Cancelar')).toBeDefined()
   })
 
   it('disables the removal of a period that is not the latest, saying why', async () => {

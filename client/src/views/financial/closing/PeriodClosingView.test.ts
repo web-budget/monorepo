@@ -1758,9 +1758,7 @@ describe('PeriodClosingView answers that arrive late', () => {
     late.resolve([])
     await settle()
 
-    expect(batch.props('movements').map((movement: MovementListView) => movement.id)).toEqual([
-      'm-3',
-    ])
+    expect(batch.props('movements').map((movement: { id: string }) => movement.id)).toEqual(['m-3'])
   })
 
   it('does not touch the address after the screen was left', async () => {

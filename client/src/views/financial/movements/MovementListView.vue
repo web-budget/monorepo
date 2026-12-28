@@ -47,6 +47,7 @@ import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions
 import { useMovementSelection } from '@/composables/useMovementSelection'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
 import { MOVEMENT_ADVANCED_KEYS, MOVEMENT_FILTER_KEYS, useMovementsStore } from '@/stores/movements'
 import { choicesOfCostCenters, choicesByName, choicesOfPeriods } from '@/utils/choices'
@@ -100,6 +101,7 @@ void optionErrors.run(() =>
     filterOptions.loadClassifications(),
   ]),
 )
+const stillMounted = useStillMounted()
 const periodsReady = periodsRequest.catch(markHandled).then(openDefaultPeriod)
 
 function applyDefaultPeriod(): boolean {
@@ -111,6 +113,9 @@ function applyDefaultPeriod(): boolean {
 }
 
 function openDefaultPeriod(): boolean {
+  if (!stillMounted()) {
+    return false
+  }
   const applied = applyDefaultPeriod()
   if (applied) {
     void router.replace({ query: { ...route.query, period: defaultPeriodId.value } })
@@ -120,7 +125,9 @@ function openDefaultPeriod(): boolean {
 
 async function findAll() {
   await periodsReady
-  await store.findAll()
+  if (stillMounted()) {
+    await store.findAll()
+  }
 }
 
 const {
@@ -155,6 +162,7 @@ const {
   remove: async (id: string) => {
     await store.remove(id)
     selection.remove(id)
+    void loadResult()
   },
   extra: {
     keys: MOVEMENT_FILTER_KEYS,
@@ -378,7 +386,7 @@ watch(() => filters.value.period, loadResult)
 
 onMounted(async () => {
   const defaulted = await periodsReady
-  if (!defaulted) {
+  if (!defaulted && stillMounted()) {
     await loadResult()
   }
 })

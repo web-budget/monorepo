@@ -487,7 +487,8 @@
     "clear-selection": "Limpar seleção",
     "combobox": {
       "loading": "Carregando…"
-    }
+    },
+    "close": "Fechar"
   },
   "notification": {
     "success": "Sucesso!",

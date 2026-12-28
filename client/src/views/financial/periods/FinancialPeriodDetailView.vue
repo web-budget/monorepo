@@ -225,6 +225,7 @@ onMounted(loadExtras)
     :undoable-imports="financialPeriod?.undoableImports ?? 0"
     :loading="deletion.loading.value"
     :messages="deletion.messages.value"
+    :refused="deletion.refused.value"
     @close="deletion.close()"
     @confirm="deletion.confirm()"
     @view-movements="viewMovements()"
