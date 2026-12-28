@@ -122,6 +122,7 @@ async function list() {
 }
 
 let summarizedCut = ''
+const outdatedBalances = ref(false)
 
 function currentCut() {
   return JSON.stringify([pageRequest.value.status, pageRequest.value.filterText, filters.value])
@@ -140,9 +141,17 @@ async function show(...loads: (() => Promise<void>)[]) {
   await ready
   writeRoute()
   if (filters.value.wallet !== undefined) {
-    await Promise.all(loads.map((load) => load()))
+    const pending = outdatedBalances.value ? [...loads, readWallets] : loads
+    await Promise.all(pending.map((load) => load()))
   }
   initializing.value = false
+}
+
+async function readWallets() {
+  await actionErrors.run(async () => {
+    await activeWallets.load('ALL')
+    outdatedBalances.value = false
+  })
 }
 
 function reload() {
@@ -158,7 +167,6 @@ onMounted(reload)
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
 )
-const outdatedBalances = ref(false)
 const balance = computed(() =>
   outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
 )
@@ -398,13 +406,7 @@ function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) 
 
 const reconciliation = useReconciliation(async () => {
   outdatedBalances.value = true
-  await Promise.all([
-    reload(),
-    actionErrors.run(async () => {
-      await activeWallets.load('ALL')
-      outdatedBalances.value = false
-    }),
-  ])
+  await reload()
 })
 </script>
 
