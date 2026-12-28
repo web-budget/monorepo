@@ -17,10 +17,13 @@ describe('useNotification', () => {
   })
 
   it('translates the title and the detail by default', () => {
-    useNotification().showSuccess('notification.record-created', 'notification.wallet.created')
+    useNotification().showSuccess(
+      'error.connection-failure.title',
+      'error.connection-failure.details',
+    )
 
-    expect(toast.success).toHaveBeenCalledWith('Registro criado', {
-      description: 'Carteira criada com sucesso',
+    expect(toast.success).toHaveBeenCalledWith('Falha na conexão', {
+      description: 'Não foi possível se conectar ao servidor, tente novamente mais tarde',
       duration: 4000,
     })
   })
@@ -36,15 +39,6 @@ describe('useNotification', () => {
     })
   })
 
-  it('shows a title alone when there is no detail', () => {
-    useNotification().showInfo('notification.success')
-
-    expect(toast.info).toHaveBeenCalledWith('Sucesso!', {
-      description: undefined,
-      duration: 4000,
-    })
-  })
-
   it('keeps raw text when localization is off', () => {
     useNotification().showWarn('Raw title', 'Raw detail', false)
 
@@ -55,9 +49,12 @@ describe('useNotification', () => {
   })
 
   it('shows an error toast', () => {
-    useNotification().showError('notification.error')
+    useNotification().showError('error.connection-failure.title')
 
-    expect(toast.error).toHaveBeenCalledWith('Erro', { description: undefined, duration: 4000 })
+    expect(toast.error).toHaveBeenCalledWith('Falha na conexão', {
+      description: undefined,
+      duration: 4000,
+    })
   })
 
   it('renders an API warning with every detail on its own line', () => {

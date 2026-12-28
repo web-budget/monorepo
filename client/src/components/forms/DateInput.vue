@@ -16,10 +16,9 @@ const props = withDefaults(
   defineProps<{
     modelValue: string
     disabled?: boolean
-    class?: string
     showError?: boolean
   }>(),
-  { disabled: false, class: undefined, showError: false },
+  { disabled: false, showError: false },
 )
 
 const emit = defineEmits<{
@@ -90,7 +89,7 @@ function pick(value: DateValue | undefined) {
 </script>
 
 <template>
-  <div :class="['relative', props.class]" data-slot="date-input">
+  <div class="relative" data-slot="date-input">
     <Input
       v-bind="$attrs"
       :model-value="text"

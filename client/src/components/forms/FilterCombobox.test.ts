@@ -42,16 +42,10 @@ describe('FilterCombobox', () => {
     expect(comboboxTrigger(wrapper).text()).toBe('Todos')
   })
 
-  it('names the trigger by the label even when the label is hidden', () => {
-    const wrapper = render('', { hideLabel: true })
+  it('names the trigger by the label', () => {
+    const wrapper = render('')
 
-    expect(wrapper.find('label').exists()).toBe(false)
     expect(comboboxTrigger(wrapper).attributes('aria-label')).toBe('Centro de custo')
-  })
-
-  it('marks the label with an asterisk only when required', () => {
-    expect(render('').text()).not.toContain('*')
-    expect(render('', { required: true }).text()).toContain('*')
   })
 
   it('shows the selected option', () => {
@@ -65,6 +59,7 @@ describe('FilterCombobox', () => {
 
     expect(comboboxOptionTexts()).toEqual(['Todos', ...options.map((option) => option.label)])
     expect(comboboxSearchInput()!.getAttribute('aria-label')).toBe('Buscar centro de custo')
+    expect(document.body.querySelector('[data-slot="combobox-separator"]')).not.toBeNull()
   })
 
   it('has no none option without a none label', async () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useSlots, type HTMLAttributes } from 'vue'
+import { computed, useSlots } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -10,9 +10,7 @@ const props = defineProps<{
   tone?: 'income' | 'expense'
   signed?: boolean
   glued?: boolean
-  zeroIfNull?: boolean
   note?: string
-  class?: HTMLAttributes['class']
 }>()
 
 const slots = useSlots()
@@ -21,13 +19,7 @@ const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
 
 <template>
   <Card
-    :class="
-      cn(
-        '@container grid content-start gap-1 p-4',
-        'max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0 max-md:min-h-14.5 max-md:px-3.5 max-md:py-3',
-        props.class,
-      )
-    "
+    class="@container grid content-start gap-1 p-4 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0 max-md:min-h-14.5 max-md:px-3.5 max-md:py-3"
   >
     <span
       :class="
@@ -45,13 +37,7 @@ const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
       data-slot="summary-value"
     >
       <slot name="value">
-        <CurrencyDisplay
-          :value="value ?? null"
-          :tone="tone"
-          :signed="signed"
-          :glued="glued"
-          :zero-if-null="zeroIfNull"
-        />
+        <CurrencyDisplay :value="value ?? null" :tone="tone" :signed="signed" :glued="glued" />
       </slot>
     </span>
     <span

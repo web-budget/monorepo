@@ -35,10 +35,6 @@ export function useConfirmDialog() {
     })
   }
 
-  function confirmDelete(): Promise<boolean> {
-    return confirm({ destructive: true })
-  }
-
   function confirmRemoval(entity: string, name: string): Promise<boolean> {
     const { t } = i18n.global
     return confirm({
@@ -64,7 +60,6 @@ export function useConfirmDialog() {
   return {
     state: readonly(state),
     confirm,
-    confirmDelete,
     confirmRemoval,
     confirmDiscard,
     accept: () => settle(true),

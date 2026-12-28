@@ -16,20 +16,16 @@ withDefaults(
   defineProps<{
     name: string
     label: string
-    disabled?: boolean
     required?: boolean
     hint?: string
     placeholder?: string
     signed?: boolean
-    class?: string
   }>(),
   {
-    disabled: false,
     required: false,
     hint: undefined,
     placeholder: undefined,
     signed: false,
-    class: undefined,
   },
 )
 
@@ -101,7 +97,7 @@ function readInput(
     :name="name"
     :validate-on-model-update="false"
   >
-    <FormItem :class="$props.class">
+    <FormItem>
       <FormLabel :required="required">{{ label }}</FormLabel>
       <div
         data-slot="input-group"
@@ -110,7 +106,6 @@ function readInput(
             'border-input bg-card flex h-9 w-full min-w-0 items-center overflow-hidden rounded-md border text-sm shadow-xs transition-[color,box-shadow]',
             'focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-[3px]',
             'has-[input[aria-invalid=true]]:border-destructive',
-            disabled && 'cursor-not-allowed opacity-50',
           )
         "
       >
@@ -128,8 +123,7 @@ function readInput(
             data-slot="input"
             :value="signed ? show(value) : format(value)"
             :placeholder="placeholder"
-            :disabled="disabled"
-            class="h-full min-w-0 flex-1 bg-transparent px-3 placeholder:text-muted-foreground text-right font-mono tabular-nums outline-none disabled:cursor-not-allowed"
+            class="h-full min-w-0 flex-1 bg-transparent px-3 placeholder:text-muted-foreground text-right font-mono tabular-nums outline-none"
             @input="readInput($event, value, handleChange, errors.length > 0, signed)"
             @blur="handleBlur"
           />

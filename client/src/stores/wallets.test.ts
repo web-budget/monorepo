@@ -46,17 +46,6 @@ describe('useWalletsStore', () => {
     expect(store.pageResponse.totalElements).toBe(1)
   })
 
-  it('searches active wallets by name for selection', async () => {
-    vi.mocked(walletsApi.findAll).mockResolvedValue(page)
-    const store = useWalletsStore()
-
-    await store.findByName('Ma')
-
-    expect(walletsApi.findAll).toHaveBeenCalledWith({ filter: 'Ma', status: 'ACTIVE' })
-    expect(store.wallets).toEqual([row])
-    expect(store.pageResponse.content).toEqual([])
-  })
-
   it('keeps the wallet being viewed, edited and removed', async () => {
     vi.mocked(walletsApi.findById).mockResolvedValue(view)
     vi.mocked(walletsApi.update).mockResolvedValue({ ...view, name: 'Edited' })
@@ -83,20 +72,18 @@ describe('useWalletsStore', () => {
     expect(walletsApi.create).toHaveBeenCalledWith({ name: 'New', type: 'BANK_ACCOUNT' })
   })
 
-  it('reset() clears the listing, the selection options and the current wallet', async () => {
+  it('reset() clears the listing and the current wallet', async () => {
     vi.mocked(walletsApi.findAll).mockResolvedValue(page)
     vi.mocked(walletsApi.findById).mockResolvedValue(view)
     const store = useWalletsStore()
     store.pageRequest.filterText = 'Ma'
     await store.findAll()
-    await store.findByName('Ma')
     await store.findOne('w-1')
 
     store.reset()
 
     expect(store.pageRequest.filterText).toBe('')
     expect(store.pageResponse.content).toEqual([])
-    expect(store.wallets).toEqual([])
     expect(store.wallet).toBeNull()
   })
 

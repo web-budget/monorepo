@@ -6,5 +6,3 @@ export const forgotPasswordSchema = z.object({
 })
 
 export const forgotPasswordFormSchema = toTypedSchema(forgotPasswordSchema)
-
-export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>

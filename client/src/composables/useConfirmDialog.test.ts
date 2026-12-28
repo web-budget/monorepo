@@ -30,16 +30,6 @@ describe('useConfirmDialog', () => {
     expect(dialog.state.open).toBe(false)
   })
 
-  it('asks for a destructive confirmation on confirmDelete', async () => {
-    const dialog = useConfirmDialog()
-
-    const result = dialog.confirmDelete()
-
-    expect(dialog.state.options.destructive).toBe(true)
-    dialog.accept()
-    expect(await result).toBe(true)
-  })
-
   it('cancels a pending confirmation when a new one is requested', async () => {
     const dialog = useConfirmDialog()
 

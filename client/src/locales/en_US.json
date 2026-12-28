@@ -430,9 +430,7 @@
     "financial-cards": "Cards",
     "financial-period": "Period",
     "registration-money": "Money",
-    "registration-organization": "Organization",
-    "home": "Home",
-    "sections": "Sections"
+    "registration-organization": "Organization"
   },
   "module-home": {
     "description": {
@@ -468,10 +466,7 @@
     }
   },
   "action-button": {
-    "delete": "Delete",
-    "edit": "Edit",
     "go-home": "Go to home",
-    "go-login": "Go to sign in",
     "try-again": "Try again"
   },
   "form": {
@@ -483,7 +478,6 @@
     "back": "Back",
     "yes": "Yes",
     "no": "No",
-    "recover": "Recover",
     "clear-selection": "Clear selection",
     "combobox": {
       "loading": "Loading…"
@@ -491,53 +485,14 @@
   },
   "notification": {
     "success": "Success!",
-    "error": "Error",
     "confirm-delete": "Confirm the deletion of the record?",
-    "record-deleted": "Record deleted",
-    "record-created": "Record created",
-    "record-updated": "Record updated",
-    "cost-center": {
-      "deleted": "Cost center deleted successfully",
-      "created": "Cost center created successfully",
-      "updated": "Cost center updated successfully"
-    },
-    "wallet": {
-      "deleted": "Wallet deleted successfully",
-      "created": "Wallet created successfully",
-      "updated": "Wallet updated successfully"
-    },
-    "card": {
-      "deleted": "Card deleted successfully",
-      "created": "Card created successfully",
-      "updated": "Card updated successfully"
-    },
-    "financial-period": {
-      "deleted": "Financial period deleted successfully",
-      "created": "Financial period created successfully",
-      "updated": "Financial period updated successfully"
-    },
-    "classification": {
-      "deleted": "Classification deleted successfully",
-      "created": "Classification created successfully",
-      "updated": "Classification updated successfully"
-    },
-    "user": {
-      "deleted": "User deleted successfully",
-      "created": "User created successfully",
-      "updated": "User updated successfully"
-    },
-    "forgot-password": {
-      "requested": "Request sent, wait for the recovery email"
-    },
     "recover-password": {
-      "success": "Password recovered, sign in to continue",
-      "error": "Failed to recover the password, invalid or expired token"
+      "success": "Password recovered, sign in to continue"
     }
   },
   "search-control": {
     "field": "Search field",
     "actions": {
-      "new": "New",
       "search": "Search",
       "clear": "Clear filter",
       "reset": "Clear"
@@ -574,12 +529,9 @@
       "loading": "Loading..."
     },
     "columns": {
-      "actions": "Actions",
-      "status": "Status"
+      "actions": "Actions"
     },
     "footer": {
-      "until": " to ",
-      "total": ", total ",
       "range": "{first}–{last} of {total}",
       "range-noun": "{first}–{last} of {total} {noun}"
     },
@@ -591,10 +543,6 @@
       "last": "Last page",
       "page": "Page {page}",
       "more-pages": "More pages"
-    },
-    "sort": {
-      "ascending": "Sort ascending",
-      "descending": "Sort descending"
     }
   },
   "status": {
@@ -977,7 +925,6 @@
       "title-new": "New recurring movement",
       "title-editing": "Editing recurring movement",
       "detailing": "Viewing",
-      "type": "Type",
       "name": "Name",
       "value": "Value",
       "suggested-value": "Suggested value",
@@ -1496,16 +1443,12 @@
       "value": "Total (R$)",
       "status": "Status",
       "purchases": "Purchases",
-      "due-date": "Due date",
-      "actions": "Actions"
+      "due-date": "Due date"
     },
     "status": {
       "OPEN": "Open",
       "CLOSED": "Closed",
       "PAID": "Paid"
-    },
-    "sections": {
-      "purchases": "Purchases"
     },
     "purchases": {
       "date": "Date",
@@ -1662,7 +1605,6 @@
       "detailing": "Viewing",
       "title-new": "New wallet",
       "title-editing": "Edit wallet",
-      "deleting": "Deleting wallet",
       "name": "Name",
       "description": "Description",
       "type": "Type",
@@ -1930,14 +1872,11 @@
       "new": "Creating",
       "editing": "Editing",
       "detailing": "Viewing",
-      "deleting": "Deleting card",
       "name": "Name",
       "flag": "Network",
       "last-four-digits": "Last 4 digits",
       "wallet": "Wallet that pays the invoice",
       "invoice-payment-day": "Invoice payment day",
-      "wallet-search-empty": "No wallets found",
-      "wallet-search-placeholder": "Type the name",
       "active-label": "Active",
       "active-hint": "Deactivate to keep it out of new entries",
       "title-new": "New card",
@@ -2018,7 +1957,6 @@
       "detailing": "Viewing",
       "title-new": "New period",
       "title-editing": "Edit name and goals",
-      "deleting": "Deleting financial period",
       "name": "Name",
       "starting-at": "Start date",
       "ending-at": "End date",
@@ -2026,11 +1964,6 @@
       "revenues-goal": "Revenue goal",
       "name-example": "E.g.: January 2027",
       "status": "Status"
-    },
-    "errors": {
-      "overlapping-dates": "The start and end dates overlap with another existing financial period",
-      "invalid-dates": "The start and end dates are invalid",
-      "period-not-open": "The financial period is not open and cannot be changed or deleted"
     },
     "list": {
       "description": "Date ranges for postings.",
@@ -2072,8 +2005,7 @@
     "result": {
       "revenues": "Revenues",
       "expenses": "Expenses",
-      "result": "Result",
-      "provisional": "provisional"
+      "result": "Result"
     },
     "actions": {
       "view-movements": "View movements"
@@ -2114,7 +2046,6 @@
       "detailing": "Viewing",
       "title-new": "New classification",
       "title-editing": "Edit classification",
-      "deleting": "Deleting classification",
       "name": "Name",
       "description": "Description",
       "type": "Type",
@@ -2166,7 +2097,6 @@
       "detailing": "Viewing",
       "title-new": "New cost center",
       "title-editing": "Edit cost center",
-      "deleting": "Deleting cost center",
       "name": "Name",
       "description": "Description",
       "income-budget": "Income budget",
@@ -2211,8 +2141,6 @@
     "toggle-menu": "Toggle side menu",
     "main-menu": "Sections",
     "user-menu": "User menu",
-    "dark-theme": "Dark theme",
-    "light-theme": "Light theme",
     "logout": "Sign out",
     "account": "My account",
     "breadcrumb": "Breadcrumb",
@@ -2418,13 +2346,11 @@
       "editing": "Editing",
       "detailing": "Viewing",
       "name": "Name",
-      "type": "Type",
       "value": "Value",
       "due-date": "Due date",
       "due-date-hint": "Empty means today.",
       "period": "Period",
       "cost-center": "Cost center",
-      "classification": "Classification",
       "paid": "Post as already paid",
       "paid-income": "Post as already received",
       "paid-on": "Payment date",
@@ -2702,8 +2628,7 @@
       "name": "Entry",
       "value": "Value (R$)",
       "previous-balance": "Previous balance",
-      "resulting-balance": "Current balance",
-      "reference": "Origin"
+      "resulting-balance": "Current balance"
     },
     "open-origin": "Open the origin of {name}",
     "open-reconciliation": "Open the reconciliation of {name}",
@@ -2756,11 +2681,9 @@
       "compartment-withdrawal": "Withdrawn from {name}"
     },
     "free-balance": "Free balance",
-    "total-label": "Total",
-    "open-compartment": "Open the piggy bank {name}"
+    "total-label": "Total"
   },
   "card-purchase": {
-    "title": "Card purchases",
     "menu": "Card purchases",
     "form": {
       "new": "Posting",

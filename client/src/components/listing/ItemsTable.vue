@@ -101,8 +101,6 @@ defineSlots<{
   actions?(props: { item: T }): unknown
   'before-cards'?(): unknown
   'before-title'?(props: { item: T }): unknown
-  'after-cards'?(): unknown
-  'table-footer'?(): unknown
   'header-actions'?(): unknown
   'before-body'?(): unknown
   'empty-action'?(): unknown
@@ -357,7 +355,6 @@ function toggleSort(field: string) {
             </TableRow>
           </template>
         </TableBody>
-        <slot name="table-footer" />
       </Table>
     </Card>
 
@@ -474,7 +471,6 @@ function toggleSort(field: string) {
           </span>
         </div>
       </div>
-      <slot name="after-cards" />
     </Card>
 
     <div v-else class="grid gap-2" data-slot="items-cards">
