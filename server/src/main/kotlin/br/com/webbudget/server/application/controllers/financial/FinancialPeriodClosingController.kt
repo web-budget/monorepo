@@ -1,11 +1,13 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.application.mappers.financial.MovementMapper
+import br.com.webbudget.server.application.mappers.financial.PeriodResultMapper
 import br.com.webbudget.server.application.payloads.financial.ClosingSummaryView
 import br.com.webbudget.server.application.payloads.financial.FinancialPeriodResultView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.entities.financial.FinancialPeriodResult
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.ClosingSummaryService
 import br.com.webbudget.server.domain.services.financial.FinancialPeriodClosingService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import java.math.BigDecimal
 import java.util.UUID
 
 @RestController
@@ -24,6 +25,7 @@ import java.util.UUID
 @RequestMapping("/financial/financial-periods")
 class FinancialPeriodClosingController(
     private val movementMapper: MovementMapper,
+    private val periodResultMapper: PeriodResultMapper,
     private val closingSummaryService: ClosingSummaryService,
     private val financialPeriodClosingService: FinancialPeriodClosingService,
     private val movementReferenceRepository: MovementReferenceRepository
@@ -42,9 +44,7 @@ class FinancialPeriodClosingController(
 
         val periodResult = financialPeriodClosingService.close(findFinancialPeriod(id))
 
-        return ResponseEntity.ok(
-            FinancialPeriodResultView(periodResult.revenues, periodResult.expenses, periodResult.result, true, BigDecimal.ZERO, 0, BigDecimal.ZERO)
-        )
+        return ResponseEntity.ok(periodResultMapper.mapToView(FinancialPeriodResult.recorded(periodResult)))
     }
 
     @PatchMapping("/{id}/reopen")
@@ -56,5 +56,5 @@ class FinancialPeriodClosingController(
     }
 
     private fun findFinancialPeriod(id: UUID): FinancialPeriodReference =
-        movementReferenceRepository.findFinancialPeriod(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findFinancialPeriod(id).orNotFound()
 }

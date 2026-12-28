@@ -2,7 +2,7 @@ package br.com.webbudget.server.domain.services.financial
 
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.PeriodDashboard
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.PeriodDashboardRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ReportLineRepository
 import org.springframework.stereotype.Service
@@ -18,13 +18,12 @@ class PeriodDashboardService(
     private val reportLineRepository: ReportLineRepository
 ) {
 
-    fun dashboard(financialPeriod: UUID?): PeriodDashboard {
+    fun dashboard(financialPeriod: UUID?, today: LocalDate): PeriodDashboard {
 
-        val today = LocalDate.now()
-        val currentPeriod = periodDashboardRepository.findCurrent(today) ?: throw ResourceNotFoundException()
+        val currentPeriod = periodDashboardRepository.findCurrent(today).orNotFound()
 
         val period = financialPeriod
-            ?.let { periodDashboardRepository.findByExternalId(it) ?: throw ResourceNotFoundException() }
+            ?.let { periodDashboardRepository.findByExternalId(it).orNotFound() }
             ?: currentPeriod
 
         val isCurrent = period.financialPeriod.id == currentPeriod.financialPeriod.id

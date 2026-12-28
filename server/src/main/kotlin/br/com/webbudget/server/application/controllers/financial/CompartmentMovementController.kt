@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.CompartmentMovementMapper
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementCreatedView
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementForm
@@ -8,7 +9,7 @@ import br.com.webbudget.server.application.payloads.financial.CompartmentMovemen
 import br.com.webbudget.server.application.payloads.financial.CompartmentReserveView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.CompartmentReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.CompartmentMovementService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.CompartmentMovementRepository
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -59,7 +59,7 @@ class CompartmentMovementController(
     ): ResponseEntity<CompartmentMovementPositionView> {
 
         val position = compartmentMovementRepository.findPosition(findCompartment(id, compartmentId).id, movementId, pageable)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         return ResponseEntity.ok(CompartmentMovementPositionView(position))
     }
@@ -75,10 +75,7 @@ class CompartmentMovementController(
 
         val result = compartmentMovementService.move(compartmentMovementMapper.mapToDomain(form, compartment))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{movementId}")
-            .buildAndExpand(result.movement.externalId)
-            .toUri()
+        val location = locationOf(result.movement.externalId)
 
         return ResponseEntity.status(HttpStatus.CREATED)
             .location(location)
@@ -90,5 +87,5 @@ class CompartmentMovementController(
         ResponseEntity.ok(CompartmentReserveView(compartmentRepository.sumReserveBalance()))
 
     private fun findCompartment(id: UUID, compartmentId: UUID): CompartmentReference =
-        movementReferenceRepository.findCompartment(id, compartmentId) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findCompartment(id, compartmentId).orNotFound()
 }

@@ -8,7 +8,7 @@ import br.com.webbudget.server.domain.entities.financial.RecurringLaunch
 import br.com.webbudget.server.domain.entities.financial.RecurringLaunchReport
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.entities.financial.SkippedRecurring
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.validators.OnLaunchExtraValidation
 import br.com.webbudget.server.domain.validators.OnLaunchValidation
 import br.com.webbudget.server.domain.validators.financial.RecurringLaunchPeriodValidator
@@ -46,7 +46,7 @@ class RecurringLaunchService(
         for (request in requests.distinctBy { it.recurringMovement }) {
 
             val recurringMovement = recurringMovementRepository.findByExternalId(request.recurringMovement)
-                ?: throw ResourceNotFoundException()
+                .orNotFound()
 
             val launch = RecurringLaunch(recurringMovement, request.value)
             launchValidators.forEach { it.validate(launch) }

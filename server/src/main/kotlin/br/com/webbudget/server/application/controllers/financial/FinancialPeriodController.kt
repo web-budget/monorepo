@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.RecurringMovementMapper
 import br.com.webbudget.server.application.mappers.registration.FinancialPeriodMapper
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodCountsView
@@ -12,7 +13,7 @@ import br.com.webbudget.server.application.payloads.registration.FinancialPeriod
 import br.com.webbudget.server.application.payloads.registration.FinancialPeriodView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.FinancialPeriodService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -29,7 +30,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -73,7 +73,7 @@ class FinancialPeriodController(
         financialPeriodRepository.findByExternalId(id)
             ?.let { financialPeriodMapper.mapToView(it, financialPeriodRepository.findLastClosedExternalId()) }
             ?.let { ResponseEntity.ok(it) }
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
     @GetMapping("/active")
     fun getActive(pageable: Pageable): ResponseEntity<PagedModel<FinancialPeriodView>> =
@@ -86,10 +86,7 @@ class FinancialPeriodController(
 
         val created = financialPeriodService.create(financialPeriodMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created.externalId)
-            .toUri()
+        val location = locationOf(created.externalId)
 
         val view = FinancialPeriodCreatedView(recurringMovementMapper.mapToView(created.recurringLaunch))
 
@@ -102,8 +99,7 @@ class FinancialPeriodController(
         @RequestBody @Valid form: FinancialPeriodUpdateForm
     ): ResponseEntity<FinancialPeriodView> {
 
-        val financialPeriod = financialPeriodRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val financialPeriod = findFinancialPeriod(id)
 
         financialPeriodMapper.mapToDomain(form, financialPeriod)
 
@@ -117,11 +113,12 @@ class FinancialPeriodController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val financialPeriod = financialPeriodRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val financialPeriod = findFinancialPeriod(id)
 
         financialPeriodService.delete(financialPeriod)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findFinancialPeriod(id: UUID) = financialPeriodRepository.findByExternalId(id).orNotFound()
 }

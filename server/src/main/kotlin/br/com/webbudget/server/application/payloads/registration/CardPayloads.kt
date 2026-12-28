@@ -49,16 +49,6 @@ data class CardView(
     val wallet: WalletListView? = null
 )
 
-data class CardListView(
-    val id: UUID,
-    val name: String,
-    val lastFourDigits: String,
-    val invoicePaymentDay: Int,
-    val active: Boolean,
-    val flag: String? = null,
-    val wallet: WalletListView? = null
-)
-
 data class CardFilter(
     val filter: String?,
     val status: StatusFilter?

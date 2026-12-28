@@ -53,7 +53,7 @@ data class UserApproveForm(
     val roles: List<String?>?
 )
 
-data class PasswordChangeForm(
+data class PasswordResetForm(
     @field:NotNull(message = IS_NULL)
     val temporary: Boolean,
     @field:NotBlank(message = IS_NULL_OR_BLANK)

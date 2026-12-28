@@ -2,9 +2,8 @@ package br.com.webbudget.server.application.mappers.financial
 
 import br.com.webbudget.server.application.payloads.financial.ImportBlockerView
 import br.com.webbudget.server.application.payloads.financial.ImportCandidateView
-import br.com.webbudget.server.application.payloads.financial.ImportLineCompartmentView
-import br.com.webbudget.server.application.payloads.financial.ImportWalletView
 import br.com.webbudget.server.application.payloads.financial.ImportIgnoreReasonView
+import br.com.webbudget.server.application.payloads.financial.ImportLineCompartmentView
 import br.com.webbudget.server.application.payloads.financial.ImportLineTotalsView
 import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateForm
 import br.com.webbudget.server.application.payloads.financial.ImportLineUpdateView
@@ -18,15 +17,10 @@ import br.com.webbudget.server.application.payloads.financial.ImportReimbursemen
 import br.com.webbudget.server.application.payloads.financial.ImportReimbursementView
 import br.com.webbudget.server.application.payloads.financial.ImportResultView
 import br.com.webbudget.server.application.payloads.financial.ImportView
+import br.com.webbudget.server.application.payloads.financial.ImportWalletView
 import br.com.webbudget.server.application.payloads.financial.ImportWarningsView
-import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
-import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
-import br.com.webbudget.server.application.payloads.financial.MovementFinancialPeriodView
-import br.com.webbudget.server.application.payloads.financial.PaymentCardView
-import br.com.webbudget.server.application.payloads.financial.PaymentWalletView
 import br.com.webbudget.server.domain.entities.financial.ClassificationReference
 import br.com.webbudget.server.domain.entities.financial.CostCenterReference
-import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
@@ -40,7 +34,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportReimbursement
 import br.com.webbudget.server.domain.entities.financial.ImportSummary
 import br.com.webbudget.server.domain.entities.financial.ImportTotals
 import br.com.webbudget.server.domain.entities.financial.WalletReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -55,9 +49,9 @@ class ImportMapper(
         id = import.externalId!!,
         fileName = import.fileName,
         target = import.target.name,
-        card = import.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
-        wallet = import.wallet?.let { PaymentWalletView(it.externalId, it.name) },
-        financialPeriod = mapToPeriodView(import.financialPeriod),
+        card = import.card?.toView(),
+        wallet = import.wallet?.toView(),
+        financialPeriod = import.financialPeriod.toView(LocalDate.now()),
         status = import.status.name,
         error = import.error,
         lines = lines,
@@ -71,9 +65,9 @@ class ImportMapper(
         id = import.externalId!!,
         fileName = import.fileName,
         target = import.target.name,
-        card = import.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
+        card = import.card?.toView(),
         wallet = import.wallet?.let { ImportWalletView(it.externalId, it.name, summary.compartmentCount) },
-        financialPeriod = mapToPeriodView(import.financialPeriod),
+        financialPeriod = import.financialPeriod.toView(LocalDate.now()),
         status = import.status.name,
         error = import.error,
         fileType = import.fileType?.name,
@@ -108,8 +102,8 @@ class ImportMapper(
         reimbursementDefaults = summary.reimbursementDefaults?.let {
             ImportReimbursementDefaultsView(
                 name = it.name,
-                costCenter = it.costCenter?.let { costCenter -> mapToCostCenterView(costCenter) },
-                classification = it.classification?.let { classification -> mapToClassificationView(classification) }
+                costCenter = it.costCenter?.toView(),
+                classification = it.classification?.toView()
             )
         }
     )
@@ -130,9 +124,9 @@ class ImportMapper(
         alreadyRegistered = line.alreadyRegistered,
         fromMemory = line.fromMemory,
         differentValue = line.differentValue,
-        costCenter = line.costCenter?.let { mapToCostCenterView(it) },
-        classification = line.classification?.let { mapToClassificationView(it) },
-        wallet = line.targetWallet?.let { PaymentWalletView(it.externalId, it.name) },
+        costCenter = line.costCenter?.toView(),
+        classification = line.classification?.toView(),
+        wallet = line.targetWallet?.toView(),
         compartment = line.targetCompartment?.let { ImportLineCompartmentView(it.externalId, it.name, it.balance) },
         compartmentMovement = line.createdCompartmentMovementExternalId,
         compartmentName = line.compartmentName,
@@ -154,9 +148,9 @@ class ImportMapper(
         name = candidate.name,
         value = candidate.value,
         date = candidate.date,
-        financialPeriod = candidate.financialPeriod?.let { mapToPeriodView(it) },
-        costCenter = candidate.costCenter?.let { mapToCostCenterView(it) },
-        classification = candidate.classification?.let { mapToClassificationView(it) },
+        financialPeriod = candidate.financialPeriod?.toView(LocalDate.now()),
+        costCenter = candidate.costCenter?.toView(),
+        classification = candidate.classification?.toView(),
         recurring = candidate.recurringId != null || candidate.kind == ImportCandidateKind.RECURRING,
         installment = candidate.installment,
         installments = candidate.installments
@@ -193,8 +187,8 @@ class ImportMapper(
             ImportReimbursementView(
                 name = reimbursement.name,
                 value = reimbursement.value,
-                costCenter = mapToCostCenterView(reimbursement.costCenter),
-                classification = mapToClassificationView(reimbursement.classification),
+                costCenter = reimbursement.costCenter.toView(),
+                classification = reimbursement.classification.toView(),
                 movement = summary.reimbursementMovement?.let { ImportReimbursementMovementView(it.externalId!!, it.status.name) },
                 state = reimbursementState(import, summary)
             )
@@ -222,27 +216,14 @@ class ImportMapper(
     }
 
     private fun findCostCenter(id: UUID): CostCenterReference =
-        movementReferenceRepository.findCostCenter(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findCostCenter(id).orNotFound()
 
     private fun findClassification(id: UUID): ClassificationReference =
-        movementReferenceRepository.findClassification(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findClassification(id).orNotFound()
 
     private fun findWallet(id: UUID): WalletReference =
-        movementReferenceRepository.findWallet(id) ?: throw ResourceNotFoundException()
+        movementReferenceRepository.findWallet(id).orNotFound()
 
     private fun findCompartment(id: UUID): ImportCompartment =
-        movementReferenceRepository.findImportCompartment(id) ?: throw ResourceNotFoundException()
-
-    private fun mapToCostCenterView(costCenter: CostCenterReference) =
-        MovementCostCenterView(costCenter.externalId, costCenter.name, costCenter.fullName)
-
-    private fun mapToClassificationView(classification: ClassificationReference) =
-        MovementClassificationView(classification.externalId, classification.name, classification.type.name)
-
-    private fun mapToPeriodView(period: FinancialPeriodReference) = MovementFinancialPeriodView(
-        id = period.externalId,
-        name = period.name,
-        status = period.status.name,
-        expired = period.isExpired(LocalDate.now())
-    )
+        movementReferenceRepository.findImportCompartment(id).orNotFound()
 }

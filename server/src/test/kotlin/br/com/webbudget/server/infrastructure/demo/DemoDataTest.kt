@@ -18,6 +18,7 @@ import org.testcontainers.utility.MountableFile
 import java.math.BigDecimal
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDate
 import javax.sql.DataSource
 
 class DemoDataTest : BaseContextTest() {
@@ -164,7 +165,7 @@ class DemoDataTest : BaseContextTest() {
         resetDemoData()
 
         val overview = overviewService.overview(null)
-        val dashboard = periodDashboardService.dashboard(null)
+        val dashboard = periodDashboardService.dashboard(null, LocalDate.now())
         val composition = compositionService.composition(null)
 
         assertThat(overview.periods).isNotEmpty()

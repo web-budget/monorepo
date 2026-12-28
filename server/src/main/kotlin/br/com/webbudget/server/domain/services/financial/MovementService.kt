@@ -1,10 +1,11 @@
 package br.com.webbudget.server.domain.services.financial
 
-import br.com.webbudget.server.domain.entities.financial.Invoice
-import br.com.webbudget.server.domain.entities.financial.MovementMove
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
+import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
+import br.com.webbudget.server.domain.entities.financial.MovementMove
 import br.com.webbudget.server.domain.entities.financial.Payment
+import br.com.webbudget.server.domain.entities.financial.PaymentSchedule
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Direction
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Origin
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -21,6 +22,7 @@ import br.com.webbudget.server.domain.validators.OnUpdateValidation
 import br.com.webbudget.server.domain.validators.financial.BatchPaymentValidator
 import br.com.webbudget.server.domain.validators.financial.MovementMoveValidator
 import br.com.webbudget.server.domain.validators.financial.MovementValidator
+import br.com.webbudget.server.domain.validators.financial.PaymentScheduleValidator
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.PaymentRepository
@@ -28,6 +30,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 @Service
@@ -46,6 +49,8 @@ class MovementService(
     private val deletionValidators: List<MovementValidator>,
     @OnPayValidation
     private val paymentValidators: List<MovementValidator>,
+    @OnPayValidation
+    private val paymentScheduleValidators: List<PaymentScheduleValidator>,
     @OnBatchPayValidation
     private val batchPaymentValidators: List<BatchPaymentValidator>,
     @OnBatchPayValidation
@@ -62,17 +67,18 @@ class MovementService(
     private val informValueValidators: List<MovementValidator>
 ) {
 
-    private val batchLineValidators = batchPaymentLineValidators + paymentValidators + batchPaymentInvoiceValidators
+    private val batchLineValidators = batchPaymentLineValidators + paymentValidators
 
     @Transactional
-    fun create(movement: Movement, payment: Payment? = null): UUID {
+    fun create(movement: Movement): UUID = insert(movement).externalId!!
 
-        creationValidators.forEach { it.validate(movement) }
+    @Transactional
+    fun create(movement: Movement, payment: Payment?, today: LocalDate): UUID {
 
-        val created = movementRepository.insert(movement)
+        val created = insert(movement)
 
         if (payment != null) {
-            pay(created, payment)
+            pay(created, payment, today)
         }
 
         return created.externalId!!
@@ -117,11 +123,12 @@ class MovementService(
     }
 
     @Transactional
-    fun pay(movement: Movement, payment: Payment): Movement {
+    fun pay(movement: Movement, payment: Payment, today: LocalDate): Movement {
 
         attach(movement, payment)
 
         paymentValidators.forEach { it.validate(movement) }
+        validateSchedule(payment, today)
 
         assignCardInvoices(listOf(movement to payment))
         settle(listOf(movement to payment))
@@ -130,7 +137,7 @@ class MovementService(
     }
 
     @Transactional
-    fun payAll(lines: List<Pair<Movement, Payment>>): List<Movement> {
+    fun payAll(lines: List<Pair<Movement, Payment>>, today: LocalDate): List<Movement> {
 
         batchPaymentValidators.forEach { validator -> validator.validate(lines.map { it.first }) }
 
@@ -138,7 +145,7 @@ class MovementService(
         assignCardInvoices(lines)
 
         val refusals = lines.mapNotNull { (movement, _) ->
-            refusalOf(movement)?.let { error -> mapOf("id" to movement.externalId, "error" to error) }
+            refusalOf(movement, today)?.let { error -> mapOf("id" to movement.externalId, "error" to error) }
         }
 
         if (refusals.isNotEmpty()) {
@@ -216,6 +223,13 @@ class MovementService(
         return movementRepository.update(reopened)
     }
 
+    private fun insert(movement: Movement): Movement {
+
+        creationValidators.forEach { it.validate(movement) }
+
+        return movementRepository.insert(movement)
+    }
+
     private fun attach(movement: Movement, payment: Payment) {
         if (movement.estimated) {
             payment.informedValue?.let { movement.value = it }
@@ -243,8 +257,17 @@ class MovementService(
         }
     }
 
-    private fun refusalOf(movement: Movement): String? = try {
+    private fun validateSchedule(payment: Payment, today: LocalDate) {
+
+        val schedule = PaymentSchedule(paidOn = payment.paidOn, today = today)
+
+        paymentScheduleValidators.forEach { it.validate(schedule) }
+    }
+
+    private fun refusalOf(movement: Movement, today: LocalDate): String? = try {
         batchLineValidators.forEach { it.validate(movement) }
+        validateSchedule(movement.payment!!, today)
+        batchPaymentInvoiceValidators.forEach { it.validate(movement) }
         null
     } catch (exception: DomainException) {
         exception.error

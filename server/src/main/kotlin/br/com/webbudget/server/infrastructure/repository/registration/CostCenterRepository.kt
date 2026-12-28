@@ -1,7 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.registration
 
 import br.com.webbudget.server.domain.entities.registration.CostCenter
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.excluding
@@ -126,7 +126,7 @@ class CostCenterRepository(
         .from(COST_CENTERS)
         .where(COST_CENTERS.ID.eq(id))
         .forShare()
-        .fetchOne(COST_CENTERS.FULL_NAME) ?: throw ResourceNotFoundException()
+        .fetchOne(COST_CENTERS.FULL_NAME).orNotFound()
 
     fun findAll(filter: String?, active: Boolean?, pageable: Pageable): PagedModel<CostCenter> {
 

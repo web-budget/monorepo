@@ -7,6 +7,7 @@ import br.com.webbudget.server.application.payloads.ErrorCodes.IS_NULL_OR_BLANK
 import br.com.webbudget.server.application.payloads.ErrorCodes.IS_OUT_OF_RANGE
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_CHARS
 import br.com.webbudget.server.application.payloads.ErrorCodes.MAX_ITEMS
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
@@ -33,7 +34,7 @@ data class ImportListView(
     val fileName: String,
     val target: String,
     val card: PaymentCardView?,
-    val wallet: PaymentWalletView?,
+    val wallet: NamedReferenceView?,
     val financialPeriod: MovementFinancialPeriodView,
     val status: String,
     val error: String?,
@@ -190,7 +191,7 @@ data class ImportLineView(
     val differentValue: Boolean,
     val costCenter: MovementCostCenterView?,
     val classification: MovementClassificationView?,
-    val wallet: PaymentWalletView?,
+    val wallet: NamedReferenceView?,
     val compartment: ImportLineCompartmentView?,
     val compartmentMovement: UUID?,
     val compartmentName: String?,

@@ -1,8 +1,8 @@
 package br.com.webbudget.server.application.payloads.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import com.fasterxml.jackson.annotation.JsonInclude
 import java.math.BigDecimal
-import java.util.UUID
 
 data class OverviewTotalsView(
     val revenues: BigDecimal,
@@ -69,15 +69,10 @@ data class OverviewInitialBalancesView(
     val count: Int
 )
 
-data class OverviewGenericClassificationView(
-    val id: UUID,
-    val name: String
-)
-
 data class OverviewGenericView(
     val value: BigDecimal,
     val total: BigDecimal,
-    val classifications: List<OverviewGenericClassificationView>
+    val classifications: List<NamedReferenceView>
 )
 
 data class OverviewReliabilityView(

@@ -1,7 +1,7 @@
 package br.com.webbudget.server.domain.services.financial
 
 import br.com.webbudget.server.domain.entities.financial.RecurringLaunchReport
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.RecurringMovementRepository
 import org.springframework.stereotype.Component
@@ -18,7 +18,7 @@ class RecurringAutoLauncher(
     fun launch(financialPeriodId: Long): RecurringLaunchReport {
 
         val financialPeriod = movementReferenceRepository.findFinancialPeriod(financialPeriodId)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
         return recurringLaunchService.launchAutomatically(
             financialPeriod,

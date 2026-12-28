@@ -1,32 +1,30 @@
 package br.com.webbudget.server.application.mappers.financial
 
+import br.com.webbudget.server.application.payloads.NamedReferenceView
 import br.com.webbudget.server.application.payloads.financial.ReconciliationBalanceView
 import br.com.webbudget.server.application.payloads.financial.ReconciliationCompartmentView
 import br.com.webbudget.server.application.payloads.financial.ReconciliationForm
 import br.com.webbudget.server.application.payloads.financial.ReconciliationResultView
 import br.com.webbudget.server.application.payloads.financial.ReconciliationView
 import br.com.webbudget.server.application.payloads.financial.StatementEntryCompartmentView
-import br.com.webbudget.server.application.payloads.financial.StatementEntryPeriodView
 import br.com.webbudget.server.application.payloads.financial.StatementEntryReferenceView
-import br.com.webbudget.server.application.payloads.financial.StatementEntryWalletView
 import br.com.webbudget.server.application.payloads.financial.StatementSummaryView
 import br.com.webbudget.server.application.payloads.financial.StatementTotalView
 import br.com.webbudget.server.application.payloads.financial.TransferForm
 import br.com.webbudget.server.application.payloads.financial.TransferReferenceView
 import br.com.webbudget.server.application.payloads.financial.TransferView
-import br.com.webbudget.server.application.payloads.financial.TransferWalletView
 import br.com.webbudget.server.application.payloads.financial.WalletEntryView
+import br.com.webbudget.server.domain.entities.financial.ReconciliationLine
+import br.com.webbudget.server.domain.entities.financial.ReconciliationResult
 import br.com.webbudget.server.domain.entities.financial.StatementLine
 import br.com.webbudget.server.domain.entities.financial.StatementSummary
 import br.com.webbudget.server.domain.entities.financial.Transfer
 import br.com.webbudget.server.domain.entities.financial.TransferLink
-import br.com.webbudget.server.domain.entities.financial.ReconciliationLine
-import br.com.webbudget.server.domain.entities.financial.ReconciliationResult
-import br.com.webbudget.server.domain.entities.financial.WalletReconciliation
 import br.com.webbudget.server.domain.entities.financial.WalletBalances
 import br.com.webbudget.server.domain.entities.financial.WalletEntry
+import br.com.webbudget.server.domain.entities.financial.WalletReconciliation
 import br.com.webbudget.server.domain.entities.financial.WalletReference
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 import java.math.RoundingMode
@@ -45,13 +43,13 @@ class WalletEntryMapper(
         value = line.value,
         previousBalance = line.previousBalance,
         resultingBalance = line.resultingBalance,
-        financialPeriod = line.financialPeriod?.let { StatementEntryPeriodView(it.externalId, it.name) },
+        financialPeriod = line.financialPeriod?.let { NamedReferenceView(it.externalId, it.name) },
         reference = mapToReference(line)
     )
 
     fun mapToDetailView(line: StatementLine, wallet: WalletReference): WalletEntryView =
         mapToView(line).copy(
-            wallet = StatementEntryWalletView(wallet.externalId, wallet.name),
+            wallet = wallet.toView(),
             compartment = line.compartment?.let {
                 StatementEntryCompartmentView(it.externalId, it.name, it.movementExternalId, it.movementDirection.name, it.note)
             },
@@ -110,8 +108,8 @@ class WalletEntryMapper(
     )
 
     fun mapToDomain(form: TransferForm): Transfer = Transfer(
-        fromWallet = movementReferenceRepository.findWallet(form.fromWallet!!) ?: throw ResourceNotFoundException(),
-        toWallet = movementReferenceRepository.findWallet(form.toWallet!!) ?: throw ResourceNotFoundException(),
+        fromWallet = movementReferenceRepository.findWallet(form.fromWallet!!).orNotFound(),
+        toWallet = movementReferenceRepository.findWallet(form.toWallet!!).orNotFound(),
         value = form.value!!,
         description = form.description
     )
@@ -121,8 +119,8 @@ class WalletEntryMapper(
         createdOn = transfer.createdOn!!,
         value = transfer.value,
         description = transfer.description,
-        fromWallet = TransferWalletView(transfer.fromWallet.externalId, transfer.fromWallet.name),
-        toWallet = TransferWalletView(transfer.toWallet.externalId, transfer.toWallet.name),
+        fromWallet = transfer.fromWallet.toView(),
+        toWallet = transfer.toWallet.toView(),
         returnedTransfer = transfer.returnedTransferExternalId,
         returned = transfer.returned,
         returnOf = transfer.returnedTransferExternalId?.let { TransferReferenceView(it, transfer.returnedTransferCreatedOn!!) },

@@ -764,7 +764,7 @@ class MovementControllerTest : BaseIntegrationTest() {
             executor.invokeAll(
                 movements.map { movement ->
                     Callable {
-                        movementService.pay(movement, Payment(wallet, LocalDate.now()))
+                        movementService.pay(movement, Payment(wallet, LocalDate.now()), LocalDate.now())
                     }
                 }
             ).forEach { it.get() }
