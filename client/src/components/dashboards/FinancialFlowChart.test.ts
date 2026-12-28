@@ -240,6 +240,9 @@ describe('FinancialFlowChart', () => {
     expect(y.ticks.stepSize).toBe(250)
     expect(y.ticks.font.family).toBe('IBM Plex Mono')
     expect(x.ticks.font.family).toBe('IBM Plex Sans')
+    const { tooltip } = bar().props('options').plugins
+    expect(tooltip.titleFont.family).toBe('IBM Plex Sans')
+    expect(tooltip.bodyFont.family).toBe('IBM Plex Sans')
     expect(y.ticks.callback(1500)).toBe('1.500')
     expect(y.grid.color).toBe(tokens['--border'])
     expect(x.ticks.color).toBe(tokens['--muted-foreground'])

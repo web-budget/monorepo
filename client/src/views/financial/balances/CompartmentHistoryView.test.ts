@@ -143,8 +143,9 @@ describe('CompartmentHistoryView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.get('dl').classes()).toEqual(
-      expect.arrayContaining(['md:flex', 'md:flex-wrap', '*:min-w-fit']),
+      expect.arrayContaining(['md:flex', 'md:flex-wrap', 'md:*:min-w-fit']),
     )
+    expect(wrapper.get('dl a').classes()).toContain('wrap-anywhere')
   })
 
   it('lists the movements from the newest, with the balances of the piggy bank', async () => {

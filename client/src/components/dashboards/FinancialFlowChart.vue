@@ -137,6 +137,8 @@ const options = computed<ChartOptions<'bar'>>(() => ({
       font: colors.value.mono,
     },
     tooltip: {
+      titleFont: { family: colors.value.sans },
+      bodyFont: { family: colors.value.sans },
       callbacks: {
         title: (items: TooltipItem<'bar'>[]) => {
           const slot = slots.value[items[0]!.dataIndex]!

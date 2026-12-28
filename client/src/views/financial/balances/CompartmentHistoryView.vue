@@ -217,7 +217,7 @@ const columns = computed(() => [
     <Card v-if="compartment" class="gap-0 py-0">
       <DetailSection
         :title="$t('compartment.history.sections-balance')"
-        columns="*:min-w-fit md:flex md:flex-wrap md:*:flex-1"
+        columns="md:flex md:flex-wrap md:*:min-w-fit md:*:flex-1"
       >
         <DetailField :label="$t('compartment.history.balance')">
           <CurrencyDisplay :value="compartment.balance" class="text-xl font-semibold" />
@@ -225,7 +225,7 @@ const columns = computed(() => [
         <DetailField :label="$t('compartment.history.wallet')">
           <RouterLink
             :to="{ name: 'balances.detail', params: { id } }"
-            class="text-primary underline-offset-4 hover:underline"
+            class="text-primary wrap-anywhere underline-offset-4 hover:underline"
             >{{ wallet?.name }}</RouterLink
           >
         </DetailField>

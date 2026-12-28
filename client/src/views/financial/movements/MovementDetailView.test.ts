@@ -529,6 +529,8 @@ describe('MovementDetailView', () => {
 
     await buttonWithText(wrapper, 'Desfazer pagamento').trigger('click')
     await flushPromises()
+    expect(wrapper.getComponent(UndoPaymentDialog).props('movement')).not.toBeNull()
+
     wrapper.getComponent(UndoPaymentDialog).vm.$emit('close')
     await flushPromises()
 
