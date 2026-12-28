@@ -59,6 +59,7 @@ describe('FilterCombobox', () => {
 
     expect(comboboxOptionTexts()).toEqual(['Todos', ...options.map((option) => option.label)])
     expect(comboboxSearchInput()!.getAttribute('aria-label')).toBe('Buscar centro de custo')
+    expect(document.body.querySelector('[data-slot="combobox-separator"]')).not.toBeNull()
   })
 
   it('has no none option without a none label', async () => {

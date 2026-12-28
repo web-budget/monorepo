@@ -54,6 +54,7 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
     },
     () => createPageRequest<FinancialPeriodStatusFilter>({ status: 'OPEN' }),
   )
+
   function close(id: string): Promise<FinancialPeriodResultView> {
     return resource.track(() => financialPeriodsApi.close(id))
   }

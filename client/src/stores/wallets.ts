@@ -8,9 +8,6 @@ export const useWalletsStore = defineStore('wallets', () => {
   const resource = useCrudResource(walletsApi, () =>
     createPageRequest<StatusFilter>({ sortField: 'name', direction: 'asc' }),
   )
-  function reset() {
-    resource.reset()
-  }
 
   return {
     wallet: resource.current,
@@ -23,6 +20,6 @@ export const useWalletsStore = defineStore('wallets', () => {
     create: resource.create,
     update: resource.update,
     remove: resource.remove,
-    reset,
+    reset: resource.reset,
   }
 })
