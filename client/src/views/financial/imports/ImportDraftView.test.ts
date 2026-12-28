@@ -868,6 +868,28 @@ describe('ImportDraftView', () => {
       expect(vi.mocked(importsApi.findLines).mock.calls.length).toBe(loaded + 1)
     })
 
+    it('reads the whole draft again on the next search while the last reading failed', async () => {
+      const { wrapper } = await render()
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
+      vi.mocked(importsApi.findById).mockRejectedValue(problem(500))
+      await wrapper.findAll('tbody tr')[1]!.trigger('click')
+      await flushPromises()
+      dialogButton('Salvar').click()
+      await flushPromises()
+      vi.mocked(importsApi.findById).mockResolvedValue(
+        draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } }),
+      )
+
+      await buttonWithText(wrapper, 'Todas').trigger('click')
+      await flushPromises()
+
+      expect(buttonWithText(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
+      const read = vi.mocked(importsApi.findById).mock.calls.length
+      await buttonWithText(wrapper, 'Ignoradas').trigger('click')
+      await flushPromises()
+      expect(importsApi.findById).toHaveBeenCalledTimes(read)
+    })
+
     it('reloads the lines and tells how many other lines the edit also filled in', async () => {
       const { wrapper } = await render()
       vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 4))

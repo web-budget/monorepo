@@ -110,7 +110,7 @@ const ready = optionErrors.run(async () => {
   classifications.value = loadedClassifications
 })
 
-const { busy, initializing, listState, loadErrors, load, onPageChange } = useListPage({
+const { busy, initializing, loadFailed, listState, loadErrors, load, onPageChange } = useListPage({
   pageRequest: lineRequest,
   pageResponse: lineResponse,
   loading,
@@ -121,6 +121,7 @@ const { busy, initializing, listState, loadErrors, load, onPageChange } = useLis
   onExternalChange: reload,
   fetch: () => store.findLines(props.id),
   ready,
+  turn: reloadLines,
   emptyState: () => 'no-result',
 })
 
@@ -202,8 +203,10 @@ const columns = computed(() => [
   { field: 'edit', header: t('form.edit'), srOnly: true, mobile: 'hide' as const, class: 'w-0' },
 ])
 
-function reload() {
-  return load(async () => {
+let outdated = false
+
+async function reload() {
+  await load(async () => {
     const loaded = await store.findOne(props.id)
     if (loaded.id !== props.id) {
       return
@@ -214,10 +217,11 @@ function reload() {
     }
     await store.findLines(props.id)
   })
+  outdated = loadFailed.value
 }
 
-function reloadLines() {
-  return load()
+function reloadLines(): Promise<void> {
+  return outdated ? reload() : load()
 }
 
 onMounted(reload)
