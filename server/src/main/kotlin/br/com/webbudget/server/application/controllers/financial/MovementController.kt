@@ -126,7 +126,7 @@ class MovementController(
     @PatchMapping("/pay")
     fun payAll(@RequestBody @Valid form: BatchPaymentForm): ResponseEntity<List<MovementView>> {
 
-        val movements = form.movements!!.map { findMovement(it.id!!) }
+        val movements = findMovements(form.movements!!.map { it.id!! })
 
         val paid = movementService.payAll(movements.zip(movementMapper.mapToPayments(form)))
 
@@ -169,4 +169,11 @@ class MovementController(
 
     private fun findMovement(id: UUID) = movementRepository.findByExternalId(id)
         ?: throw ResourceNotFoundException()
+
+    private fun findMovements(ids: List<UUID>): List<Movement> {
+
+        val movements = movementRepository.findByExternalIds(ids).associateBy { it.externalId }
+
+        return ids.map { movements[it] ?: throw ResourceNotFoundException() }
+    }
 }

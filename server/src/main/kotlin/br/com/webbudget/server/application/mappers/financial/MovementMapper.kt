@@ -215,7 +215,7 @@ class MovementMapper(
         wallet = payment.wallet?.let { PaymentWalletView(it.externalId, it.name) },
         card = payment.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
         invoice = payment.card?.let { card ->
-            invoiceRepository.findByCardAndFinancialPeriod(card.id, movement.financialPeriod.id)
+            (payment.invoice ?: invoiceRepository.findByCardAndFinancialPeriod(card.id, movement.financialPeriod.id))
                 ?.let { InvoiceSummaryView(it.externalId!!, it.status.name) }
         }
     )

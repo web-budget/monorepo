@@ -1,7 +1,6 @@
 package br.com.webbudget.server.domain.services.financial
 
 import br.com.webbudget.server.domain.entities.financial.CardPurchase
-import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -51,20 +50,20 @@ class CardPurchaseService(
     }
 
     @Transactional
-    fun createFromMovement(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): UUID = create(
-        CardPurchase(
-            name = movement.name,
-            purchasedOn = payment.paidOn,
-            value = payment.valuePaid,
-            classification = movement.classification!!,
-            costCenter = movement.costCenter!!,
-            card = payment.card!!,
-            financialPeriod = movement.financialPeriod,
-            invoice = cardInvoice?.takeIf {
-                it.card.id == payment.card!!.id && it.financialPeriod.id == movement.financialPeriod.id
-            },
-            movementId = movement.id
-        )
+    fun createFromMovements(lines: List<Pair<Movement, Payment>>) = createAll(
+        lines.map { (movement, payment) ->
+            CardPurchase(
+                name = movement.name,
+                purchasedOn = payment.paidOn,
+                value = payment.valuePaid,
+                classification = movement.classification!!,
+                costCenter = movement.costCenter!!,
+                card = payment.card!!,
+                financialPeriod = movement.financialPeriod,
+                invoice = payment.invoice,
+                movementId = movement.id
+            )
+        }
     )
 
     @Transactional

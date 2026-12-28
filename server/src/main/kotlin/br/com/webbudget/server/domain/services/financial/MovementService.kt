@@ -117,13 +117,16 @@ class MovementService(
     }
 
     @Transactional
-    fun pay(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): Movement {
+    fun pay(movement: Movement, payment: Payment): Movement {
 
         attach(movement, payment)
 
         paymentValidators.forEach { it.validate(movement) }
 
-        return settle(movement, payment, cardInvoice)
+        assignCardInvoices(listOf(movement to payment))
+        settle(listOf(movement to payment))
+
+        return movement
     }
 
     @Transactional
@@ -131,8 +134,10 @@ class MovementService(
 
         batchPaymentValidators.forEach { validator -> validator.validate(lines.map { it.first }) }
 
-        val refusals = lines.mapNotNull { (movement, payment) ->
-            attach(movement, payment)
+        lines.forEach { (movement, payment) -> attach(movement, payment) }
+        assignCardInvoices(lines)
+
+        val refusals = lines.mapNotNull { (movement, _) ->
             refusalOf(movement)?.let { error -> mapOf("id" to movement.externalId, "error" to error) }
         }
 
@@ -145,7 +150,9 @@ class MovementService(
             )
         }
 
-        return lines.map { (movement, payment) -> settle(movement, payment) }
+        settle(lines)
+
+        return lines.map { it.first }
     }
 
     @Transactional
@@ -217,6 +224,25 @@ class MovementService(
         movement.payment = payment
     }
 
+    private fun assignCardInvoices(lines: List<Pair<Movement, Payment>>) {
+
+        val invoices = mutableMapOf<Pair<Long, Long>, Invoice?>()
+
+        lines.forEach { (movement, payment) ->
+
+            val card = payment.card ?: return@forEach
+            val key = card.id to movement.financialPeriod.id
+
+            if (key !in invoices) {
+                invoices[key] = payment.invoice
+                    ?.takeIf { it.card.id == card.id && it.financialPeriod.id == movement.financialPeriod.id }
+                    ?: invoiceRepository.findByCardAndFinancialPeriod(card.id, movement.financialPeriod.id)
+            }
+
+            payment.invoice = invoices[key]
+        }
+    }
+
     private fun refusalOf(movement: Movement): String? = try {
         batchLineValidators.forEach { it.validate(movement) }
         null
@@ -224,37 +250,41 @@ class MovementService(
         exception.error
     }
 
-    private fun settle(movement: Movement, payment: Payment, cardInvoice: Invoice? = null): Movement {
+    private fun settle(lines: List<Pair<Movement, Payment>>) {
 
-        paymentRepository.insert(movement.id!!, payment)
+        val movements = lines.map { it.first }
+        val (cardLines, walletLines) = lines.partition { (_, payment) -> payment.card != null }
 
-        movement.status = Movement.Status.PAID
-        movement.estimated = false
-        movementRepository.update(movement)
+        paymentRepository.insertAll(lines.map { (movement, payment) -> movement.id!! to payment })
 
-        if (payment.card != null) {
-            cardPurchaseService.createFromMovement(movement, payment, cardInvoice)
-        } else {
-            walletLedger.post(
-                walletId = payment.wallet!!.id,
-                direction = if (movement.type == Movement.Type.INCOME) Direction.CREDIT else Direction.DEBIT,
-                origin = when {
-                    movement.isInvoicePayment() -> Origin.INVOICE_PAYMENT
-                    movement.type == Movement.Type.INCOME -> Origin.INCOME
-                    else -> Origin.EXPENSE
-                },
-                value = payment.valuePaid,
-                name = movement.statementName(),
-                movementId = movement.id,
-                financialPeriodId = movement.financialPeriod.id
-            )
+        movements.forEach {
+            it.status = Movement.Status.PAID
+            it.estimated = false
         }
+        movementRepository.updateSettled(movements)
 
-        movement.invoice?.let {
+        cardPurchaseService.createFromMovements(cardLines)
+        walletLines.forEach { (movement, payment) -> postToWallet(movement, payment) }
+
+        movements.mapNotNull { it.invoice }.forEach {
             invoiceRepository.updateStatus(it.id!!, Invoice.Status.CLOSED, Invoice.Status.PAID)
             it.status = Invoice.Status.PAID
         }
+    }
 
-        return movement
+    private fun postToWallet(movement: Movement, payment: Payment) {
+        walletLedger.post(
+            walletId = payment.wallet!!.id,
+            direction = if (movement.type == Movement.Type.INCOME) Direction.CREDIT else Direction.DEBIT,
+            origin = when {
+                movement.isInvoicePayment() -> Origin.INVOICE_PAYMENT
+                movement.type == Movement.Type.INCOME -> Origin.INCOME
+                else -> Origin.EXPENSE
+            },
+            value = payment.valuePaid,
+            name = movement.statementName(),
+            movementId = movement.id,
+            financialPeriodId = movement.financialPeriod.id
+        )
     }
 }

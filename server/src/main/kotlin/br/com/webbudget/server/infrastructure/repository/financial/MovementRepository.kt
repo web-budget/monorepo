@@ -7,10 +7,12 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.MovementImportReference
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.RecurringMovementReference
+import br.com.webbudget.server.infrastructure.repository.ROWS_PER_STATEMENT
 import br.com.webbudget.server.infrastructure.repository.concurrentUpdate
 import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
+import br.com.webbudget.server.infrastructure.repository.typedValue
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
 import br.com.webbudget.server.jooq.financial.tables.references.INVOICES
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
@@ -59,6 +61,10 @@ class MovementRepository(
         .where(movements.EXTERNAL_ID.eq(externalId))
         .fetchOne()
         ?.toMovement()
+
+    fun findByExternalIds(externalIds: Collection<UUID>): List<Movement> = selectJoined()
+        .where(movements.EXTERNAL_ID.`in`(externalIds))
+        .fetch { record -> record.toMovement() }
 
     fun findById(id: Long): Movement? = selectJoined()
         .where(movements.ID.eq(id))
@@ -241,6 +247,47 @@ class MovementRepository(
 
         movement.restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
         return movement
+    }
+
+    fun updateSettled(settled: List<Movement>) {
+
+        val now = LocalDateTime.now()
+
+        settled.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
+
+            val rows = chunk.map { movement ->
+                DSL.row(
+                    typedValue(MOVEMENTS.ID, movement.id),
+                    typedValue(MOVEMENTS.VERSION, movement.version),
+                    typedValue(MOVEMENTS.STATUS, movement.status.name),
+                    typedValue(MOVEMENTS.VALUE, movement.value),
+                    typedValue(MOVEMENTS.ESTIMATED, movement.estimated)
+                )
+            }
+            val changes = DSL.values(*rows.toTypedArray()).`as`("changes", "id", "version", "status", "value", "estimated")
+
+            val records = dsl.update(MOVEMENTS)
+                .set(MOVEMENTS.STATUS, changes.field("status", MOVEMENTS.STATUS.dataType))
+                .set(MOVEMENTS.VALUE, changes.field("value", MOVEMENTS.VALUE.dataType))
+                .set(MOVEMENTS.ESTIMATED, changes.field("estimated", MOVEMENTS.ESTIMATED.dataType))
+                .set(MOVEMENTS.VERSION, MOVEMENTS.VERSION.plus(1))
+                .set(MOVEMENTS.LAST_UPDATE, now)
+                .from(changes)
+                .where(MOVEMENTS.ID.eq(changes.field("id", MOVEMENTS.ID.dataType)))
+                .and(MOVEMENTS.VERSION.eq(changes.field("version", MOVEMENTS.VERSION.dataType)))
+                .returning()
+                .fetch()
+
+            if (records.size != chunk.size) {
+                throw concurrentUpdate()
+            }
+
+            val byId = chunk.associateBy { it.id }
+
+            records.forEach { record ->
+                byId.getValue(record.id).restore(record.id, record.externalId, record.version, record.createdOn, record.lastUpdate)
+            }
+        }
     }
 
     fun deleteAll(movements: List<Movement>) {
