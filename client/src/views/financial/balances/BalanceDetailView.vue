@@ -190,7 +190,7 @@ function accountLine(current: WalletBalanceView) {
       <Card class="gap-0 py-0">
         <DetailSection :title="$t('balance.detail.balance')" columns="md:grid-cols-1">
           <div v-if="hasCompartments" class="grid gap-3.5" data-slot="balance-split">
-            <div class="flex flex-wrap gap-x-6 gap-y-3 *:min-w-fit *:flex-1">
+            <div class="flex flex-wrap gap-x-6 gap-y-3 *:flex-1">
               <DetailField :label="$t('balance.detail.free')">
                 <CurrencyDisplay
                   :value="wallet.currentBalance"

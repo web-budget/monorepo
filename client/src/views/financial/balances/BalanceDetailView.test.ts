@@ -258,7 +258,7 @@ describe('BalanceDetailView', () => {
 
       const balances = wrapper.get('[data-slot="balance-split"] > div')
       expect(balances.classes()).toEqual(
-        expect.arrayContaining(['flex', 'flex-wrap', '*:min-w-fit']),
+        expect.arrayContaining(['flex', 'flex-wrap', '*:flex-1']),
       )
     })
 
