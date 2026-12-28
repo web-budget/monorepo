@@ -95,6 +95,7 @@ describe('useImportsStore lines', () => {
     const saved = { id: 'i-1', status: 'SAVED' } as ImportView
     vi.mocked(importsApi.save).mockResolvedValue(saved)
     const store = useImportsStore()
+    store.current = { id: 'i-1' } as ImportView
 
     expect(await store.save('i-1')).toEqual(saved)
     expect(store.current).toEqual(saved)

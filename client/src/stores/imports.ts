@@ -194,8 +194,14 @@ export const useImportsStore = defineStore('imports', () => {
     current.value = view
   }
 
+  function keepSame(view: ImportView) {
+    if (current.value?.id === view.id) {
+      keep(view)
+    }
+  }
+
   function undo(id: string): Promise<ImportView> {
-    return write(() => importsApi.undo(id), keep)
+    return write(() => importsApi.undo(id), keepSame)
   }
 
   function updateLine(
@@ -215,15 +221,15 @@ export const useImportsStore = defineStore('imports', () => {
   }
 
   function save(id: string): Promise<ImportView> {
-    return write(() => importsApi.save(id), keep)
+    return write(() => importsApi.save(id), keepSame)
   }
 
   function saveReimbursement(id: string, form: ImportReimbursementForm): Promise<ImportView> {
-    return write(() => importsApi.saveReimbursement(id, form), keep)
+    return write(() => importsApi.saveReimbursement(id, form), keepSame)
   }
 
   function removeReimbursement(id: string): Promise<ImportView> {
-    return write(() => importsApi.removeReimbursement(id), keep)
+    return write(() => importsApi.removeReimbursement(id), keepSame)
   }
 
   function create(form: FormData): Promise<string> {

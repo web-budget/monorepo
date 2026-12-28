@@ -71,7 +71,9 @@ export function useCrudResource<
     return write(
       () => api.update(id, form),
       (updated) => {
-        current.value = updated
+        if (current.value?.id === updated.id) {
+          current.value = updated
+        }
       },
     )
   }

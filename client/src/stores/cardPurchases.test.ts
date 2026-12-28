@@ -74,3 +74,24 @@ describe('useCardPurchasesStore', () => {
     expect(store.purchase).toBeNull()
   })
 })
+
+describe('useCardPurchasesStore late writes', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('keeps the purchase on the screen when another one is edited or removed', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockResolvedValue({ ...purchase, id: 'cp-2' })
+    vi.mocked(cardPurchasesApi.update).mockResolvedValue(purchase)
+    vi.mocked(cardPurchasesApi.remove).mockResolvedValue()
+    const store = useCardPurchasesStore()
+    await store.findOne('cp-2')
+
+    await store.update('cp-1', {} as never)
+    expect(store.purchase?.id).toBe('cp-2')
+
+    await store.remove('cp-1')
+    expect(store.purchase?.id).toBe('cp-2')
+  })
+})
