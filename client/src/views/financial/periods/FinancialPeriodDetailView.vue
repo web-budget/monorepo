@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Lock, LockOpen, ReceiptText } from 'lucide-vue-next'
+import { Lock, LockOpen, ReceiptText, Trash2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
@@ -9,9 +9,11 @@ import DetailCard from '@/components/common/DetailCard.vue'
 import DetailField from '@/components/common/DetailField.vue'
 import DetailSection from '@/components/common/DetailSection.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
+import DeletePeriodDialog from '@/components/periods/DeletePeriodDialog.vue'
 import ReopenPeriodDialog from '@/components/periods/ReopenPeriodDialog.vue'
 import { Button } from '@/components/ui/button'
 import { useCrudDetail } from '@/composables/useCrudDetail'
+import { useDeletePeriod } from '@/composables/useDeletePeriod'
 import { useReopenPeriod } from '@/composables/useReopenPeriod'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
@@ -22,7 +24,7 @@ const props = defineProps<{ id: string }>()
 const store = useFinancialPeriodsStore()
 const { financialPeriod } = storeToRefs(store)
 
-const { messages, changeToUpdate, remove } = useCrudDetail({
+const { messages, changeToList } = useCrudDetail({
   routeName: 'financial-periods',
   entity: 'financial-period',
   id: () => props.id,
@@ -55,9 +57,19 @@ async function reload() {
 }
 
 const reopening = useReopenPeriod(reload)
+const deletion = useDeletePeriod(changeToList)
+
+const movementsRoute = computed(() => ({
+  path: '/financial/movements',
+  query: { period: props.id },
+}))
 
 function closePeriod() {
   return router.push({ name: 'closing', query: { period: props.id } })
+}
+
+function viewMovements() {
+  return router.push(movementsRoute.value)
 }
 
 onMounted(loadExtras)
@@ -74,15 +86,13 @@ onMounted(loadExtras)
       ...(financialPeriod ? extraErrors.messages.value : []),
     ]"
     readonly
-    @edit="changeToUpdate"
-    @delete="remove"
   >
     <template v-if="financialPeriod" #badge>
       <PeriodStatusBadge :status="financialPeriod.status" :expired="financialPeriod.expired" />
     </template>
     <template v-if="financialPeriod" #footer>
       <Button as-child type="button" variant="outline">
-        <RouterLink :to="{ path: '/financial/movements', query: { period: id } }">
+        <RouterLink :to="movementsRoute">
           <ReceiptText />{{ $t('financial-period.actions.view-movements') }}
         </RouterLink>
       </Button>
@@ -102,6 +112,24 @@ onMounted(loadExtras)
       >
         <LockOpen />{{ $t('period-closing.actions.reopen') }}
       </Button>
+      <span
+        v-if="financialPeriod.status === 'OPEN'"
+        class="inline-flex"
+        :title="financialPeriod.latest ? undefined : $t('financial-period.remove.only-latest-hint')"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          class="text-destructive hover:text-destructive"
+          :disabled="!financialPeriod.latest || !movementCounts"
+          @click="deletion.open(financialPeriod)"
+        >
+          <Trash2 />{{ $t('crud.actions.remove') }}
+          <span v-if="!financialPeriod.latest" class="text-xs font-normal">
+            {{ $t('financial-period.remove.only-latest') }}
+          </span>
+        </Button>
+      </span>
     </template>
     <template v-if="financialPeriod">
       <DetailSection
@@ -181,5 +209,14 @@ onMounted(loadExtras)
     :messages="reopening.messages.value"
     @close="reopening.close()"
     @confirm="reopening.confirm()"
+  />
+  <DeletePeriodDialog
+    :period="deletion.target.value"
+    :launched="movementCounts?.launched ?? 0"
+    :loading="deletion.loading.value"
+    :messages="deletion.messages.value"
+    @close="deletion.close()"
+    @confirm="deletion.confirm()"
+    @view-movements="viewMovements()"
   />
 </template>

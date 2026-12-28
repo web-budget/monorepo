@@ -92,6 +92,10 @@
       "financial-period-with-open-movements": "O período ainda tem movimentos em aberto",
       "financial-period-with-open-invoices": "O período ainda tem fatura aberta com compras",
       "financial-period-not-closed": "O período não está encerrado",
+      "financial-period-with-movements": "O período tem movimentos. Exclua-os antes de excluir o período.",
+      "financial-period-not-latest": "Só o período mais recente pode ser excluído, para não deixar uma lacuna de datas.",
+      "financial-period-with-purchases": "O período tem compras no cartão. Exclua-as antes de excluir o período.",
+      "financial-period-with-moved-launches": "Um recorrente lançado neste período foi movido para outro. Exclua esse movimento ou mova-o de volta e exclua-o.",
       "only-the-last-closed-period-can-be-reopened": "Só o último período encerrado reabre",
       "recurring-movement-with-launches": "O recorrente já tem lançamentos e não pode ser excluído. Desative-o para parar de lançar.",
       "card-recurring-must-be-expense": "Só a despesa pode ter cartão sugerido",
@@ -1980,8 +1984,11 @@
       "edit": "Editar nome e metas"
     },
     "remove": {
-      "title": "Excluir o período financeiro “{name}”?",
-      "description": "Não dá para desfazer."
+      "title": "Excluir {name}?",
+      "description": "As faturas sem compras e as importações deste período também serão excluídas.",
+      "with-movements": "Este período tem {count} movimento. Exclua-o antes de excluir o período. | Este período tem {count} movimentos. Exclua-os antes de excluir o período.",
+      "only-latest": "só o último",
+      "only-latest-hint": "Só o período mais recente pode ser excluído"
     },
     "toast": {
       "created": "Período criado",

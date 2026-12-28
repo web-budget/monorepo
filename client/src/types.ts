@@ -388,6 +388,7 @@ export interface FinancialPeriodView {
   status: FinancialPeriodStatus
   expired: boolean
   reopenable: boolean
+  latest: boolean
   revenuesGoal: number | null
   expensesGoal: number | null
 }
