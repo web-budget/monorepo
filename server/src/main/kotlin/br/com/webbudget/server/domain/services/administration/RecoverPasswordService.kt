@@ -17,7 +17,6 @@ import java.util.UUID
 private val logger = KotlinLogging.logger {}
 
 @Service
-@Transactional(readOnly = true)
 class RecoverPasswordService(
     private val userService: UserService,
     private val securityNoticeNotifier: SecurityNoticeNotifier,
@@ -63,7 +62,6 @@ class RecoverPasswordService(
         accountMailNotifier.notifyPasswordRecovery(user, recoverAttempt)
     }
 
-    @Transactional
     fun recover(newPassword: String, recoveryToken: UUID, userEmail: String) {
 
         val attempt = passwordRecoverAttemptRepository.findUnusedByTokenAndUserEmail(recoveryToken, userEmail)
@@ -82,12 +80,12 @@ class RecoverPasswordService(
             throw DomainException("Invalid token provided for user [$userEmail]", INVALID_TOKEN)
         }
 
-        userService.updatePassword(attempt.user, newPassword)
+        userService.updatePassword(attempt.user, newPassword) { user ->
+            securityNoticeNotifier.notifyPasswordChanged(user, PasswordChangedBy.RECOVERY)
 
-        securityNoticeNotifier.notifyPasswordChanged(attempt.user, PasswordChangedBy.RECOVERY)
-
-        attempt.used = true
-        passwordRecoverAttemptRepository.update(attempt)
+            attempt.used = true
+            passwordRecoverAttemptRepository.update(attempt)
+        }
     }
 
     companion object {

@@ -17,11 +17,7 @@ class IpAttemptLimiter(
         failureWindow = securityProperties.ipLockout.failureWindow
     )
 
-    fun checkNotLocked(clientIp: String) {
-        if (tracker.lockedUntil(clientIp) != null) {
-            throw TooManyLoginAttemptsException()
-        }
-    }
+    fun reserve(clientIp: String): AttemptReservation = tracker.reserve(clientIp) ?: throw TooManyLoginAttemptsException()
 
     fun recordFailure(clientIp: String) = tracker.recordFailure(clientIp)
 }

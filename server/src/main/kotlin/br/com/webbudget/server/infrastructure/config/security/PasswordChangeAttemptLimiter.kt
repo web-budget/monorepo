@@ -23,6 +23,8 @@ class PasswordChangeAttemptLimiter(
         }
     }
 
+    fun reserve(attemptKey: String): AttemptReservation = tracker.reserve(attemptKey) ?: throw TooManyPasswordChangeAttemptsException()
+
     fun recordFailure(attemptKey: String) = tracker.recordFailure(attemptKey)
 
     fun recordSuccess(attemptKey: String) = tracker.recordSuccess(attemptKey)
