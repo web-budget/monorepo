@@ -17,22 +17,23 @@ export const RECURRING_VALUE_KINDS = ['FIXED', 'VARIABLE'] as const
 
 export const NO_CARD = 'none'
 
-export const recurringMovementSchema = z
-  .object({
-    type: z.enum(MOVEMENT_TYPES),
-    name: z.string().min(1).max(150),
-    valueKind: z.enum(RECURRING_VALUE_KINDS),
-    value: z.number().positive(),
-    costCenter: z.string().min(1),
-    classification: z.string().min(1),
-    indefinite: z.boolean(),
-    installments: optionalNumberSchema(z.number().int().min(1).max(MAX_INSTALLMENTS)),
-    firstInstallment: optionalNumberSchema(z.number().int().min(1)),
-    card: z.string().nullish(),
-    autoLaunch: z.boolean(),
-    active: z.boolean(),
-  })
-  .superRefine((values, context) => {
+const recurringMovementFields = z.object({
+  type: z.enum(MOVEMENT_TYPES),
+  name: z.string().min(1).max(150),
+  valueKind: z.enum(RECURRING_VALUE_KINDS),
+  value: z.number().positive(),
+  costCenter: z.string().min(1),
+  classification: z.string().min(1),
+  indefinite: z.boolean(),
+  installments: optionalNumberSchema(z.number().int().min(1).max(MAX_INSTALLMENTS)),
+  firstInstallment: optionalNumberSchema(z.number().int().min(1)),
+  card: z.string().nullish(),
+  autoLaunch: z.boolean(),
+  active: z.boolean(),
+})
+
+function recurringMovementSchema(updating: boolean) {
+  return recurringMovementFields.superRefine((values, context) => {
     if (values.indefinite) {
       return
     }
@@ -41,17 +42,32 @@ export const recurringMovementSchema = z
       return
     }
     if (values.firstInstallment !== null && values.firstInstallment > values.installments) {
-      context.addIssue({
-        code: 'custom',
-        path: ['firstInstallment'],
-        params: { i18n: 'first-installment-after-last' },
-      })
+      context.addIssue(
+        updating
+          ? {
+              code: 'custom',
+              path: ['installments'],
+              params: { i18n: 'installments-below-first', first: values.firstInstallment },
+            }
+          : {
+              code: 'custom',
+              path: ['firstInstallment'],
+              params: { i18n: 'first-installment-after-last' },
+            },
+      )
     }
   })
+}
 
-export const recurringMovementFormSchema = toTypedSchema(recurringMovementSchema)
+export const recurringMovementCreateSchema = recurringMovementSchema(false)
 
-export type RecurringMovementFormValues = z.infer<typeof recurringMovementSchema>
+export const recurringMovementUpdateSchema = recurringMovementSchema(true)
+
+export const recurringMovementCreateFormSchema = toTypedSchema(recurringMovementCreateSchema)
+
+export const recurringMovementUpdateFormSchema = toTypedSchema(recurringMovementUpdateSchema)
+
+export type RecurringMovementFormValues = z.infer<typeof recurringMovementFields>
 
 export function recurringMovementFormDefaults() {
   return {

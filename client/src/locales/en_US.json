@@ -2188,6 +2188,7 @@
     "reconciliation-reason-required": "Enter the reason for the difference.",
     "transfer-same-wallet": "Origin and destination must be different wallets.",
     "first-installment-after-last": "The current installment cannot pass the number of installments.",
+    "installments-below-first": "The number of installments cannot be lower than the starting installment, which is {first}.",
     "reserve-months-range": "Use a whole number from 1 to 24.",
     "mail-host-required": "Enter the server.",
     "mail-port-required": "Enter the port.",

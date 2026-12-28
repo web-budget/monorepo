@@ -2188,6 +2188,7 @@
     "reconciliation-reason-required": "Informe o motivo da diferença.",
     "transfer-same-wallet": "Origem e destino precisam ser carteiras diferentes.",
     "first-installment-after-last": "A parcela atual não pode passar do número de parcelas.",
+    "installments-below-first": "O número de parcelas não pode ser menor que a parcela atual do cadastro, que é {first}.",
     "reserve-months-range": "Use um número inteiro de 1 a 24.",
     "mail-host-required": "Informe o servidor.",
     "mail-port-required": "Informe a porta.",
