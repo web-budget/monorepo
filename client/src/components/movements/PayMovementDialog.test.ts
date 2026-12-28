@@ -194,6 +194,16 @@ describe('PayMovementDialog', () => {
     expect(summary()).toMatch(/Saldo da carteira\s*R\$\s900,00/)
   })
 
+  it('keeps the movement on screen while it closes', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const shown = summary()
+
+    await wrapper.setProps({ movement: null })
+
+    expect(document.body.textContent).toContain('Pagar “Conta de água”')
+    expect(summary()).toBe(shown)
+  })
+
   it('counts a cleared discount as zero', async () => {
     await render(expense, vi.fn().mockResolvedValue(1000))
     await type('discount', '500')

@@ -47,6 +47,27 @@ describe('InformValueDialog', () => {
     expect(input().value).toBe('100,00')
   })
 
+  it('keeps the movement on screen while it closes', async () => {
+    const wrapper = await render()
+
+    await wrapper.setProps({ movement: null })
+
+    expect(document.body.textContent).toContain('Informar o valor de “Conta de energia”')
+    expect(input().value).toBe('100,00')
+  })
+
+  it('starts over from the estimate when it opens again', async () => {
+    const wrapper = await render()
+    await type('250,00')
+
+    await wrapper.setProps({ movement: null })
+    await flushPromises()
+    await wrapper.setProps({ movement: energy })
+    await flushPromises()
+
+    expect(input().value).toBe('100,00')
+  })
+
   it('opens with the value focused and selected, so that typing replaces it', async () => {
     await render()
     await settle()

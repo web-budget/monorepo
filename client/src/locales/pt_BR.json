@@ -890,7 +890,7 @@
       "current": "Valor atual {value}.",
       "reason": "Motivo",
       "confirm": "Reajustar",
-      "reason-example": "Opcional. Ex.: reajuste anual"
+      "reason-example": "Ex.: reajuste anual"
     },
     "launch-extra": {
       "title": "Lançar “{name}” no período",
@@ -2521,8 +2521,7 @@
       "value": "Valor",
       "note": "Observação",
       "submit": "Transferir",
-      "title": "Nova transferência",
-      "note-placeholder": "Opcional"
+      "title": "Nova transferência"
     },
     "sections": {
       "wallets": "Carteiras",
