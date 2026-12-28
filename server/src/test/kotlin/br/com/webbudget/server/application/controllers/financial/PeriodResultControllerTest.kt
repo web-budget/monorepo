@@ -1,8 +1,11 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.assertj.core.api.Assertions.assertThat
+import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
@@ -11,6 +14,9 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 @Sql("/sql/financial/clear-tables.sql", "/sql/financial/create-registration-data.sql")
 @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
 class PeriodResultControllerTest : BaseIntegrationTest() {
+
+    @Autowired
+    private lateinit var dsl: DSLContext
 
     @Test
     fun `should require the financial role`() {
@@ -48,6 +54,23 @@ class PeriodResultControllerTest : BaseIntegrationTest() {
             .jsonPath("$.content[0].expenses").isEqualTo(5000.0)
             .jsonPath("$.content[0].result").isEqualTo(5000.0)
             .jsonPath("$.content[0].financialPeriod.endingAt").isEqualTo("2024-07-31")
+    }
+
+    @Test
+    @Sql(
+        "/sql/financial/clear-tables.sql",
+        "/sql/financial/create-registration-data.sql",
+        "/sql/financial/create-period-results.sql"
+    )
+    @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
+    fun `should find a period by its name ignoring accents and case`() {
+
+        dsl.update(FINANCIAL_PERIODS)
+            .set(FINANCIAL_PERIODS.NAME, "Março 2024")
+            .where(FINANCIAL_PERIODS.NAME.eq("Financial test 07/2024"))
+            .execute()
+
+        assertNames("filter=marco", "Março 2024")
     }
 
     @Test

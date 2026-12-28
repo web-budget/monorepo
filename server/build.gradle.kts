@@ -40,7 +40,6 @@ plugins {
 }
 
 group = "br.com.webbudget"
-version = "4.0.0"
 
 java {
     toolchain {
@@ -53,7 +52,6 @@ repositories {
 }
 
 val kotlinLoggingJvmVersion = "8.0.7"
-val postgresDriverVersion = "42.7.15"
 val greenMailVersion = "2.1.15"
 val totpVersion = "1.7.1"
 val zxingVersion = "3.5.4"
@@ -88,7 +86,7 @@ dependencies {
 
     // database
     runtimeOnly("org.postgresql:postgresql")
-    jooqCodegen("org.postgresql:postgresql:$postgresDriverVersion")
+    jooqCodegen("org.postgresql:postgresql")
 
     // testing
     testImplementation("org.springframework.boot:spring-boot-starter-mail-test")
@@ -128,7 +126,6 @@ kover {
             }
         }
 
-        // the floors start at 0 and go up at the end of each porting subtask, never down
         verify {
             rule {
                 bound {
@@ -175,7 +172,7 @@ tasks.named<BootBuildImage>("bootBuildImage") {
     // container limit: the smaller code cache keeps that minimum under 1 GB
     environment.put(
         "BPE_PREPEND_JAVA_TOOL_OPTIONS",
-        "-Xmx512m -XX:MetaspaceSize=128M -XX:MaxMetaspaceSize=256M -XX:ReservedCodeCacheSize=128M -XX:+UseG1GC -Dfile.encoding=UTF-8"
+        "-Xmx512m -XX:MetaspaceSize=128M -XX:MaxMetaspaceSize=256M -XX:ReservedCodeCacheSize=128M -XX:+UseG1GC"
     )
     environment.put("BPE_DEFAULT_BPL_JAVA_NMT_ENABLED", "false")
     imageName.set("webbudget/${project.name}:latest")

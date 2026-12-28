@@ -6,7 +6,6 @@ import br.com.webbudget.server.application.payloads.financial.CompartmentMovemen
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementForm
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementPositionView
 import br.com.webbudget.server.application.payloads.financial.CompartmentMovementView
-import br.com.webbudget.server.application.payloads.financial.CompartmentReserveView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.CompartmentReference
 import br.com.webbudget.server.domain.exceptions.orNotFound
@@ -15,7 +14,6 @@ import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.CompartmentMovementRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import br.com.webbudget.server.infrastructure.repository.map
-import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
 import jakarta.validation.Valid
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -36,8 +34,7 @@ class CompartmentMovementController(
     private val compartmentMovementMapper: CompartmentMovementMapper,
     private val compartmentMovementService: CompartmentMovementService,
     private val compartmentMovementRepository: CompartmentMovementRepository,
-    private val movementReferenceRepository: MovementReferenceRepository,
-    private val compartmentRepository: CompartmentRepository
+    private val movementReferenceRepository: MovementReferenceRepository
 ) {
 
     @GetMapping("/wallets/{id}/compartments/{compartmentId}/movements")
@@ -81,10 +78,6 @@ class CompartmentMovementController(
             .location(location)
             .body(compartmentMovementMapper.mapToCreatedView(result))
     }
-
-    @GetMapping("/compartments/reserve")
-    fun getReserve(): ResponseEntity<CompartmentReserveView> =
-        ResponseEntity.ok(CompartmentReserveView(compartmentRepository.sumReserveBalance()))
 
     private fun findCompartment(id: UUID, compartmentId: UUID): CompartmentReference =
         movementReferenceRepository.findCompartment(id, compartmentId).orNotFound()

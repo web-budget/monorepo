@@ -25,7 +25,7 @@ class ProfileService(
     @Transactional
     fun changeName(name: String): CurrentUser {
 
-        userRepository.updateName(currentUserProvider.getSessionUser().id, name.trim())
+        userRepository.updateName(currentUserProvider.getSessionUser().id, name)
 
         return currentUserProvider.getSessionUser()
     }

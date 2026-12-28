@@ -21,14 +21,7 @@ data class OfxLedgerBalance(
     val asOf: LocalDate?
 )
 
-data class OfxTransactionIdentity(
-    val fitId: String,
-    val amount: BigDecimal,
-    val description: String
-)
-
 data class OfxTransaction(
-    val type: String?,
     val postedOn: LocalDate,
     val amount: BigDecimal,
     val fitId: String,
@@ -37,14 +30,7 @@ data class OfxTransaction(
     val installment: Int?,
     val installments: Int?,
     val kind: OfxTransactionKind
-) {
-
-    val identity: OfxTransactionIdentity
-        get() = OfxTransactionIdentity(fitId, amount.stripTrailingZeros(), memo)
-
-    val isCredit: Boolean
-        get() = amount.signum() > 0
-}
+)
 
 data class OfxStatement(
     val type: OfxStatementType,

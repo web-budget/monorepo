@@ -237,8 +237,8 @@ class ImportSuggesterTest {
     @Test
     fun `should suggest the invoice payment of the wallet and preselect the one with the same value`() {
 
-        val small = candidate(ImportCandidateKind.MOVEMENT, 40, "Invoice small", "1169.00", invoicePayment = true)
-        val exact = candidate(ImportCandidateKind.MOVEMENT, 41, "Invoice exact", "1873.22", invoicePayment = true)
+        val small = candidate(ImportCandidateKind.MOVEMENT, 40, "Invoice small", "1169.00")
+        val exact = candidate(ImportCandidateKind.MOVEMENT, 41, "Invoice exact", "1873.22")
 
         val lines = suggester.suggest(
             walletImport,
@@ -1054,7 +1054,6 @@ class ImportSuggesterTest {
         kind: OfxTransactionKind = OfxTransactionKind.REGULAR,
         date: LocalDate = LocalDate.of(2026, 11, 1)
     ) = OfxTransaction(
-        type = null,
         postedOn = date,
         amount = BigDecimal(amount),
         fitId = fitId,
@@ -1071,8 +1070,7 @@ class ImportSuggesterTest {
         name: String,
         value: String,
         installment: Int? = null,
-        installments: Int? = null,
-        invoicePayment: Boolean = false
+        installments: Int? = null
     ) = ImportCandidate(
         kind = kind,
         id = id,
@@ -1080,8 +1078,7 @@ class ImportSuggesterTest {
         name = name,
         value = BigDecimal(value),
         installment = installment,
-        installments = installments,
-        invoicePayment = invoicePayment
+        installments = installments
     )
 
     private fun movement(

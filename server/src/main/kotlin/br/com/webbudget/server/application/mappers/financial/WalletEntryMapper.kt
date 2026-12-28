@@ -79,7 +79,7 @@ class WalletEntryMapper(
         wallet = wallet,
         informedBalance = form.informedBalance!!.setScale(BALANCE_SCALE, RoundingMode.HALF_UP),
         shownBalance = form.shownBalance!!.setScale(BALANCE_SCALE, RoundingMode.HALF_UP),
-        reason = form.reason.orEmpty().trim()
+        reason = form.reason.orEmpty()
     )
 
     fun mapToView(line: ReconciliationLine): ReconciliationView = ReconciliationView(

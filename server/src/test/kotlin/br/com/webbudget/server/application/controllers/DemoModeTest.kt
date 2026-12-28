@@ -10,9 +10,10 @@ import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.mail.MailMessage
 import br.com.webbudget.server.domain.mail.MailSender
 import br.com.webbudget.server.infrastructure.config.security.GoogleLinkTokenStore
-import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.MailSettingsRepository
+import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
+import br.com.webbudget.server.utilities.findByUserEmail
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

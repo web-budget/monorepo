@@ -120,7 +120,6 @@ class OfxReader {
         val name = deriveName(memo, type)
 
         return OfxTransaction(
-            type = fields[TRANSACTION_TYPE],
             postedOn = postedOn,
             amount = amount,
             fitId = fitId,
@@ -214,7 +213,6 @@ class OfxReader {
         private const val END_DATE = "DTEND"
         private const val BALANCE_AMOUNT = "BALAMT"
         private const val BALANCE_DATE = "DTASOF"
-        private const val TRANSACTION_TYPE = "TRNTYPE"
         private const val POSTED_DATE = "DTPOSTED"
         private const val AMOUNT = "TRNAMT"
         private const val FIT_ID = "FITID"
