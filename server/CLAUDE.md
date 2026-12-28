@@ -156,14 +156,14 @@ Todo e-mail passa pelo `MailSender` (`domain/mail/`), com o servidor SMTP salvo 
 - **Textos** em `resources/mail/messages.properties` (pt-BR, igual ao `messages_pt_BR.properties`) e `messages_en_US.properties`. **Use ’ (apóstrofo tipográfico), nunca o reto**, que o `MessageFormat` engole quando há argumentos (o `MailMessagesTest` confere isso e a paridade de chaves).
 - **`send` nunca lança**: sem servidor, desligado ou com falha ele só registra no log, para o e-mail não derrubar quem o pediu. O servidor é lido a cada envio. O assunto sai sem CR/LF, porque pode levar dado de usuário.
 - **A senha SMTP é cifrada** (`MailPasswordCipher`, AES-256-GCM, `MAIL_ENCRYPTION_KEY` com 32 bytes em base64; `openssl rand -base64 32`): sem chave o server não guarda senha, chave inválida impede a subida, e trocá-la obriga a digitar a senha de novo. A senha nunca sai em payload nem no `toString` do form.
-- **Ninguém além do e-mail de teste chama o `MailSender`: o serviço publica `MailMessageRequested(message)`**, montado por um notificador (`AccountMailNotifier` e afins), e o `MailRequestedListener` só envia depois do commit, para uma transação desfeita não deixar e-mail com link morto. A mensagem chega pronta no evento, e o listener não escreve no banco.
+- **Ninguém além do e-mail de teste chama o `MailSender`: o serviço publica a mensagem com `applicationEventPublisher.publishMail(message)`**, montado por um notificador (`AccountMailNotifier` e afins), e o `MailRequestedListener` só envia depois do commit, para uma transação desfeita não deixar e-mail com link morto. A mensagem chega pronta no evento, e o listener não escreve no banco.
 - Datas usam `MailDateFormatter` (fuso `MAIL_TIME_ZONE`). Links usam `MailLinkBuilder`, com variáveis de template, porque com o valor direto no `queryParam` o `+` do e-mail não vira `%2B`. A validade de um link sai como duração ("vale por 5 dias"), das constantes das entidades, nunca como data e hora.
 
 **Para acrescentar um e-mail:**
 
 1. Crie `templates/mail/<nome>.html` a partir do `account-approved.html`, só com os fragmentos de `parts.html`.
 2. Acrescente as chaves `<nome>.subject`, `.preheader`, `.footer` e as do corpo aos três `messages*.properties`, e `<nome>` à lista do `MailMessagesTest`.
-3. Monte o `MailMessage` no notificador e publique um `MailMessageRequested`.
+3. Monte o `MailMessage` no notificador e publique-o com `applicationEventPublisher.publishMail(message)`.
 4. Teste o render nos dois idiomas (como o `MailTemplatesTest`) e o envio pelo GreenMail (texto puro e HTML, com o `MimeMessage.contents()`).
 
 ## Portabilidade da v4
