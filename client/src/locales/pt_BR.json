@@ -30,6 +30,7 @@
         "email": "E-mail \"{value}\" já está em uso"
       },
       "invalid-user-status-transition": "A conta mudou de status enquanto a tela estava aberta. Atualize a lista.",
+      "concurrent-update": "O registro foi alterado enquanto a tela estava aberta. Recarregue a página e tente de novo.",
       "transfer-already-returned": "A transferência já foi devolvida.",
       "reconciliation-balance-changed": "O saldo da carteira mudou enquanto você conciliava",
       "transfer-is-a-return": "Uma devolução não se devolve.",
@@ -2195,6 +2196,7 @@
     "reconciliation-reason-required": "Informe o motivo da diferença.",
     "transfer-same-wallet": "Origem e destino precisam ser carteiras diferentes.",
     "first-installment-after-last": "A parcela atual não pode passar do número de parcelas.",
+    "installments-below-first": "O número de parcelas não pode ser menor que a parcela atual do cadastro, que é {first}.",
     "reserve-months-range": "Use um número inteiro de 1 a 24.",
     "mail-host-required": "Informe o servidor.",
     "mail-port-required": "Informe a porta.",

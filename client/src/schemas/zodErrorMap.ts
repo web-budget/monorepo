@@ -26,7 +26,7 @@ export const zodErrorMap: z.core.$ZodErrorMap = (issue) => {
       return translate(issue.format === 'date' ? 'invalid-date' : 'invalid')
     case 'custom': {
       const key = issue.params?.i18n
-      return typeof key === 'string' ? translate(key) : undefined
+      return typeof key === 'string' ? translate(key, issue.params) : undefined
     }
     default:
       return undefined

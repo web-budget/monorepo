@@ -3,8 +3,9 @@ import {
   launchInPeriodFormSchema,
   NO_CARD,
   readjustSchema,
+  recurringMovementCreateSchema,
   recurringMovementFormDefaults,
-  recurringMovementSchema,
+  recurringMovementUpdateSchema,
   toRecurringExtraLaunchForm,
   toRecurringMovementCreateForm,
   toRecurringMovementFormValues,
@@ -28,12 +29,12 @@ const values = {
   active: true,
 }
 
-function issuesOf(candidate: object) {
-  const result = recurringMovementSchema.safeParse(candidate)
+function issuesOf(candidate: object, schema = recurringMovementCreateSchema) {
+  const result = schema.safeParse(candidate)
   return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'))
 }
 
-describe('recurringMovementSchema', () => {
+describe('recurring movement schemas', () => {
   it('accepts an installment recurring movement and an indefinite one', () => {
     expect(issuesOf(values)).toEqual([])
     expect(issuesOf({ ...values, indefinite: true, installments: null })).toEqual([])
@@ -53,6 +54,14 @@ describe('recurringMovementSchema', () => {
       'firstInstallment',
     ])
     expect(issuesOf({ ...values, firstInstallment: null })).toEqual([])
+  })
+
+  it('points at the installments when editing one below the starting installment', () => {
+    const below = { ...values, installments: 3, firstInstallment: 5 }
+
+    expect(issuesOf(below, recurringMovementUpdateSchema)).toEqual(['installments'])
+    expect(issuesOf({ ...below, installments: 5 }, recurringMovementUpdateSchema)).toEqual([])
+    expect(issuesOf({ ...below, indefinite: true }, recurringMovementUpdateSchema)).toEqual([])
   })
 
   it('starts as a fixed expense in twelve installments, launched automatically', () => {

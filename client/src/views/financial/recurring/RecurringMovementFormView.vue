@@ -18,8 +18,9 @@ import { useCrudForm } from '@/composables/useCrudForm'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import {
   RECURRING_VALUE_KINDS,
+  recurringMovementCreateFormSchema,
   recurringMovementFormDefaults,
-  recurringMovementFormSchema,
+  recurringMovementUpdateFormSchema,
   toRecurringMovementCreateForm,
   toRecurringMovementFormValues,
   toRecurringMovementUpdateForm,
@@ -34,8 +35,12 @@ const { t } = useI18n()
 const store = useRecurringMovementsStore()
 const options = useMovementFilterOptions()
 
+const updating = computed(() => props.id !== undefined)
+
 const form = useForm({
-  validationSchema: recurringMovementFormSchema,
+  validationSchema: computed(() =>
+    updating.value ? recurringMovementUpdateFormSchema : recurringMovementCreateFormSchema,
+  ),
   initialValues: recurringMovementFormDefaults(),
   keepValuesOnUnmount: true,
 })
@@ -53,7 +58,6 @@ const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubm
     detailAfterUpdate: true,
   })
 
-const updating = computed(() => props.id !== undefined)
 const income = computed(() => form.values.type === 'INCOME')
 const variable = computed(() => form.values.valueKind === 'VARIABLE')
 
