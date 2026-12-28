@@ -317,6 +317,8 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="pendencies"]').text()).not.toContain(movements[0]!.name)
     expect(wrapper.find('[data-slot="invoices"]').text()).not.toContain('Master')
+    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
+    expect(wrapper.find('[data-slot="resolved"]').exists()).toBe(false)
     expect(buttonWithText(wrapper, 'Fechar Novembro').attributes('disabled')).toBeDefined()
   })
 
