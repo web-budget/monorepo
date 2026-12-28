@@ -40,10 +40,11 @@ const { t } = useI18n()
 const router = useRouter()
 const store = useInvoicesStore()
 const movements = useMovementsStore()
-const { purchases } = storeToRefs(store)
+const { purchases: loadedPurchases, purchasesInvoice } = storeToRefs(store)
 const { confirm } = useConfirmDialog()
 const { showSuccess } = useNotification()
 const { messages, run } = useServerErrors()
+const purchases = computed(() => (purchasesInvoice.value === props.id ? loadedPurchases.value : []))
 const purchaseFilters = useInvoicePurchaseFilters(purchases)
 
 const invoice = computed(() => (store.invoice?.id === props.id ? store.invoice : null))
@@ -73,7 +74,7 @@ const closing = useCloseInvoice(() => run(() => load(props.id)))
 watch(
   () => props.id,
   (id) => {
-    purchases.value = []
+    loadedPurchases.value = []
     return run(() => load(id))
   },
   { immediate: true },
