@@ -70,6 +70,70 @@ describe('describeApiError', () => {
     })
   })
 
+  it.each([
+    [
+      'account_without_password',
+      'A conta entra com o Google e não tem senha para redefinir',
+      'The account signs in with Google and has no password to reset',
+      undefined,
+    ],
+    [
+      'invalid-parent-cost-center',
+      'O centro de custo pai não pode ser o próprio centro nem um que esteja abaixo dele',
+      'The parent cost center cannot be the cost center itself or one below it',
+      'parentCostCenter',
+    ],
+    [
+      'invalid-installments',
+      'Confira as parcelas: a atual não pode passar do total, que vai até 600 e não pode ser menor que as já lançadas',
+      'Check the installments: the current one cannot be past the total, which goes up to 600 and cannot be lower than the ones already launched',
+      'installments',
+    ],
+    [
+      'main-admin-cannot-be-deleted',
+      'A conta do administrador principal não pode ser excluída',
+      'The main administrator account cannot be deleted',
+      undefined,
+    ],
+  ])('explains %s in both languages', (code, portuguese, english, field) => {
+    const detail = describeApiError(apiError(400, { error: code }))!.details[0]!
+
+    expect(detail.field).toBe(field)
+    expect(i18n.global.t(detail.key, {}, { locale: 'pt-BR' })).toBe(portuguese)
+    expect(i18n.global.t(detail.key, {}, { locale: 'en-US' })).toBe(english)
+  })
+
+  it.each([
+    ['with the code of the server', { error: 'file-too-large' }],
+    ['without a body it understands, as a proxy answers', null],
+  ])('says the file is too large on a 413 %s', (_, problem) => {
+    const notice = describeApiError(apiError(413, problem))!
+
+    expect(notice.severity).toBe('warn')
+    expect(i18n.global.t(notice.title.key, {}, { locale: 'pt-BR' })).toBe('Arquivo grande demais')
+    expect(i18n.global.t(notice.details[0]!.key, {}, { locale: 'pt-BR' })).toBe(
+      'O arquivo passa do limite de envio. Envie um arquivo menor.',
+    )
+    expect(i18n.global.t(notice.title.key, {}, { locale: 'en-US' })).toBe('File too large')
+    expect(i18n.global.t(notice.details[0]!.key, {}, { locale: 'en-US' })).toBe(
+      'The file is over the upload limit. Send a smaller file.',
+    )
+  })
+
+  it('names the taken compartment from the parameters of the conflict', () => {
+    const detail = describeApiError(
+      apiError(409, {
+        error: 'duplicated-compartment-name',
+        parameters: { 'compartment.name': 'Reserva' },
+      }),
+    )!.details[0]!
+
+    expect(i18n.global.t(detail.key, detail.params!, { locale: 'pt-BR' })).toBe(
+      'Já existe um cofrinho com o nome "Reserva" nesta carteira',
+    )
+    expect(i18n.global.t(detail.key, detail.params!, { locale: 'en-US' })).toContain('Reserva')
+  })
+
   it('passes no parameters when the bad request has none', () => {
     const notice = describeApiError(apiError(400, { error: 'start-date-after-end-date' }))
 

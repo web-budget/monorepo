@@ -57,10 +57,13 @@
       "overlapping-start-end-dates": "Já existe um período financeiro que compreende a data de inicio e fim selecionada",
       "start-date-after-end-date": "Data de início precisa ser antes da data de fim",
       "invalid-invoice-payment-day": "{payment-day} não é um dia do mês válido, use algo entre 1 e 30",
+      "invalid-parent-cost-center": "O centro de custo pai não pode ser o próprio centro nem um que esteja abaixo dele",
       "financial-period-not-open": "O período financeiro não está aberto e não pode receber modificações",
       "accounted-period-movement": "O movimento pertence a um período contabilizado e não pode ser alterado",
       "invalid-token": "Token inválido ou expirado",
       "self-action-not-allowed": "Esta ação não vale para a sua própria conta",
+      "main-admin-cannot-be-deleted": "A conta do administrador principal não pode ser excluída",
+      "account_without_password": "A conta entra com o Google e não tem senha para redefinir",
       "movement-already-paid": "O movimento já foi pago e não pode ser alterado",
       "movement-not-paid": "O movimento não tem pagamento",
       "movement-not-estimated": "O movimento não é mais estimado. Atualize a tela e confira o valor.",
@@ -96,6 +99,7 @@
       "launch-value-only-for-variable": "Só o recorrente variável aceita um valor no lançamento",
       "recurring-movement-inactive": "O recorrente está inativo",
       "recurring-movement-finished": "O recorrente já lançou todas as parcelas",
+      "invalid-installments": "Confira as parcelas: a atual não pode passar do total, que vai até 600 e não pode ser menor que as já lançadas",
       "launch-quantity-out-of-range": "A quantidade passa do que dá para lançar",
       "import-target-required": "A importação precisa de um cartão ou de uma carteira, só um dos dois",
       "import-action-not-allowed": "Essa ação não vale para este destino e esta linha",
@@ -126,6 +130,10 @@
     "demo-mode": {
       "title": "Indisponível na demonstração",
       "details": "Esta ação não está disponível no modo de demonstração"
+    },
+    "file-too-large": {
+      "title": "Arquivo grande demais",
+      "details": "O arquivo passa do limite de envio. Envie um arquivo menor."
     },
     "invalid-csrf-token": {
       "title": "Requisição não autorizada",
