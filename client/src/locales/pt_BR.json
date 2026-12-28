@@ -1577,12 +1577,14 @@
       "resolved": "Resolvidas",
       "actions": "O que fazer",
       "none-title": "Nenhuma pendência",
+      "error": "Não foi possível carregar as pendências",
       "due-on": "Vence em",
       "noun": "pendência | pendências"
     },
     "invoices": {
       "title": "Faturas",
       "none": "Nenhum cartão ativo neste período.",
+      "error": "Não foi possível carregar as faturas",
       "close": "Fechar fatura",
       "note": {
         "blocking": "Bloqueia o fechamento",
