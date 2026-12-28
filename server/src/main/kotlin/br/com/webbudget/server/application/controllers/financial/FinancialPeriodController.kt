@@ -14,6 +14,7 @@ import br.com.webbudget.server.application.payloads.registration.FinancialPeriod
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod
 import br.com.webbudget.server.domain.exceptions.orNotFound
+import br.com.webbudget.server.domain.services.financial.ImportSaveService
 import br.com.webbudget.server.domain.services.registration.FinancialPeriodService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -39,6 +40,7 @@ class FinancialPeriodController(
     private val financialPeriodMapper: FinancialPeriodMapper,
     private val recurringMovementMapper: RecurringMovementMapper,
     private val financialPeriodService: FinancialPeriodService,
+    private val importSaveService: ImportSaveService,
     private val financialPeriodRepository: FinancialPeriodRepository
 ) {
 
@@ -81,7 +83,7 @@ class FinancialPeriodController(
         val lastStartingAt = financialPeriodRepository.findLastStartingAt()
 
         return financialPeriodRepository.findByStatus(FinancialPeriod.Status.OPEN, pageable)
-            .map { financialPeriodMapper.mapToView(it, null, lastStartingAt) }
+            .map { financialPeriodMapper.mapToView(it, null, lastStartingAt, null) }
             .let { ResponseEntity.ok(it) }
     }
 
@@ -125,7 +127,8 @@ class FinancialPeriodController(
     private fun mapToView(financialPeriod: FinancialPeriod) = financialPeriodMapper.mapToView(
         financialPeriod,
         financialPeriodRepository.findLastClosedExternalId(),
-        financialPeriodRepository.findLastStartingAt()
+        financialPeriodRepository.findLastStartingAt(),
+        importSaveService.countUndoableByFinancialPeriod(financialPeriod.id!!)
     )
 
     private fun findFinancialPeriod(id: UUID) = financialPeriodRepository.findByExternalId(id).orNotFound()

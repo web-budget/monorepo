@@ -76,6 +76,16 @@ class ImportLine(
         )
     }
 
+    fun changedSomething(): Boolean = when (action) {
+        ImportAction.IGNORE -> false
+        ImportAction.LINK -> when (link?.kind) {
+            ImportCandidateKind.TRANSFER -> false
+            ImportCandidateKind.PURCHASE -> previousValue != null
+            else -> true
+        }
+        else -> true
+    }
+
     fun refreshDifferentValue() {
         differentValue = isLinkedToValue() && link!!.value.compareTo(absoluteValue) != 0
     }

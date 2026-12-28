@@ -48,6 +48,7 @@ data class FinancialPeriodView(
     val expired: Boolean,
     val reopenable: Boolean,
     val latest: Boolean,
+    val undoableImports: Int?,
     val revenuesGoal: BigDecimal?,
     val expensesGoal: BigDecimal?
 )
