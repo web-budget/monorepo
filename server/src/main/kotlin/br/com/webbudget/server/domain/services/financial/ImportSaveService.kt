@@ -15,6 +15,7 @@ import br.com.webbudget.server.domain.validators.OnUndoValidation
 import br.com.webbudget.server.domain.validators.financial.ImportSaveValidator
 import br.com.webbudget.server.domain.validators.financial.ImportUndoValidator
 import br.com.webbudget.server.infrastructure.repository.financial.ImportLineRepository
+import br.com.webbudget.server.infrastructure.repository.financial.ImportLineWriteRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportNameMemoryRepository
 import br.com.webbudget.server.infrastructure.repository.financial.ImportRepository
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
@@ -29,6 +30,7 @@ class ImportSaveService(
     private val ofxReader: OfxReader,
     private val importRepository: ImportRepository,
     private val importLineRepository: ImportLineRepository,
+    private val importLineWriteRepository: ImportLineWriteRepository,
     private val importNameMemoryRepository: ImportNameMemoryRepository,
     private val invoiceRepository: InvoiceRepository,
     private val movementRepository: MovementRepository,
@@ -50,7 +52,7 @@ class ImportSaveService(
 
         saverOf(import).save(import, lines, invoice)
 
-        importLineRepository.updateResults(lines)
+        importLineWriteRepository.updateResults(lines)
         importNameMemoryRepository.saveAll(lines.filter { remembered(it) }.map { toMemory(import, it) })
 
         import.status = Import.Status.SAVED
@@ -88,7 +90,7 @@ class ImportSaveService(
 
         saverOf(import).undo(import, lines)
 
-        importLineRepository.updateResults(lines)
+        importLineWriteRepository.updateResults(lines)
 
         import.status = Import.Status.UNDONE
         import.undoneOn = LocalDateTime.now()

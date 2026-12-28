@@ -11,25 +11,10 @@ import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_NOT_OPEN
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseRepository
-import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
-import br.com.webbudget.server.infrastructure.repository.financial.RecurringLaunchRepository
 import br.com.webbudget.server.infrastructure.repository.financial.RecurringMovementRepository
 import org.springframework.stereotype.Component
-import java.math.BigDecimal
-
-interface ImportSaver {
-
-    fun supports(import: Import): Boolean
-
-    fun save(import: Import, lines: List<ImportLine>, invoice: Invoice?)
-
-    fun undo(import: Import, lines: List<ImportLine>)
-
-    fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker>
-}
 
 @Component
 class CardImportSaver(
@@ -38,10 +23,10 @@ class CardImportSaver(
     private val movementService: MovementService,
     private val movementRepository: MovementRepository,
     private val recurringLaunchService: RecurringLaunchService,
-    private val recurringLaunchRepository: RecurringLaunchRepository,
     private val recurringMovementService: RecurringMovementService,
     private val recurringMovementRepository: RecurringMovementRepository,
-    private val invoiceRepository: InvoiceRepository
+    private val movementSettlement: ImportMovementSettlement,
+    private val undoBlockers: CardImportUndoBlockers
 ) : ImportSaver {
 
     override fun supports(import: Import): Boolean = import.isCard
@@ -78,18 +63,8 @@ class CardImportSaver(
         import.reimbursement?.let { reimbursement -> undoReimbursement(reimbursement) }
     }
 
-    override fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> {
-
-        val invoice = invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, import.financialPeriod.id)
-
-        val invoiceBlockers = if (invoice?.isOpen() == true) emptyList() else listOf(ImportBlocker(INVOICE_NOT_OPEN))
-
-        val records = findRecords(lines)
-
-        return invoiceBlockers +
-            lines.mapNotNull { line -> lineBlocker(import, line, records) } +
-            listOfNotNull(reimbursementBlocker(import, reimbursementMovement))
-    }
+    override fun blockers(import: Import, lines: List<ImportLine>, reimbursementMovement: Movement?): List<ImportBlocker> =
+        undoBlockers.find(import, lines, reimbursementMovement)
 
     private fun createReimbursement(import: Import, reimbursement: ImportReimbursement, invoice: Invoice) {
 
@@ -115,17 +90,6 @@ class CardImportSaver(
             ?.let { movement -> movementService.delete(movement) }
 
         reimbursement.movementId = null
-    }
-
-    private fun reimbursementBlocker(import: Import, movement: Movement?): ImportBlocker? {
-
-        val reimbursement = import.reimbursement ?: return null
-
-        return if (movement?.isPaid() == true) {
-            ImportBlocker(REIMBURSEMENT_RECEIVED, name = reimbursement.name, value = reimbursement.value)
-        } else {
-            null
-        }
     }
 
     private fun createPurchases(import: Import, lines: List<ImportLine>, invoice: Invoice) {
@@ -156,7 +120,7 @@ class CardImportSaver(
 
             val purchase = cardPurchaseRepository.findByExternalId(link.externalId)!!
 
-            line.previousValue = previousValue(purchase.value, line)
+            line.previousValue = purchase.value.takeIf { it.compareTo(line.absoluteValue) != 0 }
 
             if (line.previousValue != null) {
                 purchase.value = line.absoluteValue
@@ -168,11 +132,7 @@ class CardImportSaver(
 
         val movement = movementRepository.findByExternalId(link.externalId)!!
 
-        line.previousValue = if (movement.estimated) movement.value else previousValue(movement.value, line)
-        line.previousEstimated = movement.estimated
-
-        adjustValue(movement, line)
-        pay(import, line, movement, invoice)
+        movementSettlement.settle(line, movement, payment(import, line, invoice))
     }
 
     private fun createRecurring(import: Import, line: ImportLine, invoice: Invoice) {
@@ -204,24 +164,11 @@ class CardImportSaver(
 
         line.createdMovementId = movement.id
 
-        adjustValue(movement, line)
-        pay(import, line, movement, invoice)
+        movementSettlement.adjustValueAndPay(line, movement, payment(import, line, invoice))
     }
 
-    private fun pay(import: Import, line: ImportLine, movement: Movement, invoice: Invoice) {
-        movementService.pay(movement, Payment(wallet = null, paidOn = line.postedOn, card = import.card, invoice = invoice))
-    }
-
-    private fun adjustValue(movement: Movement, line: ImportLine) {
-
-        if (movement.value.compareTo(line.absoluteValue) != 0) {
-            movement.value = line.absoluteValue
-            movementService.update(movement)
-        }
-    }
-
-    private fun previousValue(current: BigDecimal, line: ImportLine): BigDecimal? =
-        current.takeIf { it.compareTo(line.absoluteValue) != 0 }
+    private fun payment(import: Import, line: ImportLine, invoice: Invoice) =
+        Payment(wallet = null, paidOn = line.postedOn, card = import.card, invoice = invoice)
 
     private fun undoCreate(lines: List<ImportLine>) {
 
@@ -234,17 +181,16 @@ class CardImportSaver(
 
         val link = line.link!!
 
-        if (link.kind == ImportCandidateKind.PURCHASE) {
+        if (link.kind != ImportCandidateKind.PURCHASE) {
+            movementSettlement.revert(line, movementRepository.findByExternalId(link.externalId)!!)
+            return
+        }
 
-            val purchase = cardPurchaseRepository.findByExternalId(link.externalId)!!
+        val purchase = cardPurchaseRepository.findByExternalId(link.externalId)!!
 
-            line.previousValue?.let {
-                purchase.value = it
-                cardPurchaseService.update(purchase)
-            }
-        } else {
-            val movement = movementRepository.findByExternalId(link.externalId)!!
-            movementService.undoPaymentRestoring(movement, line.previousValue, line.previousEstimated)
+        line.previousValue?.let {
+            purchase.value = it
+            cardPurchaseService.update(purchase)
         }
 
         line.previousValue = null
@@ -263,93 +209,5 @@ class CardImportSaver(
             recurringMovementService.delete(recurringMovementRepository.findByIds(listOf(recurringId)).single())
             line.createdRecurringId = null
         }
-    }
-
-    private fun findRecords(lines: List<ImportLine>): CardImportRecords {
-
-        val purchaseIds = lines.mapNotNull { line ->
-            when (line.action) {
-                ImportAction.CREATE -> line.createdPurchaseId
-                ImportAction.LINK -> line.link?.takeIf { it.kind == ImportCandidateKind.PURCHASE }?.id
-                else -> null
-            }
-        }
-
-        val movementIds = lines.mapNotNull { line ->
-            when (line.action) {
-                ImportAction.LINK -> line.link?.takeIf { it.kind == ImportCandidateKind.MOVEMENT }?.id
-                ImportAction.LAUNCH_RECURRING, ImportAction.CREATE_RECURRING -> line.createdMovementId
-                else -> null
-            }
-        }
-
-        return CardImportRecords(
-            purchases = cardPurchaseRepository.findByIds(purchaseIds).associateBy { it.id!! },
-            movements = movementRepository.findByIds(movementIds).associateBy { it.id!! },
-            launches = recurringLaunchRepository.countByRecurringMovements(lines.mapNotNull { it.createdRecurringId })
-        )
-    }
-
-    private fun lineBlocker(import: Import, line: ImportLine, records: CardImportRecords): ImportBlocker? {
-
-        val reason = when (line.action) {
-            ImportAction.CREATE -> createBlocker(line, records)
-            ImportAction.LINK -> linkBlocker(import, line, records)
-            ImportAction.LAUNCH_RECURRING, ImportAction.CREATE_RECURRING -> launchBlocker(import, line, records)
-            else -> null
-        }
-
-        return reason?.let { ImportBlocker(it, line.position, line.name) }
-    }
-
-    private fun createBlocker(line: ImportLine, records: CardImportRecords): String? {
-
-        val purchase = records.purchases[line.createdPurchaseId]
-
-        return PURCHASE_CHANGED.takeUnless {
-            purchase?.value?.compareTo(line.absoluteValue) == 0 && purchase.name == line.name
-        }
-    }
-
-    private fun linkBlocker(import: Import, line: ImportLine, records: CardImportRecords): String? {
-
-        val link = line.link
-
-        val changed = if (link?.kind == ImportCandidateKind.PURCHASE) {
-            records.purchases[link.id]?.value?.compareTo(line.absoluteValue) != 0
-        } else {
-            !isPaidOnCard(records.movements[link?.id], import)
-        }
-
-        return LINK_CHANGED.takeIf { changed }
-    }
-
-    private fun launchBlocker(import: Import, line: ImportLine, records: CardImportRecords): String? {
-
-        val movement = records.movements[line.createdMovementId]
-        val launches = line.createdRecurringId?.let { records.launches[it] ?: 0 } ?: 1
-
-        return when {
-            !isPaidOnCard(movement, import) -> LAUNCH_CHANGED
-            launches != 1 -> RECURRING_LAUNCHED_ELSEWHERE
-            else -> null
-        }
-    }
-
-    private fun isPaidOnCard(movement: Movement?, import: Import): Boolean =
-        movement?.payment?.card?.id == import.card!!.id
-
-    private class CardImportRecords(
-        val purchases: Map<Long, CardPurchase>,
-        val movements: Map<Long, Movement>,
-        val launches: Map<Long, Int>
-    )
-
-    companion object {
-        const val PURCHASE_CHANGED = "created-purchase-changed"
-        const val LINK_CHANGED = "linked-entry-changed"
-        const val LAUNCH_CHANGED = "launched-movement-changed"
-        const val RECURRING_LAUNCHED_ELSEWHERE = "recurring-launched-elsewhere"
-        const val REIMBURSEMENT_RECEIVED = "reimbursement-received"
     }
 }

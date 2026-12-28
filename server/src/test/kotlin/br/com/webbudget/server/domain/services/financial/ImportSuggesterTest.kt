@@ -750,9 +750,9 @@ class ImportSuggesterTest {
 
             var calls = 0
 
-            val pairs = mutableMapOf<Int, ImportSuggester.LinePairing>()
+            val pairs = mutableMapOf<Int, ImportLinePairing.LinePairing>()
 
-            suggester.pairRefunds(transactions, pairs) {
+            ImportLinePairing.pairRefunds(transactions, pairs) {
                 calls++
                 ImportNameMemory.normalize(it.name)
             }
@@ -788,9 +788,9 @@ class ImportSuggesterTest {
             }
 
             val taken = transactions.indices.filter { random.nextInt(6) == 0 }.toSet()
-            val pairs = taken.associateWith { ImportSuggester.LinePairing(ImportLine.IOF_PAIR, it) }.toMutableMap()
+            val pairs = taken.associateWith { ImportLinePairing.LinePairing(ImportLine.IOF_PAIR, it) }.toMutableMap()
 
-            suggester.pairRefunds(transactions, pairs)
+            ImportLinePairing.pairRefunds(transactions, pairs)
 
             val expected = fullScanPairing(transactions, taken)
 
