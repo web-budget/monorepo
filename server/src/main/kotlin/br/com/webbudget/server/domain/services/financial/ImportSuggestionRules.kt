@@ -8,14 +8,14 @@ import br.com.webbudget.server.domain.entities.financial.Movement
 
 internal abstract class ImportSuggestionRules {
 
-    protected fun linkByMemory(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    protected fun linkByMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
-        val memory = linkMemory(key, state) ?: return false
+        val memory = linkMemory(establishment) ?: return false
 
         val candidate = memory.recurringId?.let { recurringId ->
             sameValueMovement(line, recurringMovements(line, recurringId, state), state)
         } ?: state.context.purchases.firstOrNull { purchase ->
-            state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, key, state)
+            state.isFree(purchase) && sameValue(purchase, line) && sameName(purchase, establishment, state)
         } ?: return false
 
         linkWithMemory(line, candidate, memory, state)
@@ -23,9 +23,9 @@ internal abstract class ImportSuggestionRules {
         return true
     }
 
-    protected fun linkEstimateByMemory(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    protected fun linkEstimateByMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
-        val memory = linkMemory(key, state) ?: return false
+        val memory = linkMemory(establishment) ?: return false
 
         val estimates = memory.recurringId?.let { recurringId ->
             recurringMovements(line, recurringId, state)
@@ -67,8 +67,8 @@ internal abstract class ImportSuggestionRules {
             .maxByOrNull { it.financialPeriod!!.startingAt }
     }
 
-    private fun linkMemory(key: String, state: ImportSuggestionState): ImportNameMemory? =
-        state.context.memories[key]?.takeIf { it.action == ImportAction.LINK }
+    private fun linkMemory(establishment: Establishment): ImportNameMemory? =
+        establishment.memory?.takeIf { it.action == ImportAction.LINK }
 
     private fun recurringMovements(line: ImportLine, recurringId: Long, state: ImportSuggestionState): List<ImportCandidate> {
 
@@ -102,14 +102,14 @@ internal abstract class ImportSuggestionRules {
             candidate.installments == null
         }
 
-    protected fun sameName(candidate: ImportCandidate, key: String, state: ImportSuggestionState): Boolean =
-        matchesKey(candidate.name, key, state)
+    protected fun sameName(candidate: ImportCandidate, establishment: Establishment, state: ImportSuggestionState): Boolean =
+        matchesKey(candidate.name, establishment, state)
 
-    private fun matchesKey(name: String, key: String, state: ImportSuggestionState): Boolean {
+    private fun matchesKey(name: String, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
         val normalized = state.names.of(name)
-        val displayKey = state.context.memories[key]?.displayName?.let { state.names.of(it) }
+        val displayKey = establishment.memory?.displayName?.let { state.names.of(it) }
 
-        return normalized == key || normalized == displayKey
+        return normalized == establishment.key || normalized == displayKey
     }
 }

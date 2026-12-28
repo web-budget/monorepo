@@ -11,13 +11,13 @@ internal object WalletSuggestionRules : ImportSuggestionRules() {
 
     private const val TRANSFER_DATE_TOLERANCE_DAYS = 3L
 
-    fun suggest(line: ImportLine, key: String, state: ImportSuggestionState): Boolean =
+    fun suggest(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean =
         invoicePayment(line, state) ||
-            linkByMemory(line, key, state) ||
+            linkByMemory(line, establishment, state) ||
             registeredTransfer(line, state) ||
-            linkEstimateByMemory(line, key, state) ||
-            transferByMemory(line, key, state) ||
-            compartmentByMemory(line, key, state)
+            linkEstimateByMemory(line, establishment, state) ||
+            transferByMemory(line, establishment, state) ||
+            compartmentByMemory(line, establishment, state)
 
     private fun invoicePayment(line: ImportLine, state: ImportSuggestionState): Boolean {
 
@@ -57,9 +57,9 @@ internal object WalletSuggestionRules : ImportSuggestionRules() {
         return true
     }
 
-    private fun transferByMemory(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun transferByMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
-        val memory = state.context.memories[key] ?: return false
+        val memory = establishment.memory ?: return false
 
         val wallet = memory.wallet
 
@@ -78,9 +78,9 @@ internal object WalletSuggestionRules : ImportSuggestionRules() {
         return transfer || ignoreByMemory(line, memory)
     }
 
-    private fun compartmentByMemory(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun compartmentByMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
-        val memory = state.context.memories[key] ?: return false
+        val memory = establishment.memory ?: return false
 
         val compartment = memory.compartment
 

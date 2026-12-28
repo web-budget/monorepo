@@ -39,7 +39,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
 
             val pair = pairs[index]?.let { it.reason to transactions[it.otherIndex].postedOn }
 
-            suggestLine(line, state.names.of(transaction.name), pair, state)
+            suggestLine(line, establishmentOf(transaction, state), pair, state)
 
             line.refreshDifferentValue()
 
@@ -47,9 +47,14 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         }
     }
 
-    private fun suggestLine(line: ImportLine, key: String, pair: Pair<String, LocalDate>?, state: ImportSuggestionState) {
+    private fun establishmentOf(transaction: OfxTransaction, state: ImportSuggestionState) = Establishment(
+        key = state.names.of(transaction.name),
+        memory = state.context.memories[state.names.of(transaction.derivedName)]
+    )
 
-        val importedBefore = importedBefore(line, key, state)
+    private fun suggestLine(line: ImportLine, establishment: Establishment, pair: Pair<String, LocalDate>?, state: ImportSuggestionState) {
+
+        val importedBefore = importedBefore(line, establishment, state)
 
         if (importedBefore != null) {
             line.action = ImportAction.IGNORE
@@ -60,23 +65,23 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         }
 
         val suggested = if (state.import.isCard) {
-            CardSuggestionRules.suggest(line, key, pair, state)
+            CardSuggestionRules.suggest(line, establishment, pair, state)
         } else {
-            WalletSuggestionRules.suggest(line, key, state)
+            WalletSuggestionRules.suggest(line, establishment, state)
         }
 
         if (!suggested) {
-            createWithMemory(line, key, state)
+            createWithMemory(line, establishment, state)
         }
     }
 
-    private fun importedBefore(line: ImportLine, key: String, state: ImportSuggestionState): ImportedLine? =
-        state.imported.find(line.fitId, line.value, line.description, line.postedOn, key)
+    private fun importedBefore(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): ImportedLine? =
+        state.imported.find(line.fitId, line.value, line.description, line.postedOn, establishment.key)
 
-    private fun createWithMemory(line: ImportLine, key: String, state: ImportSuggestionState) {
+    private fun createWithMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState) {
 
         line.action = ImportAction.CREATE
 
-        state.applyMemory(line, state.context.memories[key])
+        state.applyMemory(line, establishment.memory)
     }
 }

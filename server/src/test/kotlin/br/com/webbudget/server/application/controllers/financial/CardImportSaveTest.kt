@@ -474,7 +474,8 @@ class CardImportSaveTest : ImportTestSupport() {
         val line = lines(next)[0]
 
         assertThat(line["fromMemory"]).isEqualTo(true)
-        assertThat(line["classification"]).isNotNull
+        assertThat(line["costCenter"].toString()).contains(HOME_COST_CENTER)
+        assertThat(line["classification"].toString()).contains(EXPENSE_CLASSIFICATION)
     }
 
     @Test

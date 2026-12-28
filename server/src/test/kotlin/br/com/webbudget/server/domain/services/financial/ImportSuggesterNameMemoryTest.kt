@@ -41,6 +41,24 @@ class ImportSuggesterNameMemoryTest : BaseImportSuggesterTest() {
     }
 
     @Test
+    fun `should keep each memory of the long names that collide in the cut name`() {
+
+        val lines = suggester.suggest(
+            walletImport,
+            listOf(
+                transaction("1", "-30.00", "Shop").copy(derivedName = "Shop north"),
+                transaction("2", "-30.00", "Shop").copy(derivedName = "Shop south")
+            ),
+            context(memories = memories(memory("Shop north", ImportAction.IGNORE)))
+        )
+
+        assertThat(lines[0].action).isEqualTo(ImportAction.IGNORE)
+        assertThat(lines[0].fromMemory).isTrue()
+        assertThat(lines[1].action).isEqualTo(ImportAction.CREATE)
+        assertThat(lines[1].fromMemory).isFalse()
+    }
+
+    @Test
     fun `should keep the name of the file when the memory has no display name`() {
 
         val lines = suggester.suggest(

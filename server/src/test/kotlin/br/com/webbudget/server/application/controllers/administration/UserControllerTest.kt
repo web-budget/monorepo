@@ -236,7 +236,7 @@ class UserControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `should update the password without the temporary field`() {
+    fun `should refuse to update the password without the temporary field`() {
 
         val user = userRepository.findByEmail("user@webbudget.com.br")!!
 

@@ -93,7 +93,10 @@ class ImportProcessingService(
 
     private fun loadContext(import: Import, statement: OfxStatement): ImportSuggestionContext {
 
-        val memories = findMemories(import, statement)
+        val memories = importNameMemoryRepository.findByNames(
+            import.target,
+            statement.transactions.map { ImportNameMemory.normalize(it.derivedName) }.toSet()
+        )
         val importedBefore = importLineRepository.findImportedBefore(import, statement.transactions).map { before ->
             ImportedLine(
                 fitId = before.fitId,
@@ -136,16 +139,6 @@ class ImportProcessingService(
             } ?: emptyList(),
             recurringMovements = emptyList()
         )
-    }
-
-    private fun findMemories(import: Import, statement: OfxStatement): Map<String, ImportNameMemory> {
-
-        val memoryKeys = statement.transactions.associate {
-            ImportNameMemory.normalize(it.name) to ImportNameMemory.normalize(it.derivedName)
-        }
-        val found = importNameMemoryRepository.findByNames(import.target, memoryKeys.values.toSet())
-
-        return memoryKeys.mapNotNull { (nameKey, memoryKey) -> found[memoryKey]?.let { nameKey to it } }.toMap()
     }
 
     companion object {
