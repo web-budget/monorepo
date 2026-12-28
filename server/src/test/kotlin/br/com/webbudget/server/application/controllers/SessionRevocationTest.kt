@@ -2,11 +2,12 @@ package br.com.webbudget.server.application.controllers
 
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.administration.User
-import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
-import br.com.webbudget.server.domain.security.CurrentUserProvider
 import br.com.webbudget.server.domain.exceptions.UnauthenticatedException
+import br.com.webbudget.server.domain.security.CurrentUserProvider
+import br.com.webbudget.server.domain.services.administration.RecoverPasswordService
 import br.com.webbudget.server.infrastructure.repository.administration.PasswordRecoverAttemptRepository
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
+import br.com.webbudget.server.utilities.findByUserEmail
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test

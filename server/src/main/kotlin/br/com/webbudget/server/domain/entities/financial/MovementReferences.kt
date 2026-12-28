@@ -8,7 +8,7 @@ class ClassificationReference(
     val id: Long,
     val externalId: UUID,
     val name: String,
-    val type: String,
+    val type: Movement.Type,
     val active: Boolean
 )
 

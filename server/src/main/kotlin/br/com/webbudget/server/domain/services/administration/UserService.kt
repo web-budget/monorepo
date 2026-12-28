@@ -23,10 +23,10 @@ import br.com.webbudget.server.infrastructure.repository.administration.UserRepo
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
 @Service
-@Transactional(readOnly = true)
 class UserService(
     private val userRepository: UserRepository,
     private val grantRepository: GrantRepository,
@@ -41,11 +41,11 @@ class UserService(
     private val accountActivationAttemptRepository: AccountActivationAttemptRepository,
     private val trustedDeviceRepository: TrustedDeviceRepository,
     private val totpAccountAttemptLimiter: TotpAccountAttemptLimiter,
+    private val transactionTemplate: TransactionTemplate,
     @OnCreateValidation
     private val creationValidators: List<UserValidator>
 ) {
 
-    @Transactional
     fun createAccount(user: User, roles: List<String>, notifyAccountCreated: Boolean = false): UUID {
 
         user.email = user.email.normalizedEmail()
@@ -56,15 +56,18 @@ class UserService(
 
         user.password = passwordEncoder.encode(requireNotNull(user.password) { "A local account needs a password" })!!
 
-        val saved = userRepository.insert(user)
+        return transactionTemplate.execute {
 
-        grantRoles(saved, granted)
+            val saved = userRepository.insert(user)
 
-        if (notifyAccountCreated) {
-            accountActivationService.requestActivation(saved.email)
+            grantRoles(saved, granted)
+
+            if (notifyAccountCreated) {
+                accountActivationService.requestActivation(saved.email)
+            }
+
+            saved.externalId!!
         }
-
-        return saved.externalId!!
     }
 
     @Transactional
@@ -106,15 +109,17 @@ class UserService(
         }
     }
 
-    @Transactional
-    fun updatePassword(user: User, password: String): User {
+    fun updatePassword(user: User, password: String, alsoInTheSameTransaction: (User) -> Unit = {}): User {
 
         demoModeGuard.assertNotProtectedAccount(user.email)
 
-        return userRepository.updatePassword(user, passwordEncoder.encode(password)!!)
+        val passwordHash = passwordEncoder.encode(password)!!
+
+        return transactionTemplate.execute {
+            userRepository.updatePassword(user, passwordHash).also(alsoInTheSameTransaction)
+        }
     }
 
-    @Transactional
     fun resetPassword(user: User, password: String): User {
 
         demoModeGuard.assertNotProtectedAccount(user.email)
@@ -125,8 +130,8 @@ class UserService(
             throw AccountWithoutPasswordException()
         }
 
-        return updatePassword(user, password).also {
-            securityNoticeNotifier.notifyPasswordChanged(user, PasswordChangedBy.ADMINISTRATOR)
+        return updatePassword(user, password) {
+            securityNoticeNotifier.notifyPasswordChanged(it, PasswordChangedBy.ADMINISTRATOR)
         }
     }
 
@@ -190,7 +195,7 @@ class UserService(
 
         trustedDeviceRepository.deleteByUserId(userId)
         userRepository.resetTotp(userId)
-        totpAccountAttemptLimiter.recordSuccess(requireNotNull(user.externalId).toString())
+        totpAccountAttemptLimiter.clearFailures(requireNotNull(user.externalId).toString())
 
         securityNoticeNotifier.notifyTotpReset(user)
     }

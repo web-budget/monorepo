@@ -1,9 +1,9 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
+import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.ImportCandidate
 import br.com.webbudget.server.domain.entities.financial.ImportCandidateKind
 import br.com.webbudget.server.domain.entities.financial.Movement
-import br.com.webbudget.server.domain.entities.financial.FinancialPeriodReference
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
@@ -46,15 +46,15 @@ class ImportCandidateRepository(
     private val compartments = COMPARTMENTS.`as`("compartments")
     private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
-    fun findOpenMovements(financialPeriodId: Long?, type: Movement.Type): List<ImportCandidate> = selectMovements(
+    fun findOpenMovements(financialPeriodId: Long?, vararg types: Movement.Type): List<ImportCandidate> = selectMovements(
         DSL.and(
             movements.STATUS.eq(Movement.Status.OPEN.name),
             movements.ID_INVOICE.isNull,
-            movements.TYPE.eq(type.name),
+            movements.TYPE.`in`(types.map { it.name }),
             financialPeriods.STATUS.eq(FinancialPeriodReference.Status.OPEN.name),
             financialPeriodId?.let { movements.ID_FINANCIAL_PERIOD.eq(it) } ?: DSL.noCondition()
         )
-    )
+    ).sortedBy { types.indexOf(it.movementType) }
 
     fun findOpenInvoicePayments(): List<ImportCandidate> = selectMovements(
         DSL.and(
@@ -179,7 +179,6 @@ class ImportCandidateRepository(
             costCenter = costCenterRecord.id?.let { costCenterRecord.toCostCenterReference() },
             classification = classificationRecord.id?.let { classificationRecord.toClassificationReference() },
             movementType = Movement.Type.valueOf(movementRecord.type!!),
-            invoicePayment = movementRecord.idInvoice != null,
             reimbursement = reimbursementRecord.id != null,
             recurringId = recurringRecord.id,
             recurringCardId = recurringRecord.idCard,

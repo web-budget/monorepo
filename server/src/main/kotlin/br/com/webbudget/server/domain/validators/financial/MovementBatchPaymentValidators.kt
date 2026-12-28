@@ -5,11 +5,9 @@ import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_DUPLICATED_MOVEMENT
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.BATCH_PAYMENT_MIXED_TYPES
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVOICE_PAYMENT_NOT_BATCHABLE
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.NO_OPEN_INVOICE
 import br.com.webbudget.server.domain.validators.BusinessValidator
 import br.com.webbudget.server.domain.validators.OnBatchPayInvoiceValidation
 import br.com.webbudget.server.domain.validators.OnBatchPayValidation
-import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
@@ -52,18 +50,14 @@ class MovementInvoicePaymentNotBatchableValidator : MovementValidator {
 
 @Component
 @OnBatchPayInvoiceValidation
-class MovementCardOpenInvoiceValidator(
-    private val invoiceRepository: InvoiceRepository
-) : MovementValidator {
+class MovementCardOpenInvoiceValidator : MovementValidator {
 
     override fun validate(value: Movement) {
 
-        val card = value.payment!!.card ?: return
+        val payment = value.payment!!
 
-        val invoice = invoiceRepository.findByCardAndFinancialPeriod(card.id, value.financialPeriod.id)
-
-        if (invoice?.isOpen() != true) {
-            throw DomainException("The card has no open invoice in the financial period", NO_OPEN_INVOICE)
+        if (payment.card != null) {
+            OpenInvoiceRule.validate(payment.invoice)
         }
     }
 }

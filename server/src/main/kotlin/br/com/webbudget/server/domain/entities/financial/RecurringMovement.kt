@@ -89,6 +89,12 @@ class LaunchRequest(
     val value: BigDecimal?
 )
 
+class RecurringLaunch(
+    val recurringMovement: RecurringMovement,
+    val value: BigDecimal?,
+    val quantity: Int = 1
+)
+
 class LaunchedRecurring(
     val recurringMovement: RecurringMovement,
     val movement: Movement,

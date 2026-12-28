@@ -1,18 +1,16 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
-import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.createMovement
+import br.com.webbudget.server.utilities.insertPeriod
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import org.springframework.test.web.servlet.client.RestTestClient.BodyContentSpec
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.util.UUID
 
 @Sql("/sql/registration/clear-tables.sql", "/sql/financial/create-registration-data.sql")
 @Sql("/sql/registration/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
@@ -137,19 +135,9 @@ class SuggestedGoalsPreviewTest : BaseIntegrationTest() {
 
     private fun createMovement(name: String, type: String, value: String, paid: Boolean = true) {
 
-        val payment = if (paid) """, "payment": {"wallet": "$WALLET"}""" else ""
         val classification = if (type == "INCOME") INCOME else EXPENSE
 
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$OPEN_PERIOD",
-                 "classification": "$classification", "costCenter": "$COST_CENTER"$payment}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, OPEN_PERIOD, classification, COST_CENTER, WALLET.takeIf { paid })
             .expectStatus().isCreated
     }
 
@@ -167,16 +155,13 @@ class SuggestedGoalsPreviewTest : BaseIntegrationTest() {
 
         val id = 9200L + month
 
-        dsl.insertInto(FINANCIAL_PERIODS)
-            .set(FINANCIAL_PERIODS.ID, id)
-            .set(FINANCIAL_PERIODS.EXTERNAL_ID, UUID.randomUUID())
-            .set(FINANCIAL_PERIODS.VERSION, 0.toShort())
-            .set(FINANCIAL_PERIODS.CREATED_ON, LocalDateTime.now())
-            .set(FINANCIAL_PERIODS.NAME, "Suggested goals test $month")
-            .set(FINANCIAL_PERIODS.STARTING_AT, LocalDate.parse("2024-%02d-01".format(month)))
-            .set(FINANCIAL_PERIODS.ENDING_AT, LocalDate.parse(endingAt))
-            .set(FINANCIAL_PERIODS.STATUS, if (recorded) "CLOSED" else "OPEN")
-            .execute()
+        dsl.insertPeriod(
+            id,
+            "Suggested goals test $month",
+            LocalDate.parse("2024-%02d-01".format(month)),
+            LocalDate.parse(endingAt),
+            if (recorded) "CLOSED" else "OPEN"
+        )
 
         if (recorded) {
             dsl.execute(

@@ -7,11 +7,13 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 
 class AttemptLockoutTracker(
-    private val maxAttempts: Int,
-    private val baseDuration: Duration,
-    private val clock: Clock,
-    private val failureWindow: Duration? = null
+    lockout: SecurityProperties.LockoutProperties,
+    private val clock: Clock
 ) {
+
+    private val maxAttempts = lockout.maxAttempts
+    private val baseDuration = lockout.baseDuration
+    private val failureWindow = lockout.failureWindow
 
     private val attemptStateByKey = ConcurrentHashMap<String, AttemptState>()
     private val lastPurgeAt = AtomicReference(clock.instant())
@@ -50,9 +52,11 @@ class AttemptLockoutTracker(
         return acquired
     }
 
+    fun reserve(key: String): AttemptReservation? = if (tryAcquire(key)) AttemptReservation(this, key) else null
+
     fun release(key: String) {
         attemptStateByKey.computeIfPresent(key) { _, existingState ->
-            existingState.copy(inFlight = (existingState.inFlight - 1).coerceAtLeast(0))
+            existingState.copy(inFlight = (existingState.inFlight - 1).coerceAtLeast(0)).takeUnless { it.isIdle() }
         }
     }
 
@@ -90,7 +94,14 @@ class AttemptLockoutTracker(
     }
 
     fun recordSuccess(key: String) {
-        attemptStateByKey.remove(key)
+        clearFailures(key)
+        release(key)
+    }
+
+    fun clearFailures(key: String) {
+        attemptStateByKey.computeIfPresent(key) { _, existingState ->
+            existingState.copy(failureCount = 0, lockoutCount = 0, lockedUntil = null).takeUnless { it.isIdle() }
+        }
     }
 
     fun trackedKeyCount(): Int = attemptStateByKey.size
@@ -126,7 +137,10 @@ class AttemptLockoutTracker(
         val lockedUntil: Instant?,
         val lastFailureAt: Instant,
         val inFlight: Int = 0
-    )
+    ) {
+
+        fun isIdle(): Boolean = failureCount == 0 && lockoutCount == 0 && inFlight == 0
+    }
 
     companion object {
         private const val MAX_BACKOFF_EXPONENT = 5

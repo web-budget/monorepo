@@ -6,10 +6,10 @@ import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.LoginAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
+import br.com.webbudget.server.utilities.postLogin
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 class LoginAttemptLimitTest : BaseIntegrationTest() {
@@ -156,16 +156,42 @@ class LoginAttemptLimitTest : BaseIntegrationTest() {
         postLogin(ADMIN_EMAIL, "p".repeat(128), "203.0.113.31").expectStatus().isUnauthorized
     }
 
+    @Test
+    fun `should count the attempts still being checked against the pair`() {
+
+        val address = "203.0.113.40"
+
+        val pending = List(securityProperties.login.maxAttempts) {
+            loginAttemptLimiter.reserve(AttemptKeys.of(ADMIN_EMAIL, address))
+        }
+
+        postLogin(ADMIN_EMAIL, ADMIN_PASSWORD, address).expectStatus().isEqualTo(429)
+
+        pending.forEach { it.close() }
+
+        postLogin(ADMIN_EMAIL, ADMIN_PASSWORD, address).expectStatus().isOk
+    }
+
+    @Test
+    fun `should count the attempts still being checked against the address`() {
+
+        val address = "203.0.113.41"
+
+        val pending = List(securityProperties.ipLockout.maxAttempts) { ipAttemptLimiter.reserve(address) }
+
+        postLogin(ADMIN_EMAIL, ADMIN_PASSWORD, address).expectStatus().isEqualTo(429)
+
+        pending.forEach { it.close() }
+
+        postLogin(ADMIN_EMAIL, ADMIN_PASSWORD, address).expectStatus().isOk
+    }
+
     private fun seedPairFailures(email: String, address: String, count: Int) {
         repeat(count) { loginAttemptLimiter.recordFailure(AttemptKeys.of(email, address)) }
     }
 
-    private fun postLogin(email: String, password: String, address: String): ResponseSpec = restTestClient.post()
-        .uri("/private/v1/auth/login")
-        .header("X-Forwarded-For", address)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"email": "$email", "password": "$password"}""")
-        .exchange()
+    private fun postLogin(email: String, password: String, address: String): ResponseSpec =
+        restTestClient.postLogin(email, password, mapOf("X-Forwarded-For" to address))
 
     companion object {
         private const val ADMIN_EMAIL = User.ADMIN_USERNAME

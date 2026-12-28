@@ -8,7 +8,7 @@ import br.com.webbudget.server.domain.entities.administration.UserStatus
 import br.com.webbudget.server.domain.mail.MailDateFormatter
 import br.com.webbudget.server.domain.mail.MailLinkBuilder
 import br.com.webbudget.server.domain.mail.MailMessage
-import br.com.webbudget.server.domain.mail.MailMessageRequested
+import br.com.webbudget.server.domain.mail.publishMail
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Qualifier
@@ -45,7 +45,7 @@ class AccountMailNotifier(
 
         val messageKey = if (selfRegistered) "account-activation.self-registration" else "account-activation.administrator-created"
 
-        publish(MailMessage(listOf(user.email), "account-activation", user.defaultLanguage.locale, variables, messageKey = messageKey))
+        applicationEventPublisher.publishMail(MailMessage(listOf(user.email), "account-activation", user.defaultLanguage.locale, variables, messageKey = messageKey))
     }
 
     fun notifyPasswordRecovery(user: User, attempt: PasswordRecoverAttempt) {
@@ -58,7 +58,7 @@ class AccountMailNotifier(
             )
         )
 
-        publish(
+        applicationEventPublisher.publishMail(
             MailMessage(
                 listOf(user.email), "recover-password", user.defaultLanguage.locale, variables,
                 preheaderArgs = listOf(PasswordRecoverAttempt.VALIDITY_HOURS)
@@ -93,7 +93,7 @@ class AccountMailNotifier(
             "loginUrl" to mailLinkBuilder.build("/login")
         )
 
-        publish(MailMessage(listOf(user.email), "account-approved", locale, variables))
+        applicationEventPublisher.publishMail(MailMessage(listOf(user.email), "account-approved", locale, variables))
     }
 
     private fun publishPendingApproval(administrator: User, newUser: User) {
@@ -109,7 +109,7 @@ class AccountMailNotifier(
             "reviewUrl" to mailLinkBuilder.build("/configuration/users", mapOf("status" to UserStatus.PENDING.name))
         )
 
-        publish(
+        applicationEventPublisher.publishMail(
             MailMessage(
                 listOf(administrator.email), "user-pending-approval", language.locale, variables, listOf(newUser.name)
             )
@@ -125,11 +125,7 @@ class AccountMailNotifier(
     }
 
     private fun publish(user: User, templateName: String, variables: Map<String, Any?>) {
-        publish(MailMessage(listOf(user.email), templateName, user.defaultLanguage.locale, variables))
-    }
-
-    private fun publish(message: MailMessage) {
-        applicationEventPublisher.publishEvent(MailMessageRequested(message))
+        applicationEventPublisher.publishMail(MailMessage(listOf(user.email), templateName, user.defaultLanguage.locale, variables))
     }
 
     companion object {

@@ -19,9 +19,6 @@ class AccountActivationAttemptRepository(
     private val dsl: DSLContext
 ) {
 
-    fun findByUserEmail(email: String): List<AccountActivationAttempt> =
-        find { _, users -> DSL.lower(users.EMAIL).eq(email.normalizedEmail()) }
-
     fun findPendingByTokenAndUserEmail(token: UUID, email: String): AccountActivationAttempt? =
         find { attempts, users ->
             attempts.TOKEN.eq(token).and(DSL.lower(users.EMAIL).eq(email.normalizedEmail())).and(attempts.ACTIVATED_ON.isNull)
@@ -74,7 +71,7 @@ class AccountActivationAttemptRepository(
             .execute()
     }
 
-    private fun find(
+    internal fun find(
         condition: (br.com.webbudget.server.jooq.administration.tables.AccountActivationAttempt,
                     br.com.webbudget.server.jooq.administration.tables.Users) -> Condition
     ): List<AccountActivationAttempt> {

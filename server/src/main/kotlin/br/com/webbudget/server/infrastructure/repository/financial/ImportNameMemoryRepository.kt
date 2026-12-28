@@ -4,12 +4,16 @@ import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportCompartment
 import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
+import br.com.webbudget.server.infrastructure.repository.ROWS_PER_STATEMENT
+import br.com.webbudget.server.infrastructure.repository.insertRows
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORT_NAME_MEMORIES
 import br.com.webbudget.server.jooq.registration.tables.references.CLASSIFICATIONS
 import br.com.webbudget.server.jooq.registration.tables.references.COMPARTMENTS
 import br.com.webbudget.server.jooq.registration.tables.references.COST_CENTERS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
 import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.UUID
@@ -25,36 +29,48 @@ class ImportNameMemoryRepository(
     private val wallets = WALLETS.`as`("wallets")
     private val compartments = COMPARTMENTS.`as`("compartments")
 
-    fun save(memory: ImportNameMemory) {
+    fun saveAll(importMemories: List<ImportNameMemory>) {
 
         val now = LocalDateTime.now()
+        val remembered = listOf<Field<*>>(
+            IMPORT_NAME_MEMORIES.ACTION,
+            IMPORT_NAME_MEMORIES.ID_COST_CENTER,
+            IMPORT_NAME_MEMORIES.ID_CLASSIFICATION,
+            IMPORT_NAME_MEMORIES.ID_WALLET,
+            IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT,
+            IMPORT_NAME_MEMORIES.ID_COMPARTMENT,
+            IMPORT_NAME_MEMORIES.DISPLAY_NAME
+        )
 
-        dsl.insertInto(IMPORT_NAME_MEMORIES)
-            .set(IMPORT_NAME_MEMORIES.EXTERNAL_ID, UUID.randomUUID())
-            .set(IMPORT_NAME_MEMORIES.VERSION, 0)
-            .set(IMPORT_NAME_MEMORIES.CREATED_ON, now)
-            .set(IMPORT_NAME_MEMORIES.TARGET, memory.target.name)
-            .set(IMPORT_NAME_MEMORIES.NORMALIZED_NAME, memory.normalizedName)
-            .set(IMPORT_NAME_MEMORIES.ACTION, memory.action.name)
-            .set(IMPORT_NAME_MEMORIES.ID_COST_CENTER, memory.costCenter?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_CLASSIFICATION, memory.classification?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_WALLET, memory.wallet?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT, memory.recurringId)
-            .set(IMPORT_NAME_MEMORIES.ID_COMPARTMENT, memory.compartment?.id)
-            .set(IMPORT_NAME_MEMORIES.DISPLAY_NAME, memory.displayName)
-            .onConflict(IMPORT_NAME_MEMORIES.TARGET, IMPORT_NAME_MEMORIES.NORMALIZED_NAME)
-            .doUpdate()
-            .set(IMPORT_NAME_MEMORIES.ACTION, memory.action.name)
-            .set(IMPORT_NAME_MEMORIES.ID_COST_CENTER, memory.costCenter?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_CLASSIFICATION, memory.classification?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_WALLET, memory.wallet?.id)
-            .set(IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT, memory.recurringId)
-            .set(IMPORT_NAME_MEMORIES.ID_COMPARTMENT, memory.compartment?.id)
-            .set(IMPORT_NAME_MEMORIES.DISPLAY_NAME, memory.displayName)
-            .set(IMPORT_NAME_MEMORIES.VERSION, IMPORT_NAME_MEMORIES.VERSION.plus(1))
-            .set(IMPORT_NAME_MEMORIES.LAST_UPDATE, now)
-            .execute()
+        importMemories
+            .associateBy { memory -> memory.target to memory.normalizedName }
+            .values
+            .chunked(ROWS_PER_STATEMENT)
+            .forEach { chunk ->
+                dsl.insertRows(IMPORT_NAME_MEMORIES, chunk.map { insertionValues(it, now) })
+                    .onConflict(IMPORT_NAME_MEMORIES.TARGET, IMPORT_NAME_MEMORIES.NORMALIZED_NAME)
+                    .doUpdate()
+                    .set(remembered.associateWith { DSL.excluded(it) })
+                    .set(IMPORT_NAME_MEMORIES.VERSION, IMPORT_NAME_MEMORIES.VERSION.plus(1))
+                    .set(IMPORT_NAME_MEMORIES.LAST_UPDATE, now)
+                    .execute()
+            }
     }
+
+    private fun insertionValues(memory: ImportNameMemory, now: LocalDateTime): Map<Field<*>, Any?> = linkedMapOf(
+        IMPORT_NAME_MEMORIES.EXTERNAL_ID to UUID.randomUUID(),
+        IMPORT_NAME_MEMORIES.VERSION to 0.toShort(),
+        IMPORT_NAME_MEMORIES.CREATED_ON to now,
+        IMPORT_NAME_MEMORIES.TARGET to memory.target.name,
+        IMPORT_NAME_MEMORIES.NORMALIZED_NAME to memory.normalizedName,
+        IMPORT_NAME_MEMORIES.ACTION to memory.action.name,
+        IMPORT_NAME_MEMORIES.ID_COST_CENTER to memory.costCenter?.id,
+        IMPORT_NAME_MEMORIES.ID_CLASSIFICATION to memory.classification?.id,
+        IMPORT_NAME_MEMORIES.ID_WALLET to memory.wallet?.id,
+        IMPORT_NAME_MEMORIES.ID_RECURRING_MOVEMENT to memory.recurringId,
+        IMPORT_NAME_MEMORIES.ID_COMPARTMENT to memory.compartment?.id,
+        IMPORT_NAME_MEMORIES.DISPLAY_NAME to memory.displayName
+    )
 
     fun findByNames(target: Import.Target, normalizedNames: Collection<String>): Map<String, ImportNameMemory> = dsl
         .select()

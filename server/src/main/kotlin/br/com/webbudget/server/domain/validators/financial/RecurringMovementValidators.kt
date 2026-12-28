@@ -4,10 +4,7 @@ import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.CARD_RECURRING_MUST_BE_EXPENSE
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.CLASSIFICATION_TYPE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CARD
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_CLASSIFICATION
-import br.com.webbudget.server.domain.exceptions.ErrorCodes.INACTIVE_COST_CENTER
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_INSTALLMENTS
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.RECURRING_MOVEMENT_WITH_LAUNCHES
 import br.com.webbudget.server.domain.validators.BusinessValidator
@@ -25,20 +22,10 @@ class RecurringMovementClassificationValidator : RecurringMovementValidator {
 
     override fun validate(value: RecurringMovement) {
 
-        if (value.classification.type != value.type.name) {
-            throw DomainException("The classification must have the same type of the recurring movement", CLASSIFICATION_TYPE_MISMATCH)
-        }
+        ClassificationRules.requireType(value.classification, value.type)
 
-        if (!value.active) {
-            return
-        }
-
-        if (!value.classification.active) {
-            throw DomainException("The classification of the recurring movement is not active", INACTIVE_CLASSIFICATION)
-        }
-
-        if (!value.costCenter.active) {
-            throw DomainException("The cost center of the recurring movement is not active", INACTIVE_COST_CENTER)
+        if (value.active) {
+            ClassificationRules.requireActive(value.classification, value.costCenter)
         }
     }
 }

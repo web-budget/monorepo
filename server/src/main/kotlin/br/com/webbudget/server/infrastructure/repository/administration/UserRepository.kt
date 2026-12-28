@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.administration
 
 import br.com.webbudget.server.domain.entities.administration.AuthProvider
+import br.com.webbudget.server.domain.entities.administration.Grant
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.administration.User
@@ -16,6 +17,7 @@ import br.com.webbudget.server.jooq.administration.tables.references.ROLES
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -39,7 +41,8 @@ class UserRepository(
 
         val users = USERS.`as`("users")
 
-        val record = dsl.selectFrom(users)
+        return dsl.select(users, grantsOf(users))
+            .from(users)
             .where(DSL.lower(users.EMAIL).eq(email.normalizedEmail()))
             .orderBy(
                 users.ACTIVE.desc(),
@@ -48,9 +51,8 @@ class UserRepository(
                 users.ID
             )
             .limit(1)
-            .fetchOne() ?: return null
-
-        return record.toUser(grantRepository.findByUserIds(listOf(record.id!!))[record.id].orEmpty())
+            .fetchOne()
+            ?.let { record -> record.value1().toUser(record.value2()) }
     }
 
     fun lockById(id: Long) {
@@ -312,11 +314,25 @@ class UserRepository(
 
     private fun findOne(condition: (Users) -> Condition): User? {
         val users = USERS.`as`("users")
-        val record = dsl.selectFrom(users)
-            .where(condition(users))
-            .fetchOne() ?: return null
 
-        val grants = grantRepository.findByUserIds(listOf(record.id!!))
-        return record.toUser(grants[record.id].orEmpty())
+        return dsl.select(users, grantsOf(users))
+            .from(users)
+            .where(condition(users))
+            .fetchOne()
+            ?.let { record -> record.value1().toUser(record.value2()) }
+    }
+
+    private fun grantsOf(users: Users): Field<List<Grant>> {
+
+        val grants = GRANTS.`as`("grants")
+        val roles = ROLES.`as`("roles")
+
+        return DSL.multiset(
+            DSL.select(grants, roles)
+                .from(grants)
+                .join(roles).on(roles.ID.eq(grants.ID_ROLE))
+                .where(grants.ID_USER.eq(users.ID))
+                .orderBy(roles.NAME)
+        ).convertFrom { records -> records.map { record -> record.value1().toGrant(record.value2().toRole()) } }
     }
 }

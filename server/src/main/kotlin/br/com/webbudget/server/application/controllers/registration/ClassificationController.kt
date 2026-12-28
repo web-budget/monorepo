@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.registration
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.registration.ClassificationMapper
 import br.com.webbudget.server.application.payloads.ActiveCountsView
 import br.com.webbudget.server.application.payloads.registration.ClassificationCreateForm
@@ -8,7 +9,7 @@ import br.com.webbudget.server.application.payloads.registration.ClassificationL
 import br.com.webbudget.server.application.payloads.registration.ClassificationUpdateForm
 import br.com.webbudget.server.application.payloads.registration.ClassificationView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.ClassificationService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.map
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -52,17 +52,14 @@ class ClassificationController(
         classificationRepository.findByExternalId(id)
             ?.let { classificationMapper.mapToView(it) }
             ?.let { ResponseEntity.ok(it) }
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
     @PostMapping
     fun create(@RequestBody @Valid form: ClassificationCreateForm): ResponseEntity<Void> {
 
         val created = classificationService.create(classificationMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -73,8 +70,7 @@ class ClassificationController(
         @RequestBody @Valid form: ClassificationUpdateForm
     ): ResponseEntity<ClassificationView> {
 
-        val classification = classificationRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val classification = findClassification(id)
 
         classificationMapper.mapToDomain(form, classification)
 
@@ -84,11 +80,12 @@ class ClassificationController(
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: UUID): ResponseEntity<Void> {
 
-        val classification = classificationRepository.findByExternalId(id)
-            ?: throw ResourceNotFoundException()
+        val classification = findClassification(id)
 
         classificationService.delete(classification)
 
         return ResponseEntity.ok().build()
     }
+
+    private fun findClassification(id: UUID) = classificationRepository.findByExternalId(id).orNotFound()
 }

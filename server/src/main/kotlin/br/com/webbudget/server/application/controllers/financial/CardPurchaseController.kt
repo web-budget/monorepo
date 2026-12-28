@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.financial.CardPurchaseMapper
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseCreateForm
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseFilter
@@ -7,7 +8,7 @@ import br.com.webbudget.server.application.payloads.financial.CardPurchaseListVi
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseUpdateForm
 import br.com.webbudget.server.application.payloads.financial.CardPurchaseView
 import br.com.webbudget.server.domain.entities.administration.Role
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.CardPurchaseService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.CardPurchaseCriteria
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 @RestController
@@ -65,10 +65,7 @@ class CardPurchaseController(
 
         val created = cardPurchaseService.create(cardPurchaseMapper.mapToDomain(form))
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{id}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -93,5 +90,5 @@ class CardPurchaseController(
     }
 
     private fun findPurchase(id: UUID) = cardPurchaseRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

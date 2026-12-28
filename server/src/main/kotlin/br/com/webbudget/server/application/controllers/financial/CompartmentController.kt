@@ -1,5 +1,6 @@
 package br.com.webbudget.server.application.controllers.financial
 
+import br.com.webbudget.server.application.controllers.locationOf
 import br.com.webbudget.server.application.mappers.registration.CompartmentMapper
 import br.com.webbudget.server.application.payloads.registration.CompartmentCreateForm
 import br.com.webbudget.server.application.payloads.registration.CompartmentUpdateForm
@@ -7,7 +8,7 @@ import br.com.webbudget.server.application.payloads.registration.CompartmentView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.registration.Compartment
 import br.com.webbudget.server.domain.entities.registration.Wallet
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.registration.CompartmentService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.registration.CompartmentRepository
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder
+import java.time.LocalDate
 import java.util.UUID
 
 @RestController
@@ -48,12 +49,9 @@ class CompartmentController(
     @PostMapping
     fun create(@PathVariable id: UUID, @RequestBody @Valid form: CompartmentCreateForm): ResponseEntity<Void> {
 
-        val created = compartmentService.create(compartmentMapper.mapToDomain(form, findWallet(id)))
+        val created = compartmentService.create(compartmentMapper.mapToDomain(form, findWallet(id)), LocalDate.now())
 
-        val location = ServletUriComponentsBuilder.fromCurrentRequest()
-            .path("/{compartmentId}")
-            .buildAndExpand(created)
-            .toUri()
+        val location = locationOf(created)
 
         return ResponseEntity.created(location).build()
     }
@@ -67,7 +65,7 @@ class CompartmentController(
 
         val compartment = compartmentMapper.mapToDomain(form, findCompartment(id, compartmentId))
 
-        return ResponseEntity.ok(compartmentMapper.mapToView(compartmentService.update(compartment)))
+        return ResponseEntity.ok(compartmentMapper.mapToView(compartmentService.update(compartment, LocalDate.now())))
     }
 
     @DeleteMapping("/{compartmentId}")
@@ -79,9 +77,9 @@ class CompartmentController(
     }
 
     private fun findWallet(id: UUID): Wallet = walletRepository.findByExternalId(id)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 
     private fun findCompartment(id: UUID, compartmentId: UUID): Compartment =
         compartmentRepository.findByExternalId(findWallet(id), compartmentId)
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 }

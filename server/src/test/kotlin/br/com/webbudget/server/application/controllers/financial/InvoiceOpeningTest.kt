@@ -3,6 +3,8 @@ package br.com.webbudget.server.application.controllers.financial
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.domain.entities.financial.Invoice
 import br.com.webbudget.server.domain.entities.registration.FinancialPeriod
+import br.com.webbudget.server.domain.services.financial.InvoiceService
+import br.com.webbudget.server.domain.services.registration.CardSaved
 import br.com.webbudget.server.domain.services.registration.FinancialPeriodService
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceRepository
 import br.com.webbudget.server.infrastructure.repository.registration.FinancialPeriodRepository
@@ -40,6 +42,9 @@ class InvoiceOpeningTest : BaseIntegrationTest() {
     @Autowired
     private lateinit var financialPeriodRepository: FinancialPeriodRepository
 
+    @Autowired
+    private lateinit var invoiceService: InvoiceService
+
     @Test
     fun `should open one invoice for each active card when a period is created`() {
 
@@ -69,6 +74,41 @@ class InvoiceOpeningTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should open the invoices of a new period with a single insert`() {
+
+        dsl.update(CARDS).set(CARDS.ACTIVE, true).execute()
+        queryCounter.reset()
+
+        createPeriod("01/2099", "2099-01-01", "2099-01-31")
+
+        assertThat(queryCounter.insertsOn("invoices")).isEqualTo(1)
+        assertThat(dsl.fetchCount(INVOICES)).isEqualTo(2)
+    }
+
+    @Test
+    fun `should open the missing invoices of an activated card with a single read and insert`() {
+
+        createPeriod("01/2099", "2099-01-01", "2099-01-31")
+        createPeriod("02/2099", "2099-02-01", "2099-02-28")
+
+        val cardId = dsl.select(CARDS.ID).from(CARDS).where(CARDS.ACTIVE.isFalse).fetchSingle().value1()!!
+        queryCounter.reset()
+
+        invoiceService.reconcileInvoices(CardSaved(cardId, true))
+
+        assertThat(queryCounter.selectsOn("invoices")).isEqualTo(1)
+        assertThat(queryCounter.insertsOn("invoices")).isEqualTo(1)
+        assertThat(dsl.fetchCount(INVOICES, INVOICES.ID_CARD.eq(cardId))).isEqualTo(2)
+
+        queryCounter.reset()
+
+        invoiceService.reconcileInvoices(CardSaved(cardId, true))
+
+        assertThat(queryCounter.insertsOn("invoices")).isZero()
+        assertThat(dsl.fetchCount(INVOICES)).isEqualTo(4)
+    }
+
+    @Test
     fun `should not open invoices when there is no active card`() {
 
         dsl.update(CARDS).set(CARDS.ACTIVE, false).execute()
@@ -86,10 +126,10 @@ class InvoiceOpeningTest : BaseIntegrationTest() {
         val invoice = dsl.selectFrom(INVOICES).fetchSingle()
 
         assertThatThrownBy {
-            invoiceRepository.insert(invoice.idCard!!, invoice.idFinancialPeriod!!, Invoice.Status.OPEN)
+            invoiceRepository.insertAll(listOf(invoice.idCard!! to invoice.idFinancialPeriod!!), Invoice.Status.OPEN)
         }.isInstanceOf(Exception::class.java)
 
-        assertThat(invoiceRepository.existsByCardAndFinancialPeriod(invoice.idCard!!, invoice.idFinancialPeriod!!)).isTrue()
+        assertThat(dsl.fetchCount(INVOICES)).isEqualTo(1)
     }
 
     @Test

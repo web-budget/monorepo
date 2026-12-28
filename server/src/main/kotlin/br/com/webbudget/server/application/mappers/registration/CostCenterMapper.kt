@@ -5,7 +5,7 @@ import br.com.webbudget.server.application.payloads.registration.CostCenterListV
 import br.com.webbudget.server.application.payloads.registration.CostCenterUpdateForm
 import br.com.webbudget.server.application.payloads.registration.CostCenterView
 import br.com.webbudget.server.domain.entities.registration.CostCenter
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.registration.CostCenterRepository
 import org.springframework.stereotype.Component
 import java.util.UUID
@@ -53,5 +53,5 @@ class CostCenterMapper(
     }
 
     private fun mapParent(parentId: UUID): CostCenter = costCenterRepository.findByExternalId(parentId)
-        ?: throw ResourceNotFoundException()
+        .orNotFound()
 }

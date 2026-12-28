@@ -30,26 +30,35 @@ class ImportNameMemoryRepositoryTest : BaseContextTest() {
     @Test
     fun `should save and read the display name and update it on the next save of the same key`() {
 
-        importNameMemoryRepository.save(memory("ifood", displayName = "Delivery"))
-        importNameMemoryRepository.save(memory("padaria", displayName = null))
+        importNameMemoryRepository.saveAll(listOf(memory("ifood", displayName = "Delivery")))
+        importNameMemoryRepository.saveAll(listOf(memory("padaria", displayName = null)))
 
         val found = importNameMemoryRepository.findByNames(Import.Target.CARD, listOf("ifood", "padaria"))
 
         assertThat(found["ifood"]!!.displayName).isEqualTo("Delivery")
         assertThat(found["padaria"]!!.displayName).isNull()
 
-        importNameMemoryRepository.save(memory("ifood", displayName = "Lanches"))
-        importNameMemoryRepository.save(memory("padaria", displayName = "Pão"))
+        importNameMemoryRepository.saveAll(listOf(memory("ifood", displayName = "Lanches")))
+        importNameMemoryRepository.saveAll(listOf(memory("padaria", displayName = "Pão")))
 
         val updated = importNameMemoryRepository.findByNames(Import.Target.CARD, listOf("ifood", "padaria"))
 
         assertThat(updated["ifood"]!!.displayName).isEqualTo("Lanches")
         assertThat(updated["padaria"]!!.displayName).isEqualTo("Pão")
 
-        importNameMemoryRepository.save(memory("ifood", displayName = null))
+        importNameMemoryRepository.saveAll(listOf(memory("ifood", displayName = null)))
 
         assertThat(importNameMemoryRepository.findByNames(Import.Target.CARD, listOf("ifood"))["ifood"]!!.displayName).isNull()
         assertThat(dsl.fetchCount(IMPORT_NAME_MEMORIES)).isEqualTo(2)
+    }
+
+    @Test
+    fun `should keep the last of the memories of the same key saved together`() {
+
+        importNameMemoryRepository.saveAll(listOf(memory("ifood", displayName = "Delivery"), memory("ifood", displayName = "Lanches")))
+
+        assertThat(importNameMemoryRepository.findByNames(Import.Target.CARD, listOf("ifood"))["ifood"]!!.displayName).isEqualTo("Lanches")
+        assertThat(dsl.fetchCount(IMPORT_NAME_MEMORIES)).isEqualTo(1)
     }
 
     @Test

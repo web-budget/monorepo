@@ -15,7 +15,9 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import org.springframework.test.web.servlet.client.RestTestClient
+import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Sql(
@@ -95,6 +97,13 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
             .jsonPath("$[1].payment.valuePaid").isEqualTo(300.0)
 
         assertThat(walletBalance()).isEqualByComparingTo("-440.00")
+
+        val water = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(WATER_ID))).fetchSingle()
+        val gym = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.EXTERNAL_ID.eq(UUID.fromString(GYM_ID))).fetchSingle()
+
+        assertThat(water.value).isEqualByComparingTo("150.00")
+        assertThat(water.estimated).isFalse()
+        assertThat(gym.value).isEqualByComparingTo("320.00")
     }
 
     @Test
@@ -158,6 +167,22 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
         assertThat(gym.idInvoice).isEqualTo(9101L)
         assertThat(gym.value).isEqualByComparingTo("300.00")
         assertThat(august.idInvoice).isEqualTo(9102L)
+    }
+
+    @Test
+    fun `should pay thirty movements by card with at most 15 queries more than three`() {
+
+        val three = statementsToPayByCard(3)
+        val thirty = statementsToPayByCard(30)
+
+        assertThat(thirty - three).isLessThanOrEqualTo(15)
+
+        val purchases = dsl.selectFrom(CARD_PURCHASES).where(CARD_PURCHASES.NAME.startsWith("Card bill")).fetch()
+        val paid = dsl.selectFrom(MOVEMENTS).where(MOVEMENTS.NAME.startsWith("Card bill")).fetch()
+
+        assertThat(purchases.map { it.idMovement }).containsExactlyInAnyOrderElementsOf(paid.map { it.id })
+        assertThat(paid.map { it.status to it.version?.toInt() }).containsOnly("PAID" to 1)
+        assertThat(dsl.fetchCount(PAYMENTS)).isEqualTo(33)
     }
 
     @Test
@@ -411,6 +436,43 @@ class MovementBatchPaymentTest : BaseIntegrationTest() {
         .contentType(MediaType.APPLICATION_JSON)
         .body(body)
         .exchange()
+
+    private fun statementsToPayByCard(count: Int): Int {
+
+        val lines = (1..count).joinToString { """{"id": "${openExpense("Card bill $count-$it")}"}""" }
+
+        queryCounter.reset()
+
+        batchPay("""{"card": "$CARD", "movements": [$lines]}""")
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.length()").isEqualTo(count)
+            .jsonPath("$[${count - 1}].name").isEqualTo("Card bill $count-$count")
+            .jsonPath("$[${count - 1}].payment.invoice.status").isEqualTo("OPEN")
+
+        return queryCounter.total()
+    }
+
+    private fun openExpense(name: String): UUID {
+
+        val externalId = UUID.randomUUID()
+
+        dsl.insertInto(MOVEMENTS)
+            .set(MOVEMENTS.EXTERNAL_ID, externalId)
+            .set(MOVEMENTS.VERSION, 0)
+            .set(MOVEMENTS.CREATED_ON, LocalDateTime.now())
+            .set(MOVEMENTS.NAME, name)
+            .set(MOVEMENTS.TYPE, "EXPENSE")
+            .set(MOVEMENTS.VALUE, BigDecimal.TEN)
+            .set(MOVEMENTS.DUE_DATE, LocalDate.of(2024, 12, 10))
+            .set(MOVEMENTS.STATUS, "OPEN")
+            .set(MOVEMENTS.ID_FINANCIAL_PERIOD, 9101L)
+            .set(MOVEMENTS.ID_CLASSIFICATION, 9101L)
+            .set(MOVEMENTS.ID_COST_CENTER, 9101L)
+            .execute()
+
+        return externalId
+    }
 
     private fun walletBalance() = dsl.select(WALLETS.CURRENT_BALANCE).from(WALLETS).where(WALLETS.ID.eq(9101L)).fetchSingle().value1()
 

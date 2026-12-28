@@ -10,12 +10,7 @@ class TotpAccountAttemptLimiter(
     clock: Clock
 ) {
 
-    private val tracker = AttemptLockoutTracker(
-        maxAttempts = securityProperties.totp.accountLockout.maxAttempts,
-        baseDuration = securityProperties.totp.accountLockout.baseDuration,
-        clock = clock,
-        failureWindow = securityProperties.totp.accountLockout.failureWindow
-    )
+    private val tracker = AttemptLockoutTracker(securityProperties.totp.accountLockout, clock)
 
     fun acquire(accountKey: String) {
         if (!tracker.tryAcquire(accountKey)) {
@@ -28,4 +23,6 @@ class TotpAccountAttemptLimiter(
     fun recordFailure(accountKey: String) = tracker.recordFailure(accountKey)
 
     fun recordSuccess(accountKey: String) = tracker.recordSuccess(accountKey)
+
+    fun clearFailures(accountKey: String) = tracker.clearFailures(accountKey)
 }

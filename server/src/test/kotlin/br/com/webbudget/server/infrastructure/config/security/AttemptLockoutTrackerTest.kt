@@ -149,16 +149,73 @@ class AttemptLockoutTrackerTest {
         assertThat(tracker.trackedKeyCount()).isEqualTo(3)
     }
 
+    @Test
+    fun `should hold a place for each reservation and give it back when it is closed`() {
+
+        val tracker = tracker(maxAttempts = 1)
+
+        tracker.reserve(KEY)!!.use {
+            assertThat(tracker.reserve(KEY)).isNull()
+        }
+
+        assertThat(tracker.trackedKeyCount()).isZero()
+        assertThat(tracker.reserve(KEY)).isNotNull()
+    }
+
+    @Test
+    fun `should count a failed reservation once`() {
+
+        val tracker = tracker(maxAttempts = 2)
+
+        tracker.reserve(KEY)!!.use { it.fail() }
+
+        assertThat(tracker.lockedUntil(KEY)).isNull()
+
+        tracker.reserve(KEY)!!.use { it.fail() }
+
+        assertThat(tracker.lockedUntil(KEY)).isNotNull()
+    }
+
+    @Test
+    fun `should forget the failures when a reservation succeeds`() {
+
+        val tracker = tracker(maxAttempts = 2)
+
+        tracker.recordFailure(KEY)
+        tracker.reserve(KEY)!!.use { it.succeed() }
+
+        assertThat(tracker.trackedKeyCount()).isZero()
+    }
+
+    @Test
+    fun `should give back only its own slot when a reservation succeeds`() {
+
+        val tracker = tracker(maxAttempts = 3)
+
+        val reservations = List(3) { tracker.reserve(KEY)!! }
+        reservations.first().succeed()
+
+        assertThat(tracker.reserve(KEY)).isNotNull()
+        assertThat(tracker.reserve(KEY)).isNull()
+    }
+
+    @Test
+    fun `should keep the failures of a reservation given back without an outcome`() {
+
+        val tracker = tracker(maxAttempts = 2)
+
+        tracker.recordFailure(KEY)
+        tracker.reserve(KEY)!!.close()
+        tracker.recordFailure(KEY)
+
+        assertThat(tracker.lockedUntil(KEY)).isNotNull()
+    }
+
     private fun tracker(
         maxAttempts: Int,
         failureWindow: Duration? = null,
         baseDuration: Duration = BASE_DURATION
-    ) = AttemptLockoutTracker(
-        maxAttempts = maxAttempts,
-        baseDuration = baseDuration,
-        clock = clock,
-        failureWindow = failureWindow
-    )
+    ) = AttemptLockoutTracker(SecurityProperties.LockoutProperties(maxAttempts, baseDuration, failureWindow), clock)
 
     companion object {
         private const val KEY = "user@webbudget.com.br|203.0.113.1"

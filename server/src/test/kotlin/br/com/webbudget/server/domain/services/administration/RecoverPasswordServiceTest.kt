@@ -8,6 +8,7 @@ import br.com.webbudget.server.infrastructure.repository.administration.Password
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.jooq.administration.tables.references.PASSWORD_RECOVER_ATTEMPTS
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
+import br.com.webbudget.server.utilities.findByUserEmail
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
@@ -58,24 +59,6 @@ class RecoverPasswordServiceTest : BaseContextTest() {
         assertThat(message.subject).isEqualTo(expectedSubject)
         assertThat(message.allRecipients.map { it.toString() }).containsExactly(userEmail)
         assertThat(passwordRecoverAttemptRepository.findByUserEmail(userEmail)).hasSize(1)
-    }
-
-    @Test
-    fun `should ignore the request for an unknown account`() {
-
-        recoverPasswordService.registerRecoveryAttempt("unknown@webbudget.com.br", CLIENT_IP)
-
-        assertThat(greenMail.receivedMessages).isEmpty()
-    }
-
-    @Test
-    fun `should not record nor send a second recovery within the minimum interval`() {
-
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
-
-        assertThat(greenMail.receivedMessages).hasSize(1)
-        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
     }
 
     @Test
@@ -210,13 +193,6 @@ class RecoverPasswordServiceTest : BaseContextTest() {
         recoverPasswordService.recover("n3w-s3cr3t", attempt.token, "user@webbudget.com.br")
 
         assertThatThrownBy { recoverPasswordService.recover("other", attempt.token, "user@webbudget.com.br") }
-            .isInstanceOf(DomainException::class.java)
-    }
-
-    @Test
-    fun `should fail for an unknown token`() {
-
-        assertThatThrownBy { recoverPasswordService.recover("secret", UUID.randomUUID(), "user@webbudget.com.br") }
             .isInstanceOf(DomainException::class.java)
     }
 

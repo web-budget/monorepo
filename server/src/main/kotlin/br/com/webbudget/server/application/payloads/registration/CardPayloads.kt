@@ -19,6 +19,7 @@ data class CardCreateForm(
     @field:NotNull(message = IS_NULL)
     val invoicePaymentDay: Int?,
     val wallet: UUID?,
+    @field:Size(message = MAX_CHARS, max = 50)
     val flag: String?
 )
 
@@ -32,22 +33,13 @@ data class CardUpdateForm(
     @field:NotNull(message = IS_NULL)
     val invoicePaymentDay: Int?,
     val wallet: UUID?,
+    @field:Size(message = MAX_CHARS, max = 50)
     val flag: String?,
     @field:NotNull(message = IS_NULL)
     var active: Boolean?
 )
 
 data class CardView(
-    val id: UUID,
-    val name: String,
-    val lastFourDigits: String,
-    val invoicePaymentDay: Int,
-    val active: Boolean,
-    val flag: String? = null,
-    val wallet: WalletListView? = null
-)
-
-data class CardListView(
     val id: UUID,
     val name: String,
     val lastFourDigits: String,

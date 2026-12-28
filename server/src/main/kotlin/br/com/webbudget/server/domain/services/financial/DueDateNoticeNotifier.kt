@@ -7,10 +7,9 @@ import br.com.webbudget.server.domain.entities.financial.DueMovement
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.mail.MailLinkBuilder
 import br.com.webbudget.server.domain.mail.MailMessage
-import br.com.webbudget.server.domain.mail.MailMessageRequested
+import br.com.webbudget.server.domain.mail.publishMail
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,19 +61,17 @@ class DueDateNoticeNotifier(
             )
         }
 
-        applicationEventPublisher.publishEvent(
-            MailMessageRequested(
-                MailMessage(
-                    to = listOf(user.email),
-                    templateName = templateName,
-                    locale = language.locale,
-                    variables = variables + mapOf(
-                        "userName" to user.name,
-                        "lines" to lines,
-                        "movementsUrl" to mailLinkBuilder.build("/financeiro/movimentos")
-                    ),
-                    subjectArgs = subjectArgs
-                )
+        applicationEventPublisher.publishMail(
+            MailMessage(
+                to = listOf(user.email),
+                templateName = templateName,
+                locale = language.locale,
+                variables = variables + mapOf(
+                    "userName" to user.name,
+                    "lines" to lines,
+                    "movementsUrl" to mailLinkBuilder.build("/financeiro/movimentos")
+                ),
+                subjectArgs = subjectArgs
             )
         )
     }

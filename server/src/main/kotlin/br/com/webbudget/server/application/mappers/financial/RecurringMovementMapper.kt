@@ -1,12 +1,8 @@
 package br.com.webbudget.server.application.mappers.financial
 
-import br.com.webbudget.server.application.payloads.financial.MovementClassificationView
-import br.com.webbudget.server.application.payloads.financial.MovementCostCenterView
 import br.com.webbudget.server.application.payloads.financial.CreationPreviewRecurringView
 import br.com.webbudget.server.application.payloads.financial.FinancialPeriodCreationPreviewView
-import br.com.webbudget.server.application.payloads.financial.PaymentCardView
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchEntryView
-import br.com.webbudget.server.application.payloads.financial.RecurringValuePeriodView
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchForm
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchView
 import br.com.webbudget.server.application.payloads.financial.RecurringLaunchedView
@@ -14,6 +10,7 @@ import br.com.webbudget.server.application.payloads.financial.RecurringMovementC
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementUpdateForm
 import br.com.webbudget.server.application.payloads.financial.RecurringMovementView
 import br.com.webbudget.server.application.payloads.financial.RecurringSkippedView
+import br.com.webbudget.server.application.payloads.financial.RecurringValuePeriodView
 import br.com.webbudget.server.application.payloads.financial.RecurringValueView
 import br.com.webbudget.server.application.payloads.financial.SuggestedGoalsView
 import br.com.webbudget.server.domain.entities.financial.FinancialPeriodCreationPreview
@@ -23,7 +20,7 @@ import br.com.webbudget.server.domain.entities.financial.RecurringLaunchEntry
 import br.com.webbudget.server.domain.entities.financial.RecurringLaunchReport
 import br.com.webbudget.server.domain.entities.financial.RecurringMovement
 import br.com.webbudget.server.domain.entities.financial.RecurringValue
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.infrastructure.repository.financial.MovementReferenceRepository
 import org.springframework.stereotype.Component
 
@@ -48,11 +45,9 @@ class RecurringMovementMapper(
         ended = recurringMovement.ended,
         autoLaunch = recurringMovement.autoLaunch,
         active = recurringMovement.active,
-        classification = recurringMovement.classification.let {
-            MovementClassificationView(it.externalId, it.name, it.type)
-        },
-        costCenter = recurringMovement.costCenter.let { MovementCostCenterView(it.externalId, it.name, it.fullName) },
-        card = recurringMovement.card?.let { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
+        classification = recurringMovement.classification.toView(),
+        costCenter = recurringMovement.costCenter.toView(),
+        card = recurringMovement.card?.toView(),
         launchedInPeriod = recurringMovement.launchedInPeriod,
         createdOn = recurringMovement.createdOn!!
     )
@@ -86,7 +81,7 @@ class RecurringMovementMapper(
                     installments = it.installments
                 )
             },
-            invoices = preview.cards.map { PaymentCardView(it.externalId, it.name, it.lastFourDigits) },
+            invoices = preview.cards.map { it.toView() },
             suggestedGoals = SuggestedGoalsView(
                 revenues = preview.suggestedGoals.revenues,
                 expenses = preview.suggestedGoals.expenses,
@@ -121,10 +116,10 @@ class RecurringMovementMapper(
         autoLaunch = form.autoLaunch!!,
         active = true,
         classification = movementReferenceRepository.findClassification(form.classification!!)
-            ?: throw ResourceNotFoundException(),
+            .orNotFound(),
         costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-            ?: throw ResourceNotFoundException(),
-        card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+            .orNotFound(),
+        card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() }
     )
 
     fun mapToDomain(form: RecurringMovementUpdateForm, recurringMovement: RecurringMovement): RecurringMovement =
@@ -134,10 +129,10 @@ class RecurringMovementMapper(
             this.installments = form.installments
             this.autoLaunch = form.autoLaunch!!
             this.classification = movementReferenceRepository.findClassification(form.classification!!)
-                ?: throw ResourceNotFoundException()
+                .orNotFound()
             this.costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
-                ?: throw ResourceNotFoundException()
-            this.card = form.card?.let { movementReferenceRepository.findCard(it) ?: throw ResourceNotFoundException() }
+                .orNotFound()
+            this.card = form.card?.let { movementReferenceRepository.findCard(it).orNotFound() }
         }
 
     fun mapToDomain(form: RecurringLaunchForm): List<LaunchRequest> =

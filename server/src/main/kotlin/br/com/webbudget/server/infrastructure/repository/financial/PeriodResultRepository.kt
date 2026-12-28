@@ -1,6 +1,7 @@
 package br.com.webbudget.server.infrastructure.repository.financial
 
 import br.com.webbudget.server.domain.entities.financial.PeriodResult
+import br.com.webbudget.server.infrastructure.repository.containsIgnoringAccents
 import br.com.webbudget.server.infrastructure.repository.pagedModelOf
 import br.com.webbudget.server.infrastructure.repository.toOrderBy
 import br.com.webbudget.server.jooq.financial.tables.references.PERIOD_RESULTS
@@ -31,21 +32,13 @@ class PeriodResultRepository(
         .fetchOne()
         ?.toPeriodResult()
 
-    fun findByFinancialPeriods(financialPeriodIds: Collection<Long>): Map<Long, PeriodResult> = dsl.select()
-        .from(periodResults)
-        .join(financialPeriods).on(financialPeriods.ID.eq(periodResults.ID_FINANCIAL_PERIOD))
-        .where(periodResults.ID_FINANCIAL_PERIOD.`in`(financialPeriodIds))
-        .fetch()
-        .map { record -> record.toPeriodResult() }
-        .associateBy { periodResult -> periodResult.financialPeriod.id }
-
     fun findAll(criteria: PeriodResultCriteria, pageable: Pageable): PagedModel<PeriodResult> {
 
         val condition = DSL.and(
             listOfNotNull(
                 criteria.from?.let { financialPeriods.ENDING_AT.ge(it) },
                 criteria.to?.let { financialPeriods.ENDING_AT.le(it) },
-                criteria.text?.let { financialPeriods.NAME.containsIgnoreCase(it) }
+                criteria.text?.let { financialPeriods.NAME.containsIgnoringAccents(it) }
             )
         )
 

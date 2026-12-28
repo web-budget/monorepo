@@ -6,7 +6,7 @@ import br.com.webbudget.server.application.payloads.financial.InvoiceFilter
 import br.com.webbudget.server.application.payloads.financial.InvoiceView
 import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.domain.entities.financial.Invoice
-import br.com.webbudget.server.domain.exceptions.ResourceNotFoundException
+import br.com.webbudget.server.domain.exceptions.orNotFound
 import br.com.webbudget.server.domain.services.financial.InvoiceService
 import br.com.webbudget.server.infrastructure.config.security.RequiresRole
 import br.com.webbudget.server.infrastructure.repository.financial.InvoiceCriteria
@@ -59,12 +59,12 @@ class InvoiceController(
         invoiceRepository.findByExternalId(id)
             ?.let { cardPurchaseMapper.mapToView(it) }
             ?.let { ResponseEntity.ok(it) }
-            ?: throw ResourceNotFoundException()
+            .orNotFound()
 
     @PatchMapping("/{id}/close")
     fun close(@PathVariable id: UUID): ResponseEntity<InvoiceView> {
 
-        val invoice = invoiceRepository.findByExternalId(id) ?: throw ResourceNotFoundException()
+        val invoice = invoiceRepository.findByExternalId(id).orNotFound()
 
         return ResponseEntity.ok(cardPurchaseMapper.mapToView(invoiceService.close(invoice)))
     }
