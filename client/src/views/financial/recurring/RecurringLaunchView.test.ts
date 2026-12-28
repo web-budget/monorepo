@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -515,5 +517,38 @@ describe('RecurringLaunchView', () => {
     await buttonWithText(failed.wrapper, 'Tentar de novo').trigger('click')
     await flushPromises()
     expect(vi.mocked(recurringMovementsApi.findAll).mock.calls.length).toBeGreaterThan(calls)
+  })
+})
+
+describe('RecurringLaunchView after being left', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+    useCompactViewport(false)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each(['succeeds', 'fails'])('stays put when the launch %s late', async (outcome) => {
+    const late = deferred<never>()
+    const { wrapper, router } = await render()
+    vi.mocked(recurringMovementsApi.launch).mockReturnValue(late.promise)
+    await checkbox(wrapper, 'Aluguel').trigger('click')
+    await launchCurrent(wrapper)
+    const push = vi.spyOn(router, 'push')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    outcome === 'succeeds'
+      ? late.resolve({ launched: [], skipped: [] } as never)
+      : late.reject(failure)
+    await flushPromises()
+
+    expect(push).not.toHaveBeenCalled()
+    expect(isHandled(failure)).toBe(false)
   })
 })

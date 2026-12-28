@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -362,5 +364,39 @@ describe('TransferFormView', () => {
     expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).toBe('')
     expect(wrapper.text()).not.toContain('Alterações não salvas')
     expect(wrapper.find('[data-side="from"]').text()).not.toContain('1.000,00')
+  })
+})
+
+describe('TransferFormView after being left', () => {
+  async function transferring() {
+    const late = deferred<string>()
+    vi.mocked(transfersApi.create).mockReturnValue(late.promise)
+    const { wrapper } = await render('/transfers/create')
+    await choose(wrapper, 0, 'w-1')
+    await choose(wrapper, 1, 'w-2')
+    await wrapper.find('[name="value"]').setValue('100')
+    await submit(wrapper)
+    wrapper.unmount()
+    return late
+  }
+
+  it('leaves the failure of the transfer to the general notice', async () => {
+    const late = await transferring()
+    const failure = problem(500)
+
+    late.reject(failure)
+    await settle()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  it('does not take the focus of the screen opened meanwhile', async () => {
+    const late = await transferring()
+    document.body.innerHTML = '<form><fieldset><input /></fieldset></form>'
+
+    late.resolve('t-9')
+    await settle()
+
+    expect(document.activeElement).toBe(document.body)
   })
 })

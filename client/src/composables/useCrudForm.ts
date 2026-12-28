@@ -1,6 +1,7 @@
 import type { FormContext, GenericObject } from 'vee-validate'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -33,7 +34,9 @@ export function useCrudForm<Values extends GenericObject, Output extends Generic
 ) {
   const router = useRouter()
   const { showSuccess } = useNotification()
-  const { messages, fields, clearFields, run } = useServerErrors()
+  const errors = useServerErrors()
+  const { messages, fields, clearFields, run } = errors
+  const { answer, stillMounted } = useDialogAnswers(errors)
 
   const submitting = ref(false)
   const loadingRecord = ref(false)
@@ -74,6 +77,9 @@ export function useCrudForm<Values extends GenericObject, Output extends Generic
   }
 
   async function finish(updatedId: string | undefined) {
+    if (!stillMounted()) {
+      return
+    }
     if (updatedId === undefined) {
       await resetToDefaults()
       return
@@ -115,13 +121,16 @@ export function useCrudForm<Values extends GenericObject, Output extends Generic
       submitting.value = true
       let created = false
       try {
-        await run(async () => {
-          created = await save(values)
-        })
+        await answer(
+          async () => {
+            created = await save(values)
+          },
+          { errors },
+        )
       } finally {
         submitting.value = false
       }
-      if (created) {
+      if (created && stillMounted()) {
         await nextTick(focusFirstControl)
       }
     },

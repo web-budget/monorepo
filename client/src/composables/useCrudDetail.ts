@@ -1,6 +1,7 @@
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 
@@ -17,7 +18,9 @@ export function useCrudDetail(options: CrudDetailOptions) {
   const router = useRouter()
   const { confirmRemoval } = useConfirmDialog()
   const { showSuccess } = useNotification()
-  const { messages, clear: clearErrors, run } = useServerErrors()
+  const errors = useServerErrors()
+  const { messages, clear: clearErrors, run } = errors
+  const { answer, stillMounted } = useDialogAnswers(errors)
 
   function changeToList() {
     return router.push({ name: options.routeName })
@@ -32,7 +35,7 @@ export function useCrudDetail(options: CrudDetailOptions) {
     if (!(await confirmRemoval(options.entity, name))) {
       return
     }
-    if (await run(() => options.remove(options.id()))) {
+    if (await answer(() => options.remove(options.id()), { errors })) {
       showSuccess(
         `${options.entity}.toast.removed`,
         `${options.entity}.toast.removed-detail`,
@@ -41,7 +44,9 @@ export function useCrudDetail(options: CrudDetailOptions) {
           name,
         },
       )
-      await changeToList()
+      if (stillMounted()) {
+        await changeToList()
+      }
     }
   }
 

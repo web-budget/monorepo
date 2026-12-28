@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useClientPagination } from '@/composables/useClientPagination'
 import { useNotification } from '@/composables/useNotification'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useAuthStore } from '@/stores/auth'
 import { useTrustedDevicesStore } from '@/stores/trustedDevices'
@@ -23,7 +24,9 @@ const MOBILE_LABEL = /iphone|android|ipad|mobile/i
 const auth = useAuthStore()
 const store = useTrustedDevicesStore()
 const { devices, loading } = storeToRefs(store)
-const { messages, run } = useServerErrors()
+const errors = useServerErrors()
+const { messages, run } = errors
+const { answer } = useDialogAnswers(errors)
 const { showSuccess } = useNotification()
 
 const pending = ref<Pending | null>(null)
@@ -66,8 +69,9 @@ onMounted(async () => {
 
 async function confirmRevocation() {
   const target = pending.value as Pending
-  const revoked = await run(() =>
-    target.kind === 'one' ? store.revoke(target.device.id) : store.revokeAll(),
+  const revoked = await answer(
+    () => (target.kind === 'one' ? store.revoke(target.device.id) : store.revokeAll()),
+    { errors },
   )
   if (revoked) {
     showSuccess(target.kind === 'one' ? 'devices.toast.revoked' : 'devices.toast.revoked-all')
