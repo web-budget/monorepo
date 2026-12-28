@@ -342,8 +342,10 @@ function canGiveBack(entry: WalletEntryView) {
   return entry.reference?.returnable === true
 }
 
-const hasRowActions = computed(() =>
-  pageResponse.value.content.some((entry) => canGiveBack(entry) || originPath(entry) !== null),
+const hasRowActions = computed(
+  () =>
+    pageResponse.value.content.length === 0 ||
+    pageResponse.value.content.some((entry) => canGiveBack(entry) || originPath(entry) !== null),
 )
 
 function startGiveBack(entry: WalletEntryView) {

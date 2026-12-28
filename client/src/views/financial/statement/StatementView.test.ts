@@ -727,6 +727,22 @@ describe('StatementView', () => {
       expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([6]))
     })
 
+    it('is already there while the first page loads, so the columns do not jump', async () => {
+      serve(withoutActions, wallets)
+      vi.mocked(walletEntriesApi.findStatement).mockReturnValue(new Promise(() => {}))
+
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement?wallet=w-1',
+        extraRoutes,
+      )
+
+      expect(hasActionsHeader(wrapper)).toBe(true)
+    })
+
     it('stays for the origin links when no line of the page can be returned', async () => {
       const { wrapper } = await render(undefined, notReturnable)
 
