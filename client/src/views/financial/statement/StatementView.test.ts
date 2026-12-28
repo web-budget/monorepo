@@ -547,15 +547,21 @@ describe('StatementView', () => {
       expect(wrapper.find('tbody tr').text()).toContain('Pagamento de fatura')
     })
 
-    it('links to the origin from the last column, which has no visible title', async () => {
+    it('links to the origin from the actions cell, after the return button', async () => {
       const { wrapper } = await render()
 
-      const rows = wrapper.findAll('tbody tr')
-      expect(rows[0]!.find('a[href="/financial/movements/m-1/detail"]').exists()).toBe(true)
-      expect(rows[0]!.find('a svg').classes()).toContain('lucide-arrow-up-right')
-      expect(rows[3]!.find('a[href="/financial/transfers/t-1/detail"]').exists()).toBe(true)
-      expect(rows[2]!.text()).toContain('—')
-      expect(wrapper.find('th .sr-only').text()).toBe('Abrir origem')
+      const actions = wrapper
+        .findAll('tbody tr')
+        .map((row) => row.findAll('td'))
+        .map((cells) => cells[cells.length - 1]!)
+      expect(actions[0]!.find('a').attributes('href')).toBe('/financial/movements/m-1/detail')
+      expect(actions[0]!.find('a svg').classes()).toContain('lucide-arrow-up-right')
+      expect(actions[2]!.text()).toBe('—')
+      expect(actions[3]!.findAll('button, a').map((control) => control.element.tagName)).toEqual([
+        'BUTTON',
+        'A',
+      ])
+      expect(actions[3]!.find('a').attributes('href')).toBe('/financial/transfers/t-1/detail')
     })
 
     it('opens the movement, the transfer or the entry itself from the row', async () => {
@@ -629,8 +635,10 @@ describe('StatementView', () => {
       expect(cards[0]!.find('a').attributes('href')).toBe(
         '/financial/balances/w-1/detail?reconciliation=r-1',
       )
-      expect(cards[1]!.find('a').classes()).toContain('max-md:hidden')
-      expect(cards[3]!.find('span[class*="max-md:hidden"]').exists()).toBe(true)
+      expect(cards[1]!.find('a').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('MOVEMENT')
+      expect(cards[3]!.find('a').exists()).toBe(false)
+      expect(cards[3]!.text()).not.toContain('—')
     })
 
     it('shows the lines as compact cards on a small screen', async () => {
@@ -699,6 +707,7 @@ describe('StatementView', () => {
   describe('the actions column', () => {
     const returnable = entries[3]!
     const notReturnable = entries.filter((entry) => entry !== returnable)
+    const withoutActions = notReturnable.map((entry) => ({ ...entry, reference: null }))
 
     function cellsPerRow(wrapper: Wrapper) {
       return [
@@ -711,10 +720,33 @@ describe('StatementView', () => {
       return wrapper.findAll('thead th').some((header) => header.text() === 'Ações')
     }
 
-    it('is left out when no line of the page can be returned', async () => {
-      const { wrapper } = await render(undefined, notReturnable)
+    it('is left out when no line of the page has an origin or can be returned', async () => {
+      const { wrapper } = await render(undefined, withoutActions)
 
       expect(hasActionsHeader(wrapper)).toBe(false)
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([6]))
+    })
+
+    it('is already there while the first page loads, so the columns do not jump', async () => {
+      serve(withoutActions, wallets)
+      vi.mocked(walletEntriesApi.findStatement).mockReturnValue(new Promise(() => {}))
+
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement?wallet=w-1',
+        extraRoutes,
+      )
+
+      expect(hasActionsHeader(wrapper)).toBe(true)
+    })
+
+    it('stays for the origin links when no line of the page can be returned', async () => {
+      const { wrapper } = await render(undefined, notReturnable)
+
+      expect(hasActionsHeader(wrapper)).toBe(true)
       expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([7]))
     })
 
@@ -722,7 +754,7 @@ describe('StatementView', () => {
       const { wrapper } = await render()
 
       expect(hasActionsHeader(wrapper)).toBe(true)
-      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([8]))
+      expect(new Set(cellsPerRow(wrapper))).toEqual(new Set([7]))
     })
 
     it('comes and goes as the page changes', async () => {
@@ -732,7 +764,7 @@ describe('StatementView', () => {
       await flushPromises()
       expect(hasActionsHeader(wrapper)).toBe(true)
 
-      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(notReturnable, 40))
+      vi.mocked(walletEntriesApi.findStatement).mockResolvedValue(pageOf(withoutActions, 40))
       await wrapper.find('button[aria-label="Próxima página"]').trigger('click')
       await flushPromises()
       expect(hasActionsHeader(wrapper)).toBe(false)

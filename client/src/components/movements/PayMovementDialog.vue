@@ -194,7 +194,7 @@ const submit = form.handleSubmit((values) => {
       v-if="cardAllowed"
       name="via"
       :label="t('movement.pay.method.label')"
-      class="[&>div]:w-full [&>div>button]:flex-1"
+      class="[&>div]:w-full [&>div>button]:min-w-min [&>div>button]:flex-1 [&>div>button]:whitespace-nowrap"
       :options="methodOptions"
       required
     />
