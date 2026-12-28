@@ -80,6 +80,7 @@ const openInvoices = useOpenInvoices()
 const lines = ref<BatchLine[]>([])
 const balance = ref<number | null>(null)
 const loadBalance = usePending().latestOnly()
+// The dialog drops its transition: duration-200 would animate max-height and skew the measure.
 useFitSteps(useTemplateRef<HTMLFormElement>('batchForm'), [
   'data-tight',
   'data-compact',

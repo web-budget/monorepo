@@ -120,6 +120,7 @@ describe('BatchPaymentDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('stays closed while not open', async () => {
@@ -492,7 +493,6 @@ describe('BatchPaymentDialog', () => {
     expect(form.getAttributeNames()).toEqual(
       expect.arrayContaining(['data-tight', 'data-compact', 'data-short']),
     )
-    vi.restoreAllMocks()
   })
 
   it('lays the lines out as cards on a small screen', async () => {
