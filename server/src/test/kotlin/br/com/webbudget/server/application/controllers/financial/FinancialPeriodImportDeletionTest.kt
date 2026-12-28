@@ -2,6 +2,7 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.IMPORTS
+import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.TRANSFERS
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import br.com.webbudget.server.utilities.postJson
@@ -93,6 +94,56 @@ class FinancialPeriodImportDeletionTest : ImportTestSupport() {
         undo(id)
 
         delete(period).expectStatus().isOk
+    }
+
+    @Test
+    fun `should refuse to delete a period with an import that only paid a movement of another period`() {
+
+        val period = createPeriod()
+        restTestClient.postJson(
+            MOVEMENTS_URL,
+            """{"name": "Academia ficticia", "type": "EXPENSE", "value": 45.00, "dueDate": "2025-01-05",
+                "financialPeriod": "$OPEN_PERIOD", "classification": "$EXPENSE_CLASSIFICATION",
+                "costCenter": "$HOME_COST_CENTER"}"""
+        ).expectStatus().isCreated
+        val movement = dsl.selectFrom(MOVEMENTS).fetchSingle().externalId
+        val id = draftAccount(period, debit("-45.00"))
+
+        classify(id, 0, """{"action": "LINK", "link": {"kind": "MOVEMENT", "id": "$movement"}}""")
+        save(id)
+
+        assertRefused(period)
+    }
+
+    @Test
+    fun `should answer by the movements when the import can no longer be undone`() {
+
+        val period = createPeriod()
+        val id = draftAccount(period, debit("-30.00"))
+
+        classify(id, 0, CREATE)
+        save(id)
+
+        val movement = dsl.selectFrom(MOVEMENTS).fetchSingle().externalId
+        restTestClient.patch().uri("$MOVEMENTS_URL/$movement/undo-payment").exchange().expectStatus().isOk
+
+        assertUndoableImports(period, 0)
+        delete(period).isBadRequest("financial-period-with-movements")
+    }
+
+    @Test
+    fun `should refuse a period that is not the latest before looking at its imports`() {
+
+        val period = createPeriod()
+        val id = draftAccount(period, debit("-50.00"))
+
+        classify(id, 0, """{"action": "TRANSFER", "wallet": "$OTHER_WALLET"}""")
+        save(id)
+
+        restTestClient.postJson(PERIODS, """{"name": "02/2025", "startingAt": "2025-02-01", "endingAt": "2025-02-28"}""")
+            .expectStatus().isCreated
+
+        delete(period).isBadRequest("financial-period-not-latest")
     }
 
     @Test
@@ -221,10 +272,15 @@ class FinancialPeriodImportDeletionTest : ImportTestSupport() {
             restTestClient.get().uri(uri).exchange()
                 .expectStatus().isOk
                 .expectBody()
+                .jsonPath("$.content[0].id").exists()
                 .jsonPath("$.content[0].undoableImports").doesNotExist()
         }
 
         assertThat(queryCounter.selectsOn("imports")).isZero()
+
+        assertUndoableImports(period, 2)
+
+        assertThat(queryCounter.selectsOn("imports")).isPositive()
     }
 
     private fun createPeriod(): String {
@@ -276,6 +332,7 @@ class FinancialPeriodImportDeletionTest : ImportTestSupport() {
     companion object {
         private const val PERIODS = "/private/v1/financial/financial-periods"
         private const val TRANSFERS_URL = "/private/v1/financial/transfers"
+        private const val MOVEMENTS_URL = "/private/v1/financial/movements"
         private const val COMPARTMENT = "c0a1e9a0-0000-4000-8000-000000009301"
         private const val CREATE =
             """{"action": "CREATE", "costCenter": "$HOME_COST_CENTER", "classification": "$EXPENSE_CLASSIFICATION"}"""
