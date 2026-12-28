@@ -61,6 +61,10 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
     return track(() => invoicesApi.close(id))
   }
 
+  function invalidate() {
+    loadedPeriod.value = ''
+  }
+
   function reset() {
     discard()
     loadedPeriod.value = ''
@@ -82,6 +86,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
     move,
     close,
     closeInvoice,
+    invalidate,
     reset,
   }
 })

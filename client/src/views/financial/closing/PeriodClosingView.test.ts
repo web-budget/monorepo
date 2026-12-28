@@ -351,6 +351,7 @@ describe('PeriodClosingView', () => {
     expect(pendencies.text()).not.toContain('Não foi possível')
     expect(invoices.text()).not.toContain('Não foi possível')
     expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(true)
+    expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
   })
 
   it('shows the invoices block loading while the period has not answered', async () => {
@@ -368,7 +369,7 @@ describe('PeriodClosingView', () => {
     )
   })
 
-  it('keeps the retry of the chosen period when the one left behind fails after it', async () => {
+  it('keeps the retry of the chosen period when the one left behind answers after it', async () => {
     const third = { ...periods[0]!, id: 'p-12', name: 'Dezembro', startingAt: '2026-12-01' }
     const { wrapper, router } = await render('/financial/closing', ready, {
       list: [third, ...periods],
@@ -387,6 +388,54 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="invoices"]').text()).toContain(
       'Não foi possível carregar as faturas',
     )
+  })
+
+  type Rendered = Awaited<ReturnType<typeof render>>
+
+  async function payWhileTheClosingFails({ wrapper }: Rendered) {
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    vi.mocked(financialPeriodsApi.findClosing).mockRejectedValueOnce(problem(500))
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    const dialog = wrapper.getComponent(PayMovementDialog)
+    dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+    await settle()
+  }
+
+  async function comeBackWhileTheClosingFails({ router }: Rendered) {
+    vi.mocked(financialPeriodsApi.findClosing)
+      .mockRejectedValueOnce(problem(500))
+      .mockRejectedValueOnce(problem(500))
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    await router.push('/financial/closing?period=p-10')
+    await settle()
+  }
+
+  it.each([
+    ['the reading after a payment fails', payWhileTheClosingFails],
+    ['coming back to a period that cannot be read again', comeBackWhileTheClosingFails],
+  ])('shows and closes nothing when %s', async (_, loseTheReading) => {
+    const rendered = await render('/financial/closing', ready)
+    const { wrapper } = rendered
+
+    await loseTheReading(rendered)
+
+    const pendencies = wrapper.get('[data-slot="pendencies"]')
+    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
+    expect(pendencies.text()).toContain('Não foi possível carregar as pendências')
+    expect(pendencies.text()).not.toContain(movements[0]!.name)
+    expect(wrapper.find('[data-slot="invoices"]').text()).toContain(
+      'Não foi possível carregar as faturas',
+    )
+    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
+
+    await pendencies.get('[data-state="error"] button').trigger('click')
+    await settle()
+
+    expect(pendencies.text()).toContain(movements[0]!.name)
+    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(3)
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeUndefined()
   })
 
   it('drops the closing dialog when another period is chosen', async () => {

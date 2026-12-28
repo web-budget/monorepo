@@ -105,6 +105,7 @@ async function reload() {
   failedPeriod.value = ''
   const read = await loadErrors.run(() => store.load(id))
   if (!read && id === selectedId.value) {
+    store.invalidate()
     failedPeriod.value = id
   }
   return read
