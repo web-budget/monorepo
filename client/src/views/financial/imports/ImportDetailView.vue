@@ -54,6 +54,11 @@ function retry() {
         @retry="resume"
       />
     </Card>
+    <Card v-if="!item && !gaveUp" class="grid gap-2 p-5" role="status" data-slot="loading">
+      <Skeleton class="h-4 w-full" />
+      <Skeleton class="h-4 w-5/6" />
+      <Skeleton class="h-4 w-2/3" />
+    </Card>
     <template v-if="item">
       <ImportSavedView v-if="saved" :item="item" />
       <template v-else>

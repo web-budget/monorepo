@@ -78,7 +78,7 @@ export const useMovementsStore = defineStore('movements', () => {
 
   function write(load: () => Promise<MovementView>) {
     return resource.write(load, (changed) => {
-      if (!resource.current.value || resource.current.value.id === changed.id) {
+      if (resource.current.value?.id === changed.id) {
         resource.current.value = changed
       }
     })

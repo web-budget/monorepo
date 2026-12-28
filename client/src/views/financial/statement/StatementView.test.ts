@@ -1468,6 +1468,34 @@ describe('StatementView', () => {
       expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(false)
     })
 
+    it.each([
+      ['are slow', () => new Promise<never>(() => {})],
+      ['fail before the wallets answer', () => Promise.reject(problem(500))],
+    ])('shows the default wallet balance when the periods %s', async (_, periods) => {
+      serve()
+      const wallets = vi.mocked(walletBalancesApi.findAll).getMockImplementation()!
+      const late = deferred<void>()
+      vi.mocked(walletBalancesApi.findAll).mockImplementation((query) =>
+        late.promise.then(() => wallets(query)),
+      )
+      vi.mocked(financialPeriodsApi.findAll).mockImplementation(periods)
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement',
+        extraRoutes,
+      )
+
+      late.resolve()
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="balance"]').text()).toContain('R$')
+      expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeUndefined()
+    })
+
     it('keeps the dialog open and shows the error when the reconciliation fails', async () => {
       vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(
         problem(400, { error: 'reconciliation-without-difference' }),

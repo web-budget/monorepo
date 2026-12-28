@@ -168,6 +168,24 @@ describe('useBatchPayment answers that arrive late', () => {
     setActivePinia(createPinia())
   })
 
+  it('takes a dialog with a line that was not paid for another batch', async () => {
+    const late = deferred<never[]>()
+    vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+    const batch = useBatchPayment(vi.fn())
+    batch.openDialog(['m-1', 'm-2'])
+    const paid = batch.payAll(
+      { ...form, movements: [{ id: 'm-1', discount: 0 }] },
+      { receiving: false, total: 100, walletName: 'Conta' },
+    )
+    batch.close()
+    batch.openDialog(['m-1', 'm-2'])
+
+    late.resolve([])
+    await paid
+
+    expect(batch.open.value).toBe(true)
+  })
+
   function payThenReopen(afterPaid: (ids: string[]) => void = () => undefined, reopened = ['m-3']) {
     const late = deferred<never[]>()
     vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)

@@ -90,14 +90,19 @@ const statusOptions = [
 const advancedOpen = ref(false)
 const readingBalances = ref(true)
 
-const ready = optionErrors
-  .run(async () => {
-    const balances = activeWallets.load('ALL').finally(() => {
+const ready = optionErrors.run(async () => {
+  const balances = activeWallets
+    .load('ALL')
+    .then(applyDefaultWallet)
+    .finally(() => {
       readingBalances.value = false
     })
-    await Promise.all([balances, options.loadPeriods()])
-  })
-  .then(applyDefaultWallet)
+  const answers = await Promise.allSettled([balances, options.loadPeriods()])
+  const failed = answers.find((answer) => answer.status === 'rejected')
+  if (failed) {
+    throw failed.reason
+  }
+})
 
 function applyDefaultWallet() {
   if (filters.value.wallet !== undefined) {

@@ -15,6 +15,10 @@ interface BatchPaymentSummary {
   cardName?: string
 }
 
+function batchOf(ids: string[]) {
+  return [...ids].sort().join()
+}
+
 export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> | unknown) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
@@ -28,7 +32,7 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
   const refusedCount = computed(() => Object.keys(refusals.value).length)
 
   function openDialog(ids: string[]) {
-    openedFor = [...ids].sort().join()
+    openedFor = batchOf(ids)
     errors.clear()
     lateErrors.clear()
     refusals.value = {}
@@ -71,7 +75,8 @@ export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> 
   async function payAll(form: BatchPaymentForm, summary: BatchPaymentSummary) {
     refusals.value = {}
     errors.clear()
-    const paying = openedFor
+    const paying = batchOf(form.movements.map(({ id }) => id))
+    openedFor = paying
     try {
       await store.payAll(form)
     } catch (error) {

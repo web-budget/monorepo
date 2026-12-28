@@ -247,6 +247,19 @@ describe('ImportDetailView after giving up', () => {
     expect(wrapper.find('[data-slot="processing"]').exists()).toBe(true)
   })
 
+  it('shows the skeleton while an import never read is read again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockRejectedValueOnce(problem(500))
+      .mockReturnValue(new Promise(() => {}))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="loading"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('offers to try again when the import could not be read at all', async () => {
     vi.mocked(importsApi.findById)
       .mockRejectedValueOnce(problem(500))
