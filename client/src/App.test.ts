@@ -36,6 +36,7 @@ function accountDialog() {
 describe('App', () => {
   afterEach(() => {
     useAccountDialog().close()
+    sessionStorage.clear()
     vi.clearAllMocks()
   })
 
@@ -96,6 +97,29 @@ describe('App', () => {
     await settle()
     useAccountDialog().show('security')
     await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+  })
+
+  it('reopens the account dialog after the reload it asked for, and releases the lock', async () => {
+    sessionStorage.setItem('webbudget.account-reload', 'security')
+
+    await mountSignedIn()
+
+    await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+    expect(useAccountDialog().tab.value).toBe('security')
+    expect(sessionStorage.getItem('webbudget.account-reload')).toBeNull()
+  })
+
+  it('does not reopen the account dialog after a reload that lost the session', async () => {
+    sessionStorage.setItem('webbudget.account-reload', 'security')
+    const { router, plugins } = createTestPlugins()
+    await router.push('/')
+    await router.isReady()
+
+    mount(App, { global: { plugins } })
+    await settle()
+
+    expect(useAccountDialog().open.value).toBe(false)
+    expect(sessionStorage.getItem('webbudget.account-reload')).toBe('')
   })
 
   it('closes the account dialog when the session ends, even before it has loaded', async () => {

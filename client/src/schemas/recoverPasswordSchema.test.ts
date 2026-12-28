@@ -27,6 +27,28 @@ describe('recoverPasswordFormSchema', () => {
     ])
   })
 
+  it('accepts 72 bytes and refuses 73, counting accented letters', async () => {
+    const fits = `Senha1${'ç'.repeat(33)}`
+    const tooLong = `${fits}a`
+
+    const accepted = await recoverPasswordFormSchema.parse({
+      password: fits,
+      confirmation: fits,
+    })
+    const refused = await recoverPasswordFormSchema.parse({
+      password: tooLong,
+      confirmation: tooLong,
+    })
+
+    expect(accepted.errors).toEqual([])
+    expect(refused.errors).toEqual([
+      {
+        path: 'password',
+        errors: ['A senha pode ter no máximo 72 bytes'],
+      },
+    ])
+  })
+
   it('rejects a confirmation that differs from the password', async () => {
     const result = await recoverPasswordFormSchema.parse({
       password: 'Caderno1',

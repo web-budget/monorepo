@@ -48,5 +48,10 @@ export function useOpenInvoice() {
     )
   }
 
-  return { missing, existing, check }
+  function clear() {
+    missing.value = false
+    existing.value = null
+  }
+
+  return { missing, existing, check, clear }
 }

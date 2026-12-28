@@ -71,7 +71,7 @@ describe('TransferFormView', () => {
     const { wrapper } = await render()
 
     expect(wrapper.find('h1').text()).toBe('Nova transferência')
-    expect(wrapper.find('[name="description"]').attributes('placeholder')).toBe('Opcional')
+    expect(wrapper.find('[name="description"]').attributes('placeholder')).toBeUndefined()
     expect(wrapper.findAll('h2').map((title) => title.text())).toEqual(['Carteiras', 'Valor'])
     expect(wrapper.find('button[type="submit"]').text()).toBe('Transferir')
 
