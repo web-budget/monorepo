@@ -24,7 +24,7 @@ buildscript {
     }
     dependencies {
         classpath("org.testcontainers:testcontainers-postgresql:2.0.5")
-        classpath("org.liquibase:liquibase-core:5.0.4")
+        classpath("org.liquibase:liquibase-core:5.0.5")
         classpath("org.postgresql:postgresql:42.7.15")
     }
 }
@@ -33,7 +33,7 @@ plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.spring") version "2.4.21"
 
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jooq.jooq-codegen-gradle") version "3.21.10"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
@@ -52,9 +52,9 @@ repositories {
 }
 
 val kotlinLoggingJvmVersion = "8.0.7"
-val greenMailVersion = "2.1.15"
+val greenMailVersion = "2.1.18"
 val totpVersion = "1.7.1"
-val zxingVersion = "3.5.4"
+val zxingVersion = "3.6.0"
 
 dependencies {
     // spring stuff
