@@ -92,6 +92,7 @@ onMounted(loadExtras)
     :messages="[
       ...messages,
       ...reloadErrors.messages.value,
+      ...deletion.lateMessages.value,
       ...(financialPeriod ? extraMessages : []),
     ]"
     readonly

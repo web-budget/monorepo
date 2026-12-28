@@ -1873,7 +1873,7 @@ describe('MovementListView', () => {
 
       expect(dialog.props('messages')).toEqual([])
       expect(dialog.props('movement')).toMatchObject({ name: 'Conta de luz' })
-      expect(isHandled(refusal)).toBe(false)
+      expect(wrapper.find('[data-slot="server-error"]').text()).toContain(`${estimate.name}: `)
     })
 
     it('pays the informed value of a picked movement that left the page', async () => {

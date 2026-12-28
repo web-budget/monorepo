@@ -110,6 +110,7 @@ const accumulatedValue = computed(() =>
 )
 
 const failedPeriod = ref('')
+const periodsFailed = ref(false)
 const loadFailed = computed(() => !loaded.value && failedPeriod.value === selectedId.value)
 
 async function reload() {
@@ -208,10 +209,18 @@ onMounted(async () => {
   const supportLoaded = supportErrors.run(() =>
     Promise.all([activeWallets.load(), activeCards.load()]),
   )
-  periodsLoaded.value = await optionErrors.run(options.loadPeriods)
-  await choose(periodToShow(queryValue(route.query.period)))
+  await readPeriods()
   await supportLoaded
 })
+
+async function readPeriods() {
+  const read = await optionErrors.run(options.loadPeriods)
+  periodsFailed.value = !read
+  periodsLoaded.value = read
+  if (read) {
+    await choose(periodToShow(queryValue(route.query.period)))
+  }
+}
 
 const closingPath = route.path
 
@@ -405,7 +414,7 @@ function createPeriod() {
     </PageHeader>
     <ServerErrorAlert
       :messages="[
-        ...optionErrors.messages.value,
+        ...(periodsFailed ? [] : optionErrors.messages.value),
         ...supportErrors.messages.value,
         ...actions.messages.value,
         ...closeInvoice.messages.value,
@@ -413,8 +422,15 @@ function createPeriod() {
         ...batch.lateMessages.value,
       ]"
     />
+    <Card v-if="periodsFailed" class="gap-0 py-0">
+      <ItemsTableState
+        kind="error"
+        :message="optionErrors.messages.value[0] ?? $t('crud.list.error.description')"
+        @retry="readPeriods"
+      />
+    </Card>
     <ListState
-      v-if="periodsLoaded && !selected && openPeriods.length === 0"
+      v-else-if="periodsLoaded && !selected && openPeriods.length === 0"
       kind="empty"
       entity="period-closing"
       :icon="LockKeyhole"

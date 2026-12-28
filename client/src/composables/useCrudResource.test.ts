@@ -173,6 +173,19 @@ describe('useCrudResource', () => {
     expect(resource.current.value).toEqual(updated)
   })
 
+  it('keeps the record on the screen when another one is removed', async () => {
+    const { api, resource } = setup()
+    api.findById.mockResolvedValue(viewA)
+    api.remove.mockResolvedValue(undefined)
+    await resource.findOne('a')
+
+    await resource.remove('b')
+    expect(resource.current.value).toEqual(viewA)
+
+    await resource.remove('a')
+    expect(resource.current.value).toBeNull()
+  })
+
   it('keeps the current record when the update fails', async () => {
     const { api, resource } = setup()
     api.findById.mockResolvedValue(viewA)

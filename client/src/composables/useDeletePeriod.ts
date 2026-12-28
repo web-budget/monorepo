@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/client'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
@@ -23,14 +24,17 @@ export function useDeletePeriod(deleted: () => Promise<unknown> | unknown) {
   const store = useFinancialPeriodsStore()
   const periodDashboard = usePeriodDashboardStore()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const errors = useServerErrors()
+  const lateErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(lateErrors)
 
   const target = ref<DeletablePeriod | null>(null)
   const loading = computed(() => store.loading)
   const refused = ref(false)
 
   function open({ id, name }: DeletablePeriod) {
-    messages.value = []
+    errors.clear()
+    lateErrors.clear()
     refused.value = false
     target.value = { id, name }
   }
@@ -39,26 +43,47 @@ export function useDeletePeriod(deleted: () => Promise<unknown> | unknown) {
     target.value = null
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, isOpen: () => boolean) {
     try {
       await store.remove(id)
     } catch (error) {
-      refused.value = error instanceof ApiError && FINAL_REFUSALS.includes(error.error ?? '')
+      if (isOpen()) {
+        refused.value = error instanceof ApiError && FINAL_REFUSALS.includes(error.error ?? '')
+      }
       throw error
     }
   }
 
   async function confirm() {
     const period = target.value!
-    if (await run(() => remove(period.id))) {
-      close()
+    const isOpen = () => target.value?.id === period.id
+    const done = await answer(() => remove(period.id, isOpen), {
+      isOpen,
+      errors,
+      about: period.name,
+    })
+    if (done) {
+      if (isOpen()) {
+        close()
+      }
       periodDashboard.reset()
       showSuccess('financial-period.toast.removed', 'financial-period.toast.removed-detail', true, {
         name: period.name,
       })
-      await deleted()
+      if (stillMounted()) {
+        await deleted()
+      }
     }
   }
 
-  return { messages, target, loading, refused, open, close, confirm }
+  return {
+    messages: errors.messages,
+    lateMessages: lateErrors.messages,
+    target,
+    loading,
+    refused,
+    open,
+    close,
+    confirm,
+  }
 }

@@ -1242,7 +1242,23 @@ describe('PeriodClosingView', () => {
     await settle()
 
     expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  })
+
+  it('offers to read the periods again, once, in place of the content', async () => {
+    const { wrapper, router } = await render('/financial/closing?period=p-11', blocked, {
+      periodsAnswer: Promise.reject(problem(500)),
+    })
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(router.currentRoute.value.query.period).toBe('p-11')
+
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
   })
 
   it('shows the error when the closing information cannot be loaded', async () => {

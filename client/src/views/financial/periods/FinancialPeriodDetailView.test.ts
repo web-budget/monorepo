@@ -4,6 +4,8 @@ import { movementsApi } from '@/api/movements'
 import { flushPromises } from '@vue/test-utils'
 import { toast } from 'vue-sonner'
 import { mountView, problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
+import DeletePeriodDialog from '@/components/periods/DeletePeriodDialog.vue'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
 import type { FinancialPeriodView } from '@/types'
 import FinancialPeriodDetailView from '@/views/financial/periods/FinancialPeriodDetailView.vue'
@@ -484,6 +486,52 @@ describe('FinancialPeriodDetailView', () => {
     await flushPromises()
     expect(document.body.querySelector('[role="dialog"] [data-slot="server-error"]')).toBeNull()
     expect(dialogButton('Excluir')).toBeDefined()
+  })
+
+  async function deleteWithLateAnswer() {
+    const late = deferred<void>()
+    vi.mocked(financialPeriodsApi.remove).mockReturnValue(late.promise)
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    const rendered = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+    await deleteButton(rendered.wrapper)!.trigger('click')
+    await flushPromises()
+    dialogButton('Excluir').click()
+    await flushPromises()
+    return { ...rendered, late }
+  }
+
+  it('names the period on the page when the cancelled deletion is refused', async () => {
+    const { wrapper, late } = await deleteWithLateAnswer()
+    wrapper.getComponent(DeletePeriodDialog).vm.$emit('close')
+    await flushPromises()
+
+    late.reject(problem(400, { error: 'financial-period-with-movements' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'January: O período tem movimentos.',
+    )
+  })
+
+  it.each([
+    ['leaves for the list when the period deleted is still on the screen', false],
+    ['only tells about a period deleted after the screen was left', true],
+  ])('%s', async (_, left) => {
+    const { wrapper, router, late } = await deleteWithLateAnswer()
+    const push = vi.spyOn(router, 'push')
+    if (left) {
+      wrapper.unmount()
+    }
+
+    late.resolve()
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalled()
+    expect(push).toHaveBeenCalledTimes(left ? 0 : 1)
   })
 
   it.each([
