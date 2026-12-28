@@ -206,6 +206,7 @@ describe('CardListView', () => {
   it('removes a card after confirmation, naming it', async () => {
     const { wrapper } = await render()
     vi.mocked(cardsApi.remove).mockResolvedValue(undefined)
+    serveListing(cardsApi, cards.slice(1))
     const dialog = useConfirmDialog()
 
     await chooseRowAction(wrapper, 0, 'Excluir')

@@ -128,6 +128,7 @@ const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSort
   statuses,
   sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
   extra: { keys: STATEMENT_FILTER_KEYS, values: filters, sanitize: sanitizeStatementFilters },
+  applyDefaults: applyDefaultWallet,
   onExternalChange: reload,
   fetch: store.findAll,
   ready,

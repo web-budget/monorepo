@@ -20,6 +20,7 @@ export interface ExtraFilters {
 export interface ListFiltersOptions<S extends string> extends ListQuerySettings<S> {
   pageRequest: Ref<ListQueryState<S>>
   extra?: ExtraFilters
+  applyDefaults?: () => unknown
   onExternalChange: () => void
 }
 
@@ -48,6 +49,9 @@ export function useListFilters<S extends string>(options: ListFiltersOptions<S>)
   }
 
   function writeRoute() {
+    if (route.path !== listPath) {
+      return
+    }
     const query = buildListQuery(
       route.query,
       options.pageRequest.value,
@@ -78,6 +82,7 @@ export function useListFilters<S extends string>(options: ListFiltersOptions<S>)
       if (options.extra) {
         options.extra.values.value = extraFromRoute
       }
+      options.applyDefaults?.()
       options.onExternalChange()
     },
   )

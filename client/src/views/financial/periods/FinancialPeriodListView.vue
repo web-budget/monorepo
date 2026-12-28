@@ -62,7 +62,7 @@ const {
   pageResponse,
   loading,
   findAll: store.findAll,
-  counts: store.counts,
+  counts: () => store.counts(true),
   remove: store.remove,
 })
 
