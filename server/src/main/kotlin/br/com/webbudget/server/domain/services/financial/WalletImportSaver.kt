@@ -55,6 +55,7 @@ class WalletImportSaver(
         if (compartmentLines.isNotEmpty()) {
             walletEntryRepository.lockWallets(listOf(import.wallet!!.id))
             compartmentMovementRepository.deleteAll(compartmentLines.map { it.createdCompartmentMovementId!! })
+            compartmentLines.sortedByDescending { it.value }.forEach { undoCompartment(import, it) }
         }
 
         val records = findRecords(lines)
@@ -67,7 +68,6 @@ class WalletImportSaver(
                 ImportAction.LINK -> undoLink(line)
                 ImportAction.INVOICE_PAYMENT -> movementService.undoPayment(findMovement(line))
                 ImportAction.TRANSFER -> transferService.returnTransfer(records.transfers.getValue(line.createdTransferId!!))
-                ImportAction.COMPARTMENT -> undoCompartment(import, line)
                 else -> Unit
             }
         }
@@ -237,7 +237,11 @@ class WalletImportSaver(
 
         val movement = records.movements[line.createdMovementId]
 
-        return CREATED_CHANGED.takeUnless { isPaidByWallet(movement, import) }
+        return when {
+            !isPaidByImport(movement, import, line) -> CREATED_CHANGED
+            movement!!.financialPeriod.id != import.financialPeriod.id && !movement.financialPeriod.isOpen() -> CREATED_PERIOD_CLOSED
+            else -> null
+        }
     }
 
     private fun linkBlocker(import: Import, line: ImportLine, records: WalletImportRecords): String? {
@@ -249,7 +253,7 @@ class WalletImportSaver(
         val movement = records.movements[line.link?.id]
 
         return when {
-            !isPaidByWallet(movement, import) -> LINK_CHANGED
+            !isPaidByImport(movement, import, line) -> LINK_CHANGED
             !movement!!.financialPeriod.isOpen() -> LINKED_PERIOD_CLOSED
             else -> null
         }
@@ -259,11 +263,20 @@ class WalletImportSaver(
 
         val transfer = records.transfers[line.createdTransferId]
 
-        return TRANSFER_CHANGED.takeIf { transfer == null || transfer.returned }
+        return when {
+            transfer == null || transfer.returned -> TRANSFER_CHANGED
+            !transfer.fromWallet.active || !transfer.toWallet.active -> TRANSFER_WALLET_INACTIVE
+            else -> null
+        }
     }
 
-    private fun isPaidByWallet(movement: Movement?, import: Import): Boolean =
-        movement?.payment?.wallet?.id == import.wallet!!.id
+    private fun isPaidByImport(movement: Movement?, import: Import, line: ImportLine): Boolean {
+
+        val payment = movement?.payment ?: return false
+        val settled = if (line.action == ImportAction.INVOICE_PAYMENT) movement.value else line.absoluteValue
+
+        return payment.wallet?.id == import.wallet!!.id && line.isSettledBy(payment, settled)
+    }
 
     private fun findMovement(line: ImportLine): Movement = movementRepository.findByExternalId(line.link!!.externalId)!!
 
@@ -278,7 +291,9 @@ class WalletImportSaver(
         const val CREATED_CHANGED = "created-movement-changed"
         const val LINK_CHANGED = "linked-entry-changed"
         const val LINKED_PERIOD_CLOSED = "linked-period-not-open"
+        const val CREATED_PERIOD_CLOSED = "created-period-not-open"
         const val TRANSFER_CHANGED = "created-transfer-changed"
+        const val TRANSFER_WALLET_INACTIVE = "created-transfer-wallet-inactive"
         const val COMPARTMENT_DELETED = "created-compartment-deleted"
         const val COMPARTMENT_NEGATIVE = "compartment-balance-insufficient"
         const val WALLET_INACTIVE = "wallet-inactive"

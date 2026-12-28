@@ -226,7 +226,7 @@ class CardImportSaveTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should give the card estimate back after the movement was paid again with another value`() {
+    fun `should block the undo when the card estimate was paid again with another value`() {
 
         val internet = launchEstimate("Internet Exemplo", "100.00", card = CARD)
 
@@ -240,10 +240,100 @@ class CardImportSaveTest : ImportTestSupport() {
 
         payAgainWithAnotherValue(internet, "135.00", """"card": "$CARD"""")
 
-        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
-
-        assertOpenEstimate(internet)
+        assertBlockers(id, "linked-entry-changed")
+        assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(internet.movementId)).fetchSingle().valuePaid)
+            .isEqualByComparingTo("135.00")
     }
+
+    @Test
+    fun `should block the undo when a payment on the card was redone with another date`() {
+
+        val id = draft()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        listOf(9201L to "linked-entry-changed", streamingMovementId() to "launched-movement-changed")
+            .forEach { (movementId, reason) ->
+                val paidOn = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).fetchSingle().paidOn!!
+
+                dsl.update(PAYMENTS).set(PAYMENTS.PAID_ON, paidOn.plusDays(1)).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).execute()
+
+                assertBlockers(id, reason)
+
+                dsl.update(PAYMENTS).set(PAYMENTS.PAID_ON, paidOn).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).execute()
+            }
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+    }
+
+    @Test
+    fun `should block the undo when a moved movement has its period or invoice closed`() {
+
+        val id = draft()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        dsl.update(MOVEMENTS).set(MOVEMENTS.ID_FINANCIAL_PERIOD, 9103L)
+            .where(MOVEMENTS.ID.`in`(9201L, streamingMovementId()))
+            .execute()
+
+        assertBlockers(id, "created-period-not-open", "linked-period-not-open")
+
+        dsl.update(INVOICES).set(INVOICES.STATUS, "OPEN").where(INVOICES.ID.eq(9102L)).execute()
+        dsl.update(FINANCIAL_PERIODS).set(FINANCIAL_PERIODS.STATUS, "CLOSED").where(FINANCIAL_PERIODS.ID.eq(9103L)).execute()
+
+        assertBlockers(id, "created-period-not-open", "linked-period-not-open")
+    }
+
+    @Test
+    fun `should block the undo when a linked purchase to restore has an inactive classification`() {
+        assertRestoreBlocked { deactivateExpenseClassification() }
+    }
+
+    @Test
+    fun `should block the undo when a linked purchase to restore has an inactive cost center`() {
+        assertRestoreBlocked { deactivateHomeCostCenter() }
+    }
+
+    @Test
+    fun `should undo a linked purchase without value to restore despite an inactive classification`() {
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(Entry("same-1", "2024-12-05", "-80.00", "Pizzaria Exemplo"))
+        )
+
+        patchLine(id, lines(id)[0], """{"action": "LINK", "link": {"kind": "PURCHASE", "id": "$PIZZA"}}""").expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        deactivateExpenseClassification()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+    }
+
+    private fun assertRestoreBlocked(change: () -> Unit) {
+
+        val id = draft()
+
+        patchLine(id, lines(id)[1], """{"action": "LINK", "link": {"kind": "PURCHASE", "id": "$PIZZA"}}""").expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        change()
+
+        restTestClient.get().uri("$IMPORTS_URL/$id").exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.undoBlockers[0].position").isEqualTo(2)
+            .jsonPath("$.undoBlockers[0].name").isNotEmpty
+
+        assertBlockers(id, "linked-purchase-registration-inactive")
+    }
+
+    private fun streamingMovementId(): Long =
+        dsl.select(MOVEMENTS.ID).from(MOVEMENTS).where(MOVEMENTS.NAME.eq("Streaming Exemplo 1/3")).fetchSingle().value1()!!
 
     private fun assertUndoGivesTheEstimatesBack(change: () -> Unit) {
 
