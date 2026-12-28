@@ -123,6 +123,7 @@ function removeFromBatch(id: string) {
 async function choose(id: string) {
   selection.clear()
   pagination.reset()
+  closing.value = false
   selectedId.value = id
   if (id === '') {
     store.reset()
@@ -370,7 +371,7 @@ function createPeriod() {
           :page-size="pagination.pageSize.value"
           :marked-row="() => true"
           :picked-row="(movement) => selection.isPicked(movement.id)"
-          :empty-message="$t('period-closing.pendencies.none-title')"
+          :empty-message="summary ? $t('period-closing.pendencies.none-title') : undefined"
           @page-changed="pagination.change"
           @row-selected="openMovement($event.data)"
         >
@@ -506,7 +507,7 @@ function createPeriod() {
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
           <ListStateCompact
-            v-if="invoices.length === 0"
+            v-if="summary && invoices.length === 0"
             data-slot="no-invoices"
             :message="$t('period-closing.invoices.none')"
           />

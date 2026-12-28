@@ -14,6 +14,7 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
+import ClosePeriodDialog from '@/components/periods/ClosePeriodDialog.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -319,7 +320,20 @@ describe('PeriodClosingView', () => {
     expect(wrapper.find('[data-slot="invoices"]').text()).not.toContain('Master')
     expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
     expect(wrapper.find('[data-slot="resolved"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Nenhuma pendência')
     expect(buttonWithText(wrapper, 'Fechar Novembro').attributes('disabled')).toBeDefined()
+  })
+
+  it('drops the closing dialog when another period is chosen', async () => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    await buttonWithText(wrapper, 'Fechar Outubro').trigger('click')
+    await settle()
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.getComponent(ClosePeriodDialog).props('open')).toBe(false)
   })
 
   it('opens on the period of the URL, and on the default when it is not open', async () => {
