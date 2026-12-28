@@ -119,20 +119,18 @@ class OfxReader {
         val fitId = fields[FIT_ID]?.takeIf { it.length <= FIT_ID_MAX_LENGTH } ?: throw invalidFile()
         val memo = (fields[MEMO] ?: fields[NAME] ?: throw invalidFile()).replace(WHITESPACE, " ")
 
-        val installment = INSTALLMENT.matchEntire(memo)
-        val installmentNumber = installment?.groupValues?.get(2)?.let(::parseInstallment)
-        val installmentTotal = installment?.groupValues?.get(3)?.let(::parseInstallment)
-
-        val name = deriveName(memo, type)
+        val installment = installmentOf(memo)
+        val description = cutMemo(memo)
 
         return OfxTransaction(
             postedOn = postedOn,
             amount = amount,
             fitId = fitId,
-            memo = cutMemo(memo),
-            name = name.take(NAME_MAX_LENGTH),
-            installment = installmentNumber,
-            installments = installmentTotal,
+            memo = description,
+            name = deriveName(memo, type).take(NAME_MAX_LENGTH),
+            derivedName = deriveName(description, type),
+            installment = installment?.number,
+            installments = installment?.total,
             kind = kindOf(memo, type)
         )
     }
@@ -145,8 +143,18 @@ class OfxReader {
     }
 
     fun deriveName(memo: String, type: OfxStatementType): String = when (type) {
-        OfxStatementType.CREDIT_CARD -> INSTALLMENT.matchEntire(memo)?.groupValues?.get(1) ?: memo
+        OfxStatementType.CREDIT_CARD -> installmentOf(memo)?.name ?: memo
         OfxStatementType.BANK_ACCOUNT -> accountName(memo)
+    }
+
+    private fun installmentOf(memo: String): Installment? {
+
+        val (name, numberText, totalText) = INSTALLMENT.matchEntire(memo)?.destructured ?: return null
+
+        val number = numberText.toIntOrNull() ?: return null
+        val total = totalText.toIntOrNull() ?: return null
+
+        return Installment(name, number, total).takeIf { number in 1..total }
     }
 
     private fun accountName(memo: String): String {
@@ -197,8 +205,6 @@ class OfxReader {
         throw invalidFile()
     }
 
-    private fun parseInstallment(text: String): Int = text.toIntOrNull() ?: throw invalidFile()
-
     private fun unescape(text: String): String = text
         .replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -207,6 +213,8 @@ class OfxReader {
         .replace("&amp;", "&")
 
     private fun invalidFile() = DomainException("The file is not a valid OFX statement", INVALID_OFX_FILE)
+
+    private data class Installment(val name: String, val number: Int, val total: Int)
 
     companion object {
 

@@ -236,6 +236,19 @@ class UserControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should update the password without the temporary field`() {
+
+        val user = userRepository.findByEmail("user@webbudget.com.br")!!
+
+        restTestClient.patch()
+            .uri("$ENDPOINT_URL/${user.externalId}/update-password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"password": "new-secret"}""")
+            .exchange()
+            .expectStatus().isBadRequest
+    }
+
+    @Test
     fun `should answer not found when updating the password of an unknown account`() {
 
         restTestClient.patch()

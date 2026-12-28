@@ -1,7 +1,5 @@
 package br.com.webbudget.server.application.controllers.financial
 
-import br.com.webbudget.server.BaseIntegrationTest
-import br.com.webbudget.server.domain.entities.financial.Import
 import br.com.webbudget.server.domain.entities.financial.ImportAction
 import br.com.webbudget.server.domain.entities.financial.ImportLineChange
 import br.com.webbudget.server.domain.exceptions.DomainException
@@ -20,9 +18,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpStatus
-import org.springframework.http.client.MultipartBodyBuilder
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import java.util.UUID
@@ -196,9 +192,37 @@ class ImportControllerTest : ImportTestSupport() {
         assertFailure("not-an-ofx.txt", "invalid-ofx-file", wallet = WALLET)
         assertFailure("investment-statement.ofx", "unsupported-ofx-type", wallet = WALLET)
         assertFailure("huge-amount.ofx", "invalid-ofx-file", card = CARD, content = hugeAmountOfx())
-        assertFailure("impossible-installment.ofx", "import-processing-failed", card = CARD, content = impossibleInstallmentOfx())
+        assertFailure("unstorable-text.ofx", "import-processing-failed", card = CARD, content = unstorableTextOfx())
 
         upload("account-statement.ofx", wallet = WALLET)
+    }
+
+    @Test
+    fun `should import a line with an impossible installment without the installment`() {
+
+        val id = upload(
+            "card.ofx",
+            card = CARD,
+            content = statement(
+                Entry("1", "2024-11-01", "-10.00", "Loja Exemplo - Parcela 3/2"),
+                Entry("2", "2024-11-02", "-20.00", "Mercado Exemplo - Parcela 0/3"),
+                Entry("3", "2024-11-03", "-30.00", "Padaria Exemplo - Parcela 1/0"),
+                Entry("4", "2024-11-04", "-40.00", "Posto Exemplo - Parcela 2/4")
+            )
+        )
+
+        assertImportReady(id, 4)
+
+        val lines = lines(id)
+
+        assertThat(lines.map { it["name"] }).containsExactly(
+            "Loja Exemplo - Parcela 3/2",
+            "Mercado Exemplo - Parcela 0/3",
+            "Padaria Exemplo - Parcela 1/0",
+            "Posto Exemplo"
+        )
+        assertThat(lines.map { it["installment"] }).containsExactly(null, null, null, 2)
+        assertThat(lines.map { it["installments"] }).containsExactly(null, null, null, 4)
     }
 
     @Test
@@ -796,8 +820,8 @@ class ImportControllerTest : ImportTestSupport() {
 
     private fun hugeAmountOfx(): ByteArray = statement(Entry("1", "2024-11-03", "-10000000000000.00", "Loja Exemplo"))
 
-    private fun impossibleInstallmentOfx(): ByteArray =
-        statement(Entry("1", "2024-11-03", "-10.00", "Loja Exemplo - Parcela 3/2"))
+    private fun unstorableTextOfx(): ByteArray =
+        statement(Entry("1", "2024-11-03", "-10.00", "Loja${Char(0)}Exemplo"))
 
     private fun importStatus(id: Long): Pair<String, String?> {
         val record = dsl.selectFrom(IMPORTS).where(IMPORTS.ID.eq(id)).fetchSingle()
