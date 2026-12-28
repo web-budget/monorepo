@@ -278,13 +278,12 @@ class MovementService(
         val movements = lines.map { it.first }
         val (cardLines, walletLines) = lines.partition { (_, payment) -> payment.card != null }
 
-        paymentRepository.insertAll(lines.map { (movement, payment) -> movement.id!! to payment })
-
         movements.forEach {
             it.status = Movement.Status.PAID
             it.estimated = false
         }
         movementRepository.updateSettled(movements)
+        paymentRepository.insertAll(lines.map { (movement, payment) -> movement.id!! to payment })
 
         cardPurchaseService.createFromMovements(cardLines)
         walletLines.forEach { (movement, payment) -> postToWallet(movement, payment) }
