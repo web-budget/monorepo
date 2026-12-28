@@ -1381,6 +1381,7 @@ describe('MovementListView', () => {
       const { wrapper } = await render(undefined, [november, october], content)
 
       await pick(wrapper, 0)
+      expect(bar(wrapper).exists()).toBe(true)
       await pick(wrapper, 0)
 
       expect(bar(wrapper).exists()).toBe(false)

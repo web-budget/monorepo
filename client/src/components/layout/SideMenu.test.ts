@@ -1,7 +1,9 @@
 import { Wallet } from 'lucide-vue-next'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h, type Ref } from 'vue'
 import SideMenu from '@/components/layout/SideMenu.vue'
 import type { MenuGroup } from '@/components/layout/menu'
+import { useSidebar } from '@/components/ui/sidebar'
 import { createTestPlugins, mountInSidebar } from '@/test/mounting'
 
 const items: MenuGroup[] = [
@@ -148,10 +150,20 @@ describe('SideMenu', () => {
   })
 
   it('closes the mobile menu when an item is clicked', async () => {
-    const wrapper = await render('/')
+    let openMobile!: Ref<boolean>
+    const OpenMenu = defineComponent({
+      setup() {
+        const sidebar = useSidebar()
+        openMobile = sidebar.openMobile
+        sidebar.setOpenMobile(true)
+        return () => h(SideMenu, { items })
+      },
+    })
+    const { plugins } = createTestPlugins()
+    const wrapper = mountInSidebar(OpenMenu, {}, plugins)
 
-    await wrapper.find('a[href="/registration/cards"]').trigger('click')
+    await wrapper.find('a[href="/registration/wallets"]').trigger('click')
 
-    expect(wrapper.find('a[href="/registration/cards"]').exists()).toBe(true)
+    expect(openMobile.value).toBe(false)
   })
 })

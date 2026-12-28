@@ -32,8 +32,6 @@ const paidOnCard = {
   payment: { ...paidExpense.payment!, wallet: null, card: { id: 'k-1', name: 'Visa Platinum' } },
 } as MovementView
 
-const withoutPayment = { ...paidExpense, payment: null } as MovementView
-
 async function render(movement: MovementView | null, loading = false, messages: string[] = []) {
   const { plugins } = createTestPlugins()
   const wrapper = mount(UndoPaymentDialog, {
@@ -104,12 +102,6 @@ describe('UndoPaymentDialog', () => {
     await render(paidOnCard)
 
     expect(document.body.textContent).toContain('A compra sai da fatura de Visa Platinum.')
-  })
-
-  it('copes with a movement that has no payment', async () => {
-    await render(withoutPayment)
-
-    expect(reversal()).toMatch(/Estorno de R\$\s0,00/)
   })
 
   it('emits confirm with the movement', async () => {

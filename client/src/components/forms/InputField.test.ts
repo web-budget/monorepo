@@ -143,9 +143,10 @@ describe('InputField', () => {
     const wrapper = render({ type: 'date' })
 
     await typeAndLeave(wrapper, '31022026')
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(true))
     await typeAndLeave(wrapper, '22092026')
 
-    expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="form-message"]').exists()).toBe(false))
   })
 
   it('treats an unset value of a date field as empty', () => {
