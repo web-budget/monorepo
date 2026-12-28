@@ -246,7 +246,7 @@ class CardImportSaveTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should block the undo when a payment on the card was redone with another date`() {
+    fun `should block the undo when a payment on the card was redone with another date or value`() {
 
         val id = draft()
 
@@ -254,13 +254,29 @@ class CardImportSaveTest : ImportTestSupport() {
 
         listOf(9201L to "linked-entry-changed", streamingMovementId() to "launched-movement-changed")
             .forEach { (movementId, reason) ->
-                val paidOn = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).fetchSingle().paidOn!!
+                val payment = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).fetchSingle()
+                val paidOn = payment.paidOn!!
+                val valuePaid = payment.valuePaid!!
 
                 dsl.update(PAYMENTS).set(PAYMENTS.PAID_ON, paidOn.plusDays(1)).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).execute()
 
                 assertBlockers(id, reason)
 
                 dsl.update(PAYMENTS).set(PAYMENTS.PAID_ON, paidOn).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).execute()
+
+                dsl.update(PAYMENTS)
+                    .set(PAYMENTS.DISCOUNT, BigDecimal.ONE)
+                    .set(PAYMENTS.VALUE_PAID, valuePaid.subtract(BigDecimal.ONE))
+                    .where(PAYMENTS.ID_MOVEMENT.eq(movementId))
+                    .execute()
+
+                assertBlockers(id, reason)
+
+                dsl.update(PAYMENTS)
+                    .set(PAYMENTS.DISCOUNT, BigDecimal.ZERO)
+                    .set(PAYMENTS.VALUE_PAID, valuePaid)
+                    .where(PAYMENTS.ID_MOVEMENT.eq(movementId))
+                    .execute()
             }
 
         restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk

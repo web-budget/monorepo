@@ -71,11 +71,11 @@ class CardImportUndoBlockers(
             purchases = cardPurchaseRepository.findByIds(purchaseIds).associateBy { it.id!! },
             movements = movements.associateBy { it.id!! },
             launches = recurringLaunchRepository.countByRecurringMovements(lines.mapNotNull { it.createdRecurringId }),
-            closedPeriodIds = closedPeriodIds(import, movements.map { it.financialPeriod })
+            lockedPeriodIds = lockedPeriodIds(import, movements.map { it.financialPeriod })
         )
     }
 
-    private fun closedPeriodIds(import: Import, periods: List<FinancialPeriodReference>): Set<Long> = periods
+    private fun lockedPeriodIds(import: Import, periods: List<FinancialPeriodReference>): Set<Long> = periods
         .distinctBy { it.id }
         .filter { it.id != import.financialPeriod.id }
         .filter { !it.isOpen() || invoiceRepository.findByCardAndFinancialPeriod(import.card!!.id, it.id)?.isOpen() != true }
@@ -115,7 +115,7 @@ class CardImportUndoBlockers(
 
         return when {
             !isPaidByImport(movement, import, line) -> LINK_CHANGED
-            movement!!.financialPeriod.id in records.closedPeriodIds -> LINKED_PERIOD_CLOSED
+            movement!!.financialPeriod.id in records.lockedPeriodIds -> LINKED_PERIOD_CLOSED
             else -> null
         }
     }
@@ -134,7 +134,7 @@ class CardImportUndoBlockers(
 
         return when {
             !isPaidByImport(movement, import, line) -> LAUNCH_CHANGED
-            movement!!.financialPeriod.id in records.closedPeriodIds -> CREATED_PERIOD_CLOSED
+            movement!!.financialPeriod.id in records.lockedPeriodIds -> CREATED_PERIOD_CLOSED
             launches != 1 -> RECURRING_LAUNCHED_ELSEWHERE
             else -> null
         }
@@ -151,7 +151,7 @@ class CardImportUndoBlockers(
         val purchases: Map<Long, CardPurchase>,
         val movements: Map<Long, Movement>,
         val launches: Map<Long, Int>,
-        val closedPeriodIds: Set<Long>
+        val lockedPeriodIds: Set<Long>
     )
 
     companion object {
