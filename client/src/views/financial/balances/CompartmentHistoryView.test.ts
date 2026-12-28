@@ -139,6 +139,14 @@ describe('CompartmentHistoryView', () => {
     expect(wrapper.text()).toContain('10/02/2027')
   })
 
+  it('moves the wallet and the type to the next line when the balance does not fit', async () => {
+    const { wrapper } = await render()
+
+    expect(wrapper.get('dl').classes()).toEqual(
+      expect.arrayContaining(['md:flex', 'md:flex-wrap', '*:min-w-fit']),
+    )
+  })
+
   it('lists the movements from the newest, with the balances of the piggy bank', async () => {
     const { wrapper } = await render()
 

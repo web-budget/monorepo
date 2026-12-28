@@ -215,7 +215,10 @@ const columns = computed(() => [
     </PageHeader>
     <ServerErrorAlert :messages="movementsError === undefined ? loadErrors.messages.value : []" />
     <Card v-if="compartment" class="gap-0 py-0">
-      <DetailSection :title="$t('compartment.history.sections-balance')" columns="md:grid-cols-3">
+      <DetailSection
+        :title="$t('compartment.history.sections-balance')"
+        columns="*:min-w-fit md:flex md:flex-wrap md:*:flex-1"
+      >
         <DetailField :label="$t('compartment.history.balance')">
           <CurrencyDisplay :value="compartment.balance" class="text-xl font-semibold" />
         </DetailField>

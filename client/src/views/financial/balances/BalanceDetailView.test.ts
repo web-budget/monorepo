@@ -253,6 +253,15 @@ describe('BalanceDetailView', () => {
       expect(split.text()).toContain('Cofrinhos')
     })
 
+    it('moves a balance to the next line when the values do not fit side by side', async () => {
+      const { wrapper } = await render()
+
+      const balances = wrapper.get('[data-slot="balance-split"] > div')
+      expect(balances.classes()).toEqual(
+        expect.arrayContaining(['flex', 'flex-wrap', '*:min-w-fit']),
+      )
+    })
+
     it('gives the whole bar to the piggy banks when the free balance is negative', async () => {
       const { wrapper } = await render({
         ...wallet,
