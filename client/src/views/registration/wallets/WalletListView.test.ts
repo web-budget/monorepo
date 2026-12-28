@@ -814,4 +814,25 @@ describe('WalletListView rereading the page after a removal', () => {
     expect(router.currentRoute.value.query).toEqual({})
     expect(walletsApi.counts).toHaveBeenCalledTimes(1)
   })
+
+  it('goes back one page when reading it again brings nothing', async () => {
+    serve(wallets, 27)
+    const { wrapper, router } = await mountView(
+      WalletListView_,
+      'wallets',
+      {},
+      {},
+      '/wallets?page=2',
+    )
+    await settle()
+    vi.mocked(walletsApi.findAll).mockClear()
+    vi.mocked(walletsApi.findAll).mockResolvedValueOnce(pageOf([], 25))
+
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await settle()
+
+    expect(listing().map(([query]) => query.page)).toEqual([1, 0])
+    expect(router.currentRoute.value.query).toEqual({})
+  })
 })

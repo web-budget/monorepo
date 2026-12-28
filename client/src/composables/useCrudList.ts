@@ -142,12 +142,21 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     return router.push({ name: `${options.routeName}.detail`, params: { id: data.id } })
   }
 
-  function reloadAfterRemoval() {
+  function stepBackFromEmptyPage(): boolean {
     const request = options.pageRequest.value
-    if (options.pageResponse.value.content.length === 0 && request.current > 0) {
-      request.current -= 1
+    if (options.pageResponse.value.content.length > 0 || request.current === 0) {
+      return false
     }
-    return reload()
+    request.current -= 1
+    return true
+  }
+
+  async function reloadAfterRemoval() {
+    stepBackFromEmptyPage()
+    await reload()
+    if (stepBackFromEmptyPage()) {
+      await list()
+    }
   }
 
   async function remove(row: ListedRow) {
