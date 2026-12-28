@@ -94,6 +94,12 @@ class ImportRepository(
             .and(cardId?.let { IMPORTS.ID_CARD.eq(it) } ?: IMPORTS.ID_WALLET.eq(walletId))
     )
 
+    fun findSavedByFinancialPeriod(financialPeriodId: Long): List<Import> = selectJoined()
+        .where(imports.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
+        .and(imports.STATUS.eq(Import.Status.SAVED.name))
+        .fetch()
+        .map { record -> record.toImport() }
+
     fun findLastReimbursement(cardId: Long): ImportReimbursement? = selectJoined()
         .where(imports.ID_CARD.eq(cardId))
         .and(imports.STATUS.eq(Import.Status.SAVED.name))

@@ -9,7 +9,7 @@ import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 @Component
-@Order(2)
+@Order(3)
 @OnDeleteValidation
 class FinancialPeriodMovementsValidator(
     private val movementRepository: MovementRepository

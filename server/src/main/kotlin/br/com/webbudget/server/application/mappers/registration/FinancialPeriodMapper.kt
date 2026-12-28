@@ -16,7 +16,8 @@ class FinancialPeriodMapper {
     fun mapToView(
         financialPeriod: FinancialPeriod,
         lastClosed: UUID?,
-        lastStartingAt: LocalDate?
+        lastStartingAt: LocalDate?,
+        undoableImports: Int?
     ): FinancialPeriodView = FinancialPeriodView(
         id = financialPeriod.externalId!!,
         name = financialPeriod.name,
@@ -26,6 +27,7 @@ class FinancialPeriodMapper {
         expired = financialPeriod.isExpired(LocalDate.now()),
         reopenable = financialPeriod.externalId == lastClosed,
         latest = financialPeriod.isLatest(lastStartingAt),
+        undoableImports = undoableImports,
         expensesGoal = financialPeriod.expensesGoal,
         revenuesGoal = financialPeriod.revenuesGoal
     )

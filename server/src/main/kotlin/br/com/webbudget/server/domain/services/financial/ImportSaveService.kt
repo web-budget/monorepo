@@ -106,6 +106,18 @@ class ImportSaveService(
         return periodBlockers + saverOf(import).blockers(import, lines, reimbursementMovement)
     }
 
+    fun countUndoableByFinancialPeriod(financialPeriodId: Long): Int =
+        importRepository.findSavedByFinancialPeriod(financialPeriodId).count { hasEffectToUndo(it) }
+
+    private fun hasEffectToUndo(import: Import): Boolean {
+
+        val lines = importLineRepository.findAll(import)
+
+        val changedSomething = lines.any { it.changedSomething() } || import.reimbursement?.movementId != null
+
+        return changedSomething && undoBlockers(import, lines, reimbursementMovementOf(import)).isEmpty()
+    }
+
     private fun reimbursementMovementOf(import: Import): Movement? =
         import.reimbursement?.movementId?.let { movementRepository.findById(it) }
 

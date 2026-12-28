@@ -80,6 +80,7 @@ object ErrorCodes {
     const val FINANCIAL_PERIOD_NOT_LATEST = "financial-period-not-latest"
     const val FINANCIAL_PERIOD_WITH_MOVEMENTS = "financial-period-with-movements"
     const val FINANCIAL_PERIOD_WITH_MOVED_LAUNCHES = "financial-period-with-moved-launches"
+    const val FINANCIAL_PERIOD_WITH_UNDOABLE_IMPORTS = "financial-period-with-undoable-imports"
     const val INVOICE_WITHOUT_PURCHASES = "invoice-without-purchases"
     const val INVOICE_PAYMENT_NOT_PAYABLE_BY_CARD = "invoice-payment-not-payable-by-card"
     const val INVOICE_PAYMENT_LOCKED = "invoice-payment-locked"
