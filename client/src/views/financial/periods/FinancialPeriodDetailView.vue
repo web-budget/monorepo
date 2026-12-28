@@ -77,6 +77,10 @@ function viewMovements() {
   return router.push(movementsRoute.value)
 }
 
+function viewImports() {
+  return router.push({ path: '/financial/imports', query: { period: props.id, status: 'SAVED' } })
+}
+
 onMounted(loadExtras)
 </script>
 
@@ -218,10 +222,12 @@ onMounted(loadExtras)
   <DeletePeriodDialog
     :period="deletion.target.value"
     :launched="movementCounts?.launched ?? 0"
+    :undoable-imports="financialPeriod?.undoableImports ?? 0"
     :loading="deletion.loading.value"
     :messages="deletion.messages.value"
     @close="deletion.close()"
     @confirm="deletion.confirm()"
     @view-movements="viewMovements()"
+    @view-imports="viewImports()"
   />
 </template>

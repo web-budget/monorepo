@@ -97,6 +97,7 @@
       "financial-period-not-latest": "Only the latest period can be deleted, so no gap is left between dates.",
       "financial-period-with-purchases": "The period has card purchases. Delete them before deleting the period.",
       "financial-period-with-moved-launches": "A recurring movement launched in this period was moved to another one. Delete that movement, or move it back and delete it.",
+      "financial-period-with-undoable-imports": "The period has an import that can still be undone. Undo it before deleting the period.",
       "only-the-last-closed-period-can-be-reopened": "Only the last closed period can be reopened",
       "recurring-movement-with-launches": "The recurring movement already has launches and cannot be deleted. Deactivate it to stop launching.",
       "card-recurring-must-be-expense": "Only an expense can have a suggested card",
@@ -1989,7 +1990,8 @@
       "description": "The invoices without purchases and the imports of this period will be deleted too.",
       "with-movements": "This period has {count} movement. Delete it before deleting the period. | This period has {count} movements. Delete them before deleting the period.",
       "only-latest": "latest only",
-      "only-latest-hint": "Only the latest period can be deleted"
+      "only-latest-hint": "Only the latest period can be deleted",
+      "with-imports": "This period has {count} import that can still be undone. Undo it before deleting the period. | This period has {count} imports that can still be undone. Undo them before deleting the period."
     },
     "toast": {
       "created": "Period created",
@@ -2016,7 +2018,8 @@
       "result": "Result"
     },
     "actions": {
-      "view-movements": "View movements"
+      "view-movements": "View movements",
+      "view-imports": "View imports"
     },
     "detail": {
       "launched": "Posted",

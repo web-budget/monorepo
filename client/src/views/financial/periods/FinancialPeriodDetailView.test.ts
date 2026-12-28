@@ -58,6 +58,7 @@ async function render(view: FinancialPeriodView = period) {
   serveMovementTotals()
   return mountView(FinancialPeriodDetailView, 'financial-periods', { id: 'p-1' }, {}, undefined, [
     { path: '/financial/movements', component: { template: '<div />' } },
+    { path: '/financial/imports', component: { template: '<div />' } },
   ])
 }
 
@@ -420,6 +421,23 @@ describe('FinancialPeriodDetailView', () => {
     expect(financialPeriodsApi.remove).not.toHaveBeenCalled()
   })
 
+  it('leads to the saved imports of the period before offering the removal', async () => {
+    const { wrapper, router } = await render({ ...period, undoableImports: 2 })
+
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain(
+      'Este período tem 2 importações que ainda podem ser desfeitas.',
+    )
+    expect(dialogButton('Excluir')).toBeUndefined()
+
+    dialogButton('Ver importações').click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/financial/imports?period=p-1&status=SAVED')
+    expect(financialPeriodsApi.remove).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['financial-period-with-movements', 'O período tem movimentos.'],
     [
@@ -428,6 +446,10 @@ describe('FinancialPeriodDetailView', () => {
     ],
     ['financial-period-with-purchases', 'O período tem compras no cartão.'],
     ['financial-period-with-moved-launches', 'Um recorrente lançado neste período foi movido'],
+    [
+      'financial-period-with-undoable-imports',
+      'O período tem importação que ainda pode ser desfeita.',
+    ],
   ])('keeps the dialog open and explains the refusal %s', async (code, message) => {
     serveNoMovements()
     vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)

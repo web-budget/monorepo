@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ReceiptText, Trash2 } from 'lucide-vue-next'
+import { FileUp, ReceiptText, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionDialog from '@/components/common/ActionDialog.vue'
@@ -8,13 +8,14 @@ const props = withDefaults(
   defineProps<{
     period: { name: string } | null
     launched: number
+    undoableImports?: number
     loading: boolean
     messages?: string[]
   }>(),
-  { messages: () => [] },
+  { messages: () => [], undoableImports: 0 },
 )
 
-const emit = defineEmits<{ close: []; confirm: []; viewMovements: [] }>()
+const emit = defineEmits<{ close: []; confirm: []; viewMovements: []; viewImports: [] }>()
 
 const { t } = useI18n()
 
@@ -29,27 +30,57 @@ watch(
   },
 )
 
-const hasMovements = computed(() => props.launched > 0)
-const description = computed(() =>
-  hasMovements.value
-    ? t('financial-period.remove.with-movements', { count: props.launched }, props.launched)
-    : t('financial-period.remove.description'),
-)
+const action = computed(() => {
+  if (props.undoableImports > 0) {
+    return {
+      description: t(
+        'financial-period.remove.with-imports',
+        { count: props.undoableImports },
+        props.undoableImports,
+      ),
+      label: t('financial-period.actions.view-imports'),
+      icon: FileUp,
+      variant: 'default' as const,
+      removes: false,
+      run: () => emit('viewImports'),
+    }
+  }
+  if (props.launched > 0) {
+    return {
+      description: t(
+        'financial-period.remove.with-movements',
+        { count: props.launched },
+        props.launched,
+      ),
+      label: t('financial-period.actions.view-movements'),
+      icon: ReceiptText,
+      variant: 'default' as const,
+      removes: false,
+      run: () => emit('viewMovements'),
+    }
+  }
+  return {
+    description: t('financial-period.remove.description'),
+    label: t('crud.actions.remove'),
+    icon: Trash2,
+    variant: 'destructive' as const,
+    removes: true,
+    run: () => emit('confirm'),
+  }
+})
 </script>
 
 <template>
   <ActionDialog
     :open="period !== null"
     :title="$t('financial-period.remove.title', { name: shown?.name })"
-    :description="description"
+    :description="action.description"
     :messages="messages"
-    :confirm-label="
-      hasMovements ? $t('financial-period.actions.view-movements') : $t('crud.actions.remove')
-    "
-    :confirm-icon="hasMovements ? ReceiptText : Trash2"
-    :confirm-variant="hasMovements ? 'default' : 'destructive'"
-    :loading="!hasMovements && loading"
+    :confirm-label="action.label"
+    :confirm-icon="action.icon"
+    :confirm-variant="action.variant"
+    :loading="action.removes && loading"
     @close="emit('close')"
-    @confirm="hasMovements ? emit('viewMovements') : emit('confirm')"
+    @confirm="action.run()"
   />
 </template>
