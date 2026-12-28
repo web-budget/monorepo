@@ -1551,3 +1551,220 @@ describe('PeriodClosingView', () => {
     expect(isHandled(refused)).toBe(false)
   })
 })
+
+describe('PeriodClosingView answers that arrive late', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const recorded = {
+    revenues: 1000,
+    expenses: 400,
+    result: 600,
+    recorded: true,
+    toPay: 0,
+    overdueExpenses: 0,
+    paidOnCard: 0,
+  }
+
+  function withOctoberClosed(list = periods) {
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(
+      pageOf(
+        list.map((period) => (period.id === 'p-10' ? { ...period, status: 'CLOSED' } : period)),
+      ),
+    )
+  }
+
+  async function closingThenCancelled(
+    options: Parameters<typeof serve>[1] = { pendencies: movements },
+  ) {
+    const rendered = await render('/financial/closing', ready, options)
+    const late = deferred<typeof recorded>()
+    vi.mocked(financialPeriodsApi.close).mockReturnValue(late.promise)
+    await buttonWithText(rendered.wrapper, 'Fechar Outubro').trigger('click')
+    await flushPromises()
+    dialogButton('Fechar período').click()
+    await flushPromises()
+    dialogButton('Cancelar').click()
+    await flushPromises()
+    return { ...rendered, late }
+  }
+
+  it('does not move to another period when the cancelled closing succeeds', async () => {
+    const { wrapper, router, late } = await closingThenCancelled()
+
+    withOctoberClosed()
+    late.resolve(recorded)
+    await settle()
+
+    expect(toast.success).toHaveBeenCalledWith('Outubro encerrado', expect.anything())
+    expect(router.currentRoute.value.query.period).toBe('p-10')
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+    expect(wrapper.find('[data-slot="page-title"]').element.parentElement!.textContent).toContain(
+      'Encerrado',
+    )
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
+  })
+
+  it('keeps the closed period shown when it was the last open one', async () => {
+    const { wrapper, late } = await closingThenCancelled({ list: [periods[1]!] })
+
+    withOctoberClosed([periods[1]!])
+    late.resolve(recorded)
+    await settle()
+
+    expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(false)
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+  })
+
+  it('shows no period when the menu link is clicked after the last open one was closed', async () => {
+    const { wrapper, router, late } = await closingThenCancelled({ list: [periods[1]!] })
+    withOctoberClosed([periods[1]!])
+    late.resolve(recorded)
+    await settle()
+
+    await router.push('/financial/closing')
+    await settle()
+
+    expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(true)
+  })
+
+  const december = { ...periods[0]!, id: 'p-12', name: 'Dezembro', startingAt: '2026-12-01' }
+
+  it.each(['Pagar', 'Mover'])(
+    'stays on the period chosen with the %s dialog open',
+    async (label) => {
+      const list = [december, ...periods]
+      const { wrapper, router, late } = await closingThenCancelled({ list })
+      await router.push('/financial/closing?period=p-12')
+      await settle()
+      await rowOf(wrapper, 'Conta de luz')
+        .findAll('button')
+        .find((button) => button.text() === label)!
+        .trigger('click')
+      await flushPromises()
+
+      withOctoberClosed(list)
+      late.resolve(recorded)
+      await settle()
+
+      expect(router.currentRoute.value.query.period).toBe('p-12')
+      expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+    },
+  )
+
+  it('shows on the page the failure of a closing whose dialog was cancelled', async () => {
+    const { wrapper, late } = await closingThenCancelled()
+
+    late.reject(problem(400, { error: 'financial-period-with-open-movements' }))
+    await settle()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'O período ainda tem movimentos em aberto',
+    )
+  })
+
+  it('does not touch the address after the screen was left', async () => {
+    const { wrapper, router, late } = await closingThenCancelled()
+    const replace = vi.spyOn(router, 'replace')
+
+    wrapper.unmount()
+    late.resolve(recorded)
+    await settle()
+
+    expect(replace).not.toHaveBeenCalled()
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledTimes(1)
+  })
+
+  async function openOn(wrapper: Wrapper, what: string) {
+    if (what === 'closing an invoice') {
+      await buttonWithText(wrapper, 'Fechar fatura').trigger('click')
+    } else if (what === 'the batch') {
+      await rowOf(wrapper, 'Conta de luz').find('[role="checkbox"]').trigger('click')
+      await buttonWithText(wrapper, 'Pagar selecionados').trigger('click')
+    } else {
+      await rowOf(wrapper, 'Conta de luz')
+        .findAll('button')
+        .find((button) => button.text() === what)!
+        .trigger('click')
+    }
+    await flushPromises()
+  }
+
+  it.each(['Pagar', 'Mover', 'the batch', 'closing an invoice'])(
+    'closes the dialog of %s when another period is chosen',
+    async (what) => {
+      const { wrapper, router } = await render()
+      await openOn(wrapper, what)
+      expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
+
+      await router.push('/financial/closing?period=p-11')
+      await settle()
+
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    },
+  )
+
+  it('does not open the invoice dialog of the period left behind', async () => {
+    const { wrapper, router } = await render()
+    const late = deferred<never>()
+    vi.mocked(financialCardsApi.findById).mockReturnValue(late.promise)
+    await openOn(wrapper, 'closing an invoice')
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    late.resolve({ id: 'k-1', invoicePaymentDay: 10 } as never)
+    await settle()
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+  })
+})
+
+describe('PeriodClosingView reached again through its menu link', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each(['/financial/closing', '/financial/closing?period=p-11'])(
+    'goes back to the default period coming from %s',
+    async (location) => {
+      const { wrapper, router } = await render(location)
+      vi.mocked(financialPeriodsApi.findClosing).mockClear()
+
+      await router.push('/financial/closing')
+      await settle()
+
+      expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+      expect(router.currentRoute.value.query).toEqual({ period: 'p-10' })
+      expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(1)
+      expect(financialPeriodsApi.findClosing).toHaveBeenCalledWith('p-10')
+    },
+  )
+
+  it('leaves the address of another screen alone when the person leaves', async () => {
+    const { router } = await render('/financial/closing?period=p-11')
+    vi.mocked(financialPeriodsApi.findClosing).mockClear()
+
+    await router.push('/financial-periods')
+    await settle()
+
+    expect(router.currentRoute.value.fullPath).toBe('/financial-periods')
+    expect(financialPeriodsApi.findClosing).not.toHaveBeenCalled()
+  })
+})

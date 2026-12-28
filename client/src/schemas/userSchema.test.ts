@@ -65,6 +65,28 @@ describe('user schemas', () => {
   })
 })
 
+describe('password byte limit of the user schemas', () => {
+  const fits = `Senha1${'ç'.repeat(33)}`
+  const tooLong = `${fits}a`
+  const message = 'A senha pode ter no máximo 72 bytes'
+
+  beforeAll(() => {
+    installZodErrorMap()
+  })
+
+  it.each([
+    ['creation', (password: string) => userCreateSchema.safeParse({ ...valid, password })],
+    ['editing', (password: string) => userUpdateSchema.safeParse({ ...valid, password })],
+    [
+      'reset',
+      (password: string) => userPasswordSchema.safeParse({ password, confirmation: password }),
+    ],
+  ])('accepts 72 bytes and refuses 73 on %s', (_screen, parse) => {
+    expect(parse(fits).success).toBe(true)
+    expect(messagesOf(parse(tooLong))).toEqual([message])
+  })
+})
+
 describe('user payloads', () => {
   const user: UserView = {
     id: 'u-1',

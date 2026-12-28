@@ -1,7 +1,8 @@
 import type { Router } from 'vue-router'
 import { useNotification } from '@/composables/useNotification'
+import { createReloadLock } from '@/plugins/reloadLock'
 
-const RELOAD_KEY = 'webbudget.chunk-reload'
+const routeReload = createReloadLock('webbudget.chunk-reload')
 
 export function installChunkReload(router: Router) {
   const loadFailures = new WeakSet<Error>()
@@ -14,9 +15,8 @@ export function installChunkReload(router: Router) {
     if (reloading || !loadFailures.has(error)) {
       return
     }
-    if (sessionStorage.getItem(RELOAD_KEY) === null) {
+    if (routeReload.acquire(to.fullPath)) {
       reloading = true
-      sessionStorage.setItem(RELOAD_KEY, to.fullPath)
       window.location.assign(window.location.origin + router.resolve(to.fullPath).href)
       return
     }
@@ -33,7 +33,7 @@ export function installChunkReload(router: Router) {
   router.afterEach((_to, _from, failure) => {
     if (!failure) {
       reloading = false
-      sessionStorage.removeItem(RELOAD_KEY)
+      routeReload.release()
     }
   })
 }

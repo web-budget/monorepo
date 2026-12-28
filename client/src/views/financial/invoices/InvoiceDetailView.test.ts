@@ -1159,3 +1159,70 @@ describe('InvoiceDetailView', () => {
     expect(isHandled(refused)).toBe(true)
   })
 })
+
+describe('InvoiceDetailView answers that arrive after leaving the invoice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    useCompactViewport(false)
+  })
+
+  it('leaves the next invoice on screen when the cancelled closing answers late', async () => {
+    const { wrapper } = await render()
+    const late = deferred<InvoiceView>()
+    vi.mocked(invoicesApi.close).mockReturnValue(late.promise)
+
+    await buttonWithText(wrapper, 'Fechar fatura').trigger('click')
+    await flushPromises()
+    const dialog = wrapper.findComponent(CloseInvoiceDialog)
+    dialog.vm.$emit('confirm')
+    dialog.vm.$emit('close')
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    late.resolve({ ...invoice, status: 'CLOSED' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(true)
+    expect(invoicesApi.findById).toHaveBeenLastCalledWith('i-2')
+  })
+
+  it('leaves the next invoice on screen when the payment deletion answers late', async () => {
+    const { wrapper } = await render({ status: 'CLOSED', dueDate: '2026-12-10', payment })
+    const late = deferred<void>()
+    vi.mocked(movementsApi.remove).mockReturnValue(late.promise)
+
+    await wrapper.find('button[aria-label="Mais ações"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    document.body.querySelector<HTMLElement>('[role="menuitem"]')!.click()
+    await flushPromises()
+    useConfirmDialog().accept()
+    await flushPromises()
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    late.resolve()
+    await flushPromises()
+
+    expect(movementsApi.remove).toHaveBeenCalled()
+    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(true)
+    expect(invoicesApi.findById).toHaveBeenLastCalledWith('i-2')
+  })
+
+  it('leaves the failure of a deletion left behind to the general notice', async () => {
+    const { wrapper } = await render({ status: 'CLOSED', dueDate: '2026-12-10', payment })
+    const late = deferred<void>()
+    const refused = problem(500)
+    vi.mocked(movementsApi.remove).mockReturnValue(late.promise)
+
+    await wrapper.find('button[aria-label="Mais ações"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    document.body.querySelector<HTMLElement>('[role="menuitem"]')!.click()
+    await flushPromises()
+    useConfirmDialog().accept()
+    await flushPromises()
+    wrapper.unmount()
+    late.reject(refused)
+    await flushPromises()
+
+    expect(isHandled(refused)).toBe(false)
+  })
+})

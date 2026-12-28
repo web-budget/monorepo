@@ -187,13 +187,23 @@ describe('useFinancialPeriodsStore', () => {
     })
   })
 
-  it('counts the periods that match the search', async () => {
+  it('counts the periods that match the search when asked to keep it', async () => {
     vi.mocked(financialPeriodsApi.counts).mockResolvedValue({ open: 2, closed: 1, total: 3 })
     const store = useFinancialPeriodsStore()
     store.pageRequest.filterText = 'jan'
 
-    await expect(store.counts()).resolves.toEqual({ OPEN: 2, CLOSED: 1, ALL: 3 })
+    await expect(store.counts(true)).resolves.toEqual({ OPEN: 2, CLOSED: 1, ALL: 3 })
 
     expect(financialPeriodsApi.counts).toHaveBeenCalledWith({ filter: 'jan', status: 'ALL' })
+  })
+
+  it('counts every period, without the search of the list', async () => {
+    vi.mocked(financialPeriodsApi.counts).mockResolvedValue({ open: 2, closed: 1, total: 3 })
+    const store = useFinancialPeriodsStore()
+    store.pageRequest.filterText = 'jan'
+
+    await store.counts()
+
+    expect(financialPeriodsApi.counts).toHaveBeenCalledWith({ filter: '', status: 'ALL' })
   })
 })

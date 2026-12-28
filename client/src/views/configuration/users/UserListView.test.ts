@@ -378,6 +378,10 @@ describe('UserListView', () => {
   it('deletes a user only after confirming, naming the user in the question', async () => {
     const { wrapper } = await render()
     vi.mocked(usersApi.remove).mockResolvedValue(undefined)
+    serveListing(
+      usersApi,
+      users.filter((user) => user.id !== 'u-2'),
+    )
 
     const dialog = useConfirmDialog()
     await chooseRowAction(wrapper, 1, 'Excluir')
@@ -1055,7 +1059,7 @@ describe('UserListView', () => {
 
       expect(usersApi.remove).toHaveBeenCalledWith('u-2')
       expect(usersApi.counts).toHaveBeenCalledTimes(1)
-      expect(usersApi.findAll).not.toHaveBeenCalled()
+      expect(usersApi.findAll).toHaveBeenCalledTimes(1)
     })
 
     it('leaves the tabs without a number, and says nothing, when they cannot be had', async () => {

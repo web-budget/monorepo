@@ -19,10 +19,10 @@ const { value } = useField<string>(() => props.name)
 </script>
 
 <template>
-  <div :class="['grid content-start gap-2', props.class]">
+  <div :class="['grid grid-cols-1 content-start gap-2 *:min-w-0', props.class]">
     <Label v-if="label"> {{ label }}<span v-if="required" class="text-destructive">*</span> </Label>
     <div
-      class="bg-muted text-muted-foreground inline-flex h-9 w-fit max-w-full items-center gap-0.5 rounded-md p-1"
+      class="bg-muted text-muted-foreground inline-flex h-auto min-h-9 w-fit max-w-full items-stretch gap-0.5 rounded-md p-1"
       role="group"
       :aria-label="label ?? name"
     >
@@ -32,7 +32,7 @@ const { value } = useField<string>(() => props.name)
         type="button"
         :aria-pressed="value === option.value"
         :disabled="disabled"
-        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:disabled:opacity-100 inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-2 text-sm min-[360px]:px-3 font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5"
+        class="aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:disabled:opacity-100 inline-flex h-auto min-h-7 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm min-[360px]:px-3 font-medium transition-colors [&>svg]:size-3.5 [&>svg]:shrink-0"
         @click="value = option.value"
       >
         <component :is="option.icon" v-if="option.icon" />

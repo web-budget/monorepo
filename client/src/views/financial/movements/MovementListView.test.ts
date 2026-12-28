@@ -1204,6 +1204,7 @@ describe('MovementListView', () => {
     it('deletes an open movement after confirmation, naming it', async () => {
       vi.mocked(movementsApi.remove).mockResolvedValue(undefined)
       const { wrapper } = await render()
+      serve([november, october], movements.slice(1))
       const dialog = useConfirmDialog()
 
       await chooseRowAction(wrapper, 0, 'Excluir')
@@ -2066,5 +2067,47 @@ describe('MovementListView', () => {
     await flushPromises()
 
     expect(isHandled(refused)).toBe(false)
+  })
+})
+
+describe('MovementListView reached again through its menu link', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function reopen(location?: string) {
+    const rendered = await render(location ?? '/movements')
+    await settle()
+    vi.mocked(movementsApi.findAll).mockClear()
+    vi.mocked(movementsApi.counts).mockClear()
+    await rendered.router.push('/movements')
+    await settle()
+    return rendered
+  }
+
+  it.each([undefined, '/movements?period=p-10', '/movements?period=all&status=OPEN'])(
+    'reapplies the default period and lists it once coming from %s',
+    async (location) => {
+      const { wrapper, router } = await reopen(location)
+
+      expect(periodSelect(wrapper).props('modelValue')).toBe('p-11')
+      expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+      expect(listing()).toHaveLength(1)
+      expect(lastListing().financialPeriods).toEqual(['p-11'])
+      expect(lastListing().statuses).toBeUndefined()
+      expect(movementsApi.counts).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('keeps every period when the person chose it and goes back with the browser', async () => {
+    const { wrapper, router } = await reopen('/movements?period=all')
+
+    router.back()
+    await settle()
+
+    expect(periodSelect(wrapper).props('modelValue')).toBe('all')
+    expect(router.currentRoute.value.query).toEqual({ period: 'all' })
   })
 })

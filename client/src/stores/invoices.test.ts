@@ -128,3 +128,21 @@ describe('useInvoicesStore', () => {
     expect(store.purchases).toEqual([])
   })
 })
+
+describe('invoices store closing another invoice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('keeps the invoice on screen when the closing of another one answers', async () => {
+    vi.mocked(invoicesApi.findById).mockResolvedValue({ id: 'i-2', status: 'OPEN' } as never)
+    vi.mocked(invoicesApi.close).mockResolvedValue({ id: 'i-1', status: 'CLOSED' } as never)
+    const store = useInvoicesStore()
+    await store.findOne('i-2')
+
+    await store.close('i-1')
+
+    expect(store.invoice?.id).toBe('i-2')
+  })
+})

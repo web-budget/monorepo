@@ -99,7 +99,9 @@ export const useInvoicesStore = defineStore('invoices', () => {
     return write(
       () => invoicesApi.close(id),
       (closed) => {
-        invoice.value = closed
+        if (invoice.value?.id === closed.id) {
+          invoice.value = closed
+        }
       },
     )
   }

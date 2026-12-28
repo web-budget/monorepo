@@ -26,6 +26,7 @@ const props = withDefaults(
     confirmVariant?: ButtonVariants['variant']
     confirmDisabled?: boolean
     loading?: boolean
+    dismissDisabled?: boolean
     cancelLabel?: string
     form?: boolean
   }>(),
@@ -39,6 +40,7 @@ const props = withDefaults(
     confirmVariant: 'default',
     confirmDisabled: false,
     loading: false,
+    dismissDisabled: false,
     cancelLabel: undefined,
     form: false,
   },
@@ -54,8 +56,8 @@ const hiddenDescription = computed(
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="emit('close')">
-    <DialogContent :class="widthClass" v-bind="$attrs">
+  <Dialog :open="open" @update:open="dismissDisabled ? undefined : emit('close')">
+    <DialogContent :class="widthClass" :close-disabled="dismissDisabled" v-bind="$attrs">
       <component
         :is="form ? 'form' : 'div'"
         class="flex flex-col gap-4"
@@ -72,7 +74,13 @@ const hiddenDescription = computed(
         <slot />
         <DialogFooter>
           <slot name="footer">
-            <Button type="button" variant="outline" @mousedown.prevent @click="emit('close')">
+            <Button
+              type="button"
+              variant="outline"
+              :disabled="dismissDisabled"
+              @mousedown.prevent
+              @click="emit('close')"
+            >
               {{ cancelLabel ?? $t('form.cancel') }}
             </Button>
             <Button

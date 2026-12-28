@@ -212,12 +212,12 @@ function openDraft() {
         </div>
         <fieldset :disabled="submitting" class="min-w-0">
           <FormSection :title="$t('imports.form.destination')">
-            <div class="grid gap-4 md:col-span-2">
+            <div class="grid grid-cols-1 gap-4 *:min-w-0 md:col-span-2">
               <SegmentedField
                 name="target"
                 :options="kinds.map((kind) => ({ ...kind, label: $t(kind.label) }))"
               />
-              <div class="grid gap-4 md:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 *:min-w-0 md:grid-cols-2">
                 <SelectField
                   v-if="isCard"
                   name="card"
@@ -242,7 +242,7 @@ function openDraft() {
             </div>
           </FormSection>
           <FormSection :title="$t('imports.form.file')">
-            <div class="grid gap-2 md:col-span-2">
+            <div class="grid grid-cols-1 gap-2 *:min-w-0 md:col-span-2">
               <div
                 v-if="file"
                 class="border-border bg-card flex items-center gap-3 rounded-md border px-3 py-2.5"

@@ -18,6 +18,7 @@ const props = defineProps<{
   class?: string
   hideLabel?: boolean
   triggerClass?: string
+  disabled?: boolean
 }>()
 
 const model = defineModel<string>({ required: true })
@@ -35,7 +36,7 @@ const selected = computed({
     <Label v-if="!hideLabel">
       {{ label }}
     </Label>
-    <Select v-model="selected">
+    <Select v-model="selected" :disabled="disabled">
       <SelectTrigger :class="['w-full min-w-0', triggerClass]" :aria-label="label">
         <SelectValue />
       </SelectTrigger>
