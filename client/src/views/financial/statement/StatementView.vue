@@ -502,6 +502,8 @@ const reconciliation = useReconciliation(async () => {
         :messages="[
           ...optionErrors.messages.value,
           ...actionErrors.messages.value,
+          ...reconciliation.lateMessages.value,
+          ...giveBack.lateMessages.value,
           ...(loadFailed ? [] : summaryErrors.messages.value),
         ]"
       />

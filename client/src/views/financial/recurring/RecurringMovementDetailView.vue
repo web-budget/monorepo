@@ -142,7 +142,12 @@ watch(
     :title="title"
     :loaded="Boolean(recurringMovement)"
     :back="{ name: 'recurring-movements' }"
-    :messages="[...messages, ...historyErrors.messages.value]"
+    :messages="[
+      ...messages,
+      ...historyErrors.messages.value,
+      ...readjust.lateMessages.value,
+      ...launchInPeriod.lateMessages.value,
+    ]"
     @edit="changeToUpdate"
     @delete="remove"
   >

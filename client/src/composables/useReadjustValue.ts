@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
@@ -13,12 +14,15 @@ interface ReadjustTarget {
 export function useReadjustValue(reload: () => Promise<unknown> | unknown) {
   const store = useRecurringMovementsStore()
   const { showSuccess } = useNotification()
-  const { messages, clear, run } = useServerErrors()
+  const errors = useServerErrors()
+  const lateErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(lateErrors)
 
   const target = ref<ReadjustTarget | null>(null)
 
   function open({ id, name, value }: ReadjustTarget) {
-    clear()
+    errors.clear()
+    lateErrors.clear()
     target.value = { id, name, value }
   }
 
@@ -27,17 +31,30 @@ export function useReadjustValue(reload: () => Promise<unknown> | unknown) {
   }
 
   async function confirm(recurringMovement: ReadjustTarget, form: RecurringValueForm) {
-    if (await run(() => store.readjust(recurringMovement.id, form))) {
-      close()
+    const isOpen = () => target.value?.id === recurringMovement.id
+    const request = { errors, isOpen, about: recurringMovement.name }
+    if (await answer(() => store.readjust(recurringMovement.id, form), request)) {
+      if (isOpen()) {
+        close()
+      }
       showSuccess(
         'recurrent-movement.toast.readjusted',
         'recurrent-movement.toast.readjusted-detail',
         true,
         { name: recurringMovement.name },
       )
-      await reload()
+      if (stillMounted()) {
+        await reload()
+      }
     }
   }
 
-  return { messages, target, open, close, confirm }
+  return {
+    messages: errors.messages,
+    lateMessages: lateErrors.messages,
+    target,
+    open,
+    close,
+    confirm,
+  }
 }

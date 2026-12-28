@@ -213,7 +213,12 @@ const columns = computed(() => [
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="movementsError === undefined ? loadErrors.messages.value : []" />
+    <ServerErrorAlert
+      :messages="[
+        ...(movementsError === undefined ? loadErrors.messages.value : []),
+        ...actions.lateMessages.value,
+      ]"
+    />
     <Card v-if="compartment" class="gap-0 py-0">
       <DetailSection :title="$t('compartment.history.sections-balance')" columns="md:grid-cols-3">
         <DetailField :label="$t('compartment.history.balance')">

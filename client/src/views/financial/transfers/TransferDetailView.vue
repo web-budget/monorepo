@@ -37,7 +37,7 @@ watch(
     "
     :loaded="Boolean(transfer)"
     :back="{ name: 'transfers' }"
-    :messages="messages"
+    :messages="[...messages, ...giveBack.lateMessages.value]"
     readonly
   >
     <template v-if="transfer && (transfer.returnOf || transfer.returnedBy)" #badge>

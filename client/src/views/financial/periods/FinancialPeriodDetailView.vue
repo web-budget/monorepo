@@ -93,6 +93,7 @@ onMounted(loadExtras)
       ...messages,
       ...reloadErrors.messages.value,
       ...deletion.lateMessages.value,
+      ...reopening.lateMessages.value,
       ...(financialPeriod ? extraMessages : []),
     ]"
     readonly

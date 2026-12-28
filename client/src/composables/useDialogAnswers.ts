@@ -1,18 +1,20 @@
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStillMounted } from '@/composables/useStillMounted'
 
+type ServerErrors = ReturnType<typeof useServerErrors>
+
 interface DialogRequest {
-  isOpen: () => boolean
-  errors: ReturnType<typeof useServerErrors>
-  about: string
+  errors: ServerErrors
+  about?: string
+  isOpen?: () => boolean
 }
 
-export function useDialogAnswers(page: ReturnType<typeof useServerErrors>) {
+export function useDialogAnswers(page: ServerErrors) {
   const stillMounted = useStillMounted()
 
   async function answer(
     action: () => Promise<unknown>,
-    { isOpen, errors, about }: DialogRequest,
+    { errors, about, isOpen = () => true }: DialogRequest,
   ): Promise<boolean> {
     errors.clear()
     try {

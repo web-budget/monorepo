@@ -226,7 +226,9 @@ function create() {
           />
         </template>
       </SearchControls>
-      <ServerErrorAlert :messages="optionErrors.messages.value" />
+      <ServerErrorAlert
+        :messages="[...optionErrors.messages.value, ...giveBack.lateMessages.value]"
+      />
       <ListState
         v-if="listState !== 'table'"
         :kind="listState"
