@@ -54,7 +54,7 @@ repositories {
 val kotlinLoggingJvmVersion = "8.0.7"
 val greenMailVersion = "2.1.18"
 val totpVersion = "1.7.1"
-val zxingVersion = "3.5.4"
+val zxingVersion = "3.6.0"
 
 dependencies {
     // spring stuff
