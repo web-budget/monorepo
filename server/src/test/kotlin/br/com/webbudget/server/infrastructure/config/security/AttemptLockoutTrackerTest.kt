@@ -188,6 +188,18 @@ class AttemptLockoutTrackerTest {
     }
 
     @Test
+    fun `should give back only its own slot when a reservation succeeds`() {
+
+        val tracker = tracker(maxAttempts = 3)
+
+        val reservations = List(3) { tracker.reserve(KEY)!! }
+        reservations.first().succeed()
+
+        assertThat(tracker.reserve(KEY)).isNotNull()
+        assertThat(tracker.reserve(KEY)).isNull()
+    }
+
+    @Test
     fun `should keep the failures of a reservation given back without an outcome`() {
 
         val tracker = tracker(maxAttempts = 2)
