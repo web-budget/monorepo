@@ -399,6 +399,19 @@ describe('ImportDraftView', () => {
     expect(wrapper.find('[data-slot="total-after"]').text()).not.toContain('Diferença')
   })
 
+  it('keeps both balances of a wallet with compartments whose file brings no balance', async () => {
+    const item = statement({})
+    item.wallet = { ...checking, compartmentCount: 2 }
+    item.warnings.totalAfterSave = 2500
+    const { wrapper } = await render(undefined, item, [])
+
+    expect(wrapper.find('[data-slot="total-before"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="total-after"]').text()).toContain(
+      'Saldo livre depois de salvar',
+    )
+    expect(wrapper.find('[data-slot="total-after-compartments"]').text()).toContain('2.500,00')
+  })
+
   it('keeps the balance and the difference of a file whose balance is zero', async () => {
     const { wrapper } = await render(undefined, statement({ ledgerBalance: 0 }), [])
 
