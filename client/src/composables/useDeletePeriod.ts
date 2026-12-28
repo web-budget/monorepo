@@ -66,11 +66,11 @@ export function useDeletePeriod(deleted: () => Promise<unknown> | unknown) {
       if (isOpen()) {
         close()
       }
-      periodDashboard.reset()
       showSuccess('financial-period.toast.removed', 'financial-period.toast.removed-detail', true, {
         name: period.name,
       })
       if (stillMounted()) {
+        periodDashboard.reset()
         await deleted()
       }
     }

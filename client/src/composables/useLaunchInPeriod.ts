@@ -33,7 +33,7 @@ export function useLaunchInPeriod(reload: () => Promise<unknown> | unknown) {
     const succeeded = await answer(
       async () => {
         const report = await store.launchExtra(recurringMovement.id, form)
-        created = report?.launched.length ?? 0
+        created = report.launched.length
       },
       { errors, isOpen, about: recurringMovement.name },
     )

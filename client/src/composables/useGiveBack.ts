@@ -7,7 +7,7 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { useTransfersStore } from '@/stores/transfers'
 import type { TransferView } from '@/types'
 
-export function useGiveBack() {
+export function useGiveBack(reload: () => Promise<unknown> | unknown) {
   const router = useRouter()
   const store = useTransfersStore()
   const { balanceOf } = useActiveWallets()
@@ -38,12 +38,18 @@ export function useGiveBack() {
       about,
     })
     if (done) {
-      if (isOpen()) {
+      const confirming = isOpen()
+      if (confirming) {
         close()
       }
       showSuccess('transfer.toast.returned', 'transfer.toast.returned-detail')
-      if (stillMounted() && target.value === null) {
+      if (!stillMounted()) {
+        return
+      }
+      if (confirming) {
         await router.push({ name: 'transfers.detail', params: { id: createdId } })
+      } else {
+        await reload()
       }
     }
   }

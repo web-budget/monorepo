@@ -17,7 +17,7 @@ const props = defineProps<{ id: string }>()
 
 const store = useTransfersStore()
 const { messages, run } = useServerErrors()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(() => run(() => store.findOne(props.id)))
 
 const transfer = computed(() => (store.transfer?.id === props.id ? store.transfer : null))
 

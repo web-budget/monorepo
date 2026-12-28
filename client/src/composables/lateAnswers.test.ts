@@ -37,6 +37,7 @@ interface Running {
   pageMessages: () => string[]
   anotherIsOpen: () => boolean
   effect: MockInstance | (() => unknown)
+  success?: unknown
 }
 
 function host<T>(setup: () => T) {
@@ -158,6 +159,7 @@ const scenarios: [
         pageMessages: () => actions.lateMessages.value,
         anotherIsOpen: () => actions.target.value?.id === water.id,
         effect: reload,
+        success: { launched: [], skipped: [] },
       }
     },
   ],
@@ -165,7 +167,8 @@ const scenarios: [
     'giving a transfer back',
     'Bank → Cash',
     () => {
-      const { actions, wrapper, router } = host(() => useGiveBack())
+      const reload = vi.fn<() => void>()
+      const { actions, wrapper, router } = host(() => useGiveBack(reload))
       const answer = deferred<never>()
       vi.spyOn(useTransfersStore(), 'giveBack').mockReturnValue(answer.promise)
       actions.open(transfer)
@@ -293,7 +296,7 @@ describe.each(scenarios)('late answers of %s', (_, about, start) => {
     running.cancel()
     running.openAnother()
 
-    running.answer.resolve(undefined as never)
+    running.answer.resolve(running.success as never)
     await running.done
 
     expect(running.anotherIsOpen()).toBe(true)
@@ -315,12 +318,42 @@ describe.each(scenarios)('late answers of %s', (_, about, start) => {
     const running = start()
     running.wrapper.unmount()
 
-    running.answer.resolve(undefined as never)
+    running.answer.resolve(running.success as never)
     await running.done
     await flushPromises()
 
     expect(toast.success).toHaveBeenCalled()
     expect(running.effect).not.toHaveBeenCalled()
+  })
+})
+
+describe('a give back confirmed and then cancelled', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['with no dialog open', () => undefined],
+    [
+      'with another dialog open',
+      (actions: ReturnType<typeof useGiveBack>) => actions.open(otherTransfer),
+    ],
+  ])('reads the screen again %s instead of leaving it', async (_, then) => {
+    const reload = vi.fn<() => void>()
+    const { actions, router } = host(() => useGiveBack(reload))
+    const answer = deferred<string>()
+    vi.spyOn(useTransfersStore(), 'giveBack').mockReturnValue(answer.promise)
+    const push = vi.spyOn(router, 'push')
+    actions.open(transfer)
+    const done = actions.confirm(transfer)
+    actions.close()
+    then(actions)
+
+    answer.resolve('t-9')
+    await done
+
+    expect(push).not.toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledOnce()
   })
 })
 
@@ -407,7 +440,20 @@ describe('late reconciliation answers', () => {
     expect(isHandled(failure)).toBe(false)
   })
 
-  it('opens only the wallet asked for last, and nothing after the cancel', async () => {
+  it('opens nothing when the dialog is closed before the balance is read', async () => {
+    const { actions } = host(() => useReconciliation(async () => undefined))
+    const slow = deferred<typeof balance>()
+    vi.spyOn(useStatementStore(), 'findReconciliationBalance').mockReturnValue(slow.promise)
+
+    const opening = actions.open(bank)
+    actions.close()
+    slow.resolve(balance)
+    await opening
+
+    expect(actions.target.value).toBeNull()
+  })
+
+  it('opens only the wallet asked for last', async () => {
     const { actions } = host(() => useReconciliation(async () => undefined))
     const slow = deferred<typeof balance>()
     const store = useStatementStore()

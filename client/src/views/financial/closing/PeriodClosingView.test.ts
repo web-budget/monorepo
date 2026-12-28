@@ -1261,6 +1261,23 @@ describe('PeriodClosingView', () => {
     expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
   })
 
+  it('says once that nothing could be read and reads everything again', async () => {
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValueOnce(problem(500))
+    const { wrapper } = await render('/financial/closing', blocked, {
+      periodsAnswer: Promise.reject(problem(500)),
+    })
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
+    const reads = vi.mocked(walletBalancesApi.findAll).mock.calls.length
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(vi.mocked(walletBalancesApi.findAll).mock.calls.length).toBeGreaterThan(reads)
+  })
+
   it('shows the error when the closing information cannot be loaded', async () => {
     serve()
     vi.mocked(financialPeriodsApi.findClosing).mockRejectedValue(problem(500))

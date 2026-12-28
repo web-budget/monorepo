@@ -205,13 +205,14 @@ function periodToShow(requested: string): string {
   return known?.id ?? oldestOpen(options.periods.value)?.id ?? ''
 }
 
-onMounted(async () => {
-  const supportLoaded = supportErrors.run(() =>
-    Promise.all([activeWallets.load(), activeCards.load()]),
-  )
-  await readPeriods()
-  await supportLoaded
-})
+function readEverything() {
+  return Promise.all([
+    supportErrors.run(() => Promise.all([activeWallets.load(), activeCards.load()])),
+    readPeriods(),
+  ])
+}
+
+onMounted(readEverything)
 
 async function readPeriods() {
   const read = await optionErrors.run(options.loadPeriods)
@@ -414,8 +415,7 @@ function createPeriod() {
     </PageHeader>
     <ServerErrorAlert
       :messages="[
-        ...(periodsFailed ? [] : optionErrors.messages.value),
-        ...supportErrors.messages.value,
+        ...(periodsFailed ? [] : [...optionErrors.messages.value, ...supportErrors.messages.value]),
         ...actions.messages.value,
         ...closeInvoice.messages.value,
         ...lateErrors.messages.value,
@@ -426,7 +426,7 @@ function createPeriod() {
       <ItemsTableState
         kind="error"
         :message="optionErrors.messages.value[0] ?? $t('crud.list.error.description')"
-        @retry="readPeriods"
+        @retry="readEverything"
       />
     </Card>
     <ListState

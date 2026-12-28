@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -751,5 +753,22 @@ describe('MailSettingsView', () => {
       expect(field(wrapper, 'host').element.value).toBe('smtp.example.com.br')
       expect(mailSettingsApi.find).toHaveBeenCalledTimes(2)
     })
+  })
+})
+
+describe('MailSettingsView after being left', () => {
+  it('leaves the failure of turning the sending on to the general notice', async () => {
+    const late = deferred<never>()
+    vi.mocked(mailSettingsApi.updateEnabled).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    await enabledSwitch(wrapper).trigger('click')
+    await settle()
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await settle()
+
+    expect(isHandled(failure)).toBe(false)
   })
 })

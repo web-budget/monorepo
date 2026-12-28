@@ -46,7 +46,7 @@ const { pageRequest, pageResponse, loading, filters } = storeToRefs(store)
 
 const activeWallets = useActiveWallets()
 const optionErrors = useServerErrors()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(reload)
 
 const advancedOpen = ref(false)
 

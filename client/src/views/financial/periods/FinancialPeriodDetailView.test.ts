@@ -523,6 +523,7 @@ describe('FinancialPeriodDetailView', () => {
   ])('%s', async (_, left) => {
     const { wrapper, router, late } = await deleteWithLateAnswer()
     const push = vi.spyOn(router, 'push')
+    const forget = vi.spyOn(usePeriodDashboardStore(), 'reset')
     if (left) {
       wrapper.unmount()
     }
@@ -532,6 +533,7 @@ describe('FinancialPeriodDetailView', () => {
 
     expect(toast.success).toHaveBeenCalled()
     expect(push).toHaveBeenCalledTimes(left ? 0 : 1)
+    expect(forget).toHaveBeenCalledTimes(left ? 0 : 1)
   })
 
   it.each([
