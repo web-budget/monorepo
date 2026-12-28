@@ -13,5 +13,3 @@ export const profileSchema = z.object({
 })
 
 export const profileFormSchema = toTypedSchema(profileSchema)
-
-export type ProfileFormValues = z.infer<typeof profileSchema>

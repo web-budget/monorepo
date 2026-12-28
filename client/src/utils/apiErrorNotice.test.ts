@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/api/client'
-import i18n, { type MessageSchema } from '@/locales'
+import i18n from '@/locales'
+import type { MessageSchema } from '@/locales/catalogs'
 import ptBR from '@/locales/pt_BR.json'
 import type { ProblemDetail } from '@/types'
 import { describeApiError } from './apiErrorNotice'

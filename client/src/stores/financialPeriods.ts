@@ -2,24 +2,20 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
-import { periodResultsApi } from '@/api/periodResults'
 import { useCrudResource } from '@/composables/useCrudResource'
 import { usePending } from '@/composables/usePending'
 import { createPageRequest } from '@/utils/pageRequest'
 import { nextPeriodDates } from '@/utils/periodDates'
 import type {
   FinancialPeriodCreateForm,
-  FinancialPeriodListView,
   FinancialPeriodResultView,
   FinancialPeriodCreationPreview,
   FinancialPeriodStatusFilter,
   MovementStatus,
-  PeriodResultView,
   RecurringLaunchReport,
 } from '@/types'
 
 const EXPIRED_PAGE_SIZE = 100
-const RESULTS_PAGE_SIZE = 100
 
 function emptyReport(): RecurringLaunchReport {
   return { launched: [], skipped: [] }
@@ -38,8 +34,6 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
   const creationPreview = ref<FinancialPeriodCreationPreview>(emptyPreview())
   const openedInvoices = ref(0)
   const extras = usePending()
-  const loadClosed = extras.latestOnly()
-  const loadLastClosed = extras.latestOnly()
   const loadPreview = extras.latestOnly()
 
   const resource = useCrudResource(
@@ -60,51 +54,6 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
     },
     () => createPageRequest<FinancialPeriodStatusFilter>({ status: 'OPEN' }),
   )
-  const results = ref<Record<string, PeriodResultView>>({})
-  const lastClosedId = ref<string | null>(null)
-
-  async function fetchClosedInformation(periods: FinancialPeriodListView[]) {
-    const closed = periods.filter((period) => period.status === 'CLOSED')
-    if (closed.length === 0) {
-      return { results: {}, lastClosedId: null }
-    }
-    const endings = closed.map((period) => period.endingAt).sort()
-    const [resultPage, lastClosedPage] = await Promise.all([
-      periodResultsApi.findAll({
-        from: endings[0],
-        to: endings[endings.length - 1],
-        size: RESULTS_PAGE_SIZE,
-      }),
-      financialPeriodsApi.findAll({ status: 'CLOSED', size: 1, sort: 'endingAt,desc' }),
-    ])
-    return {
-      results: Object.fromEntries(
-        resultPage.content.map((result) => [result.financialPeriod.id, result]),
-      ),
-      lastClosedId: lastClosedPage.content[0]?.id ?? null,
-    }
-  }
-
-  async function loadClosedInformation(periods: FinancialPeriodListView[]) {
-    await loadClosed(
-      () => fetchClosedInformation(periods),
-      (information) => {
-        results.value = information.results
-        lastClosedId.value = information.lastClosedId
-      },
-    )
-  }
-
-  async function findLastClosedId(): Promise<string | null> {
-    const page = await loadLastClosed(
-      () => financialPeriodsApi.findAll({ status: 'CLOSED', size: 1, sort: 'endingAt,desc' }),
-      (found) => {
-        lastClosedId.value = found.content[0]?.id ?? null
-      },
-    )
-    return page.content[0]?.id ?? null
-  }
-
   function close(id: string): Promise<FinancialPeriodResultView> {
     return resource.track(() => financialPeriodsApi.close(id))
   }
@@ -130,8 +79,6 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
 
   function reset() {
     recurringLaunch.value = emptyReport()
-    results.value = {}
-    lastClosedId.value = null
     creationPreview.value = emptyPreview()
     openedInvoices.value = 0
     extras.discard()
@@ -163,8 +110,6 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
   return {
     financialPeriod: resource.current,
     recurringLaunch,
-    results,
-    lastClosedId,
     creationPreview,
     openedInvoices,
     pageRequest: resource.pageRequest,
@@ -177,8 +122,6 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
     update: resource.update,
     remove: resource.remove,
     findResult: financialPeriodsApi.findResult,
-    loadClosedInformation,
-    findLastClosedId,
     close,
     reopen,
     findCreationPreview,

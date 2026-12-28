@@ -181,7 +181,7 @@ Toasts saem pelo `useNotification()`. **Eles aparecem no topo, centralizados, no
 
 O `plugins/apiErrorHandler.ts` mostra o toast de todo `ApiError`, menos o que uma tela já mostra no alerta do topo (marcado com `markHandled`), e cuida da sessão nos 401 e 403. Os erros que as telas de conta mostram no próprio alerta (as recusas do login e os 429 `too_many_*`) estão listados nele para passar; um código novo desses entra na lista. Uma chamada `silent` não passa por nada disso.
 
-Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval`, `confirmDiscard` e `confirmDelete`), que resolve uma promessa com `true` ou `false`.
+Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval` e `confirmDiscard`), que resolve uma promessa com `true` ou `false`.
 
 **Erro de uma ação feita num diálogo aparece no próprio diálogo**, num `ServerErrorAlert` no topo do corpo (prop `messages`): o diálogo continua aberto, a página não mostra esse erro, não há toast e abrir o diálogo de novo o limpa. Cada diálogo com ação tem o seu próprio `useServerErrors`, separado do da página; um diálogo que carrega dados ao abrir soma o erro da carga ao da ação. Lacuna conhecida: os diálogos do `useConfirmDialog` fecham antes de a ação rodar e mostram o erro na página.
 
