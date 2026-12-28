@@ -2,11 +2,11 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
+import br.com.webbudget.server.utilities.createMovement
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
@@ -133,16 +133,7 @@ class PeriodResultControllerTest : BaseIntegrationTest() {
 
         val classification = if (income) INCOME else EXPENSE
 
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$DECEMBER",
-                 "classification": "$classification", "costCenter": "$COST_CENTER", "payment": {"wallet": "$WALLET"}}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, DECEMBER, classification, COST_CENTER, WALLET)
             .expectStatus().isCreated
     }
 

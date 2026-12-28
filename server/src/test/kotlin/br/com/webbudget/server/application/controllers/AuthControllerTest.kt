@@ -7,6 +7,7 @@ import br.com.webbudget.server.GravatarTestConfiguration.Companion.PHOTO_HASH
 import br.com.webbudget.server.GravatarTestConfiguration.FakeGravatarClient
 import br.com.webbudget.server.RestClientTestConfiguration.Companion.SKIP_CSRF_TOKEN_HEADER
 import br.com.webbudget.server.jooq.administration.tables.references.USERS
+import br.com.webbudget.server.utilities.postLogin
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -482,11 +483,8 @@ class AuthControllerTest : BaseIntegrationTest() {
             .jsonPath("$.gravatarEnabled").isEqualTo(true)
     }
 
-    private fun postLogin(email: String, password: String): ResponseSpec = restTestClient.post()
-        .uri(LOGIN_URL)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"email": "$email", "password": "$password"}""")
-        .exchange()
+    private fun postLogin(email: String, password: String): ResponseSpec =
+        restTestClient.postLogin(email, password)
 
     private fun patchProfile(name: String): ResponseSpec = restTestClient.patch()
         .uri(PROFILE_URL)

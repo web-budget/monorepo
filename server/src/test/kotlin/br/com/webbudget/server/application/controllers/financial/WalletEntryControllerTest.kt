@@ -1,6 +1,7 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.utilities.assertTotal
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
@@ -231,14 +232,7 @@ class WalletEntryControllerTest : BaseIntegrationTest() {
             .jsonPath("$.reconciliation").doesNotExist()
     }
 
-    private fun assertTotal(query: String, expected: Int) {
-        restTestClient.get()
-            .uri("$STATEMENT_URL?$query")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(expected)
-    }
+    private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$STATEMENT_URL?$query", expected)
 
     companion object {
         private const val WALLET = "7e1b6f3a-2c4d-4b8e-9a10-5d3f0c9b7a01"

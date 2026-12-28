@@ -3,6 +3,7 @@ package br.com.webbudget.server.application.controllers.financial
 import br.com.webbudget.server.BaseIntegrationTest
 import br.com.webbudget.server.jooq.financial.tables.references.CARD_PURCHASES
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
+import br.com.webbudget.server.utilities.assertTotal
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -293,14 +294,7 @@ class CardPurchaseControllerTest : BaseIntegrationTest() {
             .jsonPath("$.error").isEqualTo("financial-period-with-purchases")
     }
 
-    private fun assertTotal(query: String, expected: Int) {
-        restTestClient.get()
-            .uri("$ENDPOINT_URL?$query")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(expected)
-    }
+    private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$ENDPOINT_URL?$query", expected)
 
     private fun create(
         name: String = "Purchase",

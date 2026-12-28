@@ -6,6 +6,7 @@ import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import br.com.webbudget.server.jooq.registration.tables.references.WALLETS
+import br.com.webbudget.server.utilities.assertTotal
 import org.assertj.core.api.Assertions.assertThat
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
@@ -271,14 +272,7 @@ class InvoicePaymentTest : BaseIntegrationTest() {
             .jsonPath("$.content[1].invoicePayment").isEqualTo(true)
     }
 
-    private fun assertTotal(query: String, expected: Int) {
-        restTestClient.get()
-            .uri("$MOVEMENTS_URL?$query")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(expected)
-    }
+    private fun assertTotal(query: String, expected: Int) = restTestClient.assertTotal("$MOVEMENTS_URL?$query", expected)
 
     private fun close(invoice: String) = restTestClient.patch()
         .uri("$INVOICES_URL/$invoice/close")

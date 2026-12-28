@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.services.financial.DueDateNoticeService
 import br.com.webbudget.server.infrastructure.config.DueDateNoticeScheduler
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import br.com.webbudget.server.utilities.contents
+import br.com.webbudget.server.utilities.createMovement
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -181,18 +182,8 @@ class DueDateNoticeTest : BaseIntegrationTest() {
     private fun createMovement(name: String, type: String, value: String, dueDate: String, paid: Boolean = false) {
 
         val classification = if (type == "INCOME") INCOME else EXPENSE
-        val payment = if (paid) """, "payment": {"wallet": "$WALLET"}""" else ""
 
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "dueDate": "$dueDate", "financialPeriod": "$DECEMBER",
-                 "classification": "$classification", "costCenter": "$COST_CENTER"$payment}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, DECEMBER, classification, COST_CENTER, WALLET.takeIf { paid }, dueDate)
             .expectStatus().isCreated
     }
 

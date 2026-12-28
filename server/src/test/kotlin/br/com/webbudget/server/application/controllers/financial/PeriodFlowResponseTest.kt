@@ -1,9 +1,9 @@
 package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.BaseIntegrationTest
+import br.com.webbudget.server.utilities.createMovement
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
 
@@ -69,16 +69,7 @@ class PeriodFlowResponseTest : BaseIntegrationTest() {
         .responseBody!!
 
     private fun createMovement(name: String, type: String, value: String, classification: String) {
-        restTestClient.post()
-            .uri("/private/v1/financial/movements")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {"name": "$name", "type": "$type", "value": $value, "financialPeriod": "$AUGUST",
-                 "classification": "$classification", "costCenter": "$COST_CENTER", "payment": {"wallet": "$WALLET"}}
-                """.trimIndent()
-            )
-            .exchange()
+        restTestClient.createMovement(name, type, value, AUGUST, classification, COST_CENTER, WALLET)
             .expectStatus().isCreated
     }
 

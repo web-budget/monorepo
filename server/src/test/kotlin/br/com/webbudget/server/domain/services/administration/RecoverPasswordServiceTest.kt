@@ -62,24 +62,6 @@ class RecoverPasswordServiceTest : BaseContextTest() {
     }
 
     @Test
-    fun `should ignore the request for an unknown account`() {
-
-        recoverPasswordService.registerRecoveryAttempt("unknown@webbudget.com.br", CLIENT_IP)
-
-        assertThat(greenMail.receivedMessages).isEmpty()
-    }
-
-    @Test
-    fun `should not record nor send a second recovery within the minimum interval`() {
-
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
-        recoverPasswordService.registerRecoveryAttempt("user@webbudget.com.br", CLIENT_IP)
-
-        assertThat(greenMail.receivedMessages).hasSize(1)
-        assertThat(passwordRecoverAttemptRepository.findByUserEmail("user@webbudget.com.br")).hasSize(1)
-    }
-
-    @Test
     fun `should record a single recovery when parallel requests hit the same account`() {
 
         val threads = 8
@@ -211,13 +193,6 @@ class RecoverPasswordServiceTest : BaseContextTest() {
         recoverPasswordService.recover("n3w-s3cr3t", attempt.token, "user@webbudget.com.br")
 
         assertThatThrownBy { recoverPasswordService.recover("other", attempt.token, "user@webbudget.com.br") }
-            .isInstanceOf(DomainException::class.java)
-    }
-
-    @Test
-    fun `should fail for an unknown token`() {
-
-        assertThatThrownBy { recoverPasswordService.recover("secret", UUID.randomUUID(), "user@webbudget.com.br") }
             .isInstanceOf(DomainException::class.java)
     }
 

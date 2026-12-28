@@ -6,10 +6,10 @@ import br.com.webbudget.server.infrastructure.config.security.AttemptKeys
 import br.com.webbudget.server.infrastructure.config.security.IpAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.LoginAttemptLimiter
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
+import br.com.webbudget.server.utilities.postLogin
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec
 
 class LoginAttemptLimitTest : BaseIntegrationTest() {
@@ -190,12 +190,8 @@ class LoginAttemptLimitTest : BaseIntegrationTest() {
         repeat(count) { loginAttemptLimiter.recordFailure(AttemptKeys.of(email, address)) }
     }
 
-    private fun postLogin(email: String, password: String, address: String): ResponseSpec = restTestClient.post()
-        .uri("/private/v1/auth/login")
-        .header("X-Forwarded-For", address)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"email": "$email", "password": "$password"}""")
-        .exchange()
+    private fun postLogin(email: String, password: String, address: String): ResponseSpec =
+        restTestClient.postLogin(email, password, mapOf("X-Forwarded-For" to address))
 
     companion object {
         private const val ADMIN_EMAIL = User.ADMIN_USERNAME
