@@ -44,7 +44,7 @@ async function load() {
     }
   }))
   ready.value = true
-  if (dashboard.value?.period.current && requestedPeriod.value !== '') {
+  if (dashboard.value?.period.current && requestedPeriod.value === dashboard.value.period.id) {
     await changeQuery({ period: undefined })
   }
 }
@@ -62,7 +62,7 @@ function alreadyShown(): boolean {
 watch(
   requestedPeriod,
   () => {
-    if (!firstLoad && alreadyShown()) return
+    if (!firstLoad && alreadyShown() && !store.loading && !loadFailed.value) return
     if (firstLoad) store.reset()
     firstLoad = false
     return load()

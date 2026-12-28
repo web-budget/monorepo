@@ -19,6 +19,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
   const result = ref<FinancialPeriodResultView | null>(null)
   const accumulated = ref<AccumulatedView | null>(null)
   const pendencies = ref<MovementListView[]>([])
+  const loadedPeriod = ref('')
   const { loading, track, latest, discard } = usePending()
   const loadPeriod = latest()
   const invoices = computed(() => summary.value?.invoices ?? [])
@@ -38,6 +39,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
           }),
         ]),
       ([loadedSummary, loadedResult, loadedAccumulated, openPage]) => {
+        loadedPeriod.value = financialPeriod
         summary.value = loadedSummary
         result.value = loadedResult
         accumulated.value = loadedAccumulated
@@ -60,6 +62,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
 
   function reset() {
     discard()
+    loadedPeriod.value = ''
     summary.value = null
     result.value = null
     accumulated.value = null
@@ -71,6 +74,7 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
     result,
     accumulated,
     pendencies,
+    loadedPeriod,
     invoices,
     loading,
     load,
