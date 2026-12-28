@@ -134,16 +134,18 @@ class FinancialPeriodDeletionTest : BaseMovementTest() {
         undoPayment(movement).expectStatus().isOk
         restTestClient.delete().uri("$ENDPOINT_URL/$movement").exchange().expectStatus().isOk
 
+        pay(createMovement("Power", EXPIRED_PERIOD)).expectStatus().isOk
+
         val balance = balanceOf(WALLET_DATABASE_ID)
         val statement = statementLines()
 
         delete(OPEN_PERIOD).expectStatus().isOk
 
-        assertThat(statement).hasSize(2)
+        assertThat(statement).hasSize(3)
         assertThat(statementLines()).isEqualTo(statement)
         assertThat(balanceOf(WALLET_DATABASE_ID)).isEqualByComparingTo(balance)
-        assertThat(dsl.fetchCount(WALLET_ENTRIES, WALLET_ENTRIES.ID_FINANCIAL_PERIOD.isNotNull)).isZero()
-        restTestClient.assertTotal("/private/v1/financial/wallets/$WALLET/statement", 2)
+        assertThat(statementPeriods()).containsExactly(null, null, EXPIRED_PERIOD_DATABASE_ID)
+        restTestClient.assertTotal("/private/v1/financial/wallets/$WALLET/statement", 3)
     }
 
     @Test
@@ -263,6 +265,10 @@ class FinancialPeriodDeletionTest : BaseMovementTest() {
             )
         }
 
+    private fun statementPeriods(): List<Long?> = dsl.selectFrom(WALLET_ENTRIES)
+        .orderBy(WALLET_ENTRIES.ID)
+        .fetch(WALLET_ENTRIES.ID_FINANCIAL_PERIOD)
+
     private fun delete(period: String): ResponseSpec = restTestClient.delete().uri("$PERIODS/$period").exchange()
 
     private fun assertRefused(period: String, error: String) {
@@ -282,6 +288,7 @@ class FinancialPeriodDeletionTest : BaseMovementTest() {
     }
 
     companion object {
+        private const val EXPIRED_PERIOD_DATABASE_ID = 9103L
         private const val PERIODS = "/private/v1/financial/financial-periods"
         private const val RECURRING = "/private/v1/financial/recurring-movements"
     }
