@@ -59,6 +59,14 @@ describe('ActionDialog', () => {
     expect(description().className).not.toContain('sr-only')
   })
 
+  it('names the close button of the corner in the language of the screen', async () => {
+    await render()
+
+    expect(document.body.querySelector('[data-slot="dialog-close"] .sr-only')!.textContent).toBe(
+      'Fechar',
+    )
+  })
+
   it('shows no alert without messages', async () => {
     await render()
 

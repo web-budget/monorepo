@@ -166,6 +166,22 @@ describe('DateInput', () => {
     expect(document.body.querySelector('[data-slot="calendar"]')).toBeNull()
   })
 
+  it('names the calendar and its buttons in the language of the screen', async () => {
+    const wrapper = render('2026-09-22')
+
+    await wrapper.get('button[aria-label="Abrir calendário"]').trigger('click')
+    await flushPromises()
+
+    const calendar = document.body.querySelector('[data-slot="calendar"]')!
+    const label = (slot: string) =>
+      calendar.querySelector(`[data-slot="${slot}"]`)!.getAttribute('aria-label')
+    expect(calendar.getAttribute('aria-label')).toBe('Calendário, setembro de 2026')
+    expect(label('calendar-prev-button')).toBe('Mês anterior')
+    expect(label('calendar-next-button')).toBe('Próximo mês')
+    expect(calendar.textContent).not.toContain('Event Date')
+    wrapper.unmount()
+  })
+
   it('picks a date from the calendar opened by the button', async () => {
     const wrapper = render('2026-09-22')
 

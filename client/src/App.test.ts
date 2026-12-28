@@ -48,7 +48,7 @@ describe('App', () => {
     const wrapper = mount(App, { global: { plugins } })
 
     expect(wrapper.text()).toContain('root')
-    expect(wrapper.find('section[aria-label^="Notifications"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label^="Avisos"]').exists()).toBe(true)
   })
 
   it('covers the page with the loading state while the session is being restored', async () => {
