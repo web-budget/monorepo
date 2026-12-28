@@ -72,7 +72,7 @@ function deleteButton(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
   return wrapper
     .find('[data-slot="detail-footer"]')
     .findAll('button')
-    .find((button) => button.text() === 'Excluir')
+    .find((button) => button.text().startsWith('Excluir'))
 }
 
 function dialogButton(label: string) {
@@ -421,6 +421,7 @@ describe('FinancialPeriodDetailView', () => {
     const button = deleteButton(wrapper)!
     expect(button.attributes('disabled')).toBeDefined()
     expect(button.element.parentElement!.title).toBe('Só o período mais recente pode ser excluído')
+    expect(button.text()).toContain('só o último')
   })
 
   it('gives no hint on the latest period', async () => {
@@ -429,6 +430,7 @@ describe('FinancialPeriodDetailView', () => {
     const button = deleteButton(wrapper)!
     expect(button.attributes('disabled')).toBeUndefined()
     expect(button.element.parentElement!.hasAttribute('title')).toBe(false)
+    expect(button.text()).toBe('Excluir')
   })
 
   it('offers no removal on a closed period', async () => {

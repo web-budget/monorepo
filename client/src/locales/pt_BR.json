@@ -1987,7 +1987,8 @@
       "title": "Excluir {name}?",
       "description": "As faturas sem compras e as importações deste período também serão excluídas.",
       "with-movements": "Este período tem {count} movimento. Exclua-o antes de excluir o período. | Este período tem {count} movimentos. Exclua-os antes de excluir o período.",
-      "only-latest": "Só o período mais recente pode ser excluído"
+      "only-latest": "só o último",
+      "only-latest-hint": "Só o período mais recente pode ser excluído"
     },
     "toast": {
       "created": "Período criado",

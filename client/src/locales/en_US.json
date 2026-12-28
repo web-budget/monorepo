@@ -1987,7 +1987,8 @@
       "title": "Delete {name}?",
       "description": "The invoices without purchases and the imports of this period will be deleted too.",
       "with-movements": "This period has {count} movement. Delete it before deleting the period. | This period has {count} movements. Delete them before deleting the period.",
-      "only-latest": "Only the latest period can be deleted"
+      "only-latest": "latest only",
+      "only-latest-hint": "Only the latest period can be deleted"
     },
     "toast": {
       "created": "Period created",

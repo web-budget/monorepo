@@ -115,7 +115,7 @@ onMounted(loadExtras)
       <span
         v-if="financialPeriod.status === 'OPEN'"
         class="inline-flex"
-        :title="financialPeriod.latest ? undefined : $t('financial-period.remove.only-latest')"
+        :title="financialPeriod.latest ? undefined : $t('financial-period.remove.only-latest-hint')"
       >
         <Button
           type="button"
@@ -125,6 +125,9 @@ onMounted(loadExtras)
           @click="deletion.open(financialPeriod)"
         >
           <Trash2 />{{ $t('crud.actions.remove') }}
+          <span v-if="!financialPeriod.latest" class="text-xs font-normal">
+            {{ $t('financial-period.remove.only-latest') }}
+          </span>
         </Button>
       </span>
     </template>
