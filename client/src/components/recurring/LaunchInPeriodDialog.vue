@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { periodLabel } from '@/utils/periods'
 import { Check } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, watch } from 'vue'
@@ -25,6 +26,7 @@ import { extraLaunchInstallments, maxExtraLaunches } from '@/utils/recurringMove
 const props = defineProps<{
   recurringMovement: RecurringMovementView | null
   periods: FinancialPeriodListView[]
+  periodsLoaded: boolean
   loading: boolean
   messages: string[]
 }>()
@@ -49,9 +51,7 @@ const form = useForm({
 const periodChoices = computed(() =>
   props.periods.map((period) => ({
     value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired-short')}`
-      : period.name,
+    label: periodLabel(t, period),
   })),
 )
 
@@ -130,7 +130,7 @@ const submit = form.handleSubmit((values) => {
     @close="emit('close')"
     @confirm="submit"
   >
-    <Alert v-if="periods.length === 0" variant="attention">
+    <Alert v-if="periodsLoaded && periods.length === 0" variant="attention">
       <AlertDescription>{{ $t('recurrent-movement.launch-extra.no-period') }}</AlertDescription>
     </Alert>
     <SelectField

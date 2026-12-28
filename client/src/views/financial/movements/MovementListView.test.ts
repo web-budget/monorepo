@@ -508,6 +508,7 @@ describe('MovementListView', () => {
       const { wrapper } = await render()
 
       const note = wrapper.find('[data-slot="paid-note"]')
+      expect(note.classes()).toContain('whitespace-normal')
       expect(note.text()).toBe('Despesas pagas')
       expect(note.find('[data-slot="currency"]').exists()).toBe(false)
     })

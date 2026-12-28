@@ -259,7 +259,7 @@ onMounted(load)
     </template>
 
     <template v-if="settings?.lastUpdate" #saved>
-      <i18n-t keypath="mail-settings.saved-at" tag="span">
+      <i18n-t keypath="mail-settings.saved-at" tag="span" scope="global">
         <template #date><DateTimeDisplay :value="settings.lastUpdate" with-time /></template>
       </i18n-t>
     </template>

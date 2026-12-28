@@ -37,6 +37,7 @@ import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
 import { walletLabel } from '@/utils/walletLabel'
+import { periodLabel } from '@/utils/periods'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -88,7 +89,7 @@ const walletChoices = computed(() =>
 const periodChoices = computed(() =>
   openPeriods.periods.value.map((period) => ({
     value: period.id,
-    label: period.expired ? t('imports.form.expired', { name: period.name }) : period.name,
+    label: periodLabel(t, period),
   })),
 )
 const alertCard = computed(() =>

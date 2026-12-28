@@ -23,6 +23,9 @@ describe('useMovementFilterOptions', () => {
     expect(options.periods.value).toEqual([{ id: 'p-1' }])
     expect(options.costCenters.value).toEqual([{ id: 'cc-1' }])
     expect(options.classifications.value).toEqual([{ id: 'cl-1' }])
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'startingAt,desc' }),
+    )
     expect(financialCostCentersApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'fullName,asc' }),
     )

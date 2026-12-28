@@ -59,7 +59,11 @@ const { writeRoute } = useListFilters({
 })
 
 const ready = optionErrors.run(async () => {
-  const periodPage = await financialPeriodsApi.findAll({ status: 'ALL', size: OPTIONS_PAGE_SIZE })
+  const periodPage = await financialPeriodsApi.findAll({
+    status: 'ALL',
+    size: OPTIONS_PAGE_SIZE,
+    sort: 'startingAt,desc',
+  })
   periods.value = periodPage.content
   await Promise.all([activeCards.load(), activeWallets.load()])
 })

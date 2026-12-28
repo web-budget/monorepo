@@ -47,10 +47,10 @@ const { messages, changeToUpdate, remove } = useCrudDetail({
       </DetailSection>
       <DetailSection :title="$t('cost-center.sections.budget')">
         <DetailField :label="$t('cost-center.form.income-budget')">
-          <CurrencyDisplay :value="costCenter.incomeBudget" zero-if-null />
+          <CurrencyDisplay :value="costCenter.incomeBudget ?? null" zero-if-null />
         </DetailField>
         <DetailField :label="$t('cost-center.form.expense-budget')">
-          <CurrencyDisplay :value="costCenter.expenseBudget" zero-if-null />
+          <CurrencyDisplay :value="costCenter.expenseBudget ?? null" zero-if-null />
         </DetailField>
       </DetailSection>
     </template>

@@ -32,6 +32,7 @@ import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { formatBalance } from '@/utils/money'
 import { walletLabel } from '@/utils/walletLabel'
+import { periodLabel } from '@/utils/periods'
 
 const props = defineProps<{ id?: string }>()
 
@@ -88,15 +89,7 @@ const viaChoices = computed(() => [
 const periodChoices = computed(() =>
   options.periods.value
     .filter((period) => period.status === 'OPEN' || period.id === form.values.financialPeriod)
-    .map((period) => {
-      let suffix = ''
-      if (period.expired) {
-        suffix = ` · ${t('financial-period.status.expired-short')}`
-      } else if (period.status === 'CLOSED') {
-        suffix = ` · ${t('financial-period.status.closed-short')}`
-      }
-      return { value: period.id, label: `${period.name}${suffix}` }
-    }),
+    .map((period) => ({ value: period.id, label: periodLabel(t, period) })),
 )
 const costCenterChoices = computed(() =>
   options.costCenters.value.map((costCenter) => ({

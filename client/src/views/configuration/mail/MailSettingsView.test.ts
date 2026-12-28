@@ -78,6 +78,14 @@ async function submit(wrapper: Wrapper) {
 }
 
 describe('MailSettingsView', () => {
+  it('translates the saving note without vue-i18n warnings', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    await render()
+
+    expect(warn.mock.calls.join()).not.toContain('Not found parent scope')
+    warn.mockRestore()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

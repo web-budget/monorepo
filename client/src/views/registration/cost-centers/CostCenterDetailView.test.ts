@@ -40,6 +40,19 @@ async function render(view: CostCenterView = costCenter) {
 }
 
 describe('CostCenterDetailView', () => {
+  it('shows a cost center without budgets without Vue warnings', async () => {
+    const warn = vi.spyOn(console, 'warn')
+
+    await render({
+      ...costCenter,
+      incomeBudget: undefined,
+      expenseBudget: undefined,
+    } as unknown as CostCenterView)
+
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

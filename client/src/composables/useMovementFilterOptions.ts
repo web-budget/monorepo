@@ -16,7 +16,11 @@ export function useMovementFilterOptions() {
     loading.value = true
     try {
       const [periodPage, loadedCostCenters, loadedClassifications] = await Promise.all([
-        financialPeriodsApi.findAll({ status: 'ALL', size: OPTIONS_PAGE_SIZE }),
+        financialPeriodsApi.findAll({
+          status: 'ALL',
+          size: OPTIONS_PAGE_SIZE,
+          sort: 'startingAt,desc',
+        }),
         findAllPages((query) => financialCostCentersApi.findAll(query), {
           status: 'ACTIVE',
           sort: 'fullName,asc',

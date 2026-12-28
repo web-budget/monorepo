@@ -103,6 +103,14 @@ async function render(location?: string, content = items, total = content.length
 }
 
 describe('ImportListView', () => {
+  it('asks for the periods from the newest to the oldest', async () => {
+    await render()
+
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'startingAt,desc' }),
+    )
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()

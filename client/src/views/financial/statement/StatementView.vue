@@ -71,11 +71,13 @@ const activeWallets = useActiveWallets()
 const options = useMovementFilterOptions()
 const giveBack = useGiveBack()
 const loadErrors = useServerErrors()
+const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 
 const balance = ref<number | null>(null)
 const loadFailed = ref(false)
+const summaryFailed = ref(false)
 const initializing = ref(true)
 store.discardPage()
 
@@ -124,11 +126,15 @@ async function reload() {
     initializing.value = false
     return
   }
-  const [listed] = await Promise.all([
+  const [listed, summarized] = await Promise.all([
     loadErrors.run(store.findAll),
-    loadErrors.run(store.findSummary),
+    summaryErrors.run(store.findSummary),
   ])
   loadFailed.value = !listed
+  summaryFailed.value = !summarized
+  if (!summarized) {
+    summary.value = null
+  }
   initializing.value = false
 }
 
@@ -454,25 +460,33 @@ const reconciliation = useReconciliation(async () => {
         </SummaryCard>
         <SummaryCard
           :label="$t('statement.credits')"
-          :value="summary?.credits.total ?? 0"
+          :value="summaryFailed ? null : (summary?.credits.total ?? 0)"
           tone="income"
           glued
           :note="
-            $t(
-              'statement.lines',
-              { count: summary?.credits.count ?? 0 },
-              summary?.credits.count ?? 0,
-            )
+            summaryFailed
+              ? undefined
+              : $t(
+                  'statement.lines',
+                  { count: summary?.credits.count ?? 0 },
+                  summary?.credits.count ?? 0,
+                )
           "
           data-slot="credits"
         />
         <SummaryCard
           :label="$t('statement.debits')"
-          :value="summary?.debits.total ?? 0"
+          :value="summaryFailed ? null : (summary?.debits.total ?? 0)"
           tone="expense"
           glued
           :note="
-            $t('statement.lines', { count: summary?.debits.count ?? 0 }, summary?.debits.count ?? 0)
+            summaryFailed
+              ? undefined
+              : $t(
+                  'statement.lines',
+                  { count: summary?.debits.count ?? 0 },
+                  summary?.debits.count ?? 0,
+                )
           "
           data-slot="debits"
         />
@@ -500,7 +514,11 @@ const reconciliation = useReconciliation(async () => {
         </template>
       </SearchControls>
       <ServerErrorAlert
-        :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
+        :messages="[
+          ...optionErrors.messages.value,
+          ...actionErrors.messages.value,
+          ...(loadFailed ? [] : summaryErrors.messages.value),
+        ]"
       />
       <ListState
         v-if="listState !== 'table'"

@@ -858,7 +858,7 @@ describe('InvoiceDetailView', () => {
 
     expect(invoicesApi.close).toHaveBeenCalledWith('i-1')
     expect(toast.success).toHaveBeenCalledWith('Fatura fechada', {
-      description: 'Pagamento de fatura de 700,50 gerado, em aberto.',
+      description: 'Pagamento de fatura de R$\u00a0700,50 gerado, em aberto.',
       duration: 4000,
     })
     expect(vi.mocked(invoicesApi.findById).mock.calls.length).toBeGreaterThan(loads)

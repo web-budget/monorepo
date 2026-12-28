@@ -33,6 +33,7 @@ import type { FinancialPeriodListView, RecurringMovementView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
+import { periodLabel } from '@/utils/periods'
 
 const { t, d } = useI18n()
 const compact = useMediaQuery('(max-width: 767px)')
@@ -89,9 +90,7 @@ const periodChoices = computed(() => [
   { value: '', label: t('recurrent-movement.launch.period-none') },
   ...openPeriods.periods.value.map((period) => ({
     value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired')}`
-      : period.name,
+    label: periodLabel(t, period),
   })),
 ])
 function dueDateOf(period: FinancialPeriodListView) {

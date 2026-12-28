@@ -283,6 +283,7 @@ watch(
   <LaunchInPeriodDialog
     :recurring-movement="launchInPeriod.target.value"
     :periods="launchInPeriod.periods.value"
+    :periods-loaded="launchInPeriod.periodsLoaded.value"
     :loading="loading"
     :messages="launchInPeriod.messages.value"
     @close="launchInPeriod.close()"
