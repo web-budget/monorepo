@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, KeyRound, Lock, LockOpen, ShieldOff, Trash2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useForm } from 'vee-validate'
 import { computed, onMounted, ref } from 'vue'
@@ -19,7 +18,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import ApproveUserDialog from '@/components/users/ApproveUserDialog.vue'
 import ResetPasswordDialog from '@/components/users/ResetPasswordDialog.vue'
 import RoleSelectField from '@/components/users/RoleSelectField.vue'
-import { sortRoles } from '@/components/users/roles'
+import { roleChoices, sortRoles } from '@/components/users/roles'
 import UserStatusBadge from '@/components/users/UserStatusBadge.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useCrudForm } from '@/composables/useCrudForm'
@@ -38,6 +37,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
 import type { UserView } from '@/types'
+import { userActions } from '@/utils/userActions'
 
 const props = defineProps<{ id?: string }>()
 
@@ -90,13 +90,7 @@ const languages = computed(() =>
     label: t(`users.language.${language.toLowerCase().replace('_', '-')}`),
   })),
 )
-const roleOptions = computed(() =>
-  sortRoles(roles.value).map((role) => ({
-    value: role,
-    label: t(`users.role.${role.toLowerCase()}`),
-    description: t(`users.role-description.${role.toLowerCase()}`),
-  })),
-)
+const roleOptions = computed(() => roleChoices(t, roles.value))
 
 async function removeUser(target: UserView) {
   if (!(await confirmRemoval('users', target.name))) {
@@ -120,6 +114,43 @@ const {
   unblock,
   resetTotp,
 } = useUserActions(() => store.findOne(props.id as string).then(() => undefined))
+
+const ASIDE_ACTIONS = [
+  'approve',
+  'resetPassword',
+  'resetTotp',
+  'block',
+  'unblock',
+  'remove',
+] as const
+
+type AsideActionId = (typeof ASIDE_ACTIONS)[number]
+
+const asideHandlers: Record<AsideActionId, (target: UserView) => unknown> = {
+  approve: openApprove,
+  resetPassword: (target) => (passwordTarget.value = target),
+  resetTotp,
+  block,
+  unblock,
+  remove: removeUser,
+}
+
+function asideActions(target: UserView) {
+  const actions = userActions(target, { own: ownAccount.value, restricted: restricted.value })
+  return ASIDE_ACTIONS.flatMap((id) =>
+    actions
+      .filter((action) => action.id === id)
+      .map((action) => ({
+        ...action,
+        id,
+        label: id === 'remove' ? 'users.remove.action' : action.label,
+      })),
+  )
+}
+
+function runAction(id: AsideActionId, target: UserView) {
+  return asideHandlers[id](target)
+}
 
 onMounted(() => run(store.findRoles))
 </script>
@@ -223,62 +254,18 @@ onMounted(() => run(store.findRoles))
         </div>
         <div class="grid gap-1 p-2">
           <Button
-            v-if="loadedUser.status === 'PENDING'"
+            v-for="action in asideActions(loadedUser)"
+            :key="action.id"
             type="button"
             variant="ghost"
-            class="justify-start"
-            @click="openApprove(loadedUser)"
+            :class="[
+              'justify-start',
+              action.id === 'remove' && 'text-destructive hover:text-destructive',
+            ]"
+            :disabled="action.disabled"
+            @click="runAction(action.id, loadedUser)"
           >
-            <Check />{{ $t('users.approve.shortcut') }}
-          </Button>
-          <Button
-            v-if="loadedUser.authProvider !== 'GOOGLE'"
-            type="button"
-            variant="ghost"
-            class="justify-start"
-            :disabled="restricted"
-            @click="passwordTarget = loadedUser"
-          >
-            <KeyRound />{{ $t('users.password.action') }}
-          </Button>
-          <Button
-            v-if="loadedUser.totpEnabled"
-            type="button"
-            variant="ghost"
-            class="justify-start"
-            :disabled="restricted"
-            @click="resetTotp(loadedUser)"
-          >
-            <ShieldOff />{{ $t('users.totp-reset.menu') }}
-          </Button>
-          <Button
-            v-if="loadedUser.status === 'APPROVED'"
-            type="button"
-            variant="ghost"
-            class="justify-start"
-            :disabled="restricted"
-            @click="block(loadedUser)"
-          >
-            <Lock />{{ $t('users.block.menu') }}
-          </Button>
-          <Button
-            v-if="loadedUser.status === 'BLOCKED'"
-            type="button"
-            variant="ghost"
-            class="justify-start"
-            :disabled="ownAccount"
-            @click="unblock(loadedUser)"
-          >
-            <LockOpen />{{ $t('users.unblock.menu') }}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            class="text-destructive hover:text-destructive justify-start"
-            :disabled="restricted"
-            @click="removeUser(loadedUser)"
-          >
-            <Trash2 />{{ $t('users.remove.action') }}
+            <component :is="action.icon" />{{ $t(action.label) }}
           </Button>
         </div>
       </Card>

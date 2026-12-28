@@ -25,7 +25,9 @@ import { usePending } from '@/composables/usePending'
 import { useListPage } from '@/composables/useListPage'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useTabChange } from '@/composables/useTabChange'
-import { ALL_PERIODS, INVOICE_FILTER_KEYS, useInvoicesStore } from '@/stores/invoices'
+import { INVOICE_FILTER_KEYS, useInvoicesStore } from '@/stores/invoices'
+import { ALL_PERIODS } from '@/utils/periods'
+import { choicesByName } from '@/utils/choices'
 import type { StatusCounts } from '@/utils/statusCounts'
 import type {
   CardListView,
@@ -133,12 +135,8 @@ const dirty = computed(
     pageRequest.value.status !== 'ALL',
 )
 
-const periodChoices = computed(() =>
-  periods.value.map((period) => ({ value: period.id, label: period.name })),
-)
-const cardChoices = computed(() =>
-  cards.value.map((card) => ({ value: card.id, label: card.name })),
-)
+const periodChoices = computed(() => choicesByName(periods.value))
+const cardChoices = computed(() => choicesByName(cards.value))
 
 const columns = computed(() => [
   {

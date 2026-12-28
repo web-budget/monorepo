@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { Check, CircleAlert, CreditCard, Wallet, X } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
 import { computed, ref, watch } from 'vue'
@@ -21,20 +20,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useCompact } from '@/composables/useCompact'
 import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoices } from '@/composables/useOpenInvoices'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { PAYMENT_METHODS } from '@/schemas/movementSchema'
 import { batchPaymentSchema, toBatchCommonFields } from '@/schemas/batchPaymentSchema'
+import { choicesOfCards } from '@/utils/choices'
 import type { BatchPaymentForm, CardListView, WalletBalanceView } from '@/types'
 import {
   batchTotals,
   distinctPeriods,
   firstIssue,
-  joinWords,
   lineIssue,
-  monthOf,
   refusalKey,
   startLine,
   toBatchPaymentForm,
@@ -42,10 +41,11 @@ import {
   withDiscount,
 } from '@/utils/batchPayment'
 import type { BatchLine, BatchLineIssue, BatchMovement } from '@/utils/batchPayment'
-import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate, parseLocalDate } from '@/utils/localDate'
 import { formatBalance } from '@/utils/money'
+import { monthOf } from '@/utils/periods'
 import { walletLabel } from '@/utils/walletLabel'
+import { joinWords } from '@/utils/words'
 
 interface BatchSummary {
   receiving: boolean
@@ -72,7 +72,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, d, n } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const balanceErrors = useServerErrors()
 const openInvoices = useOpenInvoices()
 
@@ -115,9 +115,7 @@ const walletOptions = computed(() =>
     }),
   })),
 )
-const cardOptions = computed(() =>
-  props.cards.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardOptions = computed(() => choicesOfCards(props.cards))
 const selectedCard = computed(() => props.cards.find((card) => card.id === form.values.card))
 const selectedWallet = computed(() =>
   props.wallets.find((wallet) => wallet.id === form.values.wallet),

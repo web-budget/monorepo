@@ -5,6 +5,7 @@ import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { focusFirstControl } from '@/utils/focusFirstControl'
+import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 
 type Resettable<Values extends GenericObject, Output extends GenericObject> = NonNullable<
   Parameters<FormContext<Values, Output>['resetForm']>[0]
@@ -25,10 +26,6 @@ interface CrudFormOptions<Values extends GenericObject, Output extends GenericOb
   successDetail?: (updating: boolean, values: Output) => string | undefined
   createDefaults?: () => Promise<Resettable<Values, Output>>
   toastParams?: () => Record<string, unknown>
-}
-
-function focusFirstInvalidControl() {
-  document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus()
 }
 
 export function useCrudForm<Values extends GenericObject, Output extends GenericObject, Entity>(

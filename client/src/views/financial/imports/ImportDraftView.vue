@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import {
   Check,
   CircleAlert,
@@ -38,6 +37,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useCompact } from '@/composables/useCompact'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
@@ -72,7 +72,7 @@ const { showSuccess } = useNotification()
 const { confirm } = useConfirmDialog()
 
 const store = useImportsStore()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
 const optionErrors = useServerErrors()

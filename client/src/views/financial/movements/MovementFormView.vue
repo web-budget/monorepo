@@ -28,11 +28,16 @@ import {
   toMovementUpdateForm,
 } from '@/schemas/movementSchema'
 import { useMovementsStore } from '@/stores/movements'
-import { cardLabel } from '@/utils/invoices'
+import {
+  choicesOfCards,
+  choicesOfCostCenters,
+  choicesByName,
+  choicesOfPeriods,
+} from '@/utils/choices'
 import { defaultPeriod } from '@/utils/movements'
 import { formatBalance } from '@/utils/money'
+import { typedValues } from '@/utils/typedValues'
 import { walletLabel } from '@/utils/walletLabel'
-import { periodLabel } from '@/utils/periods'
 
 const props = defineProps<{ id?: string }>()
 
@@ -87,20 +92,20 @@ const viaChoices = computed(() => [
   { value: 'CARD', label: t('movement.pay.method.CARD'), icon: CreditCard },
 ])
 const periodChoices = computed(() =>
-  options.periods.value
-    .filter((period) => period.status === 'OPEN' || period.id === form.values.financialPeriod)
-    .map((period) => ({ value: period.id, label: periodLabel(t, period) })),
+  choicesOfPeriods(
+    t,
+    options.periods.value.filter(
+      (period) => period.status === 'OPEN' || period.id === form.values.financialPeriod,
+    ),
+  ),
 )
-const costCenterChoices = computed(() =>
-  options.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(options.costCenters.value))
 const classificationChoices = computed(() =>
-  options.classifications.value
-    .filter((classification) => classification.type === form.values.type)
-    .map((classification) => ({ value: classification.id, label: classification.name })),
+  choicesByName(
+    options.classifications.value.filter(
+      (classification) => classification.type === form.values.type,
+    ),
+  ),
 )
 const walletChoices = computed(() =>
   activeWallets.wallets.value.map((wallet) => ({
@@ -111,9 +116,7 @@ const walletChoices = computed(() =>
     }),
   })),
 )
-const cardChoices = computed(() =>
-  activeCards.cards.value.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardChoices = computed(() => choicesOfCards(activeCards.cards.value))
 const invoiceMissing = computed(
   () => Boolean(form.values.paid) && onCard.value && openInvoice.missing.value,
 )
@@ -167,10 +170,6 @@ function loadOptions() {
   })
 }
 
-function typedValues() {
-  return Object.fromEntries(Object.entries(form.values).filter(([, value]) => value !== undefined))
-}
-
 function blankValues() {
   return Object.fromEntries(
     Object.keys(form.meta.value.initialValues as GenericObject).map((field) => [field, undefined]),
@@ -192,7 +191,7 @@ function loadedDefaults() {
 async function firstDefaults() {
   await loadOptions()
   optionsLoaded = true
-  return { ...loadedDefaults(), ...typedValues() }
+  return { ...loadedDefaults(), ...typedValues(form.values) }
 }
 
 async function defaultsAfterCreating() {

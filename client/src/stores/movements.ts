@@ -15,6 +15,7 @@ import type {
 import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { createPageRequest, toPageQuery } from '@/utils/pageRequest'
+import { ALL_PERIODS } from '@/utils/periods'
 
 export const MOVEMENT_ADVANCED_KEYS = [
   'type',
@@ -26,8 +27,6 @@ export const MOVEMENT_ADVANCED_KEYS = [
 ]
 
 export const MOVEMENT_FILTER_KEYS = ['period', ...MOVEMENT_ADVANCED_KEYS]
-
-export const ALL_PERIODS = 'all'
 
 export function toMovementQuery(query: PageQuery, filters: ExtraQuery): MovementQuery {
   const status = query.status as MovementStatusFilter

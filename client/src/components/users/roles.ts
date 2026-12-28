@@ -8,3 +8,11 @@ function rank(role: string): number {
 export function sortRoles(roles: string[]): string[] {
   return [...roles].sort((first, second) => rank(first) - rank(second))
 }
+
+export function roleChoices(translate: (key: string) => string, roles: string[]) {
+  return sortRoles(roles).map((role) => ({
+    value: role,
+    label: translate(`users.role.${role.toLowerCase()}`),
+    description: translate(`users.role-description.${role.toLowerCase()}`),
+  }))
+}

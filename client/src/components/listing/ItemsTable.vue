@@ -1,5 +1,4 @@
 <script setup lang="ts" generic="T extends ItemsTableItem">
-import { useMediaQuery } from '@vueuse/core'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-vue-next'
 import { computed, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -28,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import { cn } from '@/lib/utils'
 import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_FIELD } from '@/utils/pageRequest'
 
@@ -118,7 +118,7 @@ const PINNED_PICKED_BACKGROUND = 'bg-accent'
 
 const { t } = useI18n()
 const slots = useSlots()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const sortField = ref<string | null>(null)
 const sortDirection = ref<'asc' | 'desc' | null>(null)

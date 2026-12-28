@@ -25,6 +25,7 @@ import {
   toRecurringMovementUpdateForm,
 } from '@/schemas/recurringMovementSchema'
 import { useRecurringMovementsStore } from '@/stores/recurringMovements'
+import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 
 const props = defineProps<{ id?: string }>()
 
@@ -71,16 +72,13 @@ const repetitionChoices = computed(() => [
   { value: false, label: t('recurrent-movement.form.installments-heading') },
   { value: true, label: t('recurrent-movement.form.indefinite') },
 ])
-const costCenterChoices = computed(() =>
-  options.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(options.costCenters.value))
 const classificationChoices = computed(() =>
-  options.classifications.value
-    .filter((classification) => classification.type === form.values.type)
-    .map((classification) => ({ value: classification.id, label: classification.name })),
+  choicesByName(
+    options.classifications.value.filter(
+      (classification) => classification.type === form.values.type,
+    ),
+  ),
 )
 
 useConditionalFields(form, [

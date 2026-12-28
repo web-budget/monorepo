@@ -7,10 +7,9 @@ import ActionDialog from '@/components/common/ActionDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import StatementRow from '@/components/common/StatementRow.vue'
 import StatementSummary from '@/components/common/StatementSummary.vue'
+import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { Textarea } from '@/components/ui/textarea'
 import type { ReconcilableWallet } from '@/composables/useReconciliation'
 import {
   RECONCILIATION_REASON_MAXIMUM,
@@ -184,32 +183,17 @@ const submit = form.handleSubmit((values) => {
       <CircleCheck />
       <AlertTitle>{{ $t('wallet.reconcile.balance-matches') }}</AlertTitle>
     </Alert>
-    <FormField
+    <InputField
       v-if="hasDifference"
-      v-slot="{ value, errors, handleChange, handleBlur }"
       name="reason"
-      :validate-on-model-update="false"
-    >
-      <FormItem>
-        <div class="flex items-center justify-between gap-2">
-          <FormLabel required>{{ $t('wallet.reconcile.reason') }}</FormLabel>
-          <span class="text-muted-foreground font-mono text-xs" data-slot="reason-counter">
-            {{ (value ?? '').length }}/{{ RECONCILIATION_REASON_MAXIMUM }}
-          </span>
-        </div>
-        <FormControl>
-          <Textarea
-            name="reason"
-            :model-value="value"
-            rows="2"
-            :maxlength="RECONCILIATION_REASON_MAXIMUM"
-            :placeholder="$t('wallet.reconcile.reason-example')"
-            @update:model-value="handleChange($event, errors.length > 0)"
-            @blur="handleBlur"
-          />
-        </FormControl>
-        <FormMessage />
-      </FormItem>
-    </FormField>
+      :label="$t('wallet.reconcile.reason')"
+      :placeholder="$t('wallet.reconcile.reason-example')"
+      :maxlength="RECONCILIATION_REASON_MAXIMUM"
+      :rows="2"
+      counter="beside"
+      multiline
+      hard-limit
+      required
+    />
   </ActionDialog>
 </template>

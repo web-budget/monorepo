@@ -9,11 +9,11 @@ import {
   type ChartOptions,
   type TooltipItem,
 } from 'chart.js'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { useI18n } from 'vue-i18n'
 import { yearMarksPlugin, type YearMark } from '@/components/dashboards/yearMarksPlugin'
-import { useAppearanceStore } from '@/stores/appearance'
+import { useChartTheme } from '@/composables/useChartTheme'
 import type { OverviewYearResult } from '@/types'
 import { formatBalance } from '@/utils/money'
 import { formatRate, resultScale } from '@/utils/overview'
@@ -30,33 +30,16 @@ const PADDING_BOTTOM = 52
 const props = defineProps<{ years: OverviewYearResult[]; selected: number | null }>()
 
 const { t, n, locale } = useI18n()
-const appearance = useAppearanceStore()
 
-function readColors() {
-  const styles = getComputedStyle(document.documentElement)
-  const read = (token: string) => styles.getPropertyValue(token).trim()
-  return {
-    positive: read('--chart-1'),
-    negative: read('--expense'),
-    foreground: read('--foreground'),
-    muted: read('--muted-foreground'),
-    border: read('--border'),
-    mono: read('--font-mono'),
-    sans: read('--font-sans'),
-  }
-}
-
-const colors = ref(readColors())
-
-watch(
-  () => appearance.dark,
-  async () => {
-    await nextTick()
-    colors.value = readColors()
-  },
-)
-
-const integer = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }))
+const { colors, integer } = useChartTheme({
+  positive: '--chart-1',
+  negative: '--expense',
+  foreground: '--foreground',
+  muted: '--muted-foreground',
+  border: '--border',
+  mono: '--font-mono',
+  sans: '--font-sans',
+})
 
 function money(value: number) {
   return formatBalance(n, value)

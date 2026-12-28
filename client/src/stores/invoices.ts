@@ -21,11 +21,10 @@ import {
   type PageResponse,
 } from '@/utils/pageRequest'
 import { markHandled } from '@/utils/handledErrors'
+import { ALL_PERIODS } from '@/utils/periods'
 import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
 
 export const INVOICE_FILTER_KEYS = ['period', 'card']
-
-export const ALL_PERIODS = 'all'
 
 export function toInvoiceQuery(query: PageQuery, filters: ExtraQuery): InvoiceQuery {
   const status = query.status as InvoiceStatusFilter | undefined

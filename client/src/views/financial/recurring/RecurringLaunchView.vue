@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ListChecks, RefreshCw } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted } from 'vue'
@@ -20,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { useCompact } from '@/composables/useCompact'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
@@ -29,14 +29,14 @@ import {
   RECURRING_LAUNCH_FILTER_KEYS,
   useRecurringLaunchStore,
 } from '@/stores/recurringLaunch'
+import { choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodListView, RecurringMovementView } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { displayedValue, isLaunchedIn, toneOf } from '@/utils/recurringMovements'
-import { periodLabel } from '@/utils/periods'
 
 const { t, d } = useI18n()
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const router = useRouter()
 const { showSuccess, showWarn } = useNotification()
 
@@ -85,10 +85,7 @@ const selectedPeriod = computed(() =>
 )
 const periodChoices = computed(() => [
   { value: '', label: t('recurrent-movement.launch.period-none') },
-  ...openPeriods.periods.value.map((period) => ({
-    value: period.id,
-    label: periodLabel(t, period),
-  })),
+  ...choicesOfPeriods(t, openPeriods.periods.value),
 ])
 function dueDateOf(period: FinancialPeriodListView) {
   return d(parseLocalDate(period.endingAt), 'short')

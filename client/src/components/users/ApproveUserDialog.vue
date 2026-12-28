@@ -4,7 +4,7 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionDialog from '@/components/common/ActionDialog.vue'
 import RoleSelectField from '@/components/users/RoleSelectField.vue'
-import { sortRoles } from '@/components/users/roles'
+import { roleChoices } from '@/components/users/roles'
 import { approveFormSchema } from '@/schemas/userSchema'
 import type { UserView } from '@/types'
 
@@ -24,13 +24,7 @@ const form = useForm({
   initialValues: { roles: [] as string[] },
 })
 
-const roleOptions = computed(() =>
-  sortRoles(props.roles).map((role) => ({
-    value: role,
-    label: t(`users.role.${role.toLowerCase()}`),
-    description: t(`users.role-description.${role.toLowerCase()}`),
-  })),
-)
+const roleOptions = computed(() => roleChoices(t, props.roles))
 
 watch(
   () => props.user,

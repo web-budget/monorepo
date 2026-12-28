@@ -15,6 +15,7 @@ import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
+import { choicesByName } from '@/utils/choices'
 import type { PeriodCard, PeriodUpcomingItem } from '@/types'
 import { budgetTabOf, formatDate, type BudgetTab } from '@/utils/periodDashboard'
 import { queryValue } from '@/utils/queryValue'
@@ -32,9 +33,7 @@ const requestedPeriod = computed(() => queryValue(route.query.period))
 
 const tab = computed(() => budgetTabOf(queryValue(route.query.budget)))
 
-const periodChoices = computed(() =>
-  periods.value.map((period) => ({ value: period.id, label: period.name })),
-)
+const periodChoices = computed(() => choicesByName(periods.value))
 
 async function load() {
   loadFailed.value = !(await run(async () => {

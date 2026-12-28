@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import StatusTabs from '@/components/listing/StatusTabs.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useCompact } from '@/composables/useCompact'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
 
 const COMPACT_ROWS = 5
@@ -25,7 +25,7 @@ const dimensionOptions = [
   { label: 'credit-card-invoice.purchases.classification', value: 'classification' },
 ]
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const showingAll = ref(false)
 
 const collapsible = computed(() => compact.value && props.subtotals.length > COMPACT_ROWS)

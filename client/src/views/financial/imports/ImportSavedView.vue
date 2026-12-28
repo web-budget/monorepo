@@ -26,7 +26,7 @@ import { RESULT_STATUSES, useImportsStore } from '@/stores/imports'
 import type { ImportBlocker, ImportLineView, ImportResultFilter, ImportView } from '@/types'
 import { compartmentTarget, resultTarget, retryQuery } from '@/utils/imports'
 import { signedAmount } from '@/utils/reconciliation'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 
 const props = defineProps<{ item: ImportView }>()
 
@@ -169,7 +169,7 @@ async function undo() {
       'imports.saved.undone',
       card.value ? 'imports.saved.undone-card' : 'imports.saved.undone-wallet',
       true,
-      { period: periodMonth(props.item.financialPeriod.name), wallet: props.item.wallet?.name },
+      { period: monthOf(props.item.financialPeriod.name), wallet: props.item.wallet?.name },
     )
   } else {
     await refreshErrors.run(() => store.findOne(props.item.id, true))

@@ -169,4 +169,20 @@ describe('InputField', () => {
     expect(wrapper.find('[data-slot="date-input"]').exists()).toBe(false)
     expect(wrapper.find('input').element.value).toBe('abc')
   })
+
+  it('counts the characters under the field, which stays free to go over the limit', async () => {
+    const wrapper = render(
+      { multiline: true, counter: 'below', maxlength: 5 },
+      null as unknown as string,
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="counter"]').text()).toBe('0/5')
+    expect(wrapper.find('textarea').attributes('maxlength')).toBeUndefined()
+
+    await wrapper.find('textarea').setValue('abc')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="counter"]').text()).toBe('3/5')
+  })
 })

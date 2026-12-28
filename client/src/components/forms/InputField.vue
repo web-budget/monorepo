@@ -26,6 +26,9 @@ withDefaults(
     mono?: boolean
     hint?: string
     class?: string
+    counter?: 'below' | 'beside'
+    rows?: number
+    hardLimit?: boolean
   }>(),
   {
     type: 'text',
@@ -39,6 +42,9 @@ withDefaults(
     mono: false,
     hint: undefined,
     class: undefined,
+    counter: undefined,
+    rows: 4,
+    hardLimit: false,
   },
 )
 
@@ -62,13 +68,20 @@ async function commitDate(
     :validate-on-model-update="false"
   >
     <FormItem :class="$props.class">
-      <FormLabel :required="required">{{ label }}</FormLabel>
+      <div v-if="counter === 'beside'" class="flex items-center justify-between gap-2">
+        <FormLabel :required="required">{{ label }}</FormLabel>
+        <span class="text-muted-foreground font-mono text-xs" data-slot="counter">
+          {{ (value ?? '').length }}/{{ maxlength }}
+        </span>
+      </div>
+      <FormLabel v-else :required="required">{{ label }}</FormLabel>
       <FormControl>
         <Textarea
           v-if="multiline"
           :name="name"
           :model-value="value"
-          rows="4"
+          :rows="rows"
+          :maxlength="hardLimit ? maxlength : undefined"
           :placeholder="placeholder"
           :disabled="disabled"
           @update:model-value="handleChange($event, errors.length > 0)"
@@ -103,6 +116,13 @@ async function commitDate(
       </FormControl>
       <FormDescription v-if="hint">{{ hint }}</FormDescription>
       <FormMessage />
+      <span
+        v-if="counter === 'below'"
+        class="text-muted-foreground -mt-1 justify-self-end font-mono text-[11px]"
+        data-slot="counter"
+      >
+        {{ (value ?? '').length }}/{{ maxlength }}
+      </span>
     </FormItem>
   </FormField>
 </template>

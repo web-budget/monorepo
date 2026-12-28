@@ -43,9 +43,6 @@ const form = useForm({ validationSchema: compartmentFormSchema, keepValuesOnUnmo
 
 const editing = computed(() => props.compartment !== null)
 const goal = computed(() => isGoal((form.values as Partial<CompartmentFormValues>).type))
-const descriptionLength = computed(
-  () => ((form.values as Partial<CompartmentFormValues>).description as string).length,
-)
 const typeChoices = computed(() => typeOptions('compartment', COMPARTMENT_TYPES, t))
 
 watch(
@@ -104,17 +101,13 @@ const submit = form.handleSubmit((values) => {
       :required="!editing"
     />
     <template v-if="goal">
-      <div class="grid gap-1">
-        <InputField
-          name="description"
-          :label="$t('compartment.form.description')"
-          :maxlength="150"
-          multiline
-        />
-        <span class="text-muted-foreground justify-self-end font-mono text-[11px]">
-          {{ descriptionLength }}/150
-        </span>
-      </div>
+      <InputField
+        name="description"
+        :label="$t('compartment.form.description')"
+        :maxlength="150"
+        multiline
+        counter="below"
+      />
       <div class="grid grid-cols-2 items-start gap-3">
         <MoneyField name="targetValue" :label="$t('compartment.form.target-value')" />
         <InputField

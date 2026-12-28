@@ -123,9 +123,7 @@ describe('ReconcileDialog', () => {
         .textContent,
     ).toBe('12,40')
     expect(document.body.textContent).toContain('Motivo')
-    expect(document.body.querySelector('[data-slot="reason-counter"]')!.textContent).toContain(
-      '0/150',
-    )
+    expect(document.body.querySelector('[data-slot="counter"]')!.textContent).toContain('0/150')
     expect(confirmButton().disabled).toBe(false)
   })
 
@@ -159,9 +157,7 @@ describe('ReconcileDialog', () => {
 
     await type('reason', 'Centavos do banco')
 
-    expect(document.body.querySelector('[data-slot="reason-counter"]')!.textContent).toContain(
-      '17/150',
-    )
+    expect(document.body.querySelector('[data-slot="counter"]')!.textContent).toContain('17/150')
     expect(field('reason').getAttribute('maxlength')).toBe('150')
   })
 

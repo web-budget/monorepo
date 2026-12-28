@@ -5,7 +5,7 @@ import { configurationSection } from '@/components/layout/sections'
 import { useModuleCounts } from '@/composables/useModuleCounts'
 import { useMailSettingsStore } from '@/stores/mailSettings'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
-import { markHandled } from '@/utils/handledErrors'
+import { safely } from '@/utils/safely'
 import { totalCountOf } from '@/utils/statusCounts'
 
 const MAIL = '/configuration/mail'
@@ -13,15 +13,6 @@ const MAIL = '/configuration/mail'
 const { t } = useI18n()
 const users = useUsersAdminStore()
 const mail = useMailSettingsStore()
-
-async function safely<T>(operation: () => Promise<T>): Promise<T | null> {
-  try {
-    return await operation()
-  } catch (error) {
-    markHandled(error)
-    return null
-  }
-}
 
 const mailSettings = safely(() => mail.find())
 

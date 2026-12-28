@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImportLineView, ImportTarget } from '@/types'
 import { isIncoming } from '@/utils/imports'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 import { parseLocalDate } from '@/utils/localDate'
 
 const props = defineProps<{ line: ImportLineView; target: ImportTarget; periodId: string }>()
@@ -48,7 +48,7 @@ const text = computed(() => {
     name: props.line.link?.name,
     other:
       period && period.id !== props.periodId
-        ? t('imports.saved.result.of', { month: periodMonth(period.name) })
+        ? t('imports.saved.result.of', { month: monthOf(period.name) })
         : '',
     installment: props.line.installment,
     installments: props.line.installments,

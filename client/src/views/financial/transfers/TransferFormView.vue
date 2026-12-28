@@ -19,9 +19,10 @@ import {
   type TransferFormValues,
 } from '@/schemas/transferSchema'
 import { useTransfersStore } from '@/stores/transfers'
+import { choicesOfWallets } from '@/utils/choices'
 import { focusFirstControl } from '@/utils/focusFirstControl'
 import { queryValue } from '@/utils/queryValue'
-import { walletLabel } from '@/utils/walletLabel'
+import { typedValues } from '@/utils/typedValues'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -41,9 +42,7 @@ useDiscardGuard(
   () => t('transfer.form.new'),
 )
 
-const walletChoices = computed(() =>
-  activeWallets.wallets.value.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletChoices = computed(() => choicesOfWallets(activeWallets.wallets.value))
 
 const outdatedBalances = ref(false)
 
@@ -74,12 +73,6 @@ function resetToInitialState(kept: Partial<TransferFormValues> = {}) {
   form.setValues(kept)
 }
 
-function typedValues() {
-  return Object.fromEntries(
-    Object.entries(form.values).filter(([, value]) => value !== undefined),
-  ) as Partial<TransferFormValues>
-}
-
 const onSubmit = form.handleSubmit(async (values) => {
   submitting.value = true
   let created = false
@@ -104,7 +97,7 @@ const onSubmit = form.handleSubmit(async (values) => {
 
 onMounted(async () => {
   await run(() => activeWallets.load())
-  resetToInitialState(typedValues())
+  resetToInitialState(typedValues(form.values) as Partial<TransferFormValues>)
 })
 </script>
 

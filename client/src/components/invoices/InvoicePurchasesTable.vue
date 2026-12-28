@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, Search } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -8,6 +7,7 @@ import PurchaseInstallmentBadge from '@/components/invoices/PurchaseInstallmentB
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableHead, TableRow } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import type { CardPurchaseListView } from '@/types'
 import { purchaseDisplayName } from '@/utils/invoices'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
@@ -25,7 +25,7 @@ const emit = defineEmits<{
   clear: []
 }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const remainingDimension = computed<PurchaseDimension>(() =>
   props.dimension === 'costCenter' ? 'classification' : 'costCenter',
