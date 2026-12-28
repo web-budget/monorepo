@@ -128,23 +128,22 @@ kover {
             }
         }
 
-        // the floors start at 0 and go up at the end of each porting subtask, never down
         verify {
             rule {
                 bound {
                     coverageUnits = LINE
                     aggregationForGroup = COVERED_PERCENTAGE
-                    minValue = 99
+                    minValue = 90
                 }
                 bound {
                     coverageUnits = INSTRUCTION
                     aggregationForGroup = COVERED_PERCENTAGE
-                    minValue = 99
+                    minValue = 90
                 }
                 bound {
                     coverageUnits = BRANCH
                     aggregationForGroup = COVERED_PERCENTAGE
-                    minValue = 92
+                    minValue = 90
                 }
             }
         }

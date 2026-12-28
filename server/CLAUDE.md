@@ -268,7 +268,7 @@ As classes do jOOQ são geradas no build a partir do changelog e não vão para 
 - **Dados de teste são SQL em `src/test/resources/sql/<módulo>/`.** O `clear-tables.sql` preserva as quatro roles e o admin; um módulo novo traz o seu. Usuários e roles de teste referenciam as roles do changelog pelo nome, sem ids fixos de coluna de identidade. No `financial`, os dados de `registration` estão em `create-registration-data.sql` (ids de 9101 em diante), o `clear-tables.sql` roda antes **e depois** (`AFTER_TEST_METHOD`), para as chaves estrangeiras não travarem outro módulo, e cada tabela nova do `financial` entra nesse arquivo, antes das linhas de `registration`. Os OFX de teste são sintéticos.
 - Um controller só de teste (como o `ErrorProbeController`) fica em `src/test/kotlin`.
 
-O `koverVerify` (também no `check`) impõe os pisos do `build.gradle.kts`. **Os pisos de LINE, INSTRUCTION e BRANCH só sobem** (hoje 99, 99 e 92): um PR pode subir até o que a suíte atinge, arredondado para baixo, e nunca baixar. Código de produção sem teste fica vermelho. O ramo `totp.required = false` do vínculo com o Google não tem como ser exercido.
+O `koverVerify` (também no `check`) impõe os pisos do `build.gradle.kts`. **Os pisos de LINE, INSTRUCTION e BRANCH são 90.** Um teste confere um comportamento que a API ou outra parte do código percebe; não se escreve teste só para cobrir uma linha ou um ramo. O ramo `totp.required = false` do vínculo com o Google não tem como ser exercido.
 
 ## Manutenção deste arquivo
 
