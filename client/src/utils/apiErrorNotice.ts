@@ -116,6 +116,13 @@ export function describeApiError(error: unknown): ApiErrorNotice | null {
   if (STATUSES_HANDLED_BY_NAVIGATION.has(status)) {
     return null
   }
+  if (status === 503 && error.error === 'server_busy') {
+    return {
+      severity: 'warn',
+      title: { key: 'error.server-busy.title' },
+      details: [{ key: 'error.server-busy.details' }],
+    }
+  }
   if (status >= 500) {
     return {
       severity: 'error',

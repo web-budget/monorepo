@@ -559,6 +559,23 @@ describe('LoginView, the steps of the flow', () => {
     })
   })
 
+  it('keeps the password to send again when the server is busy', async () => {
+    const { wrapper, auth } = await render()
+    vi.mocked(auth.login).mockRejectedValueOnce(new ApiError({ error: 'server_busy' }, 503))
+
+    await signIn(wrapper)
+
+    expect(wrapper.find('[data-slot="login-failure"]').exists()).toBe(false)
+    const password = wrapper.find('input[autocomplete="current-password"]')
+    expect((password.element as HTMLInputElement).value).toBe('secret')
+
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(auth.login).toHaveBeenCalledTimes(2)
+    expect(auth.login).toHaveBeenLastCalledWith({ email: 'ana@example.com', password: 'secret' })
+  })
+
   it('does not send the credentials twice while the first request is open', async () => {
     const { wrapper, auth } = await render()
     vi.mocked(auth.login).mockReturnValue(new Promise(() => undefined))

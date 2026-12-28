@@ -83,6 +83,21 @@ describe('installApiErrorHandler', () => {
     createTestingPinia({ createSpy: vi.fn })
   })
 
+  it('shows a warning, not an error, when the server is busy', async () => {
+    const client = createClient({ status: 503, data: { error: 'server_busy' } }, createRouterAt())
+
+    await expect(client.post('/auth/session')).rejects.toMatchObject({ status: 503 })
+    await flushToasts()
+
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Servidor ocupado',
+      expect.objectContaining({
+        description: 'Muitos acessos ao mesmo tempo. Tente de novo em instantes.',
+      }),
+    )
+  })
+
   it('clears the session and sends an unauthenticated user to the login with the redirect', async () => {
     const router = createRouterAt()
     await router.push('/private')

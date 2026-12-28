@@ -137,6 +137,10 @@
       "title": "Unavailable in the demo",
       "details": "This action is not available in demonstration mode"
     },
+    "server-busy": {
+      "title": "Server busy",
+      "details": "Too many requests at the same time. Try again in a moment."
+    },
     "file-too-large": {
       "title": "File too large",
       "details": "The file is over the upload limit. Send a smaller file."
@@ -1323,11 +1327,14 @@
         "invoice-not-open": "The {period} invoice of {card} is not open.",
         "created-purchase-changed": "The purchase created by “{name}” (line {position}) was changed after saving.",
         "linked-entry-changed": "The entry linked to “{name}” (line {position}) was changed after saving.",
+        "linked-purchase-registration-inactive": "“{name}” (line {position}) uses an inactive classification or cost center.",
         "launched-movement-changed": "The entry of the installment of “{name}” (line {position}) was changed after saving.",
         "recurring-launched-elsewhere": "The recurring of “{name}” (line {position}) already launched installments in another period.",
         "created-movement-changed": "The movement created by “{name}” (line {position}) was changed after saving.",
         "linked-period-not-open": "The period of the entry linked to “{name}” (line {position}) is not open.",
+        "created-period-not-open": "The period of the movement created by “{name}” (line {position}) is not open.",
         "created-transfer-changed": "The transfer created by “{name}” (line {position}) was changed after saving.",
+        "created-transfer-wallet-inactive": "The wallet of the transfer “{name}” (line {position}) is inactive.",
         "created-compartment-deleted": "The piggy bank {compartment} was deleted.",
         "compartment-balance-insufficient": "The piggy bank {compartment} would be left with {value}.",
         "wallet-inactive": "The wallet {wallet} is inactive.",
