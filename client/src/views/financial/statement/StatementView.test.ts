@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { toast } from 'vue-sonner'
 import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
@@ -792,6 +792,8 @@ describe('StatementView', () => {
   })
 
   describe('advanced filters', () => {
+    afterEach(() => wait(300))
+
     it('opens the drawer with Data, Período, Operação and Valor, in this order', async () => {
       const { wrapper } = await render('/statement?wallet=w-1')
 
