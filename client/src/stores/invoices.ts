@@ -48,6 +48,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
   const pageRequest = ref<PageRequest<InvoiceStatusFilter>>(newPageRequest())
   const pageResponse = ref<PageResponse<InvoiceView>>(createPageResponse())
   const purchases = ref<CardPurchaseListView[]>([])
+  const purchasesInvoice = ref('')
   const { loading, write, latest, discard } = usePending()
   const loadPage = latest()
   const loadInvoice = latest()
@@ -88,6 +89,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
           sort: 'purchasedOn,desc',
         }),
       (found) => {
+        purchasesInvoice.value = id
         purchases.value = found
       },
     )
@@ -109,6 +111,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
     pageRequest.value = newPageRequest()
     pageResponse.value = createPageResponse()
     purchases.value = []
+    purchasesInvoice.value = ''
   }
 
   return {
@@ -117,6 +120,7 @@ export const useInvoicesStore = defineStore('invoices', () => {
     pageRequest,
     pageResponse,
     purchases,
+    purchasesInvoice,
     loading,
     findAll,
     counts,

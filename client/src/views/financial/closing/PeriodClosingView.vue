@@ -64,7 +64,7 @@ const router = useRouter()
 const { showSuccess } = useNotification()
 
 const store = usePeriodClosingStore()
-const { summary, result, accumulated, pendencies, invoices, loading } = storeToRefs(store)
+const { loading, loadedPeriod } = storeToRefs(store)
 
 const options = useMovementFilterOptions()
 const activeWallets = useActiveWallets()
@@ -79,6 +79,13 @@ const selectedId = ref('')
 const periodsLoaded = ref(false)
 const closing = ref(false)
 const moving = ref<MovementListView | null>(null)
+
+const loaded = computed(() => loadedPeriod.value === selectedId.value)
+const summary = computed(() => (loaded.value ? store.summary : null))
+const result = computed(() => (loaded.value ? store.result : null))
+const accumulated = computed(() => (loaded.value ? store.accumulated : null))
+const pendencies = computed(() => (loaded.value ? store.pendencies : []))
+const invoices = computed(() => (loaded.value ? store.invoices : []))
 
 const openPeriods = computed(() =>
   options.periods.value.filter((period) => period.status === 'OPEN'),
