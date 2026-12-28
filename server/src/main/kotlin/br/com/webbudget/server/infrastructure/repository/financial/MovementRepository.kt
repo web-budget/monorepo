@@ -57,6 +57,10 @@ class MovementRepository(
     private val recurringCards = CARDS.`as`("recurring_cards")
     private val reimbursementImports = IMPORTS.`as`("reimbursement_imports")
 
+    fun existsByFinancialPeriod(financialPeriodId: Long): Boolean = dsl.fetchExists(
+        dsl.selectOne().from(MOVEMENTS).where(MOVEMENTS.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
+    )
+
     fun findByExternalId(externalId: UUID): Movement? = selectJoined()
         .where(movements.EXTERNAL_ID.eq(externalId))
         .fetchOne()

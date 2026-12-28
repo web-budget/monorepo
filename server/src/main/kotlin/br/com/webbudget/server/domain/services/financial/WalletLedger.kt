@@ -3,7 +3,9 @@ package br.com.webbudget.server.domain.services.financial
 import br.com.webbudget.server.domain.entities.financial.WalletEntry
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Direction
 import br.com.webbudget.server.domain.entities.financial.WalletEntry.Origin
+import br.com.webbudget.server.domain.services.registration.FinancialPeriodDeleting
 import br.com.webbudget.server.infrastructure.repository.financial.WalletEntryRepository
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -45,5 +47,11 @@ class WalletLedger(
         )
 
         return walletEntryRepository.insert(entry)
+    }
+
+    @Transactional
+    @EventListener
+    fun detachFinancialPeriod(event: FinancialPeriodDeleting) {
+        walletEntryRepository.detachFinancialPeriod(event.financialPeriodId)
     }
 }

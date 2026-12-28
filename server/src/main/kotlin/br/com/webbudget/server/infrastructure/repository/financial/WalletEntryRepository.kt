@@ -84,6 +84,13 @@ class WalletEntryRepository(
         return entry
     }
 
+    fun detachFinancialPeriod(financialPeriodId: Long) {
+        dsl.update(WALLET_ENTRIES)
+            .setNull(WALLET_ENTRIES.ID_FINANCIAL_PERIOD)
+            .where(WALLET_ENTRIES.ID_FINANCIAL_PERIOD.eq(financialPeriodId))
+            .execute()
+    }
+
     fun existsByWallet(walletId: Long): Boolean = dsl.fetchExists(
         dsl.selectOne().from(WALLET_ENTRIES).where(WALLET_ENTRIES.ID_WALLET.eq(walletId))
     )

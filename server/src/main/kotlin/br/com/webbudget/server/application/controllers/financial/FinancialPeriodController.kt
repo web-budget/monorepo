@@ -71,15 +71,19 @@ class FinancialPeriodController(
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): ResponseEntity<FinancialPeriodView> =
         financialPeriodRepository.findByExternalId(id)
-            ?.let { financialPeriodMapper.mapToView(it, financialPeriodRepository.findLastClosedExternalId()) }
+            ?.let { mapToView(it) }
             ?.let { ResponseEntity.ok(it) }
             .orNotFound()
 
     @GetMapping("/active")
-    fun getActive(pageable: Pageable): ResponseEntity<PagedModel<FinancialPeriodView>> =
-        financialPeriodRepository.findByStatus(FinancialPeriod.Status.OPEN, pageable)
-            .map { financialPeriodMapper.mapToView(it, null) }
+    fun getActive(pageable: Pageable): ResponseEntity<PagedModel<FinancialPeriodView>> {
+
+        val lastStartingAt = financialPeriodRepository.findLastStartingAt()
+
+        return financialPeriodRepository.findByStatus(FinancialPeriod.Status.OPEN, pageable)
+            .map { financialPeriodMapper.mapToView(it, null, lastStartingAt) }
             .let { ResponseEntity.ok(it) }
+    }
 
     @PostMapping
     fun create(@RequestBody @Valid form: FinancialPeriodCreateForm): ResponseEntity<FinancialPeriodCreatedView> {
@@ -105,9 +109,7 @@ class FinancialPeriodController(
 
         val updated = financialPeriodService.update(financialPeriod)
 
-        return ResponseEntity.ok(
-            financialPeriodMapper.mapToView(updated, financialPeriodRepository.findLastClosedExternalId())
-        )
+        return ResponseEntity.ok(mapToView(updated))
     }
 
     @DeleteMapping("/{id}")
@@ -119,6 +121,12 @@ class FinancialPeriodController(
 
         return ResponseEntity.ok().build()
     }
+
+    private fun mapToView(financialPeriod: FinancialPeriod) = financialPeriodMapper.mapToView(
+        financialPeriod,
+        financialPeriodRepository.findLastClosedExternalId(),
+        financialPeriodRepository.findLastStartingAt()
+    )
 
     private fun findFinancialPeriod(id: UUID) = financialPeriodRepository.findByExternalId(id).orNotFound()
 }

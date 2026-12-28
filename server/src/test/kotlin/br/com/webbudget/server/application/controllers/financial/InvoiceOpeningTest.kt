@@ -169,7 +169,7 @@ class InvoiceOpeningTest : BaseIntegrationTest() {
         createPeriod("02/2099", "2099-02-01", "2099-02-28")
 
         val externalId = dsl.select(FINANCIAL_PERIODS.EXTERNAL_ID).from(FINANCIAL_PERIODS)
-            .where(FINANCIAL_PERIODS.NAME.eq("01/2099")).fetchSingle().value1() as UUID
+            .where(FINANCIAL_PERIODS.NAME.eq("02/2099")).fetchSingle().value1() as UUID
 
         restTestClient.delete()
             .uri("/private/v1/financial/financial-periods/$externalId")
