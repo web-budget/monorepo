@@ -15,6 +15,7 @@ import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
+import { choicesByName } from '@/utils/choices'
 import type { PeriodCard, PeriodUpcomingItem } from '@/types'
 import { budgetTabOf, formatDate, type BudgetTab } from '@/utils/periodDashboard'
 import { queryValue } from '@/utils/queryValue'
@@ -32,19 +33,19 @@ const requestedPeriod = computed(() => queryValue(route.query.period))
 
 const tab = computed(() => budgetTabOf(queryValue(route.query.budget)))
 
-const periodChoices = computed(() =>
-  periods.value.map((period) => ({ value: period.id, label: period.name })),
-)
+const periodChoices = computed(() => choicesByName(periods.value))
 
 async function load() {
   loadFailed.value = !(await run(async () => {
-    await store.findPeriods()
+    if (periods.value.length === 0) {
+      await store.findPeriods()
+    }
     if (periods.value.length > 0) {
       await store.find(requestedPeriod.value || undefined)
     }
   }))
   ready.value = true
-  if (dashboard.value?.period.current && requestedPeriod.value !== '') {
+  if (dashboard.value?.period.current && requestedPeriod.value === dashboard.value.period.id) {
     await changeQuery({ period: undefined })
   }
 }
@@ -62,7 +63,7 @@ function alreadyShown(): boolean {
 watch(
   requestedPeriod,
   () => {
-    if (!firstLoad && alreadyShown()) return
+    if (!firstLoad && alreadyShown() && !store.loading && !loadFailed.value) return
     if (firstLoad) store.reset()
     firstLoad = false
     return load()

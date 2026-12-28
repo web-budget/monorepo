@@ -16,29 +16,12 @@ describe('SectionCard', () => {
     expect(wrapper.text()).toContain('Corpo do cartão')
   })
 
-  it('keeps the header at 56px without a description', () => {
+  it('keeps the header at 56px', () => {
     const wrapper = mount(SectionCard, { props: { title: 'Pendências' } })
 
     const header = wrapper.get('[data-slot="section-card-header"]')
     expect(header.classes()).toEqual(
       expect.arrayContaining(['min-h-14', 'px-5', 'py-2.5', 'border-b']),
-    )
-    expect(header.classes()).not.toContain('py-3')
-    expect(wrapper.find('p').exists()).toBe(false)
-  })
-
-  it('shows the description below the title with the taller header', () => {
-    const wrapper = mount(SectionCard, {
-      props: { title: 'Faturas', description: 'Uma frase de apoio' },
-    })
-
-    const header = wrapper.get('[data-slot="section-card-header"]')
-    expect(header.classes()).toContain('py-3')
-    expect(header.classes()).not.toContain('py-2.5')
-    const description = wrapper.get('p')
-    expect(description.text()).toBe('Uma frase de apoio')
-    expect(description.classes()).toEqual(
-      expect.arrayContaining(['text-sm', 'text-muted-foreground']),
     )
   })
 

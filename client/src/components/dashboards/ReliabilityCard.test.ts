@@ -41,7 +41,7 @@ describe('ReliabilityCard', () => {
     const wrapper = await render()
 
     expect(wrapper.find('h2').text()).toBe('Confiabilidade')
-    expect(wrapper.find('[data-slot="figure-strip"]').classes()).toContain('lg:grid-cols-20')
+    expect(wrapper.find('[data-slot="figure-strip"]').classes()).toContain('xl:grid-cols-20')
     const figures = wrapper.findAll('[data-figure]')
     expect(figures.map((figure) => figure.attributes('data-figure'))).toEqual([
       'accumulated',

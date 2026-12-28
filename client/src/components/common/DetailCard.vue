@@ -14,7 +14,6 @@ const props = withDefaults(
     title: string
     loaded: boolean
     back: RouteLocationRaw
-    description?: string
     active?: boolean
     feminineStatus?: boolean
     messages: string[]
@@ -31,7 +30,7 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
 
 <template>
   <PageContainer v-if="loaded">
-    <PageHeader :title="title" :description="description" :actions-class="actionsClass">
+    <PageHeader :title="title" :actions-class="actionsClass">
       <template #badge>
         <slot name="badge">
           <StatusBadge v-if="active !== undefined" :active="active" :feminine="feminineStatus" />
@@ -60,7 +59,6 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
       </template>
     </PageHeader>
     <ServerErrorAlert :messages="messages" />
-    <slot name="notice" />
     <Card class="gap-0 py-0">
       <slot />
       <div
@@ -71,7 +69,6 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
         <slot name="footer" />
       </div>
     </Card>
-    <slot name="after" />
   </PageContainer>
   <PageContainer v-else-if="messages.length > 0">
     <ServerErrorAlert :messages="messages" />

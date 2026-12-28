@@ -1,6 +1,5 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ApiError } from '@/api/client'
-import { importsApi } from '@/api/imports'
 import { useImportsStore } from '@/stores/imports'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { markHandled } from '@/utils/handledErrors'
@@ -35,11 +34,8 @@ export function useImportPolling(id: () => string) {
 
   async function fetchImport() {
     try {
-      const found = await importsApi.findById(id())
-      if (!left) {
-        store.current = found
-        failures = 0
-      }
+      await store.refresh(id(), () => !left)
+      failures = 0
     } catch (error) {
       markHandled(error)
       if (left) {

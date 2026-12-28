@@ -23,12 +23,33 @@ describe('useMovementFilterOptions', () => {
     expect(options.periods.value).toEqual([{ id: 'p-1' }])
     expect(options.costCenters.value).toEqual([{ id: 'cc-1' }])
     expect(options.classifications.value).toEqual([{ id: 'cl-1' }])
+    expect(financialPeriodsApi.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'startingAt,desc' }),
+    )
     expect(financialCostCentersApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'fullName,asc' }),
     )
     expect(financialClassificationsApi.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ACTIVE', sort: 'name,asc' }),
     )
+  })
+
+  it('stays loading until the last of the separate loads ends', async () => {
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
+    let finishCostCenters: () => void = () => undefined
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValue(
+      new Promise((resolve) => (finishCostCenters = () => resolve(pageOf([])))),
+    )
+    const options = useMovementFilterOptions()
+
+    const costCenters = options.loadCostCenters()
+    await options.loadPeriods()
+
+    expect(options.loading.value).toBe(true)
+    finishCostCenters()
+    await costCenters
+    expect(options.loading.value).toBe(false)
+    expect(financialClassificationsApi.findAll).not.toHaveBeenCalled()
   })
 
   it('loads every page of cost centers and classifications', async () => {

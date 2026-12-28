@@ -32,6 +32,7 @@ import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useMovementsStore } from '@/stores/movements'
+import { markHandled } from '@/utils/handledErrors'
 
 const props = defineProps<{ id: string }>()
 
@@ -39,10 +40,11 @@ const { t } = useI18n()
 const router = useRouter()
 const store = useInvoicesStore()
 const movements = useMovementsStore()
-const { purchases } = storeToRefs(store)
+const { purchases: loadedPurchases, purchasesInvoice } = storeToRefs(store)
 const { confirm } = useConfirmDialog()
 const { showSuccess } = useNotification()
 const { messages, run } = useServerErrors()
+const purchases = computed(() => (purchasesInvoice.value === props.id ? loadedPurchases.value : []))
 const purchaseFilters = useInvoicePurchaseFilters(purchases)
 
 const invoice = computed(() => (store.invoice?.id === props.id ? store.invoice : null))
@@ -55,8 +57,13 @@ const awaitingPurchases = computed(() => loadingPurchases.value && purchases.val
 async function load(id: string) {
   loadingPurchases.value = true
   try {
-    await store.findOne(id)
-    await store.findPurchases(id)
+    const purchasesLoaded = store.findPurchases(id)
+    purchasesLoaded.catch(markHandled)
+    const loaded = await store.findOne(id)
+    if (loaded.id !== id) {
+      return
+    }
+    await purchasesLoaded
   } finally {
     loadingPurchases.value = false
   }
@@ -67,7 +74,7 @@ const closing = useCloseInvoice(() => run(() => load(props.id)))
 watch(
   () => props.id,
   (id) => {
-    purchases.value = []
+    loadedPurchases.value = []
     return run(() => load(id))
   },
   { immediate: true },

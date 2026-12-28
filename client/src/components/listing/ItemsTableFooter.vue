@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { PAGE_SIZE_OPTIONS, type ItemsTablePageEvent } from '@/components/listing/itemsTable'
@@ -20,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useCompact } from '@/composables/useCompact'
 
 const props = defineProps<{
   totalElements: number
@@ -32,7 +32,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ pageChanged: [event: ItemsTablePageEvent] }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const firstRecord = computed(() =>
   props.totalElements === 0 ? 0 : props.currentPage * props.pageSize + 1,

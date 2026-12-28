@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ReserveCard from '@/components/dashboards/ReserveCard.vue'
 import { createTestPlugins } from '@/test/mounting'
 import type { OverviewCostOfLiving, OverviewReserve } from '@/types'
@@ -26,6 +26,15 @@ function render(props: Props = {}) {
 }
 
 describe('ReserveCard', () => {
+  it('translates its notes without vue-i18n warnings', () => {
+    const warn = vi.spyOn(console, 'warn')
+    render()
+    render({ reserve: { current: 100, months: 6, ideal: 2000 } })
+
+    expect(warn.mock.calls.join()).not.toContain('Not found parent scope')
+    warn.mockRestore()
+  })
+
   it('shows the four figures, with the months of the ideal reserve in its note', () => {
     const wrapper = render()
 

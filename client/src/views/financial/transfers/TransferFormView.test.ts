@@ -7,7 +7,6 @@ import SelectField from '@/components/forms/SelectField.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Select } from '@/components/ui/select'
 import { buttonWithText, mountView, pageOf, problem, settle } from '@/test/crud'
-import type { WalletBalanceView } from '@/types'
 import TransferFormView from '@/views/financial/transfers/TransferFormView.vue'
 
 vi.mock('@/api/transfers')
@@ -33,9 +32,12 @@ const initialBalances: Record<string, number> = { 'w-1': 1000, 'w-2': 50 }
 const balances: Record<string, number> = { ...initialBalances }
 
 function serve() {
-  vi.mocked(walletBalancesApi.findAll).mockResolvedValue(pageOf(wallets as never[]))
-  vi.mocked(walletBalancesApi.findById).mockImplementation((id) =>
-    Promise.resolve({ currentBalance: balances[id] } as WalletBalanceView),
+  vi.mocked(walletBalancesApi.findAll).mockImplementation(() =>
+    Promise.resolve(
+      pageOf(
+        wallets.map((wallet) => ({ ...wallet, currentBalance: balances[wallet.id] })) as never[],
+      ),
+    ),
   )
 }
 
@@ -137,43 +139,17 @@ describe('TransferFormView', () => {
     expect(router.currentRoute.value.name).toBe('transfers')
   })
 
-  it('does not bring back old balances from a read that finishes after transferring', async () => {
-    vi.mocked(transfersApi.create).mockResolvedValue('t-9')
-    const { wrapper } = await render()
-    await choose(wrapper, 0, 'w-1')
-    let finishDestinationRead: (balance: WalletBalanceView) => void = () => undefined
-    vi.mocked(walletBalancesApi.findById).mockImplementation((id) =>
-      id === 'w-2'
-        ? new Promise((resolve) => (finishDestinationRead = resolve))
-        : Promise.resolve({ currentBalance: balances[id] } as WalletBalanceView),
-    )
-    await choose(wrapper, 1, 'w-2')
-    await wrapper.find('[name="value"]').setValue('50000')
-    await submit(wrapper)
-    balances['w-1'] = 500
-
-    finishDestinationRead({ currentBalance: 50 } as WalletBalanceView)
-    await flushPromises()
-    await choose(wrapper, 0, 'w-1')
-
-    expect(wrapper.find('[data-side="from"]').text()).toMatch(
-      /Conta corrente[\s\S]*Saldo anterior\s*R\$\s500,00/,
-    )
-  })
-
-  it('reads the balance of the wallet of the link again when the origin was changed', async () => {
+  it('reads the wallets again when the origin of the link was changed', async () => {
     vi.mocked(transfersApi.create).mockResolvedValue('t-9')
     const { wrapper } = await render('/transfers/create?from=w-1')
     await choose(wrapper, 0, 'w-2')
     await choose(wrapper, 1, 'w-1')
     await wrapper.find('[name="value"]').setValue('1000')
-    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(2)
     balances['w-1'] = 1000
 
     await submit(wrapper)
 
-    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(3)
-    expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-1')
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
     expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-1')
     expect(wrapper.find('[data-side="from"]').text()).toMatch(
       /Conta corrente[\s\S]*Saldo anterior\s*R\$\s1\.000,00/,
@@ -192,19 +168,17 @@ describe('TransferFormView', () => {
     expect(router.currentRoute.value.name).toBe('transfers')
   })
 
-  it('goes back to the wallet of the link after transferring and reads its balance again', async () => {
+  it('goes back to the wallet of the link after transferring, with its new balance', async () => {
     vi.mocked(transfersApi.create).mockResolvedValue('t-9')
     const { wrapper } = await render('/transfers/create?from=w-1')
     await choose(wrapper, 1, 'w-2')
     await wrapper.find('[name="value"]').setValue('50000')
-    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(2)
     balances['w-1'] = 500
     balances['w-2'] = 550
 
     await submit(wrapper)
 
-    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(3)
-    expect(walletBalancesApi.findById).toHaveBeenLastCalledWith('w-1')
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(2)
     expect(selects(wrapper)[0]!.props('modelValue')).toBe('w-1')
     expect(wrapper.find('[data-side="from"]').text()).toMatch(
       /Conta corrente[\s\S]*Saldo anterior\s*R\$\s500,00/,
@@ -219,9 +193,9 @@ describe('TransferFormView', () => {
     await choose(wrapper, 0, 'w-1')
     await choose(wrapper, 1, 'w-2')
     await wrapper.find('[name="value"]').setValue('50000')
-    await submit(wrapper)
     balances['w-1'] = 500
     balances['w-2'] = 550
+    await submit(wrapper)
 
     await choose(wrapper, 0, 'w-1')
     await choose(wrapper, 1, 'w-2')
@@ -255,7 +229,6 @@ describe('TransferFormView', () => {
 
     expect(transfersApi.create).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Origem e destino precisam ser carteiras diferentes.')
-    expect(walletBalancesApi.findById).toHaveBeenCalledTimes(1)
   })
 
   it('starts from the wallet of the link when it is active', async () => {
@@ -375,5 +348,19 @@ describe('TransferFormView', () => {
     await flushPromises()
 
     expect(wrapper.exists()).toBe(true)
+  })
+
+  it('clears the form at once and shows no old balance while the new ones do not come', async () => {
+    vi.mocked(transfersApi.create).mockResolvedValue('t-9')
+    const { wrapper } = await render('/transfers/create?from=w-1')
+    await choose(wrapper, 1, 'w-2')
+    await wrapper.find('[name="value"]').setValue('50000')
+    vi.mocked(walletBalancesApi.findAll).mockReturnValue(new Promise(() => {}))
+
+    await submit(wrapper)
+
+    expect((wrapper.find('[name="value"]').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.text()).not.toContain('Alterações não salvas')
+    expect(wrapper.find('[data-side="from"]').text()).not.toContain('1.000,00')
   })
 })

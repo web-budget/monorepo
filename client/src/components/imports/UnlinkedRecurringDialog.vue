@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import ActionDialog from '@/components/common/ActionDialog.vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import type { ImportCandidateView } from '@/types'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 
 defineProps<{ open: boolean; items: ImportCandidateView[] }>()
 
@@ -14,7 +14,7 @@ const { t } = useI18n()
 function describe(item: ImportCandidateView): string {
   return [
     t('imports.draft.recurring.open'),
-    item.financialPeriod && periodMonth(item.financialPeriod.name),
+    item.financialPeriod && monthOf(item.financialPeriod.name),
   ]
     .filter(Boolean)
     .join(', ')

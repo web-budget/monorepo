@@ -271,4 +271,11 @@ describe('FinancialHomeView', () => {
 
     expect(financialPeriods.counts).toHaveBeenCalledTimes(1)
   })
+
+  it('counts the imports once for the total and the attention', async () => {
+    render()
+    await flushPromises()
+
+    expect(importsApi.counts).toHaveBeenCalledTimes(1)
+  })
 })

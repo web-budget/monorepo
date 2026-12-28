@@ -13,12 +13,12 @@ import ImportDestination from '@/components/imports/ImportDestination.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useTabChange } from '@/composables/useTabChange'
 import { IMPORT_FILTER_KEYS, sanitizeImportFilters, useImportsStore } from '@/stores/imports'
@@ -40,29 +40,22 @@ const router = useRouter()
 const store = useImportsStore()
 const { pageRequest, pageResponse, loading, filters, counts } = storeToRefs(store)
 
-const loadErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const activeCards = useActiveCards()
 const activeWallets = useActiveWallets()
 
 const periods = ref<FinancialPeriodListView[]>([])
-const loadFailed = ref(false)
-const initializing = ref(true)
 
-const { writeRoute } = useListFilters({
-  pageRequest,
-  initialStatus: 'READY',
-  statuses: ['READY'],
-  sortFields: ['name', 'period', 'createdOn'],
-  extra: { keys: IMPORT_FILTER_KEYS, values: filters, sanitize: sanitizeImportFilters },
-  onExternalChange: reload,
-})
-
-const ready = optionErrors.run(async () => {
-  const periodPage = await financialPeriodsApi.findAll({ status: 'ALL', size: OPTIONS_PAGE_SIZE })
+async function loadPeriods() {
+  const periodPage = await financialPeriodsApi.findAll({
+    status: 'ALL',
+    size: OPTIONS_PAGE_SIZE,
+    sort: 'startingAt,desc',
+  })
   periods.value = periodPage.content
-  await Promise.all([activeCards.load(), activeWallets.load()])
-})
+}
+
+void optionErrors.run(() => Promise.all([loadPeriods(), activeCards.load(), activeWallets.load()]))
 
 const listed = useTabChange(
   () => filters.value.status ?? '',
@@ -73,17 +66,34 @@ const listed = useTabChange(
 )
 
 async function loadCounts() {
-  await ready
   listed.markCounted()
   await store.loadCounts()
 }
 
-async function list() {
+const narrowed = computed(
+  () =>
+    Boolean(filters.value.destination) ||
+    Boolean(filters.value.period) ||
+    Boolean(pageRequest.value.filterText),
+)
+
+const { busy, listState, loadErrors, load, onPageChange, onTableSorted } = useListPage({
+  pageRequest,
+  pageResponse,
+  loading,
+  initialStatus: 'READY',
+  statuses: ['READY'],
+  sortFields: ['name', 'period', 'createdOn'],
+  extra: { keys: IMPORT_FILTER_KEYS, values: filters, sanitize: sanitizeImportFilters },
+  onExternalChange: reload,
+  fetch: store.findAll,
+  turn: list,
+  emptyState: () => (!narrowed.value && counts.value?.total === 0 ? 'empty' : 'no-result'),
+})
+
+function list(): Promise<void> {
   listed.markListed()
-  await ready
-  writeRoute()
-  loadFailed.value = !(await loadErrors.run(store.findAll))
-  initializing.value = false
+  return load()
 }
 
 function reload() {
@@ -112,23 +122,7 @@ const statusChoices = computed(() =>
 )
 const selectedStatuses = computed(() => importStatusesOf(filters.value.status ?? ''))
 
-const busy = computed(() => loading.value || initializing.value)
-const narrowed = computed(
-  () =>
-    Boolean(filters.value.destination) ||
-    Boolean(filters.value.period) ||
-    Boolean(pageRequest.value.filterText),
-)
 const dirty = computed(() => Object.values(filters.value).some((value) => value !== ''))
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  return !narrowed.value && counts.value?.total === 0 ? 'empty' : 'no-result'
-})
 
 const destinationChoices = computed(() => [
   ...activeCards.cards.value.map((card) => ({
@@ -228,18 +222,6 @@ function clearAll() {
   pageRequest.value.filterText = ''
   filters.value = {}
   return search()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
-  return list()
-}
-
-function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  return list()
 }
 
 function create() {

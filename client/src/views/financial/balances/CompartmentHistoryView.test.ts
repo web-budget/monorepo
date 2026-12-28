@@ -110,6 +110,14 @@ async function render(
 }
 
 describe('CompartmentHistoryView', () => {
+  it('translates the goal of the piggy bank without vue-i18n warnings', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    await render()
+
+    expect(warn.mock.calls.join()).not.toContain('Not found parent scope')
+    warn.mockRestore()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
@@ -313,6 +321,12 @@ describe('CompartmentHistoryView', () => {
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
       'O recurso solicitado não existe',
     )
+  })
+
+  it('asks for no history when the answer is of another piggy bank', async () => {
+    await render({ compartment: { ...trip, id: 'k-2' } })
+
+    expect(compartmentsApi.findMovements).not.toHaveBeenCalled()
   })
 
   it('freezes the actions of an inactive wallet', async () => {

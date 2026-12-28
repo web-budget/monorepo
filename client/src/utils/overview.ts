@@ -18,7 +18,6 @@ const LAST_YEAR = 9999
 const SPARSE_LABELS_AFTER = 18
 const SPARSE_LABELS_STEP = 3
 
-/** Short month name in the locale without the abbreviation dot: "ago", "set". */
 export function monthLabel(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'short' })
     .format(parseLocalDate(date))
@@ -36,7 +35,6 @@ export function hasMovement(period: OverviewPeriod): boolean {
   return period.revenues !== 0 || period.expenses !== 0
 }
 
-/** The cut the URL asks for: "all", a year between 1900 and 9999, or the current year. */
 export function cutOf(value: string, currentYear: number): OverviewCut {
   if (value === 'all') return 'all'
   const year = Number(value)
@@ -47,10 +45,6 @@ export function periodRange(startingAt: string, endingAt: string, locale: string
   return `${formatDayMonth(parseLocalDate(startingAt), locale)} – ${formatDayMonth(parseLocalDate(endingAt), locale)}`
 }
 
-/**
- * One slot per period, in the order they start, labelled with the name it was registered with.
- * Past eighteen periods only every third one is labelled, so the labels do not pile up.
- */
 export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot[] {
   const sparse = periods.length > SPARSE_LABELS_AFTER
   const ordered = [...periods].sort((first, second) =>
@@ -74,7 +68,6 @@ export function flowPeriods(periods: OverviewPeriod[], locale: string): FlowSlot
 const AXIS_INTERVALS = 4
 const NICE_STEPS = [1, 2, 2.5, 5, 10]
 
-/** A y axis of four equal intervals with round steps (0, 2.500, 5.000…), as the design draws it. */
 export function axisScale(largest: number): { step: number; max: number } {
   const raw = Math.max(largest, AXIS_INTERVALS) / AXIS_INTERVALS
   const magnitude = 10 ** Math.floor(Math.log10(raw))
@@ -89,10 +82,6 @@ export interface ResultScale {
 
 const NEGATIVE_ROOM = 0.14
 
-/**
- * The vertical range of the result by year chart: from the worst year (or zero) to the best (or
- * zero), with room under the bars when a year is negative so the value label fits.
- */
 export function resultScale(results: number[]): ResultScale {
   const highest = Math.max(0, ...results)
   const lowest = Math.min(0, ...results)
@@ -115,7 +104,6 @@ export function reserveMeterWidth(share: number): number {
   return Math.min(100, Math.max(0, share * 100))
 }
 
-/** The savings rate as the screen writes it: "25,0%", "−3,2%" when negative, "—" without revenues. */
 export function formatRate(rate: number | null, locale: string): string {
   if (rate === null) return '—'
   const text = new Intl.NumberFormat(locale, {

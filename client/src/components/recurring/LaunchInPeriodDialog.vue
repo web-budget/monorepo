@@ -18,13 +18,16 @@ import type {
   RecurringExtraLaunchForm,
   RecurringMovementView,
 } from '@/types'
+import { choicesOfPeriods } from '@/utils/choices'
 import { parseLocalDate } from '@/utils/localDate'
 import { nextOpenPeriod } from '@/utils/movements'
 import { extraLaunchInstallments, maxExtraLaunches } from '@/utils/recurringMovements'
+import { joinWords } from '@/utils/words'
 
 const props = defineProps<{
   recurringMovement: RecurringMovementView | null
   periods: FinancialPeriodListView[]
+  periodsLoaded: boolean
   loading: boolean
   messages: string[]
 }>()
@@ -46,14 +49,7 @@ const form = useForm({
   validationSchema: computed(() => launchInPeriodFormSchema(maximum.value)),
 })
 
-const periodChoices = computed(() =>
-  props.periods.map((period) => ({
-    value: period.id,
-    label: period.expired
-      ? `${period.name} · ${t('financial-period.status.expired-short')}`
-      : period.name,
-  })),
-)
+const periodChoices = computed(() => choicesOfPeriods(t, props.periods))
 
 const selectedPeriod = computed(() =>
   props.periods.find((period) => period.id === form.values.financialPeriod),
@@ -63,12 +59,6 @@ const quantity = computed(() => Number(form.values.quantity))
 const quantityValid = computed(
   () => Number.isInteger(quantity.value) && quantity.value >= 1 && quantity.value <= maximum.value,
 )
-
-function joinList(items: string[]) {
-  const leading = items.slice(0, -1).join(', ')
-  const last = items.slice(-1).join('')
-  return [leading, last].filter(Boolean).join(` ${t('recurrent-movement.launch-extra.and')} `)
-}
 
 const preview = computed(() => {
   const recurringMovement = props.recurringMovement
@@ -83,7 +73,7 @@ const preview = computed(() => {
     )
     return t('recurrent-movement.launch-extra.preview-installments', {
       name: recurringMovement.name,
-      installments: joinList(installments),
+      installments: joinWords(installments, t('recurrent-movement.launch-extra.and')),
       date,
     })
   }
@@ -130,7 +120,7 @@ const submit = form.handleSubmit((values) => {
     @close="emit('close')"
     @confirm="submit"
   >
-    <Alert v-if="periods.length === 0" variant="attention">
+    <Alert v-if="periodsLoaded && periods.length === 0" variant="attention">
       <AlertDescription>{{ $t('recurrent-movement.launch-extra.no-period') }}</AlertDescription>
     </Alert>
     <SelectField

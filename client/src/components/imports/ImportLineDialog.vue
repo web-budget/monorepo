@@ -12,8 +12,10 @@ import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useImportsStore } from '@/stores/imports'
+import { choicesOfCostCenters, choicesByName, choicesOfWallets } from '@/utils/choices'
 import type {
   ClassificationListView,
   CostCenterListView,
@@ -26,10 +28,9 @@ import type {
 } from '@/types'
 import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
 import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
-import { periodMonth } from '@/utils/invoices'
+import { monthOf } from '@/utils/periods'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 import { formatBare } from '@/utils/money'
-import { walletLabel } from '@/utils/walletLabel'
 
 const props = defineProps<{
   importId: string
@@ -94,18 +95,12 @@ const actionOptions = computed(() =>
     label: t(`imports.draft.actions.${value}`),
   })),
 )
-const costCenterOptions = computed(() =>
-  props.costCenters.map((item) => ({ value: item.id, label: item.fullName })),
-)
+const costCenterOptions = computed(() => choicesOfCostCenters(props.costCenters))
 const classificationOptions = computed(() => {
   const type = isIncoming(working.value!) ? 'INCOME' : 'EXPENSE'
-  return props.classifications
-    .filter((item) => item.type === type)
-    .map((item) => ({ value: item.id, label: item.name }))
+  return choicesByName(props.classifications.filter((item) => item.type === type))
 })
-const walletOptions = computed(() =>
-  props.wallets.map((item) => ({ value: item.id, label: walletLabel(item) })),
-)
+const walletOptions = computed(() => choicesOfWallets(props.wallets))
 const linkOptions = computed(() => {
   const own = working.value?.link
   const list =
@@ -136,7 +131,7 @@ function key(candidate: Pick<ImportCandidateView, 'kind' | 'id'>) {
 
 function describe(candidate: ImportCandidateView) {
   const period = candidate.financialPeriod
-  const other = period && period.id !== props.periodId ? ` · ${periodMonth(period.name)}` : ''
+  const other = period && period.id !== props.periodId ? ` · ${monthOf(period.name)}` : ''
   return `${candidate.name} · ${n(candidate.value, 'currency')}${other}`
 }
 
@@ -153,13 +148,19 @@ function fill(line: ImportLineView) {
   setFieldValue('duration', line.installments ? 'installments' : 'open-ended')
 }
 
+const loadLatestCandidates = usePending().latestOnly()
+
 async function loadCandidates() {
   candidates.value = []
-  if (linking.value || action.value === 'COMPARTMENT') {
-    await errors.run(async () => {
-      candidates.value = await store.candidates(props.importId, working.value!.id)
-    })
-  }
+  const wanted = linking.value || action.value === 'COMPARTMENT'
+  await errors.run(() =>
+    loadLatestCandidates(
+      async () => (wanted ? await store.candidates(props.importId, working.value!.id) : []),
+      (found) => {
+        candidates.value = found
+      },
+    ),
+  )
 }
 
 watch(

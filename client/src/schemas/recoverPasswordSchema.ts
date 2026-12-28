@@ -15,5 +15,3 @@ export const recoverPasswordSchema = z
   })
 
 export const recoverPasswordFormSchema = toTypedSchema(recoverPasswordSchema)
-
-export type RecoverPasswordFormValues = z.infer<typeof recoverPasswordSchema>

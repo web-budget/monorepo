@@ -15,13 +15,14 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useConditionalFields } from '@/composables/useConditionalFields'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { createPaymentSchema, PAYMENT_METHODS, toPaymentForm } from '@/schemas/movementSchema'
+import { choicesOfCards, choicesOfWallets } from '@/utils/choices'
 import type { CardListView, MovementType, PaymentForm, WalletListView } from '@/types'
-import { cardLabel } from '@/utils/invoices'
 import { formatLocalDate } from '@/utils/localDate'
 import { movementValueForPayment } from '@/utils/paymentAmounts'
-import { walletLabel } from '@/utils/walletLabel'
+import { monthOf } from '@/utils/periods'
 
 interface PayableMovement {
   id: string
@@ -75,6 +76,7 @@ const form = useForm({
 })
 
 const balance = ref<number | null>(null)
+const loadBalance = usePending().latestOnly()
 
 const onCard = computed(() => form.values.via === 'CARD')
 const cardAllowed = computed(
@@ -89,16 +91,12 @@ const methodOptions = computed(() =>
 )
 const selectedCard = computed(() => props.cards.find((card) => card.id === form.values.card))
 const invoiceLabel = computed(() => {
-  const month = (props.movement?.financialPeriod?.name ?? '').split(' de ')[0]
+  const month = monthOf(props.movement?.financialPeriod?.name)
   return `${selectedCard.value?.name ?? ''}, ${month}`
 })
-const cardOptions = computed(() =>
-  props.cards.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardOptions = computed(() => choicesOfCards(props.cards))
 const receiving = computed(() => props.movement?.type === 'INCOME')
-const walletOptions = computed(() =>
-  props.wallets.map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
-)
+const walletOptions = computed(() => choicesOfWallets(props.wallets))
 const discount = computed(() => Number(form.values.discount))
 const amount = computed(() =>
   estimated.value
@@ -135,12 +133,14 @@ watch(
   () => [form.values.wallet, props.movement] as const,
   async ([walletId, movement]) => {
     balance.value = null
-    balanceErrors.clear()
-    if (movement && walletId) {
-      await balanceErrors.run(async () => {
-        balance.value = await props.balanceOf(walletId)
-      })
-    }
+    await balanceErrors.run(() =>
+      loadBalance(
+        async () => (movement && walletId ? await props.balanceOf(walletId) : null),
+        (found) => {
+          balance.value = found
+        },
+      ),
+    )
   },
 )
 

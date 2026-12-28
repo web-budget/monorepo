@@ -31,12 +31,12 @@ import { useServerErrors } from '@/composables/useServerErrors'
 import { importSchema, toImportFormData, type ImportFormValues } from '@/schemas/importSchema'
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { useImportsStore } from '@/stores/imports'
+import { choicesOfCards, choicesOfPeriods, choicesOfWallets } from '@/utils/choices'
 import type { ImportTarget } from '@/types'
 import { destinationName, fileSize } from '@/utils/imports'
 import { cardLabel } from '@/utils/invoices'
 import { defaultPeriod } from '@/utils/movements'
 import { queryValue } from '@/utils/queryValue'
-import { walletLabel } from '@/utils/walletLabel'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -77,20 +77,11 @@ const kinds = [
   { value: 'WALLET', label: 'imports.form.kind.wallet', icon: Wallet },
 ]
 
-const cardChoices = computed(() =>
-  activeCards.cards.value.map((card) => ({ value: card.id, label: cardLabel(card) })),
-)
+const cardChoices = computed(() => choicesOfCards(activeCards.cards.value))
 const walletChoices = computed(() =>
-  activeWallets.wallets.value
-    .filter((wallet) => wallet.type !== 'PERSONAL')
-    .map((wallet) => ({ value: wallet.id, label: walletLabel(wallet) })),
+  choicesOfWallets(activeWallets.wallets.value.filter((wallet) => wallet.type !== 'PERSONAL')),
 )
-const periodChoices = computed(() =>
-  openPeriods.periods.value.map((period) => ({
-    value: period.id,
-    label: period.expired ? t('imports.form.expired', { name: period.name }) : period.name,
-  })),
-)
+const periodChoices = computed(() => choicesOfPeriods(t, openPeriods.periods.value))
 const alertCard = computed(() =>
   cardLabel(activeCards.cards.value.find((candidate) => candidate.id === card.value)!),
 )

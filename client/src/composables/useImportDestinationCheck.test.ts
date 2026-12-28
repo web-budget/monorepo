@@ -59,6 +59,19 @@ describe('useImportDestinationCheck', () => {
     expect(check.draft.value?.id).toBe('d-1')
   })
 
+  it('clears the alerts when the destination cannot be checked', async () => {
+    vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([]))
+    const { check, destination } = setup('CARD', 'c-1', '', 'p-1')
+    await flushPromises()
+    vi.mocked(importsApi.findAll).mockRejectedValue(new Error('offline'))
+
+    destination.financialPeriod.value = 'p-2'
+    await flushPromises()
+
+    expect(check.withoutOpenInvoice.value).toBe(false)
+    expect(check.draft.value).toBeNull()
+  })
+
   it('does not look at the invoice for a wallet', async () => {
     const { check, destination } = setup('WALLET', 'c-1', 'w-1', 'p-1')
     await flushPromises()

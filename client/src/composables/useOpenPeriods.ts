@@ -6,6 +6,7 @@ const PERIODS_PAGE_SIZE = 100
 
 export function useOpenPeriods() {
   const periods = ref<FinancialPeriodListView[]>([])
+  const loaded = ref(false)
 
   async function load() {
     const page = await financialPeriodsApi.findAll({
@@ -14,7 +15,8 @@ export function useOpenPeriods() {
       sort: 'startingAt,desc',
     })
     periods.value = page.content
+    loaded.value = true
   }
 
-  return { periods, load }
+  return { periods, loaded, load }
 }

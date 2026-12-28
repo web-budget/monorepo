@@ -17,10 +17,6 @@ export function budgetTabOf(value: string): BudgetTab {
   return value === 'income' ? 'income' : 'expense'
 }
 
-/**
- * The cost centers as the tree the screen shows, depth first. A row stays when it has a budget,
- * use or suggestion in the tab, or when a descendant does.
- */
 export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow[] {
   const byParent = new Map<string | null, PeriodBudgetLine[]>()
   for (const line of lines) {

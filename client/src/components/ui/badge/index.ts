@@ -19,6 +19,7 @@ export const badgeVariants = cva(
         highlight: 'bg-highlight text-highlight-foreground',
         blocked:
           'bg-expense-muted text-expense before:size-1.5 before:rounded-full before:bg-current before:content-[""]',
+        tag: 'border-border font-sans text-muted-foreground',
         outline:
           'border-border font-mono text-[11px] text-muted-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
       },

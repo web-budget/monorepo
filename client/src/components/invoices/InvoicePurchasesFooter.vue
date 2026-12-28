@@ -22,6 +22,7 @@ defineProps<{
         keypath="credit-card-invoice.detail.shown-of-total"
         :plural="total"
         tag="span"
+        scope="global"
       >
         <template #shown>
           <b class="text-foreground font-medium">{{ shown }}</b>

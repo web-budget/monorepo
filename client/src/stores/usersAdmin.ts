@@ -18,10 +18,15 @@ export const useUsersAdminStore = defineStore('usersAdmin', () => {
   )
   const roles = ref<string[]>([])
 
-  function findRoles(): Promise<void> {
-    return resource.track(async () => {
-      roles.value = await rolesApi.findAll()
-    })
+  const loadRoles = resource.latest()
+
+  async function findRoles(): Promise<void> {
+    await loadRoles(
+      () => rolesApi.findAll(),
+      (found) => {
+        roles.value = found
+      },
+    )
   }
 
   function updatePassword(id: string, form: UserPasswordForm): Promise<void> {

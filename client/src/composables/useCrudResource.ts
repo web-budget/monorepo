@@ -1,4 +1,5 @@
-import { computed, ref, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
+import { usePending } from '@/composables/usePending'
 import type { PagedResponse, PageQuery } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
 import { toStatusCounts, type StatusCounts } from '@/utils/statusCounts'
@@ -25,23 +26,18 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
   const pageRequest = ref(initialPageRequest()) as Ref<PageRequest<S>>
   const pageResponse = ref(createPageResponse<L>()) as Ref<PageResponse<L>>
   const current = ref(null) as Ref<V | null>
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const pending = usePending()
+  const { loading, track, write } = pending
+  const loadPage = pending.latest()
+  const loadRecord = pending.latest()
 
-  async function track<T>(operation: () => Promise<T>): Promise<T> {
-    pending.value++
-    try {
-      return await operation()
-    } finally {
-      pending.value--
-    }
-  }
-
-  function findAll(): Promise<void> {
-    return track(async () => {
-      const { content, page } = await api.findAll(toPageQuery(pageRequest.value))
-      pageResponse.value = { content, ...page }
-    })
+  async function findAll(): Promise<void> {
+    await loadPage(
+      () => api.findAll(toPageQuery(pageRequest.value)),
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
   }
 
   async function counts(keepSearch = false): Promise<StatusCounts<S> | null> {
@@ -55,11 +51,13 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
   }
 
   function findOne(id: string): Promise<V> {
-    return track(async () => {
-      current.value = null
-      current.value = await api.findById(id)
-      return current.value
-    })
+    current.value = null
+    return loadRecord(
+      () => api.findById(id),
+      (found) => {
+        current.value = found
+      },
+    )
   }
 
   function create(form: C): Promise<string> {
@@ -67,27 +65,32 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
   }
 
   function update(id: string, form: U): Promise<V> {
-    return track(async () => {
-      current.value = await api.update(id, form)
-      return current.value
-    })
+    return write(
+      () => api.update(id, form),
+      (updated) => {
+        current.value = updated
+      },
+    )
   }
 
-  function remove(id: string): Promise<void> {
-    return track(async () => {
-      await api.remove(id)
-      const remaining = pageResponse.value.content.filter((row) => row.id !== id)
-      const removed = pageResponse.value.content.length - remaining.length
-      pageResponse.value = {
-        ...pageResponse.value,
-        content: remaining,
-        totalElements: pageResponse.value.totalElements - removed,
-      }
-      current.value = null
-    })
+  async function remove(id: string): Promise<void> {
+    await write(
+      () => api.remove(id),
+      () => {
+        const remaining = pageResponse.value.content.filter((row) => row.id !== id)
+        const removed = pageResponse.value.content.length - remaining.length
+        pageResponse.value = {
+          ...pageResponse.value,
+          content: remaining,
+          totalElements: pageResponse.value.totalElements - removed,
+        }
+        current.value = null
+      },
+    )
   }
 
   function reset() {
+    pending.discard()
     pageRequest.value = initialPageRequest()
     pageResponse.value = createPageResponse<L>()
     current.value = null
@@ -99,6 +102,9 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
     current,
     loading,
     track,
+    write,
+    latest: pending.latest,
+    latestOnly: pending.latestOnly,
     findAll,
     counts,
     findOne,

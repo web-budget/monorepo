@@ -1,38 +1,33 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { usePending } from '@/composables/usePending'
 import { mailSettingsApi } from '@/api/mailSettings'
 import type { MailSettingsForm, MailSettingsView } from '@/types'
 
 export const useMailSettingsStore = defineStore('mailSettings', () => {
   const settings = ref<MailSettingsView | null>(null)
-  const loading = ref(false)
+  const { loading, write, latest, discard } = usePending()
+  const load = latest()
 
-  async function track(operation: () => Promise<MailSettingsView>) {
-    loading.value = true
-    try {
-      const result = await operation()
-      settings.value = result
-      return result
-    } finally {
-      loading.value = false
-    }
+  function keep(found: MailSettingsView) {
+    settings.value = found
   }
 
   function find() {
-    return track(() => mailSettingsApi.find())
+    return load(() => mailSettingsApi.find(), keep)
   }
 
   function update(form: MailSettingsForm) {
-    return track(() => mailSettingsApi.update(form))
+    return write(() => mailSettingsApi.update(form), keep)
   }
 
   function updateEnabled(enabled: boolean) {
-    return track(() => mailSettingsApi.updateEnabled(enabled))
+    return write(() => mailSettingsApi.updateEnabled(enabled), keep)
   }
 
   function reset() {
+    discard()
     settings.value = null
-    loading.value = false
   }
 
   return { settings, loading, find, update, updateEnabled, reset }

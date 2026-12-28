@@ -19,7 +19,8 @@ const key = computed(() => {
     <Lock />{{ $t('financial-period.status.closed') }}
   </Badge>
   <Badge v-else-if="key === 'expired'" variant="highlight">
-    <Clock />{{ $t('financial-period.status.expired') }}
+    <Clock />{{ $t('financial-period.status.open') }} ·
+    {{ $t('financial-period.status.expired') }}
   </Badge>
   <Badge v-else variant="approved">{{ $t('financial-period.status.open') }}</Badge>
 </template>

@@ -120,10 +120,7 @@ const suggestedPeriods = computed(() =>
         required
       />
     </FormSection>
-    <FormSection
-      :title="$t('financial-period.sections.goals')"
-      :description="$t('financial-period.sections.goals-help')"
-    >
+    <FormSection :title="$t('financial-period.sections.goals')">
       <MoneyField name="revenuesGoal" :label="$t('financial-period.form.revenues-goal')" />
       <MoneyField name="expensesGoal" :label="$t('financial-period.form.expenses-goal')" />
       <p

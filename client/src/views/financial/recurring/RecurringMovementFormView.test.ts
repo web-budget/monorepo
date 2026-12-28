@@ -126,7 +126,6 @@ describe('RecurringMovementFormView', () => {
       'Repetição',
       'Lançamento',
     ])
-    expect(wrapper.text()).toContain('O recorrente termina sozinho depois da última parcela.')
     expect(wrapper.text()).toContain('Vence no último dia do período.')
     expect(wrapper.text()).not.toContain('Cartão sugerido')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Criar')
@@ -411,5 +410,11 @@ describe('RecurringMovementFormView', () => {
       costCenter: 'cc-1',
       card: null,
     })
+  })
+
+  it('asks for no period, which the form does not have', async () => {
+    await render()
+
+    expect(financialPeriodsApi.findAll).not.toHaveBeenCalled()
   })
 })

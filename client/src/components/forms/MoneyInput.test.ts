@@ -33,16 +33,6 @@ describe('MoneyInput', () => {
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('123,45')
   })
 
-  it('is dimmed and locked when disabled', () => {
-    const wrapper = mount(MoneyInput, {
-      props: { modelValue: 10, label: 'Valor', disabled: true },
-      global: { plugins: createTestPlugins().plugins },
-    })
-
-    expect(wrapper.find('input').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('[data-slot="input-group"]').classes()).toContain('opacity-50')
-  })
-
   it('does not pass the click on to the row around it', async () => {
     const onRowClick = vi.fn<() => void>()
     const wrapper = mount(

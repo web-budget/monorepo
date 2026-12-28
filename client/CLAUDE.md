@@ -105,6 +105,7 @@ Há um store por assunto. Um store novo de CRUD usa o `useCrudResource` em vez d
 - **Carregamento sob demanda:** cada store é carregado pela view ou pelo componente que precisa dele, no `onMounted`. Cargas em paralelo numa mesma tela usam `Promise.all`.
 - **Atualização pessimista:** toda mutação espera a resposta da API antes de mudar o estado do store. Não há atualização otimista nem rollback.
 - **Ações devolvem promessas e propagam o `ApiError`.** Não há os callbacks `onSuccess`/`onError` da v4: quem chama usa `await` e `try`/`catch`.
+- **Vale a última:** todo carregamento ou escrita de estado passa pelo `usePending` (`composables/usePending.ts`): `latest()` para a carga (só o pedido mais recente grava, e o ultrapassado recebe o resultado dele), `write` para a mutação e `discard()` no `reset()`, que invalida o que está em voo. Uma carga fora de store (saldo, opções de um diálogo) usa o `latestOnly()`. Quem encadeia cargas confere que o registro devolvido é o que pediu. Código novo não escreve contador nem `track` à mão.
 - **`reset()` no fim da sessão:** todo store que guarda dado do usuário tem um `reset()`, e o `stores/resetUserStores.ts` chama todos eles, em toda saída de sessão e no `login()`: nenhum usuário começa vendo o que o anterior carregou. Um store novo com dado do usuário ganha um `reset()` e uma linha lá.
 
 ### Composables e utils
@@ -118,6 +119,8 @@ Antes de escrever um utilitário, procure em `src/composables/` e `src/utils/`. 
 - Busca em lista no client usa `utils/comboboxSearch.ts`, que ignora maiúsculas e acentos.
 - Schemas e telas de senha usam `utils/passwordRules.ts`, que inclui o limite de 72 bytes do server.
 - Pagamento e desconto seguem o `utils/paymentAmounts.ts` (um deriva do outro, nunca abaixo de zero). No movimento estimado os dois campos são independentes e o valor do movimento é a soma deles.
+- O corte do celular (768px) é o `useCompact()`, nunca um `useMediaQuery` com a largura à mão.
+- As opções `{ value, label }` de centro de custo, carteira, cartão, período e registro com nome vêm de `utils/choices.ts`; só um rótulo próprio da tela é montado nela.
 - O `cn` é o de `@/lib/utils`.
 
 ### Componentes
@@ -132,7 +135,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 - **`ItemsTable`** é a tabela das listas de registros, com cartões no celular. Uma tabela com título usa a prop `title`, que monta o cabeçalho dentro do próprio cartão: nunca um `h2` solto nem um `SectionCard` em volta. Nenhuma coluna pode ter o campo `actions`, que colidiria com o slot de cabeçalho. Paginação só no client usa o `useClientPagination`, e só uma lista curta de tamanho fixo esconde o seletor de linhas (`hide-page-size`).
 - **`SearchControls`** é a barra padrão: **toda lista nova o usa**. As abas de situação começam pela mais usada e terminam em Todos/Todas; a busca só dispara com Enter ou com a lupa, nunca a cada tecla; a view passa `dirty` quando um filtro dela sai do padrão e volta os filtros extras no `reset`. **A ação principal ("Criar") não fica aqui:** vai no `PageHeader`. Quem precisa só da busca usa o `SearchField`.
 - **`BarFilter`** é o filtro da barra (`''` é "todos"; com `multiple`, `[]` é "todas").
-- **Filtros avançados** são o `AdvancedFiltersButton` com o `AdvancedFiltersSheet`, que trabalha numa cópia: só o botão principal aplica.
+- **Filtros avançados** são o `AdvancedFiltersButton` com o `AdvancedFiltersSheet`, que trabalha numa cópia: só o botão principal aplica. O `useAdvancedFilters` aplica, conta, tira e limpa esses filtros.
 - **`ContextSelect`** (slot `context` do `PageHeader`) é todo seletor de período ou ano de uma tela. Não é filtro: não vai para a gaveta, não conta no botão "Filtros avançados" e o Limpar não o muda.
 - **Menu "…" da linha:** um menu novo é montado sobre o `RowActionsMenu`, nunca sobre um `DropdownMenu` próprio, com a ação destrutiva no slot `danger`. O de Editar e Excluir é o `ActionButtons`.
 - **`ListState`** é **todo vazio de página** (vazio, sem resultado e erro), e **`ListStateCompact`** é todo vazio de dentro de um cartão. Nunca monte um vazio à mão.
@@ -143,8 +146,8 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 - **`StatementSummary`**, com `StatementRow` e `StatementGroup`, é a única aparência para o efeito de uma ação.
 - **`PageContainer`** empilha os blocos da página (as listas passam `gap-6`). **Os filhos podem encolher:** todo bloco que agrupa conteúdo de largura variável faz o mesmo (`grid grid-cols-1 … *:min-w-0`), senão a grade cresce até a largura mínima do que tem dentro e empurra a página para o lado; a rolagem horizontal fica só dentro da tabela.
 - **`PageHeader`** leva no máximo uma ação primária; as secundárias vão em botão de contorno ou no menu. Só a lista leva descrição; o detalhe mostra o nome e a situação.
-- **`SectionCard`** é o único cartão com título: nunca um `Card` com cabeçalho à mão.
-- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`).
+- **`SectionCard`** é o único cartão com título: nunca um `Card` com cabeçalho à mão. As exceções são as que o design desenhou sem o cabeçalho com linha: o resumo de subtotais da fatura (título de 15px com as abas ao lado) e os painéis laterais de resumo com rótulo pequeno em caixa alta (o checklist do Encerramento e a conta no formulário de usuário).
+- **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`). Com o menu lateral aberto sobram cerca de 700px a 1024px: uma linha de 4 ou mais valores usa `md:grid-cols-2 xl:grid-cols-<N>`, e o valor encolhe pela largura do próprio cartão (`@container`), nunca pela da janela.
 - **`CurrencyDisplay`** mostra todo valor em dinheiro, com `tone` para o que nunca é negativo e `:signed="valor < 0"` para o que pode ser (veja a [regra do sinal](#regras-de-tela)).
 
 **Formulário e detalhe** têm a mesma ordem de blocos: Situação (só na edição), depois o que identifica o registro, depois o que depende do tipo e por fim valores e metas.
@@ -155,7 +158,7 @@ Os componentes se organizam pelo papel, não pela view que primeiro precisou del
 
 O `App.vue` monta uma vez só o `Toaster`, o `ConfirmDialog` e o `AccountDialog`; não monte outro.
 
-As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
+As seções do menu ficam num registro só, `components/layout/sections.ts`, lido pela barra superior, pelos menus e pelas capas dos módulos. **Um ícone só por item no menu inteiro:** um item novo escolhe um ícone que ainda não está lá. Toda tela privada tem o menu lateral, e a marca fica nele, não na `TopBar`. Abaixo de 1024px (`SIDEBAR_MOBILE_BREAKPOINT`) a navegação é a do celular: o menu fica na gaveta e a barra superior mostra só a seção atual. As classes da casca (`TopBar`, `UserMenu`, `Sidebar`) usam `lg:`; o conteúdo das telas continua separando celular de desktop em 768px. A versão do app vem de `utils/appVersion.ts` e nunca é escrita à mão.
 
 **A raiz `/` (rota `start`) não tem tela.** O registro existe só para a raiz não cair na rota coringa pública, e o `authGuard` redireciona depois de restaurar a sessão. Não use `redirect` no registro: ele resolve antes dos guards. O destino padrão do login, do "Ir para home" e da marca é essa rota.
 
@@ -178,7 +181,7 @@ Toasts saem pelo `useNotification()`. **Eles aparecem no topo, centralizados, no
 
 O `plugins/apiErrorHandler.ts` mostra o toast de todo `ApiError`, menos o que uma tela já mostra no alerta do topo (marcado com `markHandled`), e cuida da sessão nos 401 e 403. Os erros que as telas de conta mostram no próprio alerta (as recusas do login e os 429 `too_many_*`) estão listados nele para passar; um código novo desses entra na lista. Uma chamada `silent` não passa por nada disso.
 
-Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval`, `confirmDiscard` e `confirmDelete`), que resolve uma promessa com `true` ou `false`.
+Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval` e `confirmDiscard`), que resolve uma promessa com `true` ou `false`.
 
 **Erro de uma ação feita num diálogo aparece no próprio diálogo**, num `ServerErrorAlert` no topo do corpo (prop `messages`): o diálogo continua aberto, a página não mostra esse erro, não há toast e abrir o diálogo de novo o limpa. Cada diálogo com ação tem o seu próprio `useServerErrors`, separado do da página; um diálogo que carrega dados ao abrir soma o erro da carga ao da ação. Lacuna conhecida: os diálogos do `useConfirmDialog` fecham antes de a ação rodar e mostram o erro na página.
 
@@ -196,6 +199,7 @@ As mensagens de validação não ficam no esquema: o `schemas/zodErrorMap.ts` as
 
 - `MoneyField` e `DateInput` entregam ao formulário um número e uma data ISO `yyyy-mm-dd` (ou vazio), sem passar pelo UTC. O calendário do `DateInput` abre só pelo botão, nunca no clique nem no foco.
 - `ComboboxField` e `FilterCombobox` são cascas sobre o `ComboboxPicker` (`components/forms/`); o trecho achado na busca é destacado em `font-semibold`, nunca com o marca-texto.
+- O contador de caracteres é a prop `counter` do `InputField` (`below` ou `beside`), junto com o `maxlength`; no `multiline` o `maxlength` só limita a digitação com `hard-limit`.
 
 **Validação.** O `InputField` valida ao sair do campo e, depois do primeiro erro, a cada mudança; o `SelectField` valida ao escolher. O texto abaixo do campo é só da validação do próprio campo, e o `FormItem` cresce para baixo sem desalinhar a linha. Ao enviar com erro, o foco vai para o primeiro campo inválido.
 
@@ -207,9 +211,10 @@ Toda tela de cadastro e de administração segue o mesmo desenho; para uma tela 
 
 O `entity` que as telas passam aos composables é o prefixo do i18n da entidade, e as chaves pedidas seguem sempre o mesmo formato (`<entidade>.list.*`, `.remove.*`, `.toast.*`, `.sections.*` e `.form.*`): copie o bloco de uma entidade existente.
 
-- **Lista:** `PageContainer` > `PageHeader` (título, descrição e o "Criar") > `SearchControls` > `ServerErrorAlert` (só para erro de remoção) > `ListState` ou `ItemsTable`, com o `useCrudList`. O `listState` e o `busy` dele decidem o que aparece, **para o vazio não piscar antes de a carga terminar**, e toda lista mostra as contagens das abas. As contagens saem num pedido só (`GET <lista>/counts`), em paralelo com a lista, na abertura, na busca, na troca de filtro, na mudança externa da URL e depois de uma ação; paginar, ordenar e trocar de aba não recontam (uma lista fora do `useCrudList` usa o `useTabChange`). O estado vive na URL (veja [Filtros na URL](#filtros-na-url)).
+- **Lista:** `PageContainer` > `PageHeader` (título, descrição e o "Criar") > `SearchControls` > `ServerErrorAlert` (só para erro de remoção) > `ListState` ou `ItemsTable`, com o `useCrudList`. O `listState` e o `busy` dele decidem o que aparece, **para o vazio não piscar antes de a carga terminar**, e toda lista mostra as contagens das abas. As contagens saem num pedido só (`GET <lista>/counts`), em paralelo com a lista, na abertura, na busca, na troca de filtro, na mudança externa da URL e depois de uma ação; paginar, ordenar e trocar de aba não recontam (uma lista fora do `useCrudList` usa o `useTabChange` sobre o `useListPage`). O estado vive na URL (veja [Filtros na URL](#filtros-na-url)).
 - **Formulário:** `FormCard` com um `FormSection` por seção. Na edição, o primeiro bloco é o `StatusSection` (na criação não aparece, porque todo registro nasce ativo); os outros booleanos usam o `StatusToggle`. O que desabilita os campos enquanto carrega é o `loadingRecord`, não o `loading` do store, que a busca de um seletor também acende.
 - **`useCrudForm`:** **criar em sequência:** depois de criar, a tela fica no formulário de criação, limpo, com o foco no primeiro campo e o toast, sem navegar para o detalhe. Uma tela de criação própria segue a mesma regra; a exceção precisa ser decidida pelo usuário. Depois de **editar**, a tela vai para o detalhe com `detailAfterUpdate`. Sair com alterações abre "Sair sem salvar?" (`useDiscardGuard`); rotas públicas passam sem pergunta, para o fim de sessão e o 403 não ficarem presos no diálogo, e recarregar ou fechar a aba não é guardado. O que depende de uma carga (período, carteira, cartão) vem do `createDefaults`, que roda de novo depois de criar.
+- **Tela de configuração** (um registro só, sem lista): o `useConfigurationForm` carrega, envia, descarta e guarda a saída.
 - **Todo campo atrás de um `v-if` passa `keepValuesOnUnmount: true` ao `useForm` e entra num grupo do `useConditionalFields(form, [{ fields, visible }])`:** o vee-validate apaga o valor de um campo que desmonta, e sem o composable os padrões se perdem. Com ele, esconder o campo descarta o que foi digitado e mostrá-lo de novo traz o valor inicial do último `resetForm`.
 - **Erro do servidor:** toda chamada da tela passa pelo `useServerErrors().run()`, que manda as mensagens para o `ServerErrorAlert` e marca o erro como tratado, **então não há toast**. Um erro sobre um campo também marca o campo, sem repetir o texto embaixo.
 - **Detalhe:** `DetailCard` (Excluir em contorno e Editar no cabeçalho; `readonly` tira os dois), `useCrudDetail` e um `DetailSection` por seção do formulário. Não há botão Voltar, salvo no estado de erro: o caminho de volta é o breadcrumb.
@@ -224,7 +229,7 @@ Os parâmetros são `filter`, `status`, `page` (**começando em 1**; o `pageRequ
 
 - **`utils/listQuery.ts`** lê e escreve a query; um valor inválido cai no padrão, sem erro e sem quebrar a tela.
 - **`composables/useListFilters.ts`** liga isso à rota: **a URL sobrescreve o `pageRequest`**, porque o store sobrevive entre telas. Ele grava com `router.replace`, nunca `push`, e segue a URL quando ela muda por fora.
-- **O `useCrudList` já usa os dois** e recebe `sortFields` (os `sortable` das colunas, mais `active` quando a coluna Situação existe): sem a lista, uma URL poderia mandar o server ordenar por um campo que ele recusa.
+- **O `useListPage` é a base das listas** (carga, estado, página, ordem e erro, sobre o `useListFilters`), e o `useCrudList` fica sobre ele, com o `useTabChange`; uma lista sem criar, editar e excluir usa o `useListPage`. Os dois recebem `sortFields` (os `sortable` das colunas, mais `active` quando a coluna Situação existe): sem a lista, uma URL poderia mandar o server ordenar por um campo que ele recusa.
 - **Parâmetros extras** vão em `extra` (`keys`, `values` e, se for o caso, `sanitize`) e seguem a mesma regra. Os nomes dos parâmetros são os do client, em inglês, nunca os do mock.
 - **Uma tela de filtros que não é lista de cadastro** usa o `useListFilters` direto ou o mesmo desenho (ler com validação, gravar com `replace`, seguir a URL).
 
@@ -304,4 +309,4 @@ O estilo é o **Caderno verde**, sobre o Tailwind 4, sem arquivo de configuraç�
 - **Use os tokens, não cores fixas.** Não use `text-white`, `bg-black/…` nem as cores do Tailwind (`emerald-600`): o texto sobre `destructive` é `text-destructive-foreground`, o fundo do diálogo é o `--popover`, e o status vem das variantes do `Badge`. As exceções de propósito são o `GoogleMark`, com as cores da marca do Google, e o `bg-white` do QR code do TOTP, que precisa de fundo claro para ser lido.
 - **O tema escuro é a classe `dark` no `<html>`**, aplicada pelo store `appearance` (`light`, `dark` ou `system`, o padrão).
 - **Componente novo do shadcn-vue:** a CLI só acha o alias `@/*` com um `compilerOptions.paths` no `tsconfig.json` da raiz, que aqui só tem referências. Acrescente-o à mão antes do comando, rode `pnpm dlx shadcn-vue@latest add <componente>` e **desfaça o `tsconfig.json`** depois. Confira o resultado: a CLI importa o `cn` de um pacote `cn` e os ícones do `@lucide/vue` (troque por `@/lib/utils` e `lucide-vue-next` e tire os dois do `package.json`), e o código gerado vem com aspas duplas (rode o Prettier nele).
-- **Gráficos:** `chart.js` e `vue-chartjs`; um gráfico registra só os componentes do Chart.js que usa e lê as cores dos tokens.
+- **Gráficos:** `chart.js` e `vue-chartjs`; um gráfico registra só os componentes do Chart.js que usa e lê as cores dos tokens pelo `useChartTheme`, que também dá o formatador de inteiros.

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, Search } from 'lucide-vue-next'
 import { computed } from 'vue'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import PurchaseInstallmentBadge from '@/components/invoices/PurchaseInstallmentBadge.vue'
+import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableHead, TableRow } from '@/components/ui/table'
+import { useCompact } from '@/composables/useCompact'
 import type { CardPurchaseListView } from '@/types'
 import { purchaseDisplayName } from '@/utils/invoices'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
@@ -24,7 +25,7 @@ const emit = defineEmits<{
   clear: []
 }>()
 
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 
 const remainingDimension = computed<PurchaseDimension>(() =>
   props.dimension === 'costCenter' ? 'classification' : 'costCenter',
@@ -40,24 +41,21 @@ function isOpen(group: PurchaseGroup) {
 </script>
 
 <template>
-  <div
+  <ListStateCompact
     v-if="groups.length === 0"
-    class="grid justify-items-center gap-2 px-6 py-12 text-center"
     data-slot="no-result"
+    :icon="Search"
+    :title="$t('credit-card-invoice.detail.no-result')"
+    :message="
+      searchText
+        ? $t('credit-card-invoice.detail.no-result-query', { query: searchText })
+        : $t('credit-card-invoice.detail.no-result-filters')
+    "
   >
-    <Search class="text-muted-foreground size-6" />
-    <p class="font-medium">{{ $t('credit-card-invoice.detail.no-result') }}</p>
-    <span class="text-muted-foreground text-sm">
-      {{
-        searchText
-          ? $t('credit-card-invoice.detail.no-result-query', { query: searchText })
-          : $t('credit-card-invoice.detail.no-result-filters')
-      }}
-    </span>
     <Button type="button" variant="outline" size="sm" @click="emit('clear')">
       {{ $t('credit-card-invoice.list.no-result-action') }}
     </Button>
-  </div>
+  </ListStateCompact>
   <table v-else-if="!compact" class="w-full border-separate border-spacing-0 text-sm">
     <thead>
       <tr>
@@ -114,8 +112,13 @@ function isOpen(group: PurchaseGroup) {
               <DateTimeDisplay fix-time :value="purchase.purchasedOn" />
             </TableCell>
             <TableCell class="border-b whitespace-normal">
-              {{ purchaseDisplayName(purchase) }}
-              <PurchaseInstallmentBadge
+              <button
+                type="button"
+                class="text-left hover:underline"
+                @click.stop="emit('openPurchase', purchase)"
+              >
+                {{ purchaseDisplayName(purchase) }}</button>{{ ' '
+              }}<PurchaseInstallmentBadge
                 :recurring-movement="purchase.recurringMovement"
                 table
                 class="ml-1"
@@ -160,7 +163,13 @@ function isOpen(group: PurchaseGroup) {
           @click="emit('openPurchase', purchase)"
         >
           <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] font-medium">
-            {{ purchaseDisplayName(purchase) }}
+            <button
+              type="button"
+              class="text-left hover:underline"
+              @click.stop="emit('openPurchase', purchase)"
+            >
+              {{ purchaseDisplayName(purchase) }}
+            </button>
             <PurchaseInstallmentBadge :recurring-movement="purchase.recurringMovement" table />
           </span>
           <CurrencyDisplay :value="purchase.value" bare class="text-[15px]" />

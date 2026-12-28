@@ -88,7 +88,12 @@ const shareLabel = computed(() => formatShare(share.value!, locale.value))
       data-slot="reserve-progress"
     >
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
-        <i18n-t keypath="overview.reserve.progress" tag="span" class="text-muted-foreground">
+        <i18n-t
+          keypath="overview.reserve.progress"
+          tag="span"
+          class="text-muted-foreground"
+          scope="global"
+        >
           <template #share>
             <span class="text-foreground font-mono font-medium tabular-nums">{{ shareLabel }}</span>
           </template>
@@ -96,7 +101,13 @@ const shareLabel = computed(() => formatShare(share.value!, locale.value))
         <Badge v-if="covered" variant="approved" data-slot="covered">
           <ShieldCheck />{{ $t('overview.reserve.covered') }}
         </Badge>
-        <i18n-t v-else keypath="overview.reserve.missing" tag="span" class="text-muted-foreground">
+        <i18n-t
+          v-else
+          keypath="overview.reserve.missing"
+          tag="span"
+          class="text-muted-foreground"
+          scope="global"
+        >
           <template #value>
             <CurrencyDisplay :value="missing" class="text-foreground font-medium" />
           </template>

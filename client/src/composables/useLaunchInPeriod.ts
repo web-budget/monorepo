@@ -43,5 +43,13 @@ export function useLaunchInPeriod(reload: () => Promise<unknown> | unknown) {
     await reload()
   }
 
-  return { messages, target, periods: openPeriods.periods, open, close, confirm }
+  return {
+    messages,
+    target,
+    periods: openPeriods.periods,
+    periodsLoaded: openPeriods.loaded,
+    open,
+    close,
+    confirm,
+  }
 }

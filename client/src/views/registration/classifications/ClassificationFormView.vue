@@ -68,14 +68,7 @@ const classificationTypes = computed(() => typeOptions('classification', CLASSIF
       :label="$t('classification.form.active-label')"
       :hint="$t('classification.form.active-hint')"
     />
-    <FormSection
-      :title="$t('classification.sections.identification')"
-      :description="
-        updating
-          ? $t('classification.form.type-hint')
-          : $t('classification.sections.identification-help')
-      "
-    >
+    <FormSection :title="$t('classification.sections.identification')">
       <InputField name="name" :label="$t('classification.form.name')" required />
       <SelectField
         name="type"

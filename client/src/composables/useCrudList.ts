@@ -1,19 +1,14 @@
 import { computed, onMounted, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { ListStateKind } from '@/components/listing/ListState.vue'
-import type {
-  ItemsTableItem,
-  ItemsTablePageEvent,
-  ItemsTableRowEvent,
-  ItemsTableSortEvent,
-} from '@/components/listing/itemsTable'
+import type { ItemsTableItem, ItemsTableRowEvent } from '@/components/listing/itemsTable'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useNotification } from '@/composables/useNotification'
-import { useListFilters, type ExtraFilters } from '@/composables/useListFilters'
+import type { ExtraFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { usePending } from '@/composables/usePending'
 import { useTabChange } from '@/composables/useTabChange'
-import { latestOnly } from '@/utils/latestOnly'
 import type { DefaultSort } from '@/utils/listQuery'
 import type { PageRequest } from '@/utils/pageRequest'
 import type { StatusCounts } from '@/utils/statusCounts'
@@ -49,48 +44,17 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   const { confirmRemoval } = useConfirmDialog()
   const { showSuccess } = useNotification()
   const actionErrors = useServerErrors()
-  const loadErrors = useServerErrors()
   const allStatus = options.allStatus ?? ('ALL' as S)
 
-  const filters = useListFilters({
-    pageRequest: options.pageRequest,
-    initialStatus: options.initialStatus,
-    statuses: options.statuses,
-    sortFields: options.sortFields,
-    defaultSort: options.defaultSort,
-    extra: options.extra,
-    onExternalChange: reload,
-  })
-
-  const loadFailed = ref(false)
-  const initializing = ref(true)
-  const busy = computed(() => options.loading.value || initializing.value)
   const counts = ref({}) as Ref<StatusCounts<S>>
   const searchedText = ref('')
-  const applyLatestCounts = latestOnly()
+  const applyLatestCounts = usePending().latestOnly()
   const searchSummary = computed(() => {
     if (searchedText.value === '') {
       return undefined
     }
     const count = options.pageResponse.value.totalElements
     return t(`${options.entity}.list.found`, { count, query: searchedText.value }, count)
-  })
-
-  const listState = computed<ListStateKind | 'table'>(() => {
-    if (loadFailed.value) {
-      return 'error'
-    }
-    const { totalElements } = options.pageResponse.value
-    if (busy.value || totalElements > 0) {
-      return 'table'
-    }
-    const request = options.pageRequest.value
-    const registered = counts.value[allStatus]
-    const nothingRegistered =
-      registered === undefined
-        ? request.status === options.initialStatus || request.status === allStatus
-        : registered === 0
-    return request.filterText === '' && nothingRegistered ? 'empty' : 'no-result'
   })
 
   const listed = useTabChange(
@@ -101,12 +65,33 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     ],
   )
 
-  async function list() {
+  const page = useListPage({
+    pageRequest: options.pageRequest,
+    pageResponse: options.pageResponse,
+    loading: options.loading,
+    initialStatus: options.initialStatus,
+    statuses: options.statuses,
+    sortFields: options.sortFields,
+    defaultSort: options.defaultSort,
+    extra: options.extra,
+    onExternalChange: reload,
+    fetch: options.findAll,
+    turn: turnPage,
+    emptyState: () => {
+      const request = options.pageRequest.value
+      const registered = counts.value[allStatus]
+      const nothingRegistered =
+        registered === undefined
+          ? request.status === options.initialStatus || request.status === allStatus
+          : registered === 0
+      return request.filterText === '' && nothingRegistered ? 'empty' : 'no-result'
+    },
+  })
+
+  function list(): Promise<void> {
     listed.markListed()
-    filters.writeRoute()
     searchedText.value = options.pageRequest.value.filterText
-    loadFailed.value = !(await loadErrors.run(options.findAll))
-    initializing.value = false
+    return page.load()
   }
 
   function reload() {
@@ -114,7 +99,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     return list()
   }
 
-  function turnPage() {
+  function turnPage(): Promise<void> {
     if (listed.narrowingChanged()) {
       void loadCounts()
     }
@@ -132,18 +117,6 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   function search() {
     options.pageRequest.value.current = 0
     return listed.onlyTabChanged() ? list() : reload()
-  }
-
-  function onPageChange(event: ItemsTablePageEvent) {
-    options.pageRequest.value.size = event.pageSize
-    options.pageRequest.value.current = event.currentPage
-    return turnPage()
-  }
-
-  function onTableSorted(event: ItemsTableSortEvent) {
-    options.pageRequest.value.sortField = event.sortField
-    options.pageRequest.value.direction = event.sortOrder
-    return turnPage()
   }
 
   function clearSearch() {
@@ -186,16 +159,16 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
 
   return {
     messages: actionErrors.messages,
-    loadMessages: loadErrors.messages,
-    listState,
-    busy,
+    loadMessages: page.loadErrors.messages,
+    listState: page.listState,
+    busy: page.busy,
     counts,
     searchSummary,
     reload,
     search,
     clearSearch,
-    onPageChange,
-    onTableSorted,
+    onPageChange: page.onPageChange,
+    onTableSorted: page.onTableSorted,
     changeToAdd,
     changeToUpdate,
     changeToDetail,

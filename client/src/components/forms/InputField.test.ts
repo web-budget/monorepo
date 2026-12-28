@@ -42,6 +42,28 @@ describe('InputField', () => {
     installZodErrorMap()
   })
 
+  it('describes the input by the hint it shows', async () => {
+    const wrapper = render({ hint: 'Vazio vale hoje.' })
+    await flushPromises()
+
+    const description = wrapper.find('[data-slot="form-description"]')
+    expect(wrapper.find('input').attributes('aria-describedby')).toBe(description.attributes('id'))
+  })
+
+  it('points to no description without a hint, only to the validation message', async () => {
+    const wrapper = render({}, '', requiredDate)
+    await flushPromises()
+
+    expect(wrapper.find('input').attributes('aria-describedby')).toBeUndefined()
+
+    await typeAndLeave(wrapper, '31022026')
+    await vi.waitFor(() =>
+      expect(wrapper.find('input').attributes('aria-describedby')).toBe(
+        wrapper.find('[data-slot="form-message"]').attributes('id'),
+      ),
+    )
+  })
+
   it('renders a date field as the typed date input', () => {
     const wrapper = render({ type: 'date' }, '2026-09-22')
 
@@ -146,5 +168,21 @@ describe('InputField', () => {
 
     expect(wrapper.find('[data-slot="date-input"]').exists()).toBe(false)
     expect(wrapper.find('input').element.value).toBe('abc')
+  })
+
+  it('counts the characters under the field, which stays free to go over the limit', async () => {
+    const wrapper = render(
+      { multiline: true, counter: 'below', maxlength: 5 },
+      null as unknown as string,
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="counter"]').text()).toBe('0/5')
+    expect(wrapper.find('textarea').attributes('maxlength')).toBeUndefined()
+
+    await wrapper.find('textarea').setValue('abc')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="counter"]').text()).toBe('3/5')
   })
 })

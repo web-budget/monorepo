@@ -1,18 +1,8 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
-import {
-  Check,
-  Ellipsis,
-  Lock,
-  LockOpen,
-  KeyRound,
-  Pencil,
-  ShieldOff,
-  Trash2,
-} from 'lucide-vue-next'
+import { Ellipsis } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
-import UserAvatar from '@/components/users/UserAvatar.vue'
+import UserAvatar from '@/components/layout/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import {
@@ -23,8 +13,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { useCompact } from '@/composables/useCompact'
 import { useDemoMode } from '@/composables/useDemoMode'
 import type { UserView } from '@/types'
+import { userActions, type UserActionId } from '@/utils/userActions'
 
 const props = defineProps<{ user: UserView; own: boolean }>()
 
@@ -40,19 +32,22 @@ const emit = defineEmits<{
   remove: []
 }>()
 
-type Action = 'edit' | 'approve' | 'block' | 'unblock' | 'resetPassword' | 'resetTotp' | 'remove'
-
-const compact = useMediaQuery('(max-width: 767px)')
+const compact = useCompact()
 const sheetOpen = ref(false)
 
 const restricted = computed(() => props.own || isProtectedAccount(props.user.email))
 const pending = computed(() => props.user.status === 'PENDING')
-const approved = computed(() => props.user.status === 'APPROVED')
-const blocked = computed(() => props.user.status === 'BLOCKED')
+const actions = computed(() =>
+  userActions(props.user, { own: props.own, restricted: restricted.value }),
+)
 
-function choose(action: Action) {
+function run(action: UserActionId) {
+  ;(emit as (event: UserActionId) => void)(action)
+}
+
+function choose(action: UserActionId) {
   sheetOpen.value = false
-  ;(emit as (event: Action) => void)(action)
+  run(action)
 }
 </script>
 
@@ -85,71 +80,18 @@ function choose(action: Action) {
           </div>
         </SheetHeader>
         <Button
-          v-if="pending"
+          v-for="action in actions"
+          :key="action.id"
           type="button"
           variant="ghost"
-          class="h-10 justify-start"
-          @click="choose('approve')"
+          :class="[
+            'h-10 justify-start',
+            action.id === 'remove' && 'text-destructive hover:text-destructive',
+          ]"
+          :disabled="action.disabled"
+          @click="choose(action.id)"
         >
-          <Check />{{ $t('users.approve.shortcut') }}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          class="h-10 justify-start"
-          :disabled="restricted"
-          @click="choose('edit')"
-        >
-          <Pencil />{{ $t('crud.actions.edit') }}
-        </Button>
-        <Button
-          v-if="approved"
-          type="button"
-          variant="ghost"
-          class="h-10 justify-start"
-          :disabled="restricted"
-          @click="choose('block')"
-        >
-          <Lock />{{ $t('users.block.menu') }}
-        </Button>
-        <Button
-          v-if="blocked"
-          type="button"
-          variant="ghost"
-          class="h-10 justify-start"
-          :disabled="own"
-          @click="choose('unblock')"
-        >
-          <LockOpen />{{ $t('users.unblock.menu') }}
-        </Button>
-        <Button
-          v-if="user.authProvider !== 'GOOGLE'"
-          type="button"
-          variant="ghost"
-          class="h-10 justify-start"
-          :disabled="restricted"
-          @click="choose('resetPassword')"
-        >
-          <KeyRound />{{ $t('users.password.action') }}
-        </Button>
-        <Button
-          v-if="user.totpEnabled"
-          type="button"
-          variant="ghost"
-          class="h-10 justify-start"
-          :disabled="restricted"
-          @click="choose('resetTotp')"
-        >
-          <ShieldOff />{{ $t('users.totp-reset.menu') }}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          class="text-destructive hover:text-destructive h-10 justify-start"
-          :disabled="restricted"
-          @click="choose('remove')"
-        >
-          <Trash2 />{{ $t('crud.actions.remove') }}
+          <component :is="action.icon" />{{ $t(action.label) }}
         </Button>
       </SheetContent>
     </Sheet>
@@ -157,31 +99,23 @@ function choose(action: Action) {
       <DropdownMenuLabel>
         {{ own ? $t('users.own-account') : user.name }}
       </DropdownMenuLabel>
-      <DropdownMenuItem v-if="pending" @select="emit('approve')">
-        <Check />{{ $t('users.approve.shortcut') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem :disabled="restricted" @select="emit('edit')">
-        <Pencil />{{ $t('crud.actions.edit') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem v-if="approved" :disabled="restricted" @select="emit('block')">
-        <Lock />{{ $t('users.block.menu') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem v-if="blocked" :disabled="own" @select="emit('unblock')">
-        <LockOpen />{{ $t('users.unblock.menu') }}
-      </DropdownMenuItem>
       <DropdownMenuItem
-        v-if="user.authProvider !== 'GOOGLE'"
-        :disabled="restricted"
-        @select="emit('resetPassword')"
+        v-for="action in actions.filter(({ id }) => id !== 'remove')"
+        :key="action.id"
+        :disabled="action.disabled"
+        @select="run(action.id)"
       >
-        <KeyRound />{{ $t('users.password.action') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem v-if="user.totpEnabled" :disabled="restricted" @select="emit('resetTotp')">
-        <ShieldOff />{{ $t('users.totp-reset.menu') }}
+        <component :is="action.icon" />{{ $t(action.label) }}
       </DropdownMenuItem>
       <template #danger>
-        <DropdownMenuItem :disabled="restricted" variant="destructive" @select="emit('remove')">
-          <Trash2 />{{ $t('crud.actions.remove') }}
+        <DropdownMenuItem
+          v-for="action in actions.filter(({ id }) => id === 'remove')"
+          :key="action.id"
+          :disabled="action.disabled"
+          variant="destructive"
+          @select="run(action.id)"
+        >
+          <component :is="action.icon" />{{ $t(action.label) }}
         </DropdownMenuItem>
       </template>
     </RowActionsMenu>

@@ -12,6 +12,7 @@ import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { buttonWithText, crudTestRoutes, pageOf, problem } from '@/test/crud'
+import { useMovementsStore } from '@/stores/movements'
 import { createTestPlugins } from '@/test/mounting'
 import type { MovementView } from '@/types'
 import MovementDetailView from '@/views/financial/movements/MovementDetailView.vue'
@@ -638,5 +639,54 @@ describe('MovementDetailView', () => {
         estimated: true,
       })
     })
+  })
+
+  it('asks for no wallet or card when there is nothing to pay', async () => {
+    await render(paid)
+
+    expect(walletBalancesApi.findAll).not.toHaveBeenCalled()
+    expect(financialCardsApi.findAll).not.toHaveBeenCalled()
+  })
+
+  it('asks for the wallets and cards once the undone movement can be paid', async () => {
+    vi.mocked(movementsApi.undoPayment).mockResolvedValue({ ...paid, status: 'OPEN' })
+    const { wrapper } = await render(paid)
+    vi.mocked(movementsApi.findById).mockResolvedValue(open)
+
+    const dialog = wrapper.getComponent(UndoPaymentDialog)
+    dialog.vm.$emit('confirm', paid)
+    await flushPromises()
+
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(1)
+    expect(financialCardsApi.findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores the movement left in the store by another screen', async () => {
+    const { plugins } = createTestPlugins({ routes: [...crudTestRoutes('movements')] })
+    useMovementsStore().movement = open
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => {}))
+
+    mount(MovementDetailView, { props: { id: paid.id }, global: { plugins } })
+    await flushPromises()
+
+    expect(walletBalancesApi.findAll).not.toHaveBeenCalled()
+    expect(financialCardsApi.findAll).not.toHaveBeenCalled()
+  })
+
+  it('opens the payment only with the wallets to choose from', async () => {
+    let answer: () => void = () => undefined
+    vi.mocked(walletBalancesApi.findAll).mockReturnValue(
+      new Promise((resolve) => (answer = () => resolve({ content: [] } as never))),
+    )
+    const { wrapper } = await render(open)
+
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(PayMovementDialog).props('movement')).toBeNull()
+
+    answer()
+    await flushPromises()
+
+    expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({ id: 'm-1' })
   })
 })

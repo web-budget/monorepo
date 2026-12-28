@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils'
 
-defineProps<{ title: string; description?: string; controls?: boolean }>()
+defineProps<{ title: string; controls?: boolean }>()
 </script>
 
 <template>
   <div
-    :class="
-      cn(
-        'flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-5 py-2.5 max-md:px-3.5',
-        description && 'py-3',
-      )
-    "
+    class="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-5 py-2.5 max-md:px-3.5"
     data-slot="section-card-header"
   >
     <div class="grid min-w-0 gap-0.5">
       <h2 class="text-base font-semibold">
         <slot name="title">{{ title }}</slot>
       </h2>
-      <p v-if="description" class="text-muted-foreground text-sm">{{ description }}</p>
     </div>
     <div
       v-if="$slots.actions"

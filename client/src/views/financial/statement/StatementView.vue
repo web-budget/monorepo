@@ -9,7 +9,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -25,7 +25,7 @@ import ContextSelect from '@/components/listing/ContextSelect.vue'
 import DateRangeField from '@/components/listing/DateRangeField.vue'
 import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import MoneyRangeField from '@/components/listing/MoneyRangeField.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import OperationBadge from '@/components/statement/OperationBadge.vue'
@@ -33,8 +33,9 @@ import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
 import { useGiveBack } from '@/composables/useGiveBack'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -46,10 +47,9 @@ import {
   WALLET_ENTRY_ORIGINS,
 } from '@/stores/statement'
 import { useTransfersStore } from '@/stores/transfers'
+import { choicesByName } from '@/utils/choices'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
-import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
-import type { ExtraQuery } from '@/utils/listQuery'
-import { createPageResponse } from '@/utils/pageRequest'
+import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -70,14 +70,12 @@ const { pageRequest, pageResponse, loading, filters, summary } = storeToRefs(sto
 const activeWallets = useActiveWallets()
 const options = useMovementFilterOptions()
 const giveBack = useGiveBack()
-const loadErrors = useServerErrors()
+const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 
-const balance = ref<number | null>(null)
-const loadFailed = ref(false)
-const initializing = ref(true)
-pageResponse.value = createPageResponse()
+const summaryFailed = ref(false)
+store.discardPage()
 
 const statuses: WalletEntryDirectionFilter[] = ['ALL', 'CREDIT', 'DEBIT']
 const statusOptions = [
@@ -88,22 +86,9 @@ const statusOptions = [
 
 const advancedOpen = ref(false)
 
-const { writeRoute } = useListFilters({
-  pageRequest,
-  initialStatus: 'ALL',
-  statuses,
-  sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
-  extra: {
-    keys: STATEMENT_FILTER_KEYS,
-    values: filters,
-    sanitize: sanitizeStatementFilters,
-  },
-  onExternalChange: reload,
-})
-
 const ready = optionErrors
   .run(async () => {
-    await Promise.all([activeWallets.load('ALL'), options.load()])
+    await Promise.all([activeWallets.load('ALL'), options.loadPeriods()])
   })
   .then(applyDefaultWallet)
 
@@ -117,55 +102,70 @@ function applyDefaultWallet() {
   }
 }
 
-async function reload() {
-  await ready
-  writeRoute()
-  if (filters.value.wallet === undefined) {
-    initializing.value = false
-    return
-  }
-  const [listed] = await Promise.all([
-    loadErrors.run(store.findAll),
-    loadErrors.run(store.findSummary),
-  ])
-  loadFailed.value = !listed
-  initializing.value = false
+let summarizedCut = ''
+const outdatedBalances = ref(false)
+
+function currentCut() {
+  return JSON.stringify([pageRequest.value.status, pageRequest.value.filterText, filters.value])
 }
 
-async function loadBalance() {
-  const walletId = filters.value.wallet
-  balance.value = null
-  if (walletId) {
+async function summarize() {
+  summarizedCut = currentCut()
+  summaryFailed.value = !(await summaryErrors.run(store.findSummary))
+  if (summaryFailed.value) {
+    summarizedCut = ''
+    summary.value = null
+  }
+}
+
+const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
+
+const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSorted } = useListPage({
+  pageRequest,
+  pageResponse,
+  loading,
+  initialStatus: 'ALL',
+  statuses,
+  sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
+  extra: { keys: STATEMENT_FILTER_KEYS, values: filters, sanitize: sanitizeStatementFilters },
+  onExternalChange: reload,
+  fetch: store.findAll,
+  ready,
+  skip: () => filters.value.wallet === undefined,
+  turn: repage,
+  emptyState: () => {
+    const narrowed =
+      hasFilters.value || pageRequest.value.filterText !== '' || pageRequest.value.status !== 'ALL'
+    return narrowed ? 'no-result' : 'empty'
+  },
+})
+
+async function rereadWallets() {
+  if (outdatedBalances.value) {
     await actionErrors.run(async () => {
-      balance.value = await activeWallets.balanceOf(walletId)
+      await activeWallets.load('ALL')
+      outdatedBalances.value = false
     })
   }
 }
 
-onMounted(async () => {
-  await reload()
-  await loadBalance()
-})
+function reload() {
+  return load(undefined, () => Promise.all([summarize(), rereadWallets()]))
+}
 
-watch(() => filters.value.wallet, loadBalance)
+function repage(): Promise<void> {
+  return currentCut() === summarizedCut ? load(undefined, rereadWallets) : reload()
+}
+
+onMounted(reload)
 
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
 )
+const balance = computed(() =>
+  outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
+)
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
-const busy = computed(() => loading.value || initializing.value)
-const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  const narrowed =
-    hasFilters.value || pageRequest.value.filterText !== '' || pageRequest.value.status !== 'ALL'
-  return narrowed ? 'no-result' : 'empty'
-})
 const listCopy = computed(() => ({
   emptyTitle: t('statement.list.empty-title', { name: wallet.value?.name }),
   emptyDescription: t('statement.list.empty-description'),
@@ -184,18 +184,23 @@ const walletChoices = computed(() =>
       : `${walletLabel(candidate)} (${t('statement.inactive')})`,
   })),
 )
-const periodChoices = computed(() =>
-  options.periods.value.map((period) => ({ value: period.id, label: period.name })),
-)
+const periodChoices = computed(() => choicesByName(options.periods.value))
 const originChoices = computed(() =>
   WALLET_ENTRY_ORIGINS.map((origin) => ({ value: origin, label: t(`statement.origin.${origin}`) })),
 )
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: STATEMENT_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    pageRequest.value.status = 'ALL'
+    filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
+  },
+})
 
 function labelOf(choices: { value: string; label: string }[], value: string) {
   return choices.find((choice) => choice.value === value)?.label ?? ''
@@ -349,46 +354,9 @@ function changeFilter(key: string, value: string) {
   return search()
 }
 
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
-  return search()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
-  return reload()
-}
-
-function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  return reload()
-}
-
 const reconciliation = useReconciliation(async () => {
+  outdatedBalances.value = true
   await reload()
-  await loadBalance()
 })
 </script>
 
@@ -438,8 +406,10 @@ const reconciliation = useReconciliation(async () => {
         >
           <template #note>
             <template v-if="hasCompartments && wallet">
-              {{ $t('statement.total-label') }}
-              <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              <template v-if="!outdatedBalances">
+                {{ $t('statement.total-label') }}
+                <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              </template>
             </template>
             <template v-else-if="summary?.lastEntryOn">
               {{ $t('statement.updated-on') }}
@@ -449,25 +419,33 @@ const reconciliation = useReconciliation(async () => {
         </SummaryCard>
         <SummaryCard
           :label="$t('statement.credits')"
-          :value="summary?.credits.total ?? 0"
+          :value="summaryFailed ? null : (summary?.credits.total ?? 0)"
           tone="income"
           glued
           :note="
-            $t(
-              'statement.lines',
-              { count: summary?.credits.count ?? 0 },
-              summary?.credits.count ?? 0,
-            )
+            summaryFailed
+              ? undefined
+              : $t(
+                  'statement.lines',
+                  { count: summary?.credits.count ?? 0 },
+                  summary?.credits.count ?? 0,
+                )
           "
           data-slot="credits"
         />
         <SummaryCard
           :label="$t('statement.debits')"
-          :value="summary?.debits.total ?? 0"
+          :value="summaryFailed ? null : (summary?.debits.total ?? 0)"
           tone="expense"
           glued
           :note="
-            $t('statement.lines', { count: summary?.debits.count ?? 0 }, summary?.debits.count ?? 0)
+            summaryFailed
+              ? undefined
+              : $t(
+                  'statement.lines',
+                  { count: summary?.debits.count ?? 0 },
+                  summary?.debits.count ?? 0,
+                )
           "
           data-slot="debits"
         />
@@ -495,7 +473,11 @@ const reconciliation = useReconciliation(async () => {
         </template>
       </SearchControls>
       <ServerErrorAlert
-        :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
+        :messages="[
+          ...optionErrors.messages.value,
+          ...actionErrors.messages.value,
+          ...(loadFailed ? [] : summaryErrors.messages.value),
+        ]"
       />
       <ListState
         v-if="listState !== 'table'"
@@ -517,6 +499,7 @@ const reconciliation = useReconciliation(async () => {
         :noun="$t('statement.list.noun', pageResponse.totalElements)"
         :columns="columns"
         :show-status="false"
+        focusable-rows
         :hide-actions="!hasGiveBack"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"
@@ -657,7 +640,7 @@ const reconciliation = useReconciliation(async () => {
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="transfers.loading"
-      :balance-of="giveBack.balanceOf"
+      :balance-of="activeWallets.balanceOf"
       :messages="giveBack.messages.value"
       @close="giveBack.close()"
       @confirm="giveBack.confirm"

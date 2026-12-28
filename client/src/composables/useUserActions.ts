@@ -26,6 +26,9 @@ export function useUserActions(onChanged: () => Promise<void> | void) {
   function openApprove(user: UserView) {
     approveErrors.clear()
     approveTarget.value = user
+    if (store.roles.length === 0) {
+      return approveErrors.run(store.findRoles)
+    }
   }
 
   function closeApprove() {

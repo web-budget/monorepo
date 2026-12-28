@@ -8,7 +8,7 @@ defineProps<{ type: CompartmentType }>()
 </script>
 
 <template>
-  <Badge variant="outline" class="!font-sans !text-xs">
+  <Badge variant="tag">
     <component :is="COMPARTMENT_TYPE_ICONS[type]" />{{ $t(typeKey('compartment', type)) }}
   </Badge>
 </template>

@@ -40,23 +40,23 @@ import { Switch } from '@/components/ui/switch'
 import { useCrudList } from '@/composables/useCrudList'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
 import { useBatchPayment } from '@/composables/useBatchPayment'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useMovementSelection } from '@/composables/useMovementSelection'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useFinancialPeriodsStore } from '@/stores/financialPeriods'
-import {
-  ALL_PERIODS,
-  MOVEMENT_ADVANCED_KEYS,
-  MOVEMENT_FILTER_KEYS,
-  useMovementsStore,
-} from '@/stores/movements'
+import { MOVEMENT_ADVANCED_KEYS, MOVEMENT_FILTER_KEYS, useMovementsStore } from '@/stores/movements'
+import { choicesOfCostCenters, choicesByName, choicesOfPeriods } from '@/utils/choices'
 import type { FinancialPeriodResultView, MovementListView } from '@/types'
-import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
+import { markHandled } from '@/utils/handledErrors'
+import { dateRangeText } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
+import { ALL_PERIODS } from '@/utils/periods'
 import { queryValue } from '@/utils/queryValue'
 
 const APPLIED_FILTER_KEYS = ['filter', 'status', ...MOVEMENT_FILTER_KEYS]
@@ -92,7 +92,15 @@ const advancedOpen = ref(false)
 
 const defaultPeriodId = computed(() => defaultPeriod(filterOptions.periods.value)?.id)
 
-const periodsReady = optionErrors.run(filterOptions.load).then(applyDefaultPeriod)
+const periodsRequest = filterOptions.loadPeriods()
+void optionErrors.run(() =>
+  Promise.all([
+    periodsRequest,
+    filterOptions.loadCostCenters(),
+    filterOptions.loadClassifications(),
+  ]),
+)
+const periodsReady = periodsRequest.catch(markHandled).then(applyDefaultPeriod)
 
 function applyDefaultPeriod(): boolean {
   if (filters.value.period !== undefined || defaultPeriodId.value === undefined) {
@@ -154,19 +162,16 @@ const {
 const activeWallets = useActiveWallets()
 const activeCards = useActiveCards()
 const walletErrors = useServerErrors()
-const actions = useMovementActions(
-  async () => {
-    await reload()
-    await loadResult()
-  },
-  (movement) => selection.informed(movement),
-)
+async function reloadAfterPayment() {
+  await Promise.all([reload().then(loadResult), activeWallets.load().catch(() => undefined)])
+}
+
+const actions = useMovementActions(reloadAfterPayment, (movement) => selection.informed(movement))
 
 const selection = useMovementSelection(() => pageResponse.value.content)
 const batch = useBatchPayment(async () => {
   selection.clear()
-  await reload()
-  await loadResult()
+  await reloadAfterPayment()
 })
 
 watch(
@@ -189,34 +194,19 @@ const selectedPeriod = computed(() =>
   filterOptions.periods.value.find((period) => period.id === filters.value.period),
 )
 
-function periodLabel(period: { name: string; expired: boolean; status: string }) {
-  if (period.expired) {
-    return `${period.name} · ${t('financial-period.status.expired-short')}`
-  }
-  return period.status === 'CLOSED'
-    ? `${period.name} · ${t('financial-period.status.closed-short')}`
-    : period.name
-}
-
 const periodChoices = computed(() => [
   { value: ALL_PERIODS, label: t('movement.filters.all-periods') },
-  ...filterOptions.periods.value.map((period) => ({
-    value: period.id,
-    label: periodLabel(period),
-  })),
+  ...choicesOfPeriods(t, filterOptions.periods.value),
 ])
 
-const costCenterChoices = computed(() =>
-  filterOptions.costCenters.value.map((costCenter) => ({
-    value: costCenter.id,
-    label: costCenter.fullName,
-  })),
-)
+const costCenterChoices = computed(() => choicesOfCostCenters(filterOptions.costCenters.value))
 
 function classificationChoicesOf(type: string | undefined) {
-  return filterOptions.classifications.value
-    .filter((classification) => !type || classification.type === type)
-    .map((classification) => ({ value: classification.id, label: classification.name }))
+  return choicesByName(
+    filterOptions.classifications.value.filter(
+      (classification) => !type || classification.type === type,
+    ),
+  )
 }
 
 const typeChoices = computed(() => [
@@ -231,11 +221,18 @@ const description = computed(() =>
     : t('movement.list.description-all'),
 )
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: MOVEMENT_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    pageRequest.value.status = 'ALL'
+    filters.value = withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS)
+  },
+})
 
 function labelOf(choices: { value: string; label: string }[], value: string) {
   return choices.find((choice) => choice.value === value)?.label ?? ''
@@ -326,10 +323,6 @@ const columns = computed(() => [
   },
 ])
 
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
 function changePeriod(value: string) {
   filters.value = { ...filters.value, period: value }
   return search()
@@ -345,27 +338,6 @@ function setType(draft: ExtraQuery, set: (key: string, value: string) => void, t
   }
 }
 
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  filters.value = withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS)
-  return search()
-}
-
 const listCopy = computed(() => ({
   emptyTitle: selectedPeriod.value
     ? t('movement.list.empty-title', { period: selectedPeriod.value.name })
@@ -378,14 +350,20 @@ const listCopy = computed(() => ({
   noResultAction: t('movement.list.no-result-action'),
 }))
 
+const loadLatestResult = usePending().latestOnly()
+
 async function loadResult() {
   const period = filters.value.period
   periodResult.value = undefined
-  if (period && period !== ALL_PERIODS) {
-    await resultErrors.run(async () => {
-      periodResult.value = await periodsStore.findResult(period)
-    })
-  }
+  await resultErrors.run(() =>
+    loadLatestResult(
+      async () =>
+        period && period !== ALL_PERIODS ? await periodsStore.findResult(period) : undefined,
+      (found) => {
+        periodResult.value = found
+      },
+    ),
+  )
 }
 
 watch(() => filters.value.period, loadResult)
@@ -441,7 +419,7 @@ onMounted(async () => {
       </Alert>
       <div
         v-if="periodResult"
-        class="grid grid-cols-1 gap-3 md:grid-cols-4 *:min-w-0"
+        class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 *:min-w-0"
         data-slot="summary"
       >
         <SummaryCard
@@ -478,7 +456,7 @@ onMounted(async () => {
           glued
         >
           <template #note>
-            <span data-slot="paid-note">
+            <span data-slot="paid-note" class="whitespace-normal">
               <i18n-t
                 v-if="periodResult.paidOnCard > 0"
                 keypath="movement.summary.paid-note-on-card"

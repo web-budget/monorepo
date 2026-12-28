@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { reconciliationsApi } from '@/api/reconciliations'
 import { walletEntriesApi } from '@/api/walletEntries'
 import type {
@@ -13,6 +13,7 @@ import type {
   WalletEntryDirectionFilter,
   WalletEntryOrigin,
 } from '@/types'
+import { usePending } from '@/composables/usePending'
 import { markHandled } from '@/utils/handledErrors'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { amountOf } from '@/utils/money'
@@ -72,20 +73,26 @@ export const useStatementStore = defineStore('statement', () => {
   const pageRequest = ref(createPageRequest<WalletEntryDirectionFilter>({ status: 'ALL' }))
   const pageResponse = ref<PageResponse<WalletEntryView>>(createPageResponse())
   const summary = ref<StatementSummary | null>(null)
-  const pending = ref(0)
-  const loading = computed(() => pending.value > 0)
+  const { loading, track, latest, discard } = usePending()
+  const loadPage = latest()
+  const loadSummary = latest()
 
   async function findAll(): Promise<void> {
-    pending.value++
-    try {
-      const { content, page } = await walletEntriesApi.findStatement(
-        filters.value.wallet ?? '',
-        toStatementQuery(pageRequest.value, filters.value),
-      )
-      pageResponse.value = { content, ...page }
-    } finally {
-      pending.value--
-    }
+    await loadPage(
+      () =>
+        walletEntriesApi.findStatement(
+          filters.value.wallet ?? '',
+          toStatementQuery(pageRequest.value, filters.value),
+        ),
+      ({ content, page }) => {
+        pageResponse.value = { content, ...page }
+      },
+    )
+  }
+
+  function discardPage() {
+    discard()
+    pageResponse.value = createPageResponse()
   }
 
   async function countWith(extra: ExtraQuery): Promise<number | null> {
@@ -106,58 +113,39 @@ export const useStatementStore = defineStore('statement', () => {
   }
 
   async function findSummary(): Promise<void> {
-    pending.value++
-    try {
-      summary.value = await walletEntriesApi.findSummary(
-        filters.value.wallet ?? '',
-        toStatementFilter(pageRequest.value, filters.value),
-      )
-    } finally {
-      pending.value--
-    }
+    await loadSummary(
+      () =>
+        walletEntriesApi.findSummary(
+          filters.value.wallet ?? '',
+          toStatementFilter(pageRequest.value, filters.value),
+        ),
+      (found) => {
+        summary.value = found
+      },
+    )
   }
 
-  async function findEntry(walletId: string, entryId: string): Promise<WalletEntryView> {
-    pending.value++
-    try {
-      return await walletEntriesApi.findEntry(walletId, entryId)
-    } finally {
-      pending.value--
-    }
+  function findEntry(walletId: string, entryId: string): Promise<WalletEntryView> {
+    return track(() => walletEntriesApi.findEntry(walletId, entryId))
   }
 
-  async function findReconciliationBalance(walletId: string): Promise<ReconciliationBalanceView> {
-    pending.value++
-    try {
-      return await reconciliationsApi.findBalance(walletId)
-    } finally {
-      pending.value--
-    }
+  function findReconciliationBalance(walletId: string): Promise<ReconciliationBalanceView> {
+    return track(() => reconciliationsApi.findBalance(walletId))
   }
 
-  async function reconcile(
+  function reconcile(
     walletId: string,
     form: ReconciliationForm,
   ): Promise<ReconciliationResultView> {
-    pending.value++
-    try {
-      return await reconciliationsApi.reconcile(walletId, form)
-    } finally {
-      pending.value--
-    }
+    return track(() => reconciliationsApi.reconcile(walletId, form))
   }
 
-  async function findReconciliations(
+  function findReconciliations(
     walletId: string,
     page: number,
     size: number,
   ): Promise<PagedResponse<ReconciliationView>> {
-    pending.value++
-    try {
-      return await reconciliationsApi.findAll(walletId, { page, size })
-    } finally {
-      pending.value--
-    }
+    return track(() => reconciliationsApi.findAll(walletId, { page, size }))
   }
 
   async function findReconciliationPosition(
@@ -169,6 +157,7 @@ export const useStatementStore = defineStore('statement', () => {
   }
 
   function reset() {
+    discard()
     filters.value = {}
     pageRequest.value = createPageRequest<WalletEntryDirectionFilter>({ status: 'ALL' })
     pageResponse.value = createPageResponse()
@@ -182,6 +171,7 @@ export const useStatementStore = defineStore('statement', () => {
     summary,
     loading,
     findAll,
+    discardPage,
     countWith,
     findSummary,
     findEntry,

@@ -19,7 +19,15 @@ import {
   problem,
   useCompactViewport,
 } from '@/test/crud'
-import type { CardPurchaseListView, CardView, FinancialPeriodView, InvoiceView } from '@/types'
+import { deferred } from '@/test/deferred'
+import type {
+  CardPurchaseListView,
+  CardView,
+  FinancialPeriodView,
+  InvoiceView,
+  PagedResponse,
+} from '@/types'
+import { isHandled } from '@/utils/handledErrors'
 import InvoiceDetailView from '@/views/financial/invoices/InvoiceDetailView.vue'
 
 vi.mock('@/api/invoices')
@@ -175,6 +183,24 @@ async function choose(wrapper: Rendered, index: number, value: string) {
 }
 
 describe('InvoiceDetailView', () => {
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('opens a purchase by the button on its name, on %s', async (_, phone) => {
+    useCompactViewport(phone)
+    const { wrapper, router } = await render()
+
+    await buttonWithText(wrapper, 'Expandir').trigger('click')
+    const push = vi.spyOn(router, 'push')
+    const name = wrapper.find('[data-slot="purchase"] button')
+    await name.trigger('click')
+    await flushPromises()
+
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.name).toBe('purchases.detail')
+    useCompactViewport(false)
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
@@ -183,6 +209,51 @@ describe('InvoiceDetailView', () => {
 
   afterEach(() => {
     useCompactViewport(false)
+  })
+
+  it('keeps the purchases of the invoice on screen when the previous one answers late', async () => {
+    serve()
+    const late = deferred<InvoiceView>()
+    const latePurchases = deferred<PagedResponse<CardPurchaseListView>>()
+    vi.mocked(invoicesApi.findById).mockImplementation((id) =>
+      id === 'i-1' ? late.promise : Promise.resolve({ ...invoice, id }),
+    )
+    vi.mocked(cardPurchasesApi.findAll).mockImplementation((query) =>
+      query.invoice === 'i-1' ? latePurchases.promise : Promise.resolve(pageOf([purchases[1]!])),
+    )
+    const { wrapper } = await mountInvoice('i-1')
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    late.resolve(invoice)
+    await flushPromises()
+    latePurchases.resolve(pageOf([purchases[0]!]))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Carro')
+    expect(wrapper.text()).not.toContain('Casa')
+  })
+
+  it('never shows the purchases of the previous invoice when its own cannot be loaded', async () => {
+    serve()
+    const found = deferred<InvoiceView>()
+    const latePurchases = deferred<PagedResponse<CardPurchaseListView>>()
+    vi.mocked(invoicesApi.findById).mockImplementation((id) =>
+      id === 'i-2' ? found.promise : Promise.resolve({ ...invoice, id }),
+    )
+    vi.mocked(cardPurchasesApi.findAll).mockImplementation((query) =>
+      query.invoice === 'i-1' ? latePurchases.promise : Promise.reject(problem(500)),
+    )
+    const { wrapper } = await mountInvoice('i-1')
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    latePurchases.resolve(pageOf([purchases[0]!]))
+    await flushPromises()
+    found.resolve({ ...invoice, id: 'i-2' })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Casa')
   })
 
   it('shows the open invoice with its card, its total, its purchases and the three actions', async () => {
@@ -806,7 +877,7 @@ describe('InvoiceDetailView', () => {
 
     expect(invoicesApi.close).toHaveBeenCalledWith('i-1')
     expect(toast.success).toHaveBeenCalledWith('Fatura fechada', {
-      description: 'Pagamento de fatura de 700,50 gerado, em aberto.',
+      description: 'Pagamento de fatura de R$\u00a0700,50 gerado, em aberto.',
       duration: 4000,
     })
     expect(vi.mocked(invoicesApi.findById).mock.calls.length).toBeGreaterThan(loads)
@@ -1067,5 +1138,24 @@ describe('InvoiceDetailView', () => {
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
       'O recurso solicitado não existe',
     )
+  })
+
+  it('asks for the purchases without waiting for the invoice', async () => {
+    vi.mocked(invoicesApi.findById).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(cardPurchasesApi.findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps quiet about the purchases of an invoice that was not found', async () => {
+    const refused = problem(404)
+    vi.mocked(invoicesApi.findById).mockRejectedValueOnce(problem(404))
+    vi.mocked(cardPurchasesApi.findAll).mockRejectedValueOnce(refused)
+
+    await render()
+    await flushPromises()
+
+    expect(isHandled(refused)).toBe(true)
   })
 })

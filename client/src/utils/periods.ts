@@ -1,5 +1,7 @@
-import type { AccumulatedView, FinancialPeriodListView } from '@/types'
+import type { AccumulatedView, FinancialPeriodListView, FinancialPeriodStatus } from '@/types'
 import { parseLocalDate } from '@/utils/localDate'
+
+export const ALL_PERIODS = 'all'
 
 export function oldestOpen(
   periods: FinancialPeriodListView[],
@@ -38,6 +40,18 @@ export function accumulatedUntil(
 
 export function monthOf(name: string | undefined): string {
   return (name ?? '').split(' de ')[0]!
+}
+
+export function periodLabel(
+  translate: (key: string) => string,
+  period: { name: string; expired?: boolean; status?: FinancialPeriodStatus },
+): string {
+  if (period.expired) {
+    return `${period.name} · ${translate('financial-period.status.expired')}`
+  }
+  return period.status === 'CLOSED'
+    ? `${period.name} · ${translate('financial-period.status.closed-short')}`
+    : period.name
 }
 
 export function periodMonthName(endingAt: string, locale: string): string {

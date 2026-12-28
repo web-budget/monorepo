@@ -11,15 +11,15 @@ export const useCostCentersStore = defineStore('costCenters', () => {
   )
   const costCenters = ref<CostCenterListView[]>([])
 
-  function findByName(text: string): Promise<void> {
-    return resource.track(async () => {
-      const page = await costCentersApi.findAll({
-        filter: text,
-        status: 'ACTIVE',
-        sort: 'fullName,asc',
-      })
-      costCenters.value = page.content
-    })
+  const loadByName = resource.latest()
+
+  async function findByName(text: string): Promise<void> {
+    await loadByName(
+      () => costCentersApi.findAll({ filter: text, status: 'ACTIVE', sort: 'fullName,asc' }),
+      (page) => {
+        costCenters.value = page.content
+      },
+    )
   }
 
   function reset() {
