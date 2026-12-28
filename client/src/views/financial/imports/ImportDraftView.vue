@@ -210,6 +210,9 @@ async function reload() {
   writeRoute()
   loadFailed.value = !(await loadErrors.run(async () => {
     const loaded = await store.findOne(props.id)
+    if (loaded.id !== props.id) {
+      return
+    }
     if (loaded.status !== 'READY') {
       await router.replace({ name: 'imports.detail', params: { id: props.id } })
       return

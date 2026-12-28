@@ -14,6 +14,7 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
+import ClosePeriodDialog from '@/components/periods/ClosePeriodDialog.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -22,6 +23,7 @@ import {
   settle,
   useCompactViewport,
 } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
 import type {
   ClosingSummaryView,
@@ -280,6 +282,121 @@ describe('PeriodClosingView', () => {
     expect(router.currentRoute.value.query.period).toBe('p-10')
     expect(financialPeriodsApi.findClosing).toHaveBeenCalledWith('p-10')
     expect(financialPeriodsApi.findResult).toHaveBeenCalledWith('p-10')
+  })
+
+  it('keeps the closing of the selected period when the answer of another arrives late', async () => {
+    const { wrapper, router } = await render()
+    const late = deferred<ClosingSummaryView>()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation((id) =>
+      id === 'p-11' ? late.promise : Promise.resolve(blocked),
+    )
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    await router.push('/financial/closing?period=p-10')
+    await settle()
+    late.resolve(ready)
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+    expect(wrapper.text()).toContain('Fatura Master')
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
+  })
+
+  it.each([
+    ['fails', () => Promise.reject(problem(500))],
+    ['has not answered', () => new Promise<ClosingSummaryView>(() => undefined)],
+  ])('shows and closes nothing of the previous period while the next one %s', async (_, answer) => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeUndefined()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation(answer)
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
+    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="pendencies"]').text()).not.toContain(movements[0]!.name)
+    expect(wrapper.find('[data-slot="invoices"]').text()).not.toContain('Master')
+    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
+    expect(wrapper.find('[data-slot="resolved"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Nenhuma pendência')
+    expect(buttonWithText(wrapper, 'Fechar Novembro').attributes('disabled')).toBeDefined()
+  })
+
+  it('offers to read the period again in the blocks that could not be read', async () => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    vi.mocked(financialPeriodsApi.findClosing)
+      .mockRejectedValueOnce(problem(500))
+      .mockRejectedValueOnce(problem(500))
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    const pendencies = wrapper.get('[data-slot="pendencies"]')
+    const invoices = wrapper.get('[data-slot="invoices"]')
+    expect(pendencies.text()).toContain('Não foi possível carregar as pendências')
+    expect(pendencies.text()).not.toContain('Nenhum registro encontrado')
+    expect(pendencies.text()).not.toContain('0 pendências')
+    expect(invoices.text()).toContain('Não foi possível carregar as faturas')
+
+    await pendencies.get('[data-state="error"] button').trigger('click')
+    await settle()
+    expect(invoices.text()).toContain('Não foi possível carregar as faturas')
+    await invoices.get('[data-state="error"] button').trigger('click')
+    await settle()
+
+    expect(pendencies.text()).not.toContain('Não foi possível')
+    expect(invoices.text()).not.toContain('Não foi possível')
+    expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(true)
+  })
+
+  it('shows the invoices block loading while the period has not answered', async () => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation(
+      () => new Promise<ClosingSummaryView>(() => undefined),
+    )
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.find('[data-slot="invoices-loading"]').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="pendencies"]').text()).not.toContain(
+      'Nenhum registro encontrado',
+    )
+  })
+
+  it('keeps the retry of the chosen period when the one left behind fails after it', async () => {
+    const third = { ...periods[0]!, id: 'p-12', name: 'Dezembro', startingAt: '2026-12-01' }
+    const { wrapper, router } = await render('/financial/closing', ready, {
+      list: [third, ...periods],
+    })
+    const late = deferred<ClosingSummaryView>()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation(() => late.promise)
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    vi.mocked(financialPeriodsApi.findClosing).mockRejectedValue(problem(500))
+    await router.push('/financial/closing?period=p-12')
+    await settle()
+    late.resolve(ready)
+    await settle()
+
+    expect(wrapper.find('[data-slot="invoices"]').text()).toContain(
+      'Não foi possível carregar as faturas',
+    )
+  })
+
+  it('drops the closing dialog when another period is chosen', async () => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    await buttonWithText(wrapper, 'Fechar Outubro').trigger('click')
+    await settle()
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.getComponent(ClosePeriodDialog).props('open')).toBe(false)
   })
 
   it('opens on the period of the URL, and on the default when it is not open', async () => {

@@ -19,7 +19,14 @@ import {
   problem,
   useCompactViewport,
 } from '@/test/crud'
-import type { CardPurchaseListView, CardView, FinancialPeriodView, InvoiceView } from '@/types'
+import { deferred } from '@/test/deferred'
+import type {
+  CardPurchaseListView,
+  CardView,
+  FinancialPeriodView,
+  InvoiceView,
+  PagedResponse,
+} from '@/types'
 import InvoiceDetailView from '@/views/financial/invoices/InvoiceDetailView.vue'
 
 vi.mock('@/api/invoices')
@@ -183,6 +190,51 @@ describe('InvoiceDetailView', () => {
 
   afterEach(() => {
     useCompactViewport(false)
+  })
+
+  it('keeps the purchases of the invoice on screen when the previous one answers late', async () => {
+    serve()
+    const late = deferred<InvoiceView>()
+    const latePurchases = deferred<PagedResponse<CardPurchaseListView>>()
+    vi.mocked(invoicesApi.findById).mockImplementation((id) =>
+      id === 'i-1' ? late.promise : Promise.resolve({ ...invoice, id }),
+    )
+    vi.mocked(cardPurchasesApi.findAll).mockImplementation((query) =>
+      query.invoice === 'i-1' ? latePurchases.promise : Promise.resolve(pageOf([purchases[1]!])),
+    )
+    const { wrapper } = await mountInvoice('i-1')
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    late.resolve(invoice)
+    await flushPromises()
+    latePurchases.resolve(pageOf([purchases[0]!]))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Carro')
+    expect(wrapper.text()).not.toContain('Casa')
+  })
+
+  it('never shows the purchases of the previous invoice when its own cannot be loaded', async () => {
+    serve()
+    const found = deferred<InvoiceView>()
+    const latePurchases = deferred<PagedResponse<CardPurchaseListView>>()
+    vi.mocked(invoicesApi.findById).mockImplementation((id) =>
+      id === 'i-2' ? found.promise : Promise.resolve({ ...invoice, id }),
+    )
+    vi.mocked(cardPurchasesApi.findAll).mockImplementation((query) =>
+      query.invoice === 'i-1' ? latePurchases.promise : Promise.reject(problem(500)),
+    )
+    const { wrapper } = await mountInvoice('i-1')
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    latePurchases.resolve(pageOf([purchases[0]!]))
+    await flushPromises()
+    found.resolve({ ...invoice, id: 'i-2' })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Casa')
   })
 
   it('shows the open invoice with its card, its total, its purchases and the three actions', async () => {

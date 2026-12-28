@@ -12,6 +12,7 @@ import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useImportsStore } from '@/stores/imports'
 import type {
@@ -153,13 +154,19 @@ function fill(line: ImportLineView) {
   setFieldValue('duration', line.installments ? 'installments' : 'open-ended')
 }
 
+const loadLatestCandidates = usePending().latestOnly()
+
 async function loadCandidates() {
   candidates.value = []
-  if (linking.value || action.value === 'COMPARTMENT') {
-    await errors.run(async () => {
-      candidates.value = await store.candidates(props.importId, working.value!.id)
-    })
-  }
+  const wanted = linking.value || action.value === 'COMPARTMENT'
+  await errors.run(() =>
+    loadLatestCandidates(
+      async () => (wanted ? await store.candidates(props.importId, working.value!.id) : []),
+      (found) => {
+        candidates.value = found
+      },
+    ),
+  )
 }
 
 watch(

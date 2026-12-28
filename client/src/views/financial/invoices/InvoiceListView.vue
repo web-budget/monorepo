@@ -21,10 +21,10 @@ import ListState, { type ListStateKind } from '@/components/listing/ListState.vu
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
 import { useCloseInvoice } from '@/composables/useCloseInvoice'
+import { usePending } from '@/composables/usePending'
 import { useListFilters } from '@/composables/useListFilters'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useTabChange } from '@/composables/useTabChange'
-import { latestOnly } from '@/utils/latestOnly'
 import { ALL_PERIODS, INVOICE_FILTER_KEYS, useInvoicesStore } from '@/stores/invoices'
 import type { StatusCounts } from '@/utils/statusCounts'
 import type {
@@ -93,7 +93,7 @@ const listed = useTabChange(
   () => INVOICE_FILTER_KEYS.map((key) => filters.value[key] ?? ''),
 )
 
-const applyLatestCounts = latestOnly()
+const applyLatestCounts = usePending().latestOnly()
 
 async function loadCounts() {
   await ready

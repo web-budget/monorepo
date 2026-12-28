@@ -1,44 +1,44 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { usePending } from '@/composables/usePending'
 import { authApi } from '@/api/auth'
 import type { TrustedDeviceView } from '@/types'
 
 export const useTrustedDevicesStore = defineStore('trustedDevices', () => {
   const devices = ref<TrustedDeviceView[]>([])
-  const loading = ref(false)
+  const { loading, write, latest, discard } = usePending()
+  const load = latest()
 
-  async function track(operation: () => Promise<void>): Promise<void> {
-    loading.value = true
-    try {
-      await operation()
-    } finally {
-      loading.value = false
-    }
+  async function findAll(): Promise<void> {
+    await load(
+      () => authApi.findTrustedDevices(),
+      (found) => {
+        devices.value = found
+      },
+    )
   }
 
-  function findAll(): Promise<void> {
-    return track(async () => {
-      devices.value = await authApi.findTrustedDevices()
-    })
+  async function revoke(id: string): Promise<void> {
+    await write(
+      () => authApi.revokeTrustedDevice(id),
+      () => {
+        devices.value = devices.value.filter((device) => device.id !== id)
+      },
+    )
   }
 
-  function revoke(id: string): Promise<void> {
-    return track(async () => {
-      await authApi.revokeTrustedDevice(id)
-      devices.value = devices.value.filter((device) => device.id !== id)
-    })
-  }
-
-  function revokeAll(): Promise<void> {
-    return track(async () => {
-      await authApi.revokeAllTrustedDevices()
-      devices.value = []
-    })
+  async function revokeAll(): Promise<void> {
+    await write(
+      () => authApi.revokeAllTrustedDevices(),
+      () => {
+        devices.value = []
+      },
+    )
   }
 
   function reset() {
+    discard()
     devices.value = []
-    loading.value = false
   }
 
   return { devices, loading, findAll, revoke, revokeAll, reset }

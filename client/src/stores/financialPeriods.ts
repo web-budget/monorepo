@@ -4,6 +4,7 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { periodResultsApi } from '@/api/periodResults'
 import { useCrudResource } from '@/composables/useCrudResource'
+import { usePending } from '@/composables/usePending'
 import { createPageRequest } from '@/utils/pageRequest'
 import { nextPeriodDates } from '@/utils/periodDates'
 import type {
@@ -36,15 +37,23 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
   const recurringLaunch = ref<RecurringLaunchReport>(emptyReport())
   const creationPreview = ref<FinancialPeriodCreationPreview>(emptyPreview())
   const openedInvoices = ref(0)
+  const extras = usePending()
+  const loadClosed = extras.latestOnly()
+  const loadLastClosed = extras.latestOnly()
+  const loadPreview = extras.latestOnly()
 
   const resource = useCrudResource(
     {
       ...financialPeriodsApi,
       create: async (form: FinancialPeriodCreateForm) => {
         const invoices = creationPreview.value.invoices.length
-        const creation = await financialPeriodsApi.create(form)
-        recurringLaunch.value = creation.recurringLaunch
-        openedInvoices.value = invoices
+        const creation = await extras.write(
+          () => financialPeriodsApi.create(form),
+          (created) => {
+            recurringLaunch.value = created.recurringLaunch
+            openedInvoices.value = invoices
+          },
+        )
         await findCreationPreview()
         return creation.id
       },
@@ -54,12 +63,10 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
   const results = ref<Record<string, PeriodResultView>>({})
   const lastClosedId = ref<string | null>(null)
 
-  async function loadClosedInformation(periods: FinancialPeriodListView[]) {
+  async function fetchClosedInformation(periods: FinancialPeriodListView[]) {
     const closed = periods.filter((period) => period.status === 'CLOSED')
     if (closed.length === 0) {
-      results.value = {}
-      lastClosedId.value = null
-      return
+      return { results: {}, lastClosedId: null }
     }
     const endings = closed.map((period) => period.endingAt).sort()
     const [resultPage, lastClosedPage] = await Promise.all([
@@ -70,20 +77,32 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
       }),
       financialPeriodsApi.findAll({ status: 'CLOSED', size: 1, sort: 'endingAt,desc' }),
     ])
-    results.value = Object.fromEntries(
-      resultPage.content.map((result) => [result.financialPeriod.id, result]),
+    return {
+      results: Object.fromEntries(
+        resultPage.content.map((result) => [result.financialPeriod.id, result]),
+      ),
+      lastClosedId: lastClosedPage.content[0]?.id ?? null,
+    }
+  }
+
+  async function loadClosedInformation(periods: FinancialPeriodListView[]) {
+    await loadClosed(
+      () => fetchClosedInformation(periods),
+      (information) => {
+        results.value = information.results
+        lastClosedId.value = information.lastClosedId
+      },
     )
-    lastClosedId.value = lastClosedPage.content[0]?.id ?? null
   }
 
   async function findLastClosedId(): Promise<string | null> {
-    const page = await financialPeriodsApi.findAll({
-      status: 'CLOSED',
-      size: 1,
-      sort: 'endingAt,desc',
-    })
-    lastClosedId.value = page.content[0]?.id ?? null
-    return lastClosedId.value
+    const page = await loadLastClosed(
+      () => financialPeriodsApi.findAll({ status: 'CLOSED', size: 1, sort: 'endingAt,desc' }),
+      (found) => {
+        lastClosedId.value = found.content[0]?.id ?? null
+      },
+    )
+    return page.content[0]?.id ?? null
   }
 
   function close(id: string): Promise<FinancialPeriodResultView> {
@@ -95,11 +114,18 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
   }
 
   async function findCreationPreview() {
-    try {
-      creationPreview.value = await financialPeriodsApi.findCreationPreview()
-    } catch {
-      creationPreview.value = emptyPreview()
-    }
+    await loadPreview(
+      async () => {
+        try {
+          return await financialPeriodsApi.findCreationPreview()
+        } catch {
+          return emptyPreview()
+        }
+      },
+      (preview) => {
+        creationPreview.value = preview
+      },
+    )
   }
 
   function reset() {
@@ -108,6 +134,7 @@ export const useFinancialPeriodsStore = defineStore('financialPeriods', () => {
     lastClosedId.value = null
     creationPreview.value = emptyPreview()
     openedInvoices.value = 0
+    extras.discard()
     resource.reset()
   }
 

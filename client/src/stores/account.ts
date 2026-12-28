@@ -1,19 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { usePending } from '@/composables/usePending'
 import { accountsApi } from '@/api/accounts'
 import type { ActivateAccountForm, ForgotPasswordForm, RecoverPasswordForm } from '@/types'
 
 export const useAccountStore = defineStore('account', () => {
-  const loading = ref(false)
-
-  async function track(operation: () => Promise<void>): Promise<void> {
-    loading.value = true
-    try {
-      await operation()
-    } finally {
-      loading.value = false
-    }
-  }
+  const { loading, track, discard } = usePending()
 
   function activate(form: ActivateAccountForm): Promise<void> {
     return track(() => accountsApi.activate(form))
@@ -28,7 +19,7 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   function reset() {
-    loading.value = false
+    discard()
   }
 
   return { loading, activate, forgotPassword, recoverPassword, reset }

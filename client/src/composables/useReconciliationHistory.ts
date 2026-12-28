@@ -1,6 +1,7 @@
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStatementStore } from '@/stores/statement'
 import type { ReconciliationView } from '@/types'
@@ -24,7 +25,8 @@ export function useReconciliationHistory(walletId: () => string) {
   const current = ref(0)
   const size = ref(DEFAULT_PAGE_SIZE)
   const selectedId = ref('')
-  const loading = ref(false)
+  const { loading, track, latestOnly } = usePending()
+  const loadPage = latestOnly()
   const failed = ref(false)
   let knownSignature = historySignature(route.query)
 
@@ -41,10 +43,18 @@ export function useReconciliationHistory(walletId: () => string) {
     }
   }
 
-  async function fetchPage() {
-    const page = await store.findReconciliations(walletId(), current.value, size.value)
-    reconciliations.value = page.content
-    total.value = page.page.totalElements
+  function fetchPage(locate = async () => current.value) {
+    return loadPage(
+      async () => {
+        const page = await locate()
+        return { page, found: await store.findReconciliations(walletId(), page, size.value) }
+      },
+      ({ page, found }) => {
+        current.value = page
+        reconciliations.value = found.content
+        total.value = found.page.totalElements
+      },
+    )
   }
 
   function writeRoute() {
@@ -66,10 +76,10 @@ export function useReconciliationHistory(walletId: () => string) {
     })
   }
 
-  async function track(action: () => Promise<unknown>) {
-    loading.value = true
-    failed.value = !(await errors.run(action))
-    loading.value = false
+  function show(action: () => Promise<unknown>) {
+    return track(async () => {
+      failed.value = !(await errors.run(action))
+    })
   }
 
   async function load() {
@@ -78,12 +88,8 @@ export function useReconciliationHistory(walletId: () => string) {
     selectedId.value = query.reconciliation
     size.value = query.size
     current.value = query.page ?? 0
-    await track(async () => {
-      if (query.reconciliation !== '' && query.page === null) {
-        current.value = await pageOfSelected()
-      }
-      await fetchPage()
-    })
+    const locate = query.reconciliation !== '' && query.page === null ? pageOfSelected : undefined
+    await show(() => fetchPage(locate))
     writeRoute()
     await scrollToSelected()
   }
@@ -91,14 +97,14 @@ export function useReconciliationHistory(walletId: () => string) {
   async function change(event: { currentPage: number; pageSize: number }) {
     current.value = event.currentPage
     size.value = event.pageSize
-    await track(fetchPage)
+    await show(() => fetchPage())
     writeRoute()
   }
 
   async function restart() {
     selectedId.value = ''
     current.value = 0
-    await track(fetchPage)
+    await show(() => fetchPage())
     writeRoute()
   }
 

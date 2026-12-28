@@ -110,6 +110,9 @@ async function load() {
       compartmentsStore.findAll(props.id),
       loadWallet(),
     ])
+    if (compartment.value?.id !== props.compartmentId) {
+      return
+    }
     const movement = highlighted.value.movement
     if (movement && !route.query.page) {
       const sort = `${pageRequest.value.sortField},${pageRequest.value.direction}`
