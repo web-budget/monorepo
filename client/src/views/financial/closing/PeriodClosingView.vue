@@ -53,6 +53,7 @@ import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions
 import { useMovementSelection } from '@/composables/useMovementSelection'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import { usePeriodClosingStore } from '@/stores/periodClosing'
 import { choicesOfPeriods } from '@/utils/choices'
 import type { ClosingInvoiceView, ClosingPeriodView, MovementListView } from '@/types'
@@ -75,11 +76,13 @@ const optionErrors = useServerErrors()
 const loadErrors = useServerErrors()
 const moveErrors = useServerErrors()
 const closeErrors = useServerErrors()
+const lateCloseErrors = useServerErrors()
+const stillMounted = useStillMounted()
 const supportErrors = useServerErrors()
 
 const selectedId = ref('')
 const periodsLoaded = ref(false)
-const closing = ref(false)
+const closing = ref('')
 const moving = ref<MovementListView | null>(null)
 
 const loaded = computed(() => loadedPeriod.value === selectedId.value)
@@ -90,8 +93,17 @@ const pendencies = computed(() => (loaded.value ? store.pendencies : []))
 const openPeriods = computed(() =>
   options.periods.value.filter((period) => period.status === 'OPEN'),
 )
-const selected = computed(() => openPeriods.value.find((period) => period.id === selectedId.value))
-const periodChoices = computed(() => choicesOfPeriods(t, openPeriods.value))
+const selected = computed(() =>
+  options.periods.value.find((period) => period.id === selectedId.value),
+)
+const periodChoices = computed(() =>
+  choicesOfPeriods(
+    t,
+    options.periods.value.filter(
+      (period) => period.status === 'OPEN' || period.id === selectedId.value,
+    ),
+  ),
+)
 
 const accumulatedValue = computed(() =>
   accumulatedUntil(accumulated.value, selected.value?.startingAt),
@@ -101,12 +113,15 @@ const failedPeriod = ref('')
 const loadFailed = computed(() => !loaded.value && failedPeriod.value === selectedId.value)
 
 async function reload() {
+  if (!stillMounted()) {
+    return
+  }
   const id = selectedId.value
   failedPeriod.value = ''
   const read = await loadErrors.run(() => store.load(id))
   if (!read && id === selectedId.value) {
     moving.value = null
-    closing.value = false
+    closing.value = ''
     batch.close()
     selection.clear()
     failedPeriod.value = id
@@ -132,10 +147,22 @@ function removeFromBatch(id: string) {
   batch.dropRefusal(id)
 }
 
+function closeDialogs() {
+  closing.value = ''
+  moving.value = null
+  batch.close()
+  actions.closePay()
+  closeInvoice.close()
+}
+
 async function choose(id: string) {
+  if (!stillMounted()) {
+    return
+  }
+  closeDialogs()
+  lateCloseErrors.clear()
   selection.clear()
   pagination.reset()
-  closing.value = false
   selectedId.value = id
   if (id === '') {
     store.reset()
@@ -190,7 +217,7 @@ watch(
     }
     const next =
       requested === ''
-        ? oldestOpen(options.periods.value)?.id
+        ? (oldestOpen(options.periods.value)?.id ?? '')
         : openPeriods.value.find((period) => period.id === requested)?.id
     if (next !== undefined) {
       return choose(next)
@@ -210,7 +237,9 @@ const nextPeriodNote = computed(() => {
     ? t('period-closing.checklist.next-period-unneeded')
     : t('period-closing.checklist.next-period-missing')
 })
-const ready = computed(() => summary.value?.canClose === true && !loading.value)
+const ready = computed(
+  () => selected.value?.status === 'OPEN' && summary.value?.canClose === true && !loading.value,
+)
 
 const pendencyColumns = computed<ItemsTableColumn[]>(() => [
   { field: 'select', header: t('movement.selection.select-all'), class: 'w-10', mobile: 'hide' },
@@ -254,8 +283,9 @@ function openMove(movement: MovementListView) {
 }
 
 function openClosing() {
-  closeErrors.messages.value = []
-  closing.value = true
+  closeErrors.clear()
+  lateCloseErrors.clear()
+  closing.value = selectedId.value
 }
 
 function payLabel(movement: MovementListView) {
@@ -302,19 +332,33 @@ function openCloseInvoice(invoice: ClosingInvoiceView) {
 
 async function closePeriod() {
   const period = selected.value!
-  let recordedResult = 0
-  if (
-    await closeErrors.run(async () => {
-      recordedResult = (await store.close(period.id)).result
-    })
-  ) {
-    closing.value = false
-    showSuccess('period-closing.toast.closed', 'period-closing.toast.closed-detail', true, {
-      name: period.name,
-      result: formatBalance(n, recordedResult),
-    })
-    await optionErrors.run(options.loadPeriods)
+  closeErrors.clear()
+  let recordedResult: number
+  try {
+    recordedResult = (await store.close(period.id)).result
+  } catch (error) {
+    if (stillMounted()) {
+      const errors = closing.value === period.id ? closeErrors : lateCloseErrors
+      await errors.run(() => Promise.reject(error))
+    }
+    return
+  }
+  const dialogKept = closing.value === period.id
+  if (dialogKept) {
+    closing.value = ''
+  }
+  showSuccess('period-closing.toast.closed', 'period-closing.toast.closed-detail', true, {
+    name: period.name,
+    result: formatBalance(n, recordedResult),
+  })
+  if (!stillMounted()) {
+    return
+  }
+  await optionErrors.run(options.loadPeriods)
+  if (dialogKept && selectedId.value === period.id) {
     await choose(oldestOpen(options.periods.value)?.id ?? '')
+  } else {
+    await reload()
   }
 }
 
@@ -352,10 +396,11 @@ function createPeriod() {
         ...supportErrors.messages.value,
         ...actions.messages.value,
         ...closeInvoice.messages.value,
+        ...lateCloseErrors.messages.value,
       ]"
     />
     <ListState
-      v-if="periodsLoaded && openPeriods.length === 0"
+      v-if="periodsLoaded && !selected && openPeriods.length === 0"
       kind="empty"
       entity="period-closing"
       :icon="LockKeyhole"
@@ -651,12 +696,12 @@ function createPeriod() {
       @confirm="move"
     />
     <ClosePeriodDialog
-      :open="closing"
+      :open="closing !== ''"
       :name="selected?.name ?? ''"
       :result="result"
       :loading="loading"
       :messages="closeErrors.messages.value"
-      @close="closing = false"
+      @close="closing = ''"
       @confirm="closePeriod()"
     />
     <PayMovementDialog

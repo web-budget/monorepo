@@ -5,6 +5,7 @@ import { nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionDialog from '@/components/common/ActionDialog.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
+import { useLastPresent } from '@/composables/useLastPresent'
 import { informValueSchema } from '@/schemas/informValueSchema'
 import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
 
@@ -24,8 +25,10 @@ const emit = defineEmits<{ close: []; confirm: [movement: EstimatedMovement, val
 
 const { t } = useI18n()
 
+const shownMovement = useLastPresent(() => props.movement)
+
 function initialValues() {
-  return { value: props.movement?.value }
+  return { value: shownMovement.value?.value }
 }
 
 const form = useForm({
@@ -36,13 +39,17 @@ const form = useForm({
 
 watch(
   () => props.movement,
-  () => form.resetForm({ values: initialValues() }),
+  (movement) => {
+    if (movement) {
+      form.resetForm({ values: initialValues() })
+    }
+  },
 )
 
 const submit = form.handleSubmit(
   (values) => {
-    if (!props.loading) {
-      emit('confirm', props.movement as EstimatedMovement, values.value as number)
+    if (props.movement && !props.loading) {
+      emit('confirm', props.movement, values.value as number)
     }
   },
   () => nextTick(focusFirstInvalidControl),
@@ -52,8 +59,8 @@ const submit = form.handleSubmit(
 <template>
   <ActionDialog
     :open="movement !== null"
-    :title="t('movement.inform-value.title', { name: movement?.name })"
-    :description="movement?.name"
+    :title="t('movement.inform-value.title', { name: shownMovement?.name })"
+    :description="shownMovement?.name"
     description-hidden
     :messages="messages"
     :confirm-label="t('movement.pay.confirm')"
