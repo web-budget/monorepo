@@ -87,6 +87,18 @@ describe('useListFilters', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('leaves the address of another screen alone', async () => {
+    const { router, pageRequest, writeRoute } = await mountWith('/list')
+    router.addRoute({ path: '/other', component: { render: () => null } })
+    await router.push('/other')
+
+    pageRequest.value.current = 1
+    writeRoute()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/other')
+  })
+
   it('does not navigate when the URL already says what the state says', async () => {
     const { router, writeRoute } = await mountWith('/list?status=ALL')
     const replace = vi.spyOn(router, 'replace')

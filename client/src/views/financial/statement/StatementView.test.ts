@@ -1265,30 +1265,6 @@ describe('StatementView', () => {
     })
   })
 
-  describe('when the address loses the wallet with lines on screen', () => {
-    it('drops the arrows that depend on the wallet and keeps those rows still', async () => {
-      const { wrapper, router } = await render('/statement?wallet=w-1', [
-        reconciledEntry,
-        compartmentEntry,
-        entries[5]!,
-      ])
-
-      await router.push('/statement')
-      await flushPromises()
-
-      expect(wrapper.findAll('tbody a').map((link) => link.attributes('href'))).toEqual([
-        '/financial/transfers/t-3/detail',
-      ])
-
-      const rows = wrapper.findAll('tbody tr')
-      await rows[0]!.trigger('click')
-      await rows[1]!.trigger('click')
-      await flushPromises()
-
-      expect(router.currentRoute.value.fullPath).toBe('/statement')
-    })
-  })
-
   describe('reconciling the wallet', () => {
     it('reconciles from the dialog, tells the credit and reloads', async () => {
       vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
@@ -1446,4 +1422,31 @@ describe('StatementView', () => {
       expect(wrapper.text()).toContain('Poupança antiga, Banco Alfa (inativa)')
     })
   })
+})
+
+describe('StatementView reached again through its menu link', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each(['/statement', '/statement?wallet=w-2&status=CREDIT'])(
+    'reopens the default wallet and reads it again coming from %s',
+    async (location) => {
+      const { wrapper, router } = await render(location)
+      await settle()
+      vi.mocked(walletEntriesApi.findStatement).mockClear()
+      vi.mocked(walletEntriesApi.findSummary).mockClear()
+
+      await router.push('/statement')
+      await settle()
+
+      expect(wrapper.getComponent(ContextSelect).props('modelValue')).toBe('w-1')
+      expect(router.currentRoute.value.query).toEqual({ wallet: 'w-1' })
+      expect(walletEntriesApi.findStatement).toHaveBeenCalledTimes(1)
+      expect(walletEntriesApi.findStatement).toHaveBeenCalledWith('w-1', expect.anything())
+      expect(walletEntriesApi.findSummary).toHaveBeenCalledTimes(1)
+    },
+  )
 })

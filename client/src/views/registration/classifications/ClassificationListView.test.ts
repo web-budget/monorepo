@@ -133,6 +133,7 @@ describe('ClassificationListView', () => {
   it('removes a classification after confirmation, naming it', async () => {
     const { wrapper } = await render()
     vi.mocked(classificationsApi.remove).mockResolvedValue(undefined)
+    serveListing(classificationsApi, classifications.slice(1))
     const dialog = useConfirmDialog()
 
     await chooseRowAction(wrapper, 0, 'Excluir')

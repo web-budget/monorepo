@@ -502,6 +502,7 @@ describe('WalletListView', () => {
       expect(dialog.state.options.description).toBe('Não dá para desfazer.')
       expect(walletsApi.remove).not.toHaveBeenCalled()
 
+      serve(wallets.slice(1))
       dialog.accept()
       await flushPromises()
 
@@ -527,7 +528,7 @@ describe('WalletListView', () => {
 
       expect(buttonWithText(wrapper, 'Ativas').text()).toBe('Ativas 3')
       expect(walletsApi.counts).toHaveBeenCalledTimes(1)
-      expect(walletsApi.findAll).not.toHaveBeenCalled()
+      expect(walletsApi.findAll).toHaveBeenCalledTimes(1)
     })
 
     it('keeps the wallet when the removal is not confirmed', async () => {
@@ -774,5 +775,43 @@ describe('WalletListView', () => {
       initial: 'Ativas',
     })
     expect(query.status).toBe('ACTIVE')
+  })
+})
+
+describe('WalletListView rereading the page after a removal', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.mocked(walletsApi.remove).mockResolvedValue(undefined)
+  })
+
+  async function removeFirstRow(location: string, content = wallets) {
+    serve(content, 27)
+    const rendered = await mountView(WalletListView_, 'wallets', {}, {}, location)
+    await settle()
+    vi.mocked(walletsApi.findAll).mockClear()
+    vi.mocked(walletsApi.counts).mockClear()
+    await chooseRowAction(rendered.wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await settle()
+    return rendered
+  }
+
+  it('reads the same page again, to bring up the record from the next one', async () => {
+    await removeFirstRow('/wallets')
+
+    expect(listing()).toHaveLength(1)
+    expect(listing()[0]![0].page).toBe(0)
+    expect(walletsApi.counts).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes back one page when the page it was on is left empty', async () => {
+    const { router } = await removeFirstRow('/wallets?page=2', wallets.slice(0, 1))
+
+    expect(listing()).toHaveLength(1)
+    expect(listing()[0]![0].page).toBe(0)
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(walletsApi.counts).toHaveBeenCalledTimes(1)
   })
 })

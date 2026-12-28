@@ -180,14 +180,20 @@ onMounted(async () => {
   await supportLoaded
 })
 
+const closingPath = route.path
+
 watch(
   () => queryValue(route.query.period),
   (requested) => {
-    if (
-      requested !== selectedId.value &&
-      openPeriods.value.some((period) => period.id === requested)
-    ) {
-      return choose(requested)
+    if (route.path !== closingPath || requested === selectedId.value) {
+      return
+    }
+    const next =
+      requested === ''
+        ? oldestOpen(options.periods.value)?.id
+        : openPeriods.value.find((period) => period.id === requested)?.id
+    if (next !== undefined) {
+      return choose(next)
     }
   },
 )

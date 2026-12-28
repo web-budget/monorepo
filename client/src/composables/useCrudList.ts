@@ -36,6 +36,7 @@ interface CrudListOptions<S extends string> {
   defaultSort?: DefaultSort
   allStatus?: S
   extra?: ExtraFilters
+  applyDefaults?: () => unknown
 }
 
 export function useCrudList<S extends string>(options: CrudListOptions<S>) {
@@ -74,6 +75,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     sortFields: options.sortFields,
     defaultSort: options.defaultSort,
     extra: options.extra,
+    applyDefaults: options.applyDefaults,
     onExternalChange: reload,
     fetch: options.findAll,
     turn: turnPage,
@@ -140,6 +142,14 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     return router.push({ name: `${options.routeName}.detail`, params: { id: data.id } })
   }
 
+  function reloadAfterRemoval() {
+    const request = options.pageRequest.value
+    if (options.pageResponse.value.content.length === 0 && request.current > 0) {
+      request.current -= 1
+    }
+    return reload()
+  }
+
   async function remove(row: ListedRow) {
     if (!(await confirmRemoval(options.entity, row.name))) {
       return
@@ -151,7 +161,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
         true,
         { name: row.name },
       )
-      void loadCounts()
+      await reloadAfterRemoval()
     }
   }
 

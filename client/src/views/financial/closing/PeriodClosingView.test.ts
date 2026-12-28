@@ -1551,3 +1551,44 @@ describe('PeriodClosingView', () => {
     expect(isHandled(refused)).toBe(false)
   })
 })
+
+describe('PeriodClosingView reached again through its menu link', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each(['/financial/closing', '/financial/closing?period=p-11'])(
+    'goes back to the default period coming from %s',
+    async (location) => {
+      const { wrapper, router } = await render(location)
+      vi.mocked(financialPeriodsApi.findClosing).mockClear()
+
+      await router.push('/financial/closing')
+      await settle()
+
+      expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+      expect(router.currentRoute.value.query).toEqual({ period: 'p-10' })
+      expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(1)
+      expect(financialPeriodsApi.findClosing).toHaveBeenCalledWith('p-10')
+    },
+  )
+
+  it('leaves the address of another screen alone when the person leaves', async () => {
+    const { router } = await render('/financial/closing?period=p-11')
+    vi.mocked(financialPeriodsApi.findClosing).mockClear()
+
+    await router.push('/financial-periods')
+    await settle()
+
+    expect(router.currentRoute.value.fullPath).toBe('/financial-periods')
+    expect(financialPeriodsApi.findClosing).not.toHaveBeenCalled()
+  })
+})

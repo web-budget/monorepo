@@ -107,6 +107,7 @@ const { busy, listState, loadErrors, load, onPageChange, onTableSorted } = useLi
   sortFields: ['name', 'period', 'value', 'status'],
   defaultSort: { sortField: 'name', direction: 'asc' },
   extra: { keys: INVOICE_FILTER_KEYS, values: filters },
+  applyDefaults: applyDefaultPeriod,
   onExternalChange: reload,
   fetch: store.findAll,
   ready,

@@ -100,15 +100,22 @@ void optionErrors.run(() =>
     filterOptions.loadClassifications(),
   ]),
 )
-const periodsReady = periodsRequest.catch(markHandled).then(applyDefaultPeriod)
+const periodsReady = periodsRequest.catch(markHandled).then(openDefaultPeriod)
 
 function applyDefaultPeriod(): boolean {
   if (filters.value.period !== undefined || defaultPeriodId.value === undefined) {
     return false
   }
   filters.value = { ...filters.value, period: defaultPeriodId.value }
-  void router.replace({ query: { ...route.query, period: defaultPeriodId.value } })
   return true
+}
+
+function openDefaultPeriod(): boolean {
+  const applied = applyDefaultPeriod()
+  if (applied) {
+    void router.replace({ query: { ...route.query, period: defaultPeriodId.value } })
+  }
+  return applied
 }
 
 async function findAll() {
@@ -144,6 +151,7 @@ const {
   findAll,
   counts: store.counts,
   ready: periodsReady,
+  applyDefaults: applyDefaultPeriod,
   remove: async (id: string) => {
     await store.remove(id)
     selection.remove(id)
