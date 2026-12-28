@@ -10,6 +10,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.INVALID_OFX_FILE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.UNSUPPORTED_OFX_TYPE
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.nio.charset.Charset
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -73,7 +74,7 @@ class OfxReader {
             ledgerBalance = ledgerFields[BALANCE_AMOUNT]?.let {
                 OfxLedgerBalance(parseAmount(it), ledgerFields[BALANCE_DATE]?.let(::parseDate))
             },
-            transactions = transactions.map { toTransaction(it, type) }
+            transactions = transactions.filterNot(::isWorthNoCent).map { toTransaction(it, type) }
         )
     }
 
@@ -105,6 +106,11 @@ class OfxReader {
         structure.any { it == BANK_ENVELOPE || it == BANK_STATEMENT } -> OfxStatementType.BANK_ACCOUNT
         else -> throw DomainException("The OFX file has an unsupported statement type", UNSUPPORTED_OFX_TYPE)
     }
+
+    private fun isWorthNoCent(fields: Map<String, String>): Boolean =
+        fields[AMOUNT]?.let { inCents(parseAmount(it)).signum() == 0 } ?: false
+
+    private fun inCents(amount: BigDecimal): BigDecimal = amount.setScale(CENT_SCALE, RoundingMode.HALF_UP)
 
     private fun toTransaction(fields: Map<String, String>, type: OfxStatementType): OfxTransaction {
 
@@ -182,7 +188,11 @@ class OfxReader {
         if (text.length > AMOUNT_MAX_LENGTH || text.any { it == 'e' || it == 'E' }) {
             throw invalidFile()
         }
-        BigDecimal(if (text.contains('.')) text else text.replace(',', '.'))
+        val amount = BigDecimal(if (text.contains('.')) text else text.replace(',', '.'))
+        if (inCents(amount).abs() >= AMOUNT_UPPER_BOUND) {
+            throw invalidFile()
+        }
+        amount
     } catch (_: NumberFormatException) {
         throw invalidFile()
     }
@@ -226,11 +236,13 @@ class OfxReader {
         private const val CHARSET = "CHARSET"
         private const val UTF_8 = "UTF-8"
         private const val DATE_LENGTH = 8
+        private const val CENT_SCALE = 2
         private const val NAME_SEPARATOR = " - "
         private const val PAYMENT_RECEIVED = "Pagamento recebido"
         private const val INTERNATIONAL_FEE = "IOF de compra internacional"
         private const val INTERNATIONAL_FEE_REFUND = "IOF de volta"
 
+        private val AMOUNT_UPPER_BOUND = BigDecimal.ONE.movePointRight(13)
         private val WINDOWS_1252 = Charset.forName("windows-1252")
         private val TOKEN = Regex("<(/?)([A-Za-z0-9_.]+)>([^<]*)")
         private val WHITESPACE = Regex("\\s+")
