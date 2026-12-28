@@ -375,6 +375,45 @@ describe('ImportDraftView', () => {
     expect(wrapper.find('[data-slot="total-pending"]').text()).toBe('A resolver0Tudo resolvido')
   })
 
+  function statement(balance: { ledgerBalance?: number; ledgerBalanceOn?: string }) {
+    return draft({
+      target: 'WALLET',
+      card: undefined,
+      wallet: checking,
+      ledgerBalanceOn: balance.ledgerBalanceOn,
+      totals: { lines: 3, pending: 0, ignored: 0, byAction: {} },
+      warnings: {
+        unlinkedRecurring: [],
+        ledgerBalance: balance.ledgerBalance,
+        afterSave: 1500,
+        ignoredCredits: 0,
+      },
+    })
+  }
+
+  it('leaves out the balance of the file and the difference when the file brings none', async () => {
+    const { wrapper } = await render(undefined, statement({}), [])
+
+    expect(wrapper.find('[data-slot="total-before"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="total-after"]').text()).toContain('Saldo depois de salvar')
+    expect(wrapper.find('[data-slot="total-after"]').text()).not.toContain('Diferença')
+  })
+
+  it('keeps the balance and the difference of a file whose balance is zero', async () => {
+    const { wrapper } = await render(undefined, statement({ ledgerBalance: 0 }), [])
+
+    expect(wrapper.find('[data-slot="total-before"]').text()).toContain('0,00')
+    expect(wrapper.find('[data-slot="total-after"]').text()).toContain('Diferença')
+  })
+
+  it('leaves out the date of a balance that came without one', async () => {
+    const { wrapper } = await render(undefined, statement({ ledgerBalance: 900 }), [])
+
+    expect(wrapper.find('[data-slot="total-before"]').text().replace(/\s/g, ' ')).toBe(
+      'Saldo do arquivoR$ 900,00',
+    )
+  })
+
   it('shows every line as a reading row with its action and the summary of the action', async () => {
     const { wrapper } = await render()
 
