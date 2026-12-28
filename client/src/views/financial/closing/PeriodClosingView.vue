@@ -76,7 +76,7 @@ const optionErrors = useServerErrors()
 const loadErrors = useServerErrors()
 const moveErrors = useServerErrors()
 const closeErrors = useServerErrors()
-const lateCloseErrors = useServerErrors()
+const lateErrors = useServerErrors()
 const stillMounted = useStillMounted()
 const supportErrors = useServerErrors()
 
@@ -137,8 +137,8 @@ const actions = useMovementActions(reloadAfterPayment)
 const closeInvoice = useCloseClosingInvoice(reload)
 const pagination = useClientPagination(() => pendencies.value)
 const selection = useMovementSelection(() => pagination.pageItems.value)
-const batch = useBatchPayment(async () => {
-  selection.clear()
+const batch = useBatchPayment(async (paid) => {
+  paid.forEach(selection.remove)
   await reloadAfterPayment()
 })
 
@@ -160,7 +160,7 @@ async function choose(id: string) {
     return
   }
   closeDialogs()
-  lateCloseErrors.clear()
+  lateErrors.clear()
   selection.clear()
   pagination.reset()
   selectedId.value = id
@@ -281,7 +281,7 @@ function openMove(movement: MovementListView) {
 
 function openClosing() {
   closeErrors.clear()
-  lateCloseErrors.clear()
+  lateErrors.clear()
   closing.value = selectedId.value
 }
 
@@ -305,15 +305,26 @@ function openPay(movement: MovementListView) {
 }
 
 async function move(movement: { id: string; name: string }, target: ClosingPeriodView) {
-  if (await moveErrors.run(() => store.move(movement.id, target.id))) {
-    moving.value = null
-    selection.remove(movement.id)
-    showSuccess('period-closing.toast.moved', 'period-closing.toast.moved-detail', true, {
-      name: movement.name,
-      period: target.name,
-    })
-    await reload()
+  const isOpen = () => moving.value?.id === movement.id
+  moveErrors.clear()
+  try {
+    await store.move(movement.id, target.id)
+  } catch (error) {
+    if (stillMounted()) {
+      const failure = () => Promise.reject(error)
+      await (isOpen() ? moveErrors.run(failure) : lateErrors.run(failure, movement.name))
+    }
+    return
   }
+  if (isOpen()) {
+    moving.value = null
+  }
+  selection.remove(movement.id)
+  showSuccess('period-closing.toast.moved', 'period-closing.toast.moved-detail', true, {
+    name: movement.name,
+    period: target.name,
+  })
+  await reload()
 }
 
 function invoiceNote(invoice: ClosingInvoiceView) {
@@ -335,8 +346,10 @@ async function closePeriod() {
     recordedResult = (await store.close(period.id)).result
   } catch (error) {
     if (stillMounted()) {
-      const errors = closing.value === period.id ? closeErrors : lateCloseErrors
-      await errors.run(() => Promise.reject(error))
+      const failure = () => Promise.reject(error)
+      await (closing.value === period.id
+        ? closeErrors.run(failure)
+        : lateErrors.run(failure, period.name))
     }
     return
   }
@@ -392,7 +405,8 @@ function createPeriod() {
         ...supportErrors.messages.value,
         ...actions.messages.value,
         ...closeInvoice.messages.value,
-        ...lateCloseErrors.messages.value,
+        ...lateErrors.messages.value,
+        ...batch.lateMessages.value,
       ]"
     />
     <ListState

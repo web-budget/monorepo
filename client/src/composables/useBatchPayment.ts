@@ -1,10 +1,12 @@
 import { computed, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import i18n from '@/locales'
 import { useMovementsStore } from '@/stores/movements'
-import type { BatchPaymentForm } from '@/types'
+import type { BatchPaymentForm, BatchPaymentRefusal } from '@/types'
 import { refusalsOf } from '@/utils/batchPayment'
+import { markHandled } from '@/utils/handledErrors'
 
 interface BatchPaymentSummary {
   receiving: boolean
@@ -13,22 +15,28 @@ interface BatchPaymentSummary {
   cardName?: string
 }
 
-export function useBatchPayment(afterPaid: () => Promise<unknown> | unknown) {
+export function useBatchPayment(afterPaid: (paid: string[]) => Promise<unknown> | unknown) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
   const errors = useServerErrors()
+  const lateErrors = useServerErrors()
+  const stillMounted = useStillMounted()
+  let opening = 0
 
   const open = ref(false)
   const refusals = ref<Record<string, string>>({})
   const refusedCount = computed(() => Object.keys(refusals.value).length)
 
   function openDialog() {
+    opening++
     errors.clear()
+    lateErrors.clear()
     refusals.value = {}
     open.value = true
   }
 
   function close() {
+    opening++
     open.value = false
   }
 
@@ -38,26 +46,43 @@ export function useBatchPayment(afterPaid: () => Promise<unknown> | unknown) {
     )
   }
 
+  async function tellLate(error: unknown, count: number, lines: BatchPaymentRefusal[]) {
+    const about = i18n.global.t('movement.batch.late', { count }, count)
+    if (lines.length > 0) {
+      markHandled(error)
+      lateErrors.messages.value = [`${about}: ${i18n.global.t('movement.batch.late-refused')}`]
+      return
+    }
+    await lateErrors.run(() => Promise.reject(error), about)
+  }
+
+  async function tellFailure(error: unknown, count: number, current: boolean) {
+    const lines = refusalsOf(error) ?? []
+    if (!current) {
+      await tellLate(error, count, lines)
+    } else if (lines.length > 0) {
+      markHandled(error)
+      refusals.value = Object.fromEntries(lines.map((line) => [line.id, line.error]))
+    } else {
+      await errors.run(() => Promise.reject(error))
+    }
+  }
+
   async function payAll(form: BatchPaymentForm, summary: BatchPaymentSummary) {
     refusals.value = {}
-    const done = await errors.run(async () => {
-      try {
-        await store.payAll(form)
-      } catch (error) {
-        const lines = refusalsOf(error)
-        if (lines !== null) {
-          refusals.value = Object.fromEntries(lines.map((line) => [line.id, line.error]))
-        }
-        throw error
-      }
-    })
-    if (!done) {
-      if (refusedCount.value > 0) {
-        errors.clear()
+    errors.clear()
+    const paying = opening
+    try {
+      await store.payAll(form)
+    } catch (error) {
+      if (stillMounted()) {
+        await tellFailure(error, form.movements.length, paying === opening)
       }
       return
     }
-    close()
+    if (paying === opening) {
+      close()
+    }
     const count = form.movements.length
     const onCard = summary.cardName !== undefined
     showSuccess(
@@ -75,12 +100,15 @@ export function useBatchPayment(afterPaid: () => Promise<unknown> | unknown) {
         card: summary.cardName,
       },
     )
-    await afterPaid()
+    if (stillMounted()) {
+      await afterPaid(form.movements.map((line) => line.id))
+    }
   }
 
   return {
     open,
     messages: errors.messages,
+    lateMessages: lateErrors.messages,
     refusals,
     refusedCount,
     loading: computed(() => store.loading),

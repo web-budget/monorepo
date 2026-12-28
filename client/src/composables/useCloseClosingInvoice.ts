@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { financialCardsApi } from '@/api/financialLookups'
+import { useLatestOpening } from '@/composables/useLatestOpening'
 import { useNotification } from '@/composables/useNotification'
-import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useStillMounted } from '@/composables/useStillMounted'
 import i18n from '@/locales'
@@ -20,8 +20,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   const { messages, run } = useServerErrors()
   const closeErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  const opening = usePending()
-  const loadLatest = opening.latestOnly()
+  const opening = useLatestOpening()
 
   const target = ref<{ invoice: ClosingInvoiceView; period: ClosablePeriod } | null>(null)
   const card = ref<CardView | null>(null)
@@ -36,7 +35,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   async function open(invoice: ClosingInvoiceView, period: ClosablePeriod) {
     closeErrors.clear()
     await run(() =>
-      loadLatest(
+      opening.open(
         () => financialCardsApi.findById(invoice.card.id),
         (loadedCard) => {
           card.value = loadedCard
@@ -58,8 +57,10 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
       await store.closeInvoice(current.invoice.id)
     } catch (error) {
       if (stillMounted()) {
-        const errors = target.value?.invoice.id === current.invoice.id ? closeErrors : { run }
-        await errors.run(() => Promise.reject(error))
+        const failure = () => Promise.reject(error)
+        await (target.value?.invoice.id === current.invoice.id
+          ? closeErrors.run(failure)
+          : run(failure, `${current.invoice.card.name} · ${current.period.name}`))
       }
       return
     }

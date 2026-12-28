@@ -2505,7 +2505,9 @@
         "financial-period-not-open": "The period of this movement is not open.",
         "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
         "unknown": "This movement could not be paid."
-      }
+      },
+      "late": "Batch payment of {count} movement | Batch payment of {count} movements",
+      "late-refused": "No movement was paid, because some were refused."
     }
   },
   "transfer": {

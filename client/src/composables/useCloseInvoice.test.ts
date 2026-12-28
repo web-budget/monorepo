@@ -74,7 +74,7 @@ describe('useCloseInvoice', () => {
     await confirmed
 
     expect(closing.dialog.value.messages).toEqual([])
-    expect(closing.messages.value).toHaveLength(1)
+    expect(closing.messages.value).toEqual([expect.stringMatching(/^Cartão i-1 · Novembro: /)])
   })
 
   it('does not reload a screen that was left before the answer', async () => {
@@ -107,5 +107,26 @@ describe('useCloseInvoice', () => {
     await flushPromises()
 
     expect(closing.dialog.value.walletName).toBe('Certa')
+  })
+})
+
+describe('useCloseInvoice cancelled before the card answers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue({ id: 'p-1' } as FinancialPeriodView)
+  })
+
+  it('keeps the late failure off the page', async () => {
+    const late = deferred<CardView>()
+    vi.mocked(financialCardsApi.findById).mockReturnValue(late.promise)
+    const { closing } = setup()
+    const opened = closing.open(invoiceOf('i-1'))
+
+    closing.cancel()
+    late.reject(problem(500))
+    await opened
+
+    expect(closing.messages.value).toEqual([])
   })
 })

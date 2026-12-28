@@ -1,9 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
+import { effectScope } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { ApiError } from '@/api/client'
 import { movementsApi } from '@/api/movements'
 import { useBatchPayment } from '@/composables/useBatchPayment'
+import { problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { isHandled } from '@/utils/handledErrors'
 import type { BatchPaymentForm } from '@/types'
 
@@ -156,5 +159,66 @@ describe('useBatchPayment', () => {
 
     expect(batch.refusals.value).toEqual({})
     expect(batch.open.value).toBe(false)
+  })
+})
+
+describe('useBatchPayment answers that arrive late', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  function payThenReopen(afterPaid: (ids: string[]) => void = () => undefined) {
+    const late = deferred<never[]>()
+    vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+    const scope = effectScope()
+    const batch = scope.run(() => useBatchPayment(afterPaid))!
+    batch.openDialog()
+    const paid = batch.payAll(form, { receiving: false, total: 145, walletName: 'Conta' })
+    batch.close()
+    batch.openDialog()
+    return { batch, late, paid, scope }
+  }
+
+  it('keeps the reopened dialog and hands over the paid movements', async () => {
+    const afterPaid = vi.fn<(ids: string[]) => void>()
+    const { batch, late, paid } = payThenReopen(afterPaid)
+
+    late.resolve([])
+    await paid
+
+    expect(batch.open.value).toBe(true)
+    expect(afterPaid).toHaveBeenCalledWith(['m-1', 'm-2'])
+  })
+
+  it.each([
+    ['is refused', () => refused([{ id: 'm-1', error: 'movement-already-paid' }])],
+    ['fails', () => problem(500)],
+  ])('tells on the page which batch %s, leaving the reopened dialog alone', async (_, failure) => {
+    const { batch, late, paid } = payThenReopen()
+
+    late.reject(failure())
+    await paid
+
+    expect(batch.messages.value).toEqual([])
+    expect(batch.refusals.value).toEqual({})
+    expect(batch.lateMessages.value).toEqual([
+      expect.stringMatching(/^Pagamento em lote de 2 movimentos: /),
+    ])
+  })
+
+  it.each([
+    ['succeeds', (late: ReturnType<typeof deferred<never[]>>) => late.resolve([])],
+    ['fails', (late: ReturnType<typeof deferred<never[]>>) => late.reject(problem(500))],
+  ])('leaves the screen already left alone when the batch %s', async (_, answer) => {
+    const afterPaid = vi.fn<(ids: string[]) => void>()
+    const { batch, late, paid, scope } = payThenReopen(afterPaid)
+
+    scope.stop()
+    answer(late)
+    await paid
+
+    expect(afterPaid).not.toHaveBeenCalled()
+    expect(batch.lateMessages.value).toEqual([])
   })
 })

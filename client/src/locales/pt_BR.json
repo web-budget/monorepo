@@ -2505,7 +2505,9 @@
         "financial-period-not-open": "O período deste movimento não está aberto.",
         "movement-not-estimated": "O movimento não é mais estimado. Atualize a tela e confira o valor.",
         "unknown": "Este movimento não pôde ser pago."
-      }
+      },
+      "late": "Pagamento em lote de {count} movimento | Pagamento em lote de {count} movimentos",
+      "late-refused": "Nenhum movimento foi pago, porque há movimentos recusados."
     }
   },
   "transfer": {

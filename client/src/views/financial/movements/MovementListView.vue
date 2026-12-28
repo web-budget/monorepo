@@ -177,8 +177,8 @@ async function reloadAfterPayment() {
 const actions = useMovementActions(reloadAfterPayment, (movement) => selection.informed(movement))
 
 const selection = useMovementSelection(() => pageResponse.value.content)
-const batch = useBatchPayment(async () => {
-  selection.clear()
+const batch = useBatchPayment(async (paid) => {
+  paid.forEach(selection.remove)
   await reloadAfterPayment()
 })
 
@@ -516,6 +516,7 @@ onMounted(async () => {
           ...resultErrors.messages.value,
           ...walletErrors.messages.value,
           ...actions.messages.value,
+          ...batch.lateMessages.value,
         ]"
       />
       <ListState

@@ -1683,8 +1683,84 @@ describe('PeriodClosingView answers that arrive late', () => {
     await settle()
 
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
-      'O período ainda tem movimentos em aberto',
+      'Outubro: O período ainda tem movimentos em aberto',
     )
+  })
+
+  async function moveThenOpenAnother() {
+    const late = deferred<never>()
+    vi.mocked(movementsApi.move).mockReturnValue(late.promise)
+    const rendered = await render()
+    const dialog = () => rendered.wrapper.getComponent(MoveMovementDialog)
+    const move = (name: string) =>
+      rowOf(rendered.wrapper, name)
+        .findAll('button')
+        .find((button) => button.text() === 'Mover')!
+        .trigger('click')
+    await move('Conta de luz')
+    dialog().vm.$emit('confirm', dialog().props('movement'), november)
+    dialog().vm.$emit('close')
+    await move('Freela')
+    return { ...rendered, late, dialog }
+  }
+
+  it('keeps the move dialog of another movement open when the cancelled one succeeds', async () => {
+    const { late, dialog } = await moveThenOpenAnother()
+
+    late.resolve(undefined as never)
+    await settle()
+
+    expect(dialog().props('movement')?.id).toBe('m-3')
+    expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('names the movement on the page when the cancelled move fails', async () => {
+    const { wrapper, late, dialog } = await moveThenOpenAnother()
+
+    late.reject(problem(500))
+    await settle()
+
+    expect(dialog().props('messages')).toEqual([])
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Conta de luz: ')
+  })
+
+  it.each([
+    ['succeeds', (late: ReturnType<typeof deferred<never>>) => late.resolve(undefined as never)],
+    ['fails', (late: ReturnType<typeof deferred<never>>) => late.reject(problem(500))],
+  ])('leaves the screen already left alone when the move %s', async (_, answer) => {
+    const { wrapper, late } = await moveThenOpenAnother()
+    const readings = vi.mocked(financialPeriodsApi.findClosing).mock.calls.length
+
+    wrapper.unmount()
+    answer(late)
+    await settle()
+
+    expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(readings)
+  })
+
+  it('keeps what was picked while a batch was being paid and names the failed one', async () => {
+    const late = deferred<never[]>()
+    vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    const pick = (name: string) => rowOf(wrapper, name).get('[role="checkbox"]').trigger('click')
+    await pick('Conta de luz')
+    wrapper.getComponent({ name: 'SelectionBar' }).vm.$emit('pay')
+    await flushPromises()
+    const batch = wrapper.getComponent(BatchPaymentDialog)
+    batch.vm.$emit(
+      'pay',
+      { wallet: 'w-1', paidOn: '2026-11-21', movements: [{ id: 'm-1', discount: 0 }] },
+      { receiving: false, total: 100 },
+    )
+    batch.vm.$emit('close')
+    await pick('Freela')
+
+    late.resolve([])
+    await settle()
+
+    expect(batch.props('movements').map((movement: MovementListView) => movement.id)).toEqual([
+      'm-3',
+    ])
   })
 
   it('does not touch the address after the screen was left', async () => {
