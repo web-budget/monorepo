@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { usePending } from '@/composables/usePending'
 import { deferred } from '@/test/deferred'
 import { isHandled } from '@/utils/handledErrors'
@@ -89,6 +89,30 @@ describe('usePending', () => {
 
     await expect(newer).rejects.toBe(failure)
     await expect(older).rejects.toBe(failure)
+  })
+
+  it('tells about the failure of the latest request only, and not of one issued before discard', async () => {
+    const pending = usePending()
+    const load = pending.latest()
+    const { apply } = collector()
+    const onFailure = vi.fn<() => void>()
+    const superseded = deferred<string>()
+    const older = load(() => superseded.promise, apply, onFailure)
+    await load(async () => 'newer', apply, onFailure)
+    superseded.reject(new Error('superseded'))
+    await older
+    const forgotten = deferred<string>()
+    const discarded = load(() => forgotten.promise, apply, onFailure)
+    pending.discard()
+    forgotten.reject(new Error('forgotten'))
+    await expect(discarded).rejects.toThrow('forgotten')
+    expect(onFailure).not.toHaveBeenCalled()
+
+    await expect(load(() => Promise.reject(new Error('latest')), apply, onFailure)).rejects.toThrow(
+      'latest',
+    )
+
+    expect(onFailure).toHaveBeenCalledOnce()
   })
 
   it('propagates the failure of the latest request, even when it is thrown right away', async () => {

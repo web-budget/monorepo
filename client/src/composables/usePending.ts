@@ -32,7 +32,11 @@ export function usePending() {
   function latestOnly() {
     let requests = 0
     let newest: Promise<unknown>
-    return function load<T>(fetch: () => Promise<T>, apply: (value: T) => void): Promise<T> {
+    return function load<T>(
+      fetch: () => Promise<T>,
+      apply: (value: T) => void,
+      onFailure?: () => void,
+    ): Promise<T> {
       const issuedIn = generation
       const request = ++requests
       const superseded = () => issuedIn === generation && request !== requests
@@ -44,6 +48,9 @@ export function usePending() {
           if (superseded()) {
             markHandled(error)
             return newest as Promise<T>
+          }
+          if (issuedIn === generation) {
+            onFailure?.()
           }
           throw error
         }
@@ -62,8 +69,11 @@ export function usePending() {
 
   function latest() {
     const load = latestOnly()
-    return <T>(fetch: () => Promise<T>, apply: (value: T) => void): Promise<T> =>
-      track(() => load(fetch, apply))
+    return <T>(
+      fetch: () => Promise<T>,
+      apply: (value: T) => void,
+      onFailure?: () => void,
+    ): Promise<T> => track(() => load(fetch, apply, onFailure))
   }
 
   function discard() {
