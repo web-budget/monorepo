@@ -1135,9 +1135,7 @@ describe('InvoiceDetailView', () => {
     const { wrapper } = await mountView(InvoiceDetailView, 'invoices', { id: 'i-9' })
 
     expect(wrapper.find('h1').text()).toBe('Detalhando fatura')
-    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
-      'O recurso solicitado não existe',
-    )
+    expect(wrapper.find('[role="alert"]').text()).toContain('O recurso solicitado não existe')
   })
 
   it('asks for the purchases without waiting for the invoice', async () => {
@@ -1224,5 +1222,43 @@ describe('InvoiceDetailView answers that arrive after leaving the invoice', () =
     await flushPromises()
 
     expect(isHandled(refused)).toBe(false)
+  })
+})
+
+describe('InvoiceDetailView when a load fails', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each([
+    ['the invoice', () => vi.mocked(invoicesApi.findById).mockRejectedValueOnce(problem(500))],
+    [
+      'the purchases',
+      () => vi.mocked(cardPurchasesApi.findAll).mockRejectedValueOnce(problem(500)),
+    ],
+  ])('shows the failure to load %s once, in place of the content', async (_, fail) => {
+    serve()
+    fail()
+    const { wrapper } = await mountInvoice('i-1')
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(wrapper.find('[data-slot="no-purchases"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="purchases-card"]').exists()).toBe(false)
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="purchases-card"]').exists()).toBe(true)
+  })
+
+  it('counts the purchases of the invoice when the list of them fails', async () => {
+    serve()
+    vi.mocked(cardPurchasesApi.findAll).mockRejectedValue(problem(500))
+    const { wrapper } = await mountInvoice('i-1')
+
+    expect(words(wrapper.find('[data-slot="summary"]'))).toContain('Compras 5')
   })
 })

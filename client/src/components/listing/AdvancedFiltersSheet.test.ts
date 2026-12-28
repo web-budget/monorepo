@@ -298,3 +298,22 @@ describe('AdvancedFiltersSheet', () => {
     expect(footerButton('Ver 9 transferências')).toBeDefined()
   })
 })
+
+describe('AdvancedFiltersSheet closed before counting', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    document.body.replaceChildren()
+  })
+
+  it('drops the count that was still waiting when the drawer is closed', async () => {
+    const { wrapper, count } = render()
+    await open(wrapper)
+
+    part('set-min').click()
+    await flushPromises()
+    await wrapper.setProps({ open: false })
+    await wait(300)
+
+    expect(count).not.toHaveBeenCalled()
+  })
+})

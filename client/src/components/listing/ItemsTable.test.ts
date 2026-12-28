@@ -864,3 +864,26 @@ describe('ItemsTable header options', () => {
     expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(4)
   })
 })
+
+describe('ItemsTable footer while loading', () => {
+  afterEach(() => {
+    useCompactViewport(false)
+  })
+
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('shows no footer while the first rows load, on %s', (_, compact) => {
+    useCompactViewport(compact)
+
+    const wrapper = render({ data: [], totalElements: 0, loading: true })
+
+    expect(wrapper.text()).not.toContain('0–0')
+  })
+
+  it('keeps the footer while the rows on screen reload', () => {
+    const wrapper = render({ loading: true })
+
+    expect(wrapper.text()).toContain('1–2 de 2')
+  })
+})

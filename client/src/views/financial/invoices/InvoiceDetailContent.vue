@@ -16,6 +16,7 @@ import InvoicePurchasesSkeleton from '@/components/invoices/InvoicePurchasesSkel
 import InvoicePurchasesTable from '@/components/invoices/InvoicePurchasesTable.vue'
 import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import InvoiceSubtotals from '@/components/invoices/InvoiceSubtotals.vue'
+import ItemsTableState from '@/components/listing/ItemsTableState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -56,28 +57,33 @@ const open = computed(() => invoice.value?.status === 'OPEN')
 const loadingPurchases = ref(true)
 const awaitingPurchases = computed(() => loadingPurchases.value && purchases.value.length === 0)
 
-async function load(id: string) {
-  loadingPurchases.value = true
-  try {
-    const purchasesLoaded = store.findPurchases(id)
-    purchasesLoaded.catch(markHandled)
-    const loaded = await store.findOne(id)
-    if (loaded.id !== id) {
-      return
-    }
-    await purchasesLoaded
-  } finally {
-    loadingPurchases.value = false
+const loadErrors = useServerErrors()
+const loadFailed = ref(false)
+
+async function read(id: string) {
+  const purchasesLoaded = store.findPurchases(id)
+  purchasesLoaded.catch(markHandled)
+  const loaded = await store.findOne(id)
+  if (loaded.id !== id) {
+    return
   }
+  await purchasesLoaded
 }
 
-const closing = useCloseInvoice(() => run(() => load(props.id)))
+async function load(id: string) {
+  loadFailed.value = false
+  loadingPurchases.value = true
+  loadFailed.value = !(await loadErrors.run(() => read(id)))
+  loadingPurchases.value = false
+}
+
+const closing = useCloseInvoice(() => load(props.id))
 
 watch(
   () => props.id,
   (id) => {
     loadedPurchases.value = []
-    return run(() => load(id))
+    return load(id)
   },
   { immediate: true },
 )
@@ -124,7 +130,7 @@ async function deletePayment() {
   }
   showSuccess('credit-card-invoice.toast.reopened', 'credit-card-invoice.toast.reopened-detail')
   if (stillMounted()) {
-    await run(() => load(props.id))
+    await load(props.id)
   }
 }
 </script>
@@ -191,21 +197,28 @@ async function deletePayment() {
       </template>
     </PageHeader>
     <ServerErrorAlert :messages="[...messages, ...closing.messages.value]" />
-    <template v-if="invoice">
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-3 *:min-w-0" data-slot="summary">
-        <SummaryCard :label="$t('credit-card-invoice.detail.total')" :value="invoice.value" />
-        <SummaryCard :label="$t('credit-card-invoice.detail.purchases')">
-          <template #value>
-            {{ awaitingPurchases ? invoice.purchaseCount : purchases.length }}
-          </template>
-        </SummaryCard>
-        <SummaryCard :label="$t('credit-card-invoice.detail.due-date')">
-          <template #value>
-            <template v-if="open || !invoice.dueDate">—</template>
-            <DateTimeDisplay v-else fix-time :value="invoice.dueDate" />
-          </template>
-        </SummaryCard>
-      </div>
+    <div v-if="invoice" class="grid grid-cols-1 gap-3 md:grid-cols-3 *:min-w-0" data-slot="summary">
+      <SummaryCard :label="$t('credit-card-invoice.detail.total')" :value="invoice.value" />
+      <SummaryCard :label="$t('credit-card-invoice.detail.purchases')">
+        <template #value>
+          {{ awaitingPurchases || loadFailed ? invoice.purchaseCount : purchases.length }}
+        </template>
+      </SummaryCard>
+      <SummaryCard :label="$t('credit-card-invoice.detail.due-date')">
+        <template #value>
+          <template v-if="open || !invoice.dueDate">—</template>
+          <DateTimeDisplay v-else fix-time :value="invoice.dueDate" />
+        </template>
+      </SummaryCard>
+    </div>
+    <Card v-if="loadFailed" class="gap-0 py-0">
+      <ItemsTableState
+        kind="error"
+        :message="loadErrors.messages.value[0] ?? $t('crud.list.error.description')"
+        @retry="load(props.id)"
+      />
+    </Card>
+    <template v-else-if="invoice">
       <InvoicePurchasesSkeleton v-if="awaitingPurchases" />
       <Card v-else-if="purchases.length === 0" class="gap-0 py-0">
         <ListStateCompact

@@ -1527,14 +1527,12 @@
       "resolved": "Settled",
       "actions": "What to do",
       "none-title": "No pending items",
-      "error": "Could not load the pending items",
       "due-on": "Due on",
       "noun": "pending item | pending items"
     },
     "invoices": {
       "title": "Invoices",
       "none": "No active card in this period.",
-      "error": "Could not load the invoices",
       "close": "Close invoice",
       "note": {
         "blocking": "Blocks the closing",
