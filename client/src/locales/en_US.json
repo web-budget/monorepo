@@ -92,6 +92,10 @@
       "financial-period-with-open-movements": "The period still has open movements",
       "financial-period-with-open-invoices": "The period still has an open invoice with purchases",
       "financial-period-not-closed": "The period is not closed",
+      "financial-period-with-movements": "The period has movements. Delete them before deleting the period.",
+      "financial-period-not-latest": "Only the latest period can be deleted, so no gap is left between dates.",
+      "financial-period-with-purchases": "The period has card purchases. Delete them before deleting the period.",
+      "financial-period-with-moved-launches": "A recurring movement launched in this period was moved to another one. Delete that movement, or move it back and delete it.",
       "only-the-last-closed-period-can-be-reopened": "Only the last closed period can be reopened",
       "recurring-movement-with-launches": "The recurring movement already has launches and cannot be deleted. Deactivate it to stop launching.",
       "card-recurring-must-be-expense": "Only an expense can have a suggested card",
@@ -1980,8 +1984,10 @@
       "edit": "Edit name and goals"
     },
     "remove": {
-      "title": "Delete the financial period “{name}”?",
-      "description": "This cannot be undone."
+      "title": "Delete {name}?",
+      "description": "The invoices without purchases and the imports of this period will be deleted too.",
+      "with-movements": "This period has {count} movement. Delete it before deleting the period. | This period has {count} movements. Delete them before deleting the period.",
+      "only-latest": "Only the latest period can be deleted"
     },
     "toast": {
       "created": "Period created",

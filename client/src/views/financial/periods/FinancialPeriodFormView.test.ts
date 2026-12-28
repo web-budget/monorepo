@@ -25,6 +25,7 @@ const existing: FinancialPeriodView = {
   status: 'OPEN',
   expired: false,
   reopenable: false,
+  latest: true,
   revenuesGoal: 5000,
   expensesGoal: null,
 }

@@ -3,9 +3,8 @@ import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { flushPromises } from '@vue/test-utils'
 import { toast } from 'vue-sonner'
-import DetailCard from '@/components/common/DetailCard.vue'
-import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { mountView, problem } from '@/test/crud'
+import { usePeriodDashboardStore } from '@/stores/periodDashboard'
 import type { FinancialPeriodView } from '@/types'
 import FinancialPeriodDetailView from '@/views/financial/periods/FinancialPeriodDetailView.vue'
 
@@ -28,6 +27,7 @@ const period: FinancialPeriodView = {
   status: 'OPEN',
   expired: false,
   reopenable: false,
+  latest: true,
   revenuesGoal: 5000,
   expensesGoal: null,
 }
@@ -56,7 +56,29 @@ async function render(view: FinancialPeriodView = period) {
   vi.mocked(financialPeriodsApi.findById).mockResolvedValue(view)
   vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
   serveMovementTotals()
-  return mountView(FinancialPeriodDetailView, 'financial-periods', { id: 'p-1' })
+  return mountView(FinancialPeriodDetailView, 'financial-periods', { id: 'p-1' }, {}, undefined, [
+    { path: '/financial/movements', component: { template: '<div />' } },
+  ])
+}
+
+function serveNoMovements() {
+  vi.mocked(movementsApi.findAll).mockResolvedValue({
+    content: [],
+    page: { size: 1, number: 0, totalElements: 0, totalPages: 0 },
+  })
+}
+
+function deleteButton(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+  return wrapper
+    .find('[data-slot="detail-footer"]')
+    .findAll('button')
+    .find((button) => button.text() === 'Excluir')
+}
+
+function dialogButton(label: string) {
+  return [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (button) => button.textContent?.trim() === label,
+  )!
 }
 
 describe('FinancialPeriodDetailView', () => {
@@ -127,6 +149,7 @@ describe('FinancialPeriodDetailView', () => {
     expect(footer.findAll('a, button').map((item) => item.text())).toEqual([
       'Ver movimentos',
       'Fechar período',
+      'Excluir',
     ])
     await footer.findAll('button')[0]!.trigger('click')
 
@@ -307,28 +330,122 @@ describe('FinancialPeriodDetailView', () => {
     )
   })
 
-  it('goes to the edit form when the card asks to edit', async () => {
-    const { wrapper, router } = await render()
-
-    wrapper.findComponent(DetailCard).vm.$emit('edit')
-    await flushPromises()
-
-    expect(router.currentRoute.value.name).toBe('financial-periods.update')
-  })
-
-  it('asks first, naming the period, then removes it and goes to the listing', async () => {
-    const { wrapper, router } = await render()
+  it('deletes the latest period without movements after the warning and goes to the listing', async () => {
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
     vi.mocked(financialPeriodsApi.remove).mockResolvedValue(undefined)
-    const dialog = useConfirmDialog()
+    const { wrapper, router } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+    const dashboard = usePeriodDashboardStore()
+    dashboard.periods = [{ ...period, result: null }]
 
-    wrapper.findComponent(DetailCard).vm.$emit('delete')
+    await deleteButton(wrapper)!.trigger('click')
     await flushPromises()
-    expect(dialog.state.options.title).toBe('Excluir o período financeiro “January”?')
-    dialog.accept()
+    expect(document.body.textContent).toContain('Excluir January?')
+    expect(document.body.textContent).toContain(
+      'As faturas sem compras e as importações deste período também serão excluídas.',
+    )
+    expect(financialPeriodsApi.remove).not.toHaveBeenCalled()
+
+    dialogButton('Excluir').click()
     await flushPromises()
 
     expect(financialPeriodsApi.remove).toHaveBeenCalledWith('p-1')
-    expect(toast.success).toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith('Período financeiro excluído', {
+      description: '“January” saiu da lista.',
+      duration: 4000,
+    })
     expect(router.currentRoute.value.name).toBe('financial-periods')
+    expect(dashboard.periods).toEqual([])
+  })
+
+  it('leads to the movements of a period that has them, without offering to delete', async () => {
+    const { wrapper, router } = await render()
+
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain(
+      'Este período tem 7 movimentos. Exclua-os antes de excluir o período.',
+    )
+    expect(dialogButton('Excluir')).toBeUndefined()
+
+    dialogButton('Ver movimentos').click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/financial/movements?period=p-1')
+    expect(financialPeriodsApi.remove).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['financial-period-with-movements', 'O período tem movimentos.'],
+    [
+      'financial-period-not-latest',
+      'Só o período mais recente pode ser excluído, para não deixar uma lacuna de datas.',
+    ],
+    ['financial-period-with-purchases', 'O período tem compras no cartão.'],
+    ['financial-period-with-moved-launches', 'Um recorrente lançado neste período foi movido'],
+  ])('keeps the dialog open and explains the refusal %s', async (code, message) => {
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    vi.mocked(financialPeriodsApi.remove).mockRejectedValue(problem(400, { error: code }))
+    const { wrapper, router } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+    const push = vi.spyOn(router, 'push')
+
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    dialogButton('Excluir').click()
+    await flushPromises()
+
+    expect(
+      document.body.querySelector('[role="dialog"] [data-slot="server-error"]')?.textContent,
+    ).toContain(message)
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+
+    dialogButton('Cancelar').click()
+    await flushPromises()
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"] [data-slot="server-error"]')).toBeNull()
+  })
+
+  it('disables the removal of a period that is not the latest, saying why', async () => {
+    const { wrapper } = await render({ ...period, latest: false })
+
+    const button = deleteButton(wrapper)!
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(button.element.parentElement!.title).toBe('Só o período mais recente pode ser excluído')
+  })
+
+  it('gives no hint on the latest period', async () => {
+    const { wrapper } = await render()
+
+    const button = deleteButton(wrapper)!
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.element.parentElement!.hasAttribute('title')).toBe(false)
+  })
+
+  it('offers no removal on a closed period', async () => {
+    const { wrapper } = await render({ ...period, status: 'CLOSED' })
+
+    expect(deleteButton(wrapper)).toBeUndefined()
+  })
+
+  it('waits for the movement counts before offering the removal', async () => {
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    vi.mocked(movementsApi.findAll).mockReturnValue(new Promise(() => undefined))
+
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    expect(deleteButton(wrapper)!.attributes('disabled')).toBeDefined()
   })
 })
