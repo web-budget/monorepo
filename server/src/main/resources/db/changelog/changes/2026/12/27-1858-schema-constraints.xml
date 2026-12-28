@@ -266,8 +266,25 @@
     <changeSet id="27-1858-16" author="${claude}">
         <preConditions onFail="CONTINUE">
             <sqlCheck expectedResult="ok">
-                SELECT coalesce('Skipping the drop of the uuid-ossp extension, only its owner can remove it: ' || max(extowner::regrole::text), 'ok')
-                FROM pg_extension WHERE extname = 'uuid-ossp' AND NOT pg_has_role(current_user, extowner, 'USAGE')
+                WITH uuid_extension AS (
+                    SELECT oid, extowner FROM pg_extension WHERE extname = 'uuid-ossp'
+                ), extension_members AS (
+                    SELECT members.classid, members.objid
+                    FROM pg_depend AS members
+                    JOIN uuid_extension ON members.refobjid = uuid_extension.oid
+                    WHERE members.refclassid = 'pg_extension'::regclass AND members.deptype = 'e'
+                )
+                SELECT coalesce(
+                    (SELECT 'Skipping the drop of the uuid-ossp extension, only its owner can remove it: ' || max(extowner::regrole::text)
+                     FROM uuid_extension
+                     WHERE NOT pg_has_role(current_user, extowner, 'USAGE')),
+                    (SELECT 'Skipping the drop of the uuid-ossp extension, other objects depend on it: ' || string_agg(pg_describe_object(dependencies.classid, dependencies.objid, dependencies.objsubid), ', ')
+                     FROM pg_depend AS dependencies
+                     WHERE dependencies.deptype IN ('n', 'a')
+                       AND ((dependencies.refclassid, dependencies.refobjid) IN (SELECT classid, objid FROM extension_members)
+                            OR (dependencies.refclassid = 'pg_extension'::regclass AND dependencies.refobjid IN (SELECT oid FROM uuid_extension)))
+                       AND (dependencies.classid, dependencies.objid) NOT IN (SELECT classid, objid FROM extension_members)),
+                    'ok')
             </sqlCheck>
         </preConditions>
         <sql>DROP EXTENSION IF EXISTS "uuid-ossp";</sql>
