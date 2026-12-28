@@ -11,42 +11,32 @@ withDefaults(
     searchPlaceholder: string
     emptyMessage: string
     placeholder?: string
-    noneLabel?: string
-    disabled?: boolean
     loading?: boolean
     required?: boolean
-    class?: string
   }>(),
   {
     placeholder: undefined,
-    noneLabel: undefined,
-    disabled: false,
     loading: false,
     required: false,
-    class: undefined,
   },
 )
 </script>
 
 <template>
   <FormField v-slot="{ componentField }" :name="name">
-    <FormItem :class="$props.class">
+    <FormItem>
       <FormLabel :required="required">{{ label }}</FormLabel>
       <FormControl>
         <ComboboxPicker
           :model-value="componentField.modelValue"
           :options="options"
           :placeholder="placeholder"
-          :none-label="noneLabel"
           :search-placeholder="searchPlaceholder"
           :empty-message="emptyMessage"
           :loading-message="$t('form.combobox.loading')"
           :trigger-label="label"
-          :disabled="disabled"
           :loading="loading"
-          @update:model-value="
-            (value) => componentField['onUpdate:modelValue']?.(value === '' ? null : value)
-          "
+          @update:model-value="componentField['onUpdate:modelValue']?.($event)"
         />
       </FormControl>
       <FormMessage />

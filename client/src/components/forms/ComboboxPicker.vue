@@ -25,7 +25,6 @@ const props = defineProps<{
   emptyMessage: string
   loadingMessage: string
   triggerLabel?: string
-  disabled?: boolean
   loading?: boolean
 }>()
 
@@ -85,7 +84,7 @@ watch(query, async () => {
     v-model:open="open"
     class="w-full min-w-0"
     :model-value="selectedValue"
-    :disabled="disabled || loading"
+    :disabled="loading"
     ignore-filter
     @update:model-value="choose"
   >

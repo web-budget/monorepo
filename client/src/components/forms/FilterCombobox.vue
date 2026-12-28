@@ -11,8 +11,6 @@ const props = defineProps<{
   noneLabel?: string
   loading?: boolean
   class?: string
-  hideLabel?: boolean
-  required?: boolean
 }>()
 
 const model = defineModel<string>({ required: true })
@@ -20,10 +18,7 @@ const model = defineModel<string>({ required: true })
 
 <template>
   <div :class="['grid min-w-0 content-start gap-2', props.class]">
-    <Label v-if="!hideLabel">
-      {{ label }}
-      <span v-if="required" class="text-destructive" aria-hidden="true">*</span>
-    </Label>
+    <Label>{{ label }}</Label>
     <ComboboxPicker
       v-model="model"
       :options="options"

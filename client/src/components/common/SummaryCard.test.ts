@@ -39,12 +39,10 @@ describe('SummaryCard', () => {
     expect(positive.get('[data-slot="summary-value"]').text()).not.toContain('−')
   })
 
-  it('shows nothing for a missing amount unless it is zero-if-null', () => {
+  it('shows nothing for a missing amount', () => {
     const missing = render({ value: null })
-    const zero = render({ value: null, zeroIfNull: true })
 
     expect(missing.find('[data-slot="currency"]').exists()).toBe(false)
-    expect(zero.get('[data-slot="summary-value"]').text()).toContain('0,00')
   })
 
   it('shows a value that is not money through the value slot', () => {

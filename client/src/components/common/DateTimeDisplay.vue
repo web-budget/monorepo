@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = withDefaults(
-  defineProps<{ value: string; type?: 'short' | 'long'; fixTime?: boolean; withTime?: boolean }>(),
-  { type: 'short', fixTime: false, withTime: false },
+  defineProps<{ value: string; fixTime?: boolean; withTime?: boolean }>(),
+  { fixTime: false, withTime: false },
 )
 
 const { d, locale } = useI18n()
@@ -14,7 +14,7 @@ const valueToDisplay = computed(() =>
 )
 
 const text = computed(() => {
-  const date = d(valueToDisplay.value, props.type)
+  const date = d(valueToDisplay.value, 'short')
   if (!props.withTime) {
     return date
   }

@@ -663,7 +663,6 @@ describe('MovementFormView', () => {
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Pagamento')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Salvar')
     expect(wrapper.findAllComponents(SelectField)[0]!.props('disabled')).toBeFalsy()
-    expect(comboboxField(wrapper, 'costCenter').props('disabled')).toBeFalsy()
   })
 
   it('saves the movement in the period chosen while editing', async () => {

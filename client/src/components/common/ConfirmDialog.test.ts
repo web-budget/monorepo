@@ -28,7 +28,7 @@ describe('ConfirmDialog', () => {
   })
 
   it('shows the default texts and resolves true when confirmed', async () => {
-    const result = useConfirmDialog().confirmDelete()
+    const result = useConfirmDialog().confirm({ destructive: true })
     await flushPromises()
 
     expect(document.body.textContent).toContain('Confirmação')
@@ -83,7 +83,7 @@ describe('ConfirmDialog', () => {
     useConfirmDialog().cancel()
     await plain
 
-    const destructive = useConfirmDialog().confirmDelete()
+    const destructive = useConfirmDialog().confirm({ destructive: true })
     await flushPromises()
     expect(dialogButton('Excluir').className).toContain('bg-destructive')
     useConfirmDialog().cancel()

@@ -8,10 +8,9 @@ const props = withDefaults(
     name: string
     label: string
     options: { label: string; value: boolean | string }[]
-    disabled?: boolean
     class?: string
   }>(),
-  { disabled: false, class: undefined },
+  { class: undefined },
 )
 
 const { value } = useField<boolean | string>(() => props.name)
@@ -25,8 +24,7 @@ const { value } = useField<boolean | string>(() => props.name)
       type="button"
       role="radio"
       :aria-checked="value === option.value"
-      :disabled="disabled"
-      class="flex items-center gap-2.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-70"
+      class="flex items-center gap-2.5 text-left text-sm"
       @click="value = option.value"
     >
       <span

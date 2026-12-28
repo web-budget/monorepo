@@ -212,54 +212,12 @@ describe('ComboboxField', () => {
     expect(selected?.textContent?.trim()).toBe('Saúde')
   })
 
-  describe('with a none label', () => {
-    it('shows it pinned on top with a separator and the field value as null', async () => {
-      const wrapper = render({ noneLabel: 'Escolher' })
-
-      expect(trigger(wrapper).text()).toBe('Escolher')
-      await open(wrapper)
-      expect(optionTexts()[0]).toBe('Escolher')
-      expect(document.body.querySelector('[data-slot="combobox-separator"]')).not.toBeNull()
-    })
-
-    it('hides it while there is text in the search', async () => {
-      const wrapper = render({ noneLabel: 'Escolher' })
-      await open(wrapper)
-
-      await search('casa')
-
-      expect(optionTexts()).not.toContain('Escolher')
-      await search('')
-      expect(optionTexts()[0]).toBe('Escolher')
-    })
-
-    it('turns choosing it into null', async () => {
-      const wrapper = render({ noneLabel: 'Escolher' }, 'house')
-      await open(wrapper)
-
-      await choose('Escolher')
-
-      expect(values().field).toBeNull()
-      expect(trigger(wrapper).text()).toBe('Escolher')
-    })
-  })
-
   it('has no pinned option without a none label', async () => {
     const wrapper = render()
 
     await open(wrapper)
 
     expect(document.body.querySelector('[data-slot="combobox-separator"]')).toBeNull()
-  })
-
-  it('cannot be opened when disabled', async () => {
-    const wrapper = render({ disabled: true })
-
-    await trigger(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(trigger(wrapper).attributes('disabled')).toBeDefined()
-    expect(searchInput()).toBeNull()
   })
 
   it('shows a spinner and a loading message, disabled, while the options load', () => {
