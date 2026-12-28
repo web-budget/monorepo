@@ -303,6 +303,29 @@ class WalletImportSaveTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should tell how many of the linked lines are transfers before and after saving and undoing`() {
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+
+        assertLinked(id, linked = 3, linkedTransfers = 1)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+            .expectBody().jsonPath("$.result.linkedTransfers").isEqualTo(1)
+        assertLinked(id, linked = 3, linkedTransfers = 1)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+        assertLinked(id, linked = 3, linkedTransfers = 1)
+    }
+
+    private fun assertLinked(id: String, linked: Int, linkedTransfers: Int) {
+        restTestClient.get().uri("$IMPORTS_URL/$id").exchange()
+            .expectStatus().isOk
+            .expectBody()
+            .jsonPath("$.result.linked").isEqualTo(linked)
+            .jsonPath("$.result.linkedTransfers").isEqualTo(linkedTransfers)
+    }
+
+    @Test
     fun `should block the undo when a wallet of a created transfer was deactivated`() {
 
         val id = upload("account-statement.ofx", wallet = WALLET)

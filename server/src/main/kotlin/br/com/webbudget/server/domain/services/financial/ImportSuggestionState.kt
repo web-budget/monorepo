@@ -8,7 +8,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportNameMemory
 import br.com.webbudget.server.domain.entities.financial.ImportSuggestionContext
 import br.com.webbudget.server.domain.entities.financial.Movement
 
-internal data class Establishment(val key: String, val memory: ImportNameMemory?)
+internal data class Establishment(val key: String, val derivedKey: String, val memory: ImportNameMemory?)
 
 internal class ImportSuggestionState(
     val import: Import,

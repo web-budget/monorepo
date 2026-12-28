@@ -47,10 +47,16 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
         }
     }
 
-    private fun establishmentOf(transaction: OfxTransaction, state: ImportSuggestionState) = Establishment(
-        key = state.names.of(transaction.name),
-        memory = state.context.memories[state.names.of(transaction.derivedName)]
-    )
+    private fun establishmentOf(transaction: OfxTransaction, state: ImportSuggestionState): Establishment {
+
+        val derivedKey = state.names.of(transaction.derivedName)
+
+        return Establishment(
+            key = state.names.of(transaction.name),
+            derivedKey = derivedKey,
+            memory = state.context.memories[derivedKey]
+        )
+    }
 
     private fun suggestLine(line: ImportLine, establishment: Establishment, pair: Pair<String, LocalDate>?, state: ImportSuggestionState) {
 
@@ -76,7 +82,7 @@ class ImportSuggester internal constructor(private val normalizer: (String) -> S
     }
 
     private fun importedBefore(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): ImportedLine? =
-        state.imported.find(line.fitId, line.value, line.description, line.postedOn, establishment.key)
+        state.imported.find(line.fitId, line.value, line.description, line.postedOn, establishment.derivedKey)
 
     private fun createWithMemory(line: ImportLine, establishment: Establishment, state: ImportSuggestionState) {
 
