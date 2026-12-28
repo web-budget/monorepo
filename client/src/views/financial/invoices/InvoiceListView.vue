@@ -17,12 +17,12 @@ import InvoiceStatusBadge from '@/components/invoices/InvoiceStatusBadge.vue'
 import BarFilter from '@/components/listing/BarFilter.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import TruncatedText from '@/components/listing/TruncatedText.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import { Button } from '@/components/ui/button'
 import { useCloseInvoice } from '@/composables/useCloseInvoice'
 import { usePending } from '@/composables/usePending'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useTabChange } from '@/composables/useTabChange'
 import { ALL_PERIODS, INVOICE_FILTER_KEYS, useInvoicesStore } from '@/stores/invoices'
@@ -43,14 +43,11 @@ const router = useRouter()
 const store = useInvoicesStore()
 const { pageRequest, pageResponse, loading, filters } = storeToRefs(store)
 
-const loadErrors = useServerErrors()
 const optionErrors = useServerErrors()
 
 const periods = ref<FinancialPeriodListView[]>([])
 const cards = ref<CardListView[]>([])
 const counts = ref<StatusCounts<InvoiceStatusFilter>>({})
-const loadFailed = ref(false)
-const initializing = ref(true)
 
 const statuses: InvoiceStatusFilter[] = ['ALL', 'OPEN', 'CLOSED', 'PAID']
 const statusOptions = [
@@ -59,16 +56,6 @@ const statusOptions = [
   { label: 'credit-card-invoice.options.paid', value: 'PAID' },
   { label: 'credit-card-invoice.options.all', value: 'ALL' },
 ]
-
-const { writeRoute } = useListFilters({
-  pageRequest,
-  initialStatus: 'ALL',
-  statuses,
-  sortFields: ['name', 'period', 'value', 'status'],
-  defaultSort: { sortField: 'name', direction: 'asc' },
-  extra: { keys: INVOICE_FILTER_KEYS, values: filters },
-  onExternalChange: reload,
-})
 
 const ready = optionErrors
   .run(async () => {
@@ -107,12 +94,27 @@ async function loadCounts() {
   })
 }
 
-async function list() {
+const narrowed = computed(() => Boolean(filters.value.card) || pageRequest.value.status !== 'ALL')
+
+const { busy, listState, loadErrors, load, onPageChange, onTableSorted } = useListPage({
+  pageRequest,
+  pageResponse,
+  loading,
+  initialStatus: 'ALL',
+  statuses,
+  sortFields: ['name', 'period', 'value', 'status'],
+  defaultSort: { sortField: 'name', direction: 'asc' },
+  extra: { keys: INVOICE_FILTER_KEYS, values: filters },
+  onExternalChange: reload,
+  fetch: store.findAll,
+  ready,
+  turn: list,
+  emptyState: () => (narrowed.value ? 'no-result' : 'empty'),
+})
+
+function list(): Promise<void> {
   listed.markListed()
-  await ready
-  writeRoute()
-  loadFailed.value = !(await loadErrors.run(store.findAll))
-  initializing.value = false
+  return load()
 }
 
 function reload() {
@@ -124,23 +126,12 @@ const closing = useCloseInvoice(reload)
 
 onMounted(reload)
 
-const busy = computed(() => loading.value || initializing.value)
 const dirty = computed(
   () =>
     Boolean(filters.value.card) ||
     Boolean(filters.value.period && filters.value.period !== ALL_PERIODS) ||
     pageRequest.value.status !== 'ALL',
 )
-const narrowed = computed(() => Boolean(filters.value.card) || pageRequest.value.status !== 'ALL')
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  return narrowed.value ? 'no-result' : 'empty'
-})
 
 const periodChoices = computed(() =>
   periods.value.map((period) => ({ value: period.id, label: period.name })),
@@ -220,18 +211,6 @@ function clearFilters() {
   pageRequest.value.status = 'ALL'
   filters.value = { period: ALL_PERIODS }
   return search()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
-  return list()
-}
-
-function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  return list()
 }
 
 function createPurchase(invoice?: InvoiceView) {

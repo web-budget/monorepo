@@ -40,6 +40,7 @@ import { Switch } from '@/components/ui/switch'
 import { useCrudList } from '@/composables/useCrudList'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
 import { useBatchPayment } from '@/composables/useBatchPayment'
 import { useMovementActions } from '@/composables/useMovementActions'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
@@ -55,7 +56,7 @@ import {
 } from '@/stores/movements'
 import type { FinancialPeriodResultView, MovementListView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
-import { dateRangeText, type RangeWords } from '@/utils/filterRanges'
+import { dateRangeText } from '@/utils/filterRanges'
 import type { ExtraQuery } from '@/utils/listQuery'
 import { parseLocalDate } from '@/utils/localDate'
 import { defaultPeriod } from '@/utils/movements'
@@ -230,11 +231,18 @@ const description = computed(() =>
     : t('movement.list.description-all'),
 )
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: MOVEMENT_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    pageRequest.value.status = 'ALL'
+    filters.value = withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS)
+  },
+})
 
 function labelOf(choices: { value: string; label: string }[], value: string) {
   return choices.find((choice) => choice.value === value)?.label ?? ''
@@ -325,10 +333,6 @@ const columns = computed(() => [
   },
 ])
 
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
 function changePeriod(value: string) {
   filters.value = { ...filters.value, period: value }
   return search()
@@ -342,27 +346,6 @@ function setType(draft: ExtraQuery, set: (key: string, value: string) => void, t
   if (type !== '' && !compatible) {
     set('classification', '')
   }
-}
-
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  filters.value = withoutKeys(filters.value, MOVEMENT_ADVANCED_KEYS)
-  return search()
 }
 
 const listCopy = computed(() => ({

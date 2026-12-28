@@ -17,7 +17,7 @@ export interface ExtraFilters {
   sanitize?: (values: ExtraQuery) => ExtraQuery
 }
 
-interface ListFiltersOptions<S extends string> extends ListQuerySettings<S> {
+export interface ListFiltersOptions<S extends string> extends ListQuerySettings<S> {
   pageRequest: Ref<ListQueryState<S>>
   extra?: ExtraFilters
   onExternalChange: () => void

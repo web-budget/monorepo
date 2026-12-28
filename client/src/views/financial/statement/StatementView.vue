@@ -25,7 +25,7 @@ import ContextSelect from '@/components/listing/ContextSelect.vue'
 import DateRangeField from '@/components/listing/DateRangeField.vue'
 import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import MoneyRangeField from '@/components/listing/MoneyRangeField.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import OperationBadge from '@/components/statement/OperationBadge.vue'
@@ -33,8 +33,9 @@ import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
 import { useGiveBack } from '@/composables/useGiveBack'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -47,8 +48,7 @@ import {
 } from '@/stores/statement'
 import { useTransfersStore } from '@/stores/transfers'
 import type { WalletEntryDirectionFilter, WalletEntryView } from '@/types'
-import { dateRangeText, moneyRangeText, type RangeWords } from '@/utils/filterRanges'
-import type { ExtraQuery } from '@/utils/listQuery'
+import { dateRangeText, moneyRangeText } from '@/utils/filterRanges'
 import { defaultStatementWallet, entryLabel } from '@/utils/statement'
 import { walletLabel } from '@/utils/walletLabel'
 
@@ -69,14 +69,11 @@ const { pageRequest, pageResponse, loading, filters, summary } = storeToRefs(sto
 const activeWallets = useActiveWallets()
 const options = useMovementFilterOptions()
 const giveBack = useGiveBack()
-const loadErrors = useServerErrors()
 const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 
-const loadFailed = ref(false)
 const summaryFailed = ref(false)
-const initializing = ref(true)
 store.discardPage()
 
 const statuses: WalletEntryDirectionFilter[] = ['ALL', 'CREDIT', 'DEBIT']
@@ -87,19 +84,6 @@ const statusOptions = [
 ]
 
 const advancedOpen = ref(false)
-
-const { writeRoute } = useListFilters({
-  pageRequest,
-  initialStatus: 'ALL',
-  statuses,
-  sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
-  extra: {
-    keys: STATEMENT_FILTER_KEYS,
-    values: filters,
-    sanitize: sanitizeStatementFilters,
-  },
-  onExternalChange: reload,
-})
 
 const ready = optionErrors
   .run(async () => {
@@ -115,10 +99,6 @@ function applyDefaultWallet() {
   if (wallet) {
     filters.value = { ...filters.value, wallet: wallet.id }
   }
-}
-
-async function list() {
-  loadFailed.value = !(await loadErrors.run(store.findAll))
 }
 
 let summarizedCut = ''
@@ -137,29 +117,43 @@ async function summarize() {
   }
 }
 
-async function show(...loads: (() => Promise<void>)[]) {
-  await ready
-  writeRoute()
-  if (filters.value.wallet !== undefined) {
-    const pending = outdatedBalances.value ? [...loads, readWallets] : loads
-    await Promise.all(pending.map((load) => load()))
-  }
-  initializing.value = false
-}
+const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
 
-async function readWallets() {
-  await actionErrors.run(async () => {
-    await activeWallets.load('ALL')
-    outdatedBalances.value = false
-  })
+const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSorted } = useListPage({
+  pageRequest,
+  pageResponse,
+  loading,
+  initialStatus: 'ALL',
+  statuses,
+  sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
+  extra: { keys: STATEMENT_FILTER_KEYS, values: filters, sanitize: sanitizeStatementFilters },
+  onExternalChange: reload,
+  fetch: store.findAll,
+  ready,
+  skip: () => filters.value.wallet === undefined,
+  turn: repage,
+  emptyState: () => {
+    const narrowed =
+      hasFilters.value || pageRequest.value.filterText !== '' || pageRequest.value.status !== 'ALL'
+    return narrowed ? 'no-result' : 'empty'
+  },
+})
+
+async function rereadWallets() {
+  if (outdatedBalances.value) {
+    await actionErrors.run(async () => {
+      await activeWallets.load('ALL')
+      outdatedBalances.value = false
+    })
+  }
 }
 
 function reload() {
-  return show(list, summarize)
+  return load(undefined, () => Promise.all([summarize(), rereadWallets()]))
 }
 
-function repage() {
-  return currentCut() === summarizedCut ? show(list) : reload()
+function repage(): Promise<void> {
+  return currentCut() === summarizedCut ? load(undefined, rereadWallets) : reload()
 }
 
 onMounted(reload)
@@ -171,19 +165,6 @@ const balance = computed(() =>
   outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
 )
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
-const busy = computed(() => loading.value || initializing.value)
-const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  if (busy.value || pageResponse.value.totalElements > 0) {
-    return 'table'
-  }
-  const narrowed =
-    hasFilters.value || pageRequest.value.filterText !== '' || pageRequest.value.status !== 'ALL'
-  return narrowed ? 'no-result' : 'empty'
-})
 const listCopy = computed(() => ({
   emptyTitle: t('statement.list.empty-title', { name: wallet.value?.name }),
   emptyDescription: t('statement.list.empty-description'),
@@ -209,11 +190,18 @@ const originChoices = computed(() =>
   WALLET_ENTRY_ORIGINS.map((origin) => ({ value: origin, label: t(`statement.origin.${origin}`) })),
 )
 
-const rangeWords = computed<RangeWords>(() => ({
-  between: t('advanced-filters.range.between'),
-  startingAt: t('advanced-filters.range.starting-at'),
-  upTo: t('advanced-filters.range.up-to'),
-}))
+const { rangeWords, applyAdvanced, countAdvanced, removeAdvanced, clearAll } = useAdvancedFilters({
+  filters,
+  advancedKeys: STATEMENT_ADVANCED_KEYS,
+  chipKeys: ADVANCED_CHIP_KEYS,
+  count: store.countWith,
+  search,
+  clear: () => {
+    pageRequest.value.filterText = ''
+    pageRequest.value.status = 'ALL'
+    filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
+  },
+})
 
 function labelOf(choices: { value: string; label: string }[], value: string) {
   return choices.find((choice) => choice.value === value)?.label ?? ''
@@ -365,43 +353,6 @@ function search() {
 function changeFilter(key: string, value: string) {
   filters.value = { ...filters.value, [key]: value }
   return search()
-}
-
-function withoutKeys(values: ExtraQuery, keys: readonly string[]): ExtraQuery {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)))
-}
-
-function applyAdvanced(draft: ExtraQuery) {
-  filters.value = { ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft }
-  return search()
-}
-
-function countAdvanced(draft: ExtraQuery) {
-  return store.countWith({ ...withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS), ...draft })
-}
-
-function removeAdvanced(key: string) {
-  filters.value = withoutKeys(filters.value, ADVANCED_CHIP_KEYS[key]!)
-  return search()
-}
-
-function clearAll() {
-  pageRequest.value.filterText = ''
-  pageRequest.value.status = 'ALL'
-  filters.value = withoutKeys(filters.value, STATEMENT_ADVANCED_KEYS)
-  return search()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  pageRequest.value.size = event.pageSize
-  pageRequest.value.current = event.currentPage
-  return repage()
-}
-
-function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
-  pageRequest.value.sortField = event.sortField
-  pageRequest.value.direction = event.sortOrder
-  return repage()
 }
 
 const reconciliation = useReconciliation(async () => {

@@ -30,7 +30,7 @@ import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import UnlinkedRecurringDialog from '@/components/imports/UnlinkedRecurringDialog.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import ListState, { type ListStateKind } from '@/components/listing/ListState.vue'
+import ListState from '@/components/listing/ListState.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 import { Button } from '@/components/ui/button'
@@ -39,7 +39,7 @@ import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
-import { useListFilters } from '@/composables/useListFilters'
+import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { LINE_STATUSES, useImportsStore } from '@/stores/imports'
@@ -75,15 +75,12 @@ const store = useImportsStore()
 const compact = useMediaQuery('(max-width: 767px)')
 const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
-const loadErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 const activeWallets = useActiveWallets()
 
 const costCenters = ref<CostCenterListView[]>([])
 const classifications = ref<ClassificationListView[]>([])
-const loadFailed = ref(false)
-const initializing = ref(true)
 const editing = ref<ImportLineView | null>(null)
 const showingRecurring = ref(false)
 const selected = ref<Record<string, ImportLineView>>({})
@@ -96,15 +93,6 @@ const statusOptions: StatusOption<ImportLineStatusFilter>[] = [
   { label: 'imports.draft.tabs.IGNORED', value: 'IGNORED' },
   { label: 'imports.draft.tabs.ALL', value: 'ALL' },
 ]
-
-const { writeRoute } = useListFilters({
-  pageRequest: lineRequest,
-  initialStatus: 'PENDING',
-  statuses: LINE_STATUSES,
-  sortFields: [],
-  defaultSort: { sortField: 'postedOn', direction: 'asc' },
-  onExternalChange: reload,
-})
 
 const ready = optionErrors.run(async () => {
   const [loadedCostCenters, loadedClassifications] = await Promise.all([
@@ -122,6 +110,21 @@ const ready = optionErrors.run(async () => {
   classifications.value = loadedClassifications
 })
 
+const { busy, initializing, loadFailed, listState, loadErrors, load, onPageChange } = useListPage({
+  pageRequest: lineRequest,
+  pageResponse: lineResponse,
+  loading,
+  initialStatus: 'PENDING',
+  statuses: LINE_STATUSES,
+  sortFields: [],
+  defaultSort: { sortField: 'postedOn', direction: 'asc' },
+  onExternalChange: reload,
+  fetch: () => store.findLines(props.id),
+  ready,
+  turn: reloadLines,
+  emptyState: () => 'no-result',
+})
+
 const item = computed(() => (current.value?.id === props.id ? current.value : null))
 const transferWallets = computed(() =>
   activeWallets.wallets.value.filter((wallet) => wallet.id !== item.value!.wallet?.id),
@@ -131,7 +134,6 @@ const statusCounts = computed(() => ({
   IGNORED: item.value!.totals.ignored,
   ALL: item.value!.totals.lines,
 }))
-const busy = computed(() => loading.value || initializing.value)
 const savedAt = computed(() =>
   timeOf(item.value!.lastUpdate ?? item.value!.createdOn, locale.value),
 )
@@ -147,12 +149,6 @@ const allState = computed(() =>
   allVisible.value ? true : someVisible.value ? 'indeterminate' : false,
 )
 
-const listState = computed<ListStateKind | 'table'>(() => {
-  if (loadFailed.value) {
-    return 'error'
-  }
-  return busy.value || lineResponse.value.totalElements > 0 ? 'table' : 'no-result'
-})
 const listCopy = computed(() => {
   const searching = lineRequest.value.filterText !== ''
   return {
@@ -207,19 +203,10 @@ const columns = computed(() => [
   { field: 'edit', header: t('form.edit'), srOnly: true, mobile: 'hide' as const, class: 'w-0' },
 ])
 
-async function load(fetch: () => Promise<void>) {
-  await ready
-  writeRoute()
-  const read = await loadErrors.run(fetch)
-  loadFailed.value = !read
-  initializing.value = false
-  return read
-}
-
 let outdated = false
 
 async function reload() {
-  outdated = !(await load(async () => {
+  await load(async () => {
     const loaded = await store.findOne(props.id)
     if (loaded.id !== props.id) {
       return
@@ -229,14 +216,12 @@ async function reload() {
       return
     }
     await store.findLines(props.id)
-  }))
+  })
+  outdated = loadFailed.value
 }
 
-function reloadLines() {
-  if (outdated) {
-    return reload()
-  }
-  return load(() => store.findLines(props.id))
+function reloadLines(): Promise<void> {
+  return outdated ? reload() : load()
 }
 
 onMounted(reload)
@@ -259,12 +244,6 @@ function clearSearch() {
 
 function onListAction() {
   return lineRequest.value.filterText === '' ? showAll() : clearSearch()
-}
-
-function onPageChange(event: { currentPage: number; pageSize: number }) {
-  lineRequest.value.size = event.pageSize
-  lineRequest.value.current = event.currentPage
-  return reloadLines()
 }
 
 function isSelected(line: ImportLineView) {
