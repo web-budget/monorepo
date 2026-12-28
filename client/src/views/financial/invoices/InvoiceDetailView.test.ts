@@ -233,6 +233,28 @@ describe('InvoiceDetailView', () => {
     expect(wrapper.text()).not.toContain('Casa')
   })
 
+  it('never shows the purchases of the previous invoice when its own cannot be loaded', async () => {
+    serve()
+    const found = deferred<InvoiceView>()
+    const latePurchases = deferred<PagedResponse<CardPurchaseListView>>()
+    vi.mocked(invoicesApi.findById).mockImplementation((id) =>
+      id === 'i-2' ? found.promise : Promise.resolve({ ...invoice, id }),
+    )
+    vi.mocked(cardPurchasesApi.findAll).mockImplementation((query) =>
+      query.invoice === 'i-1' ? latePurchases.promise : Promise.reject(problem(500)),
+    )
+    const { wrapper } = await mountInvoice('i-1')
+
+    await wrapper.setProps({ id: 'i-2' })
+    await flushPromises()
+    latePurchases.resolve(pageOf([purchases[0]!]))
+    await flushPromises()
+    found.resolve({ ...invoice, id: 'i-2' })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Casa')
+  })
+
   it('shows the open invoice with its card, its total, its purchases and the three actions', async () => {
     const { wrapper } = await render()
 

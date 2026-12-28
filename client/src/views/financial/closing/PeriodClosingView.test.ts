@@ -302,6 +302,24 @@ describe('PeriodClosingView', () => {
     expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
   })
 
+  it.each([
+    ['fails', () => Promise.reject(problem(500))],
+    ['has not answered', () => new Promise<ClosingSummaryView>(() => undefined)],
+  ])('shows and closes nothing of the previous period while the next one %s', async (_, answer) => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeUndefined()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementation(answer)
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
+    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="pendencies"]').text()).not.toContain(movements[0]!.name)
+    expect(wrapper.find('[data-slot="invoices"]').text()).not.toContain('Master')
+    expect(buttonWithText(wrapper, 'Fechar Novembro').attributes('disabled')).toBeDefined()
+  })
+
   it('opens on the period of the URL, and on the default when it is not open', async () => {
     const requested = await render('/financial/closing?period=p-11')
     expect(requested.wrapper.find('h1').text()).toBe('Fechamento de Novembro')
