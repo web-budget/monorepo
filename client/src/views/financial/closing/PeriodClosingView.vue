@@ -24,6 +24,7 @@ import CloseInvoiceDialog from '@/components/invoices/CloseInvoiceDialog.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
+import ItemsTableState from '@/components/listing/ItemsTableState.vue'
 import ListState from '@/components/listing/ListState.vue'
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import PeriodStatusBadge from '@/components/listing/PeriodStatusBadge.vue'
@@ -41,6 +42,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useBatchPayment } from '@/composables/useBatchPayment'
@@ -63,7 +65,7 @@ const router = useRouter()
 const { showSuccess } = useNotification()
 
 const store = usePeriodClosingStore()
-const { accumulated, loading, loadedPeriod } = storeToRefs(store)
+const { accumulated, invoices, loading, loadedPeriod } = storeToRefs(store)
 
 const options = useMovementFilterOptions()
 const activeWallets = useActiveWallets()
@@ -83,7 +85,6 @@ const loaded = computed(() => loadedPeriod.value === selectedId.value)
 const summary = computed(() => (loaded.value ? store.summary : null))
 const result = computed(() => (loaded.value ? store.result : null))
 const pendencies = computed(() => (loaded.value ? store.pendencies : []))
-const invoices = computed(() => (loaded.value ? store.invoices : []))
 
 const openPeriods = computed(() =>
   options.periods.value.filter((period) => period.status === 'OPEN'),
@@ -100,8 +101,17 @@ const accumulatedValue = computed(() =>
   accumulatedUntil(accumulated.value, selected.value?.startingAt),
 )
 
-function reload() {
-  return loadErrors.run(() => store.load(selectedId.value))
+const failedPeriod = ref('')
+const loadFailed = computed(() => !loaded.value && failedPeriod.value === selectedId.value)
+
+async function reload() {
+  const id = selectedId.value
+  failedPeriod.value = ''
+  const read = await loadErrors.run(() => store.load(id))
+  if (!read && id === selectedId.value) {
+    failedPeriod.value = id
+  }
+  return read
 }
 
 async function reloadAfterPayment() {
@@ -375,6 +385,8 @@ function createPeriod() {
           :marked-row="() => true"
           :picked-row="(movement) => selection.isPicked(movement.id)"
           :empty-message="summary ? $t('period-closing.pendencies.none-title') : undefined"
+          :error-message="loadFailed ? $t('period-closing.pendencies.error') : undefined"
+          @retry="reload"
           @page-changed="pagination.change"
           @row-selected="openMovement($event.data)"
         >
@@ -509,8 +521,17 @@ function createPeriod() {
           @pay="batch.openDialog()"
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
+          <ItemsTableState
+            v-if="loadFailed"
+            kind="error"
+            :message="$t('period-closing.invoices.error')"
+            @retry="reload"
+          />
+          <div v-else-if="!summary" class="grid gap-3 px-5 py-4" data-slot="invoices-loading">
+            <Skeleton v-for="line in 2" :key="line" class="h-10" />
+          </div>
           <ListStateCompact
-            v-if="summary && invoices.length === 0"
+            v-else-if="invoices.length === 0"
             data-slot="no-invoices"
             :message="$t('period-closing.invoices.none')"
           />

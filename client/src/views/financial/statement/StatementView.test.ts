@@ -1377,6 +1377,34 @@ describe('StatementView', () => {
       expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeUndefined()
     })
 
+    it.each([
+      ['page-changed', { currentPage: 1, pageSize: 25 }],
+      ['table-sorted', { sortField: 'value', sortOrder: 'asc' }],
+    ])('reads the wallets again on %s after they could not be read', async (event, payload) => {
+      vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
+        reconciliation: { difference: 12.4 },
+      } as never)
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      vi.mocked(walletBalancesApi.findAll).mockRejectedValue(problem(500))
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 4794.05,
+        shownBalance: 4781.65,
+        reason: 'x',
+      })
+      await flushPromises()
+      vi.mocked(walletBalancesApi.findAll).mockResolvedValue(
+        pageOf([{ ...wallets[0], currentBalance: 4794.05 }] as never[]),
+      )
+
+      wrapper.getComponent(ItemsTable).vm.$emit(event, payload)
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.794,05/)
+    })
+
     it('keeps the dialog open and shows the error when the reconciliation fails', async () => {
       vi.mocked(reconciliationsApi.reconcile).mockRejectedValue(
         problem(400, { error: 'reconciliation-without-difference' }),
