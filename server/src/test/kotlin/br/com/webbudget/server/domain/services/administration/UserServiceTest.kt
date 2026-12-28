@@ -83,6 +83,15 @@ class UserServiceTest : BaseContextTest() {
     }
 
     @Test
+    fun `should not create an account with an unknown role`() {
+
+        assertThatThrownBy { userService.createAccount(createUser(), listOf("ANY_ROLE", "UNKNOWN_ROLE")) }
+            .isInstanceOf(UnknownRolesException::class.java)
+
+        assertThat(userRepository.findByEmail("user@test.com")).isNull()
+    }
+
+    @Test
     fun `should not update an account with an unknown role`() {
 
         val externalId = userService.createAccount(createUser(), listOf("ANY_ROLE"))
