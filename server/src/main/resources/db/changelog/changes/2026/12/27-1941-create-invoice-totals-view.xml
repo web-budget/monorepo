@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="27-1941-1" author="${claude}">
+        <sql>
+            CREATE VIEW financial.invoice_totals AS
+            SELECT invoices.id AS id_invoice,
+                   (SELECT coalesce(sum(card_purchases.value), 0)
+                    FROM financial.card_purchases
+                    WHERE card_purchases.id_invoice = invoices.id) AS total,
+                   (SELECT count(*)::integer
+                    FROM financial.card_purchases
+                    WHERE card_purchases.id_invoice = invoices.id) AS purchase_count
+            FROM financial.invoices;
+        </sql>
+        <rollback>
+            <sql>DROP VIEW financial.invoice_totals;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
