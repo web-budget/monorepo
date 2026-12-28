@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import DeletePeriodDialog from '@/components/periods/DeletePeriodDialog.vue'
 import { createTestPlugins } from '@/test/mounting'
 
-async function render(props: { period: { name: string } | null; launched: number }) {
+async function render(props: {
+  period: { name: string } | null
+  launched: number
+  undoableImports?: number
+}) {
   const wrapper = mount(DeletePeriodDialog, {
     props: { loading: false, ...props },
     attachTo: document.body,
@@ -62,6 +66,31 @@ describe('DeletePeriodDialog', () => {
     dialogButton('Ver movimentos').click()
 
     expect(wrapper.emitted('viewMovements')).toHaveLength(1)
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  it.each([
+    [
+      1,
+      'Este período tem 1 importação que ainda pode ser desfeita. Desfaça-a antes de excluir o período.',
+    ],
+    [
+      2,
+      'Este período tem 2 importações que ainda podem ser desfeitas. Desfaça-as antes de excluir o período.',
+    ],
+  ])('asks to undo the %i imports before anything else', async (undoableImports, message) => {
+    const wrapper = await render({ ...empty, launched: 7, undoableImports })
+
+    expect(document.body.textContent).toContain('Excluir Outubro de 2026?')
+    expect(document.body.textContent).toContain(message)
+    expect(document.body.textContent).not.toContain('movimentos')
+    expect(dialogButtons()).not.toContain('Excluir')
+    expect(dialogButtons()).not.toContain('Ver movimentos')
+
+    dialogButton('Ver importações').click()
+
+    expect(wrapper.emitted('viewImports')).toHaveLength(1)
+    expect(wrapper.emitted('viewMovements')).toBeUndefined()
     expect(wrapper.emitted('confirm')).toBeUndefined()
   })
 
