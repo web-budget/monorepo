@@ -14,7 +14,6 @@ describe('createReloadLock', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
-    vi.unstubAllGlobals()
   })
 
   it('takes the lock once and hands the pending reload over once', () => {
@@ -31,7 +30,6 @@ describe('createReloadLock', () => {
   it.each(['getItem', 'setItem'] as const)(
     'never allows a reload nor finds one pending when %s is blocked',
     (operation) => {
-      sessionStorage.setItem('webbudget.other', '')
       vi.spyOn(Storage.prototype, operation).mockImplementation(blocked)
 
       expect(lock.acquire('security')).toBe(false)
