@@ -103,6 +103,7 @@ function applyDefaultWallet() {
 }
 
 let summarizedCut = ''
+const outdatedBalances = ref(false)
 
 function currentCut() {
   return JSON.stringify([pageRequest.value.status, pageRequest.value.filterText, filters.value])
@@ -112,6 +113,7 @@ async function summarize() {
   summarizedCut = currentCut()
   summaryFailed.value = !(await summaryErrors.run(store.findSummary))
   if (summaryFailed.value) {
+    summarizedCut = ''
     summary.value = null
   }
 }
@@ -138,12 +140,21 @@ const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSort
   },
 })
 
+async function rereadWallets() {
+  if (outdatedBalances.value) {
+    await actionErrors.run(async () => {
+      await activeWallets.load('ALL')
+      outdatedBalances.value = false
+    })
+  }
+}
+
 function reload() {
-  return load(undefined, summarize)
+  return load(undefined, () => Promise.all([summarize(), rereadWallets()]))
 }
 
 function repage(): Promise<void> {
-  return currentCut() === summarizedCut ? load() : reload()
+  return currentCut() === summarizedCut ? load(undefined, rereadWallets) : reload()
 }
 
 onMounted(reload)
@@ -151,7 +162,9 @@ onMounted(reload)
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
 )
-const balance = computed(() => wallet.value?.currentBalance ?? null)
+const balance = computed(() =>
+  outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
+)
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
 const listCopy = computed(() => ({
   emptyTitle: t('statement.list.empty-title', { name: wallet.value?.name }),
@@ -342,7 +355,8 @@ function changeFilter(key: string, value: string) {
 }
 
 const reconciliation = useReconciliation(async () => {
-  await Promise.all([reload(), actionErrors.run(() => activeWallets.load('ALL'))])
+  outdatedBalances.value = true
+  await reload()
 })
 </script>
 
@@ -392,8 +406,10 @@ const reconciliation = useReconciliation(async () => {
         >
           <template #note>
             <template v-if="hasCompartments && wallet">
-              {{ $t('statement.total-label') }}
-              <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              <template v-if="!outdatedBalances">
+                {{ $t('statement.total-label') }}
+                <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              </template>
             </template>
             <template v-else-if="summary?.lastEntryOn">
               {{ $t('statement.updated-on') }}
