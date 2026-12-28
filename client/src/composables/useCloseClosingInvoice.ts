@@ -58,12 +58,12 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
       await store.closeInvoice(current.invoice.id)
     } catch (error) {
       if (stillMounted()) {
-        const errors = target.value === current ? closeErrors : { run }
+        const errors = target.value?.invoice.id === current.invoice.id ? closeErrors : { run }
         await errors.run(() => Promise.reject(error))
       }
       return
     }
-    if (target.value === current) {
+    if (target.value?.invoice.id === current.invoice.id) {
       close()
     }
     showSuccess(

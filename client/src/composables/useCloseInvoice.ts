@@ -71,12 +71,12 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
       await store.close(invoice.id)
     } catch (error) {
       if (stillMounted()) {
-        const errors = target.value === invoice ? closeErrors : { run }
+        const errors = target.value?.id === invoice.id ? closeErrors : { run }
         await errors.run(() => Promise.reject(error))
       }
       return
     }
-    if (target.value === invoice) {
+    if (target.value?.id === invoice.id) {
       target.value = null
     }
     showSuccess(
