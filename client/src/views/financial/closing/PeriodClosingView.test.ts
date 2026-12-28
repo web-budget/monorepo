@@ -164,10 +164,13 @@ function serve(
     list?: typeof periods
     totals?: { revenues: number; expenses: number; result: number; accumulated: number }
     laterPeriodResult?: number
+    periodsAnswer?: ReturnType<typeof financialPeriodsApi.findAll>
   } = {},
 ) {
   const totals = options.totals ?? { revenues: 1000, expenses: 400, result: 600, accumulated: 2000 }
-  vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(options.list ?? periods))
+  vi.mocked(financialPeriodsApi.findAll).mockReturnValue(
+    options.periodsAnswer ?? Promise.resolve(pageOf(options.list ?? periods)),
+  )
   vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(financialPeriodsApi.findClosing).mockResolvedValue(summary)
@@ -1195,10 +1198,30 @@ describe('PeriodClosingView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
     expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
+  })
 
-    await router.push('/financial/closing?period=p-11')
+  it('goes to the oldest open period and fixes the address for one that is not open', async () => {
+    const { wrapper, router } = await render('/financial/closing?period=p-11')
+
     await router.push('/financial/closing?period=p-09')
     await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-10' })
+  })
+
+  it('keeps the period of the URL when it changes while the periods are loading', async () => {
+    const late = deferred<ReturnType<typeof pageOf<FinancialPeriodListView>>>()
+    const { wrapper, router } = await render('/financial/closing', blocked, {
+      periodsAnswer: late.promise,
+    })
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+    late.resolve(pageOf(periods))
+    await settle()
+
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
   })
 
@@ -1635,6 +1658,36 @@ describe('PeriodClosingView answers that arrive late', () => {
     await settle()
 
     expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(true)
+  })
+
+  it('keeps the address and the screen together going back to a period closed meanwhile', async () => {
+    const { wrapper, router, late } = await closingThenCancelled()
+    withOctoberClosed()
+    late.resolve(recorded)
+    await settle()
+    await router.push('/financial/closing')
+    await settle()
+
+    router.back()
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+  })
+
+  it('drops the period from the address going back with none open', async () => {
+    const { wrapper, router, late } = await closingThenCancelled({ list: [periods[1]!] })
+    withOctoberClosed([periods[1]!])
+    late.resolve(recorded)
+    await settle()
+    await router.push('/financial/closing')
+    await settle()
+
+    router.back()
+    await settle()
+
+    expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({})
   })
 
   const december = { ...periods[0]!, id: 'p-12', name: 'Dezembro', startingAt: '2026-12-01' }

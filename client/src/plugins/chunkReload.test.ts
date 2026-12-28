@@ -103,6 +103,19 @@ describe('installChunkReload', () => {
     )
   })
 
+  it('shows the error screen without reloading when the storage is blocked', async () => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    })
+    const router = setUp()
+    await visit(router, '/')
+
+    await visit(router, '/cards')
+
+    expect(assign).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.name).toBe('500')
+  })
+
   it('only logs navigation errors that are not about loading a screen', async () => {
     const router = setUp()
 

@@ -49,6 +49,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
 
   const counts = ref({}) as Ref<StatusCounts<S>>
   const searchedText = ref('')
+  let listedRequest = ''
   const applyLatestCounts = usePending().latestOnly()
   const searchSummary = computed(() => {
     if (searchedText.value === '') {
@@ -91,6 +92,16 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   })
 
   function list(): Promise<void> {
+    const { current, size, sortField, direction, status, filterText } = options.pageRequest.value
+    listedRequest = JSON.stringify([
+      current,
+      size,
+      sortField,
+      direction,
+      status,
+      filterText,
+      options.extra?.values.value,
+    ])
     listed.markListed()
     searchedText.value = options.pageRequest.value.filterText
     return page.load()
@@ -151,10 +162,16 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     return true
   }
 
-  async function reloadAfterRemoval() {
+  async function reloadAfterRemoval(removedFrom: string) {
+    if (listedRequest !== removedFrom) {
+      await reload()
+      return
+    }
     stepBackFromEmptyPage()
-    await reload()
-    if (stepBackFromEmptyPage()) {
+    const reloading = reload()
+    const reloaded = listedRequest
+    await reloading
+    if (listedRequest === reloaded && !page.loadFailed.value && stepBackFromEmptyPage()) {
       await list()
     }
   }
@@ -163,6 +180,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
     if (!(await confirmRemoval(options.entity, row.name))) {
       return
     }
+    const removedFrom = listedRequest
     if (await actionErrors.run(() => options.remove(row.id))) {
       showSuccess(
         `${options.entity}.toast.removed`,
@@ -170,7 +188,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
         true,
         { name: row.name },
       )
-      await reloadAfterRemoval()
+      await reloadAfterRemoval(removedFrom)
     }
   }
 

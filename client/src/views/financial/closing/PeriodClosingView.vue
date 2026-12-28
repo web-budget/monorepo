@@ -196,14 +196,17 @@ const checklist = computed(() => [
   },
 ])
 
+function periodToShow(requested: string): string {
+  const known = openPeriods.value.find((period) => period.id === requested)
+  return known?.id ?? oldestOpen(options.periods.value)?.id ?? ''
+}
+
 onMounted(async () => {
   const supportLoaded = supportErrors.run(() =>
     Promise.all([activeWallets.load(), activeCards.load()]),
   )
   periodsLoaded.value = await optionErrors.run(options.loadPeriods)
-  const requested = queryValue(route.query.period)
-  const known = openPeriods.value.find((period) => period.id === requested)
-  await choose(known?.id ?? oldestOpen(options.periods.value)?.id ?? '')
+  await choose(periodToShow(queryValue(route.query.period)))
   await supportLoaded
 })
 
@@ -212,16 +215,10 @@ const closingPath = route.path
 watch(
   () => queryValue(route.query.period),
   (requested) => {
-    if (route.path !== closingPath || requested === selectedId.value) {
+    if (!periodsLoaded.value || route.path !== closingPath || requested === selectedId.value) {
       return
     }
-    const next =
-      requested === ''
-        ? (oldestOpen(options.periods.value)?.id ?? '')
-        : openPeriods.value.find((period) => period.id === requested)?.id
-    if (next !== undefined) {
-      return choose(next)
-    }
+    return choose(periodToShow(requested))
   },
 )
 
