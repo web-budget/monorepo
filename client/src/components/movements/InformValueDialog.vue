@@ -48,8 +48,8 @@ watch(
 
 const submit = form.handleSubmit(
   (values) => {
-    if (!props.loading) {
-      emit('confirm', props.movement as EstimatedMovement, values.value as number)
+    if (props.movement && !props.loading) {
+      emit('confirm', props.movement, values.value as number)
     }
   },
   () => nextTick(focusFirstInvalidControl),

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App.vue'
 import { useAccountDialog } from '@/composables/useAccountDialog'
+import { useAuthStore } from '@/stores/auth'
 import { createTestPlugins } from '@/test/mounting'
 import { settle } from '@/test/settle'
 
@@ -74,6 +75,16 @@ describe('App without the account dialog chunk', () => {
     await vi.waitFor(() => expect(showError).toHaveBeenCalledOnce())
 
     expect(dialog.tab.value).toBeNull()
+  })
+
+  it('does not reload a page whose session ended while the dialog was loading', async () => {
+    await loadPage()
+
+    useAccountDialog().show('profile')
+    useAuthStore().session = null
+    await vi.waitFor(() => expect(showError).toHaveBeenCalledOnce())
+
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('does not reopen anything on a later page load', async () => {

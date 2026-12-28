@@ -117,6 +117,7 @@ watch(
   (movement) => {
     if (movement) {
       form.resetForm({ values: initialValues() })
+      openInvoice.clear()
     }
   },
 )
@@ -159,9 +160,10 @@ watch(
 )
 
 const submit = form.handleSubmit((values) => {
+  if (!props.movement) return
   emit(
     'pay',
-    shownMovement.value as PayableMovement,
+    props.movement,
     toPaymentForm(values as never, estimated.value ? paidMovementValue.value : undefined),
   )
 })

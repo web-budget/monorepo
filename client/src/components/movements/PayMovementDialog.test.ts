@@ -204,6 +204,42 @@ describe('PayMovementDialog', () => {
     expect(summary()).toBe(shown)
   })
 
+  it('pays nothing while it closes', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+
+    await wrapper.setProps({ movement: null })
+    await submit()
+
+    expect(wrapper.emitted('pay')).toBeUndefined()
+  })
+
+  it('starts over when the same movement opens again', async () => {
+    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    await type('discount', '500')
+
+    await wrapper.setProps({ movement: null })
+    await flushPromises()
+    await wrapper.setProps({ movement: expense })
+    await flushPromises()
+
+    expect(input('discount').value).toBe('0,00')
+    expect(input('amountToPay').value).toBe('100,00')
+  })
+
+  it('does not carry the missing invoice alert over to the next movement', async () => {
+    vi.mocked(invoicesApi.findAll).mockResolvedValue(pageOf([]))
+    const { wrapper } = await render({ ...expense, suggestedCard: 'k-1' })
+    expect(document.body.querySelector('[data-slot="no-open-invoice"]')).not.toBeNull()
+
+    await wrapper.setProps({ movement: null })
+    await flushPromises()
+    vi.mocked(invoicesApi.findAll).mockReturnValue(new Promise(() => undefined))
+    await wrapper.setProps({ movement: { ...expense, id: 'm-9', suggestedCard: 'k-1' } })
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-slot="no-open-invoice"]')).toBeNull()
+  })
+
   it('counts a cleared discount as zero', async () => {
     await render(expense, vi.fn().mockResolvedValue(1000))
     await type('discount', '500')

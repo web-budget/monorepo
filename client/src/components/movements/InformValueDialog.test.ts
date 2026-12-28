@@ -56,6 +56,15 @@ describe('InformValueDialog', () => {
     expect(input().value).toBe('100,00')
   })
 
+  it('confirms nothing while it closes', async () => {
+    const wrapper = await render()
+
+    await wrapper.setProps({ movement: null })
+    await submit()
+
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
   it('starts over from the estimate when it opens again', async () => {
     const wrapper = await render()
     await type('250,00')

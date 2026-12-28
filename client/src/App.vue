@@ -26,10 +26,11 @@ function lazyAccountDialog() {
         return loaded
       },
       () => {
+        const stillWanted = accountDialog.open.value
         accountRequested.value = false
         accountDialog.close()
         AccountDialog.value = lazyAccountDialog()
-        if (accountReload.acquire(accountDialog.tab.value ?? NO_TAB)) {
+        if (stillWanted && accountReload.acquire(accountDialog.tab.value ?? NO_TAB)) {
           window.location.reload()
         } else {
           useNotification().showError(
