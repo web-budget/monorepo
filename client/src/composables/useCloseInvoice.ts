@@ -2,7 +2,9 @@ import { computed, ref } from 'vue'
 import { financialCardsApi } from '@/api/financialLookups'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { useNotification } from '@/composables/useNotification'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import i18n from '@/locales'
 import { useInvoicesStore } from '@/stores/invoices'
 import type { CardView, FinancialPeriodView, InvoiceView } from '@/types'
@@ -14,6 +16,8 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   const { showSuccess } = useNotification()
   const { messages, run } = useServerErrors()
   const closeErrors = useServerErrors()
+  const stillMounted = useStillMounted()
+  const loadLatest = usePending().latestOnly()
 
   const target = ref<InvoiceView | null>(null)
   const card = ref<CardView | null>(null)
@@ -38,14 +42,19 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
     target.value = invoice
     card.value = null
     period.value = null
-    await run(async () => {
-      const [loadedCard, loadedPeriod] = await Promise.all([
-        financialCardsApi.findById(invoice.card.id),
-        financialPeriodsApi.findById(invoice.financialPeriod.id),
-      ])
-      card.value = loadedCard
-      period.value = loadedPeriod
-    })
+    await run(() =>
+      loadLatest(
+        () =>
+          Promise.all([
+            financialCardsApi.findById(invoice.card.id),
+            financialPeriodsApi.findById(invoice.financialPeriod.id),
+          ]),
+        ([loadedCard, loadedPeriod]) => {
+          card.value = loadedCard
+          period.value = loadedPeriod
+        },
+      ),
+    )
   }
 
   function cancel() {
@@ -54,14 +63,29 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
 
   async function confirm() {
     const invoice = target.value
-    if (invoice && (await closeErrors.run(() => store.close(invoice.id)))) {
+    if (!invoice) {
+      return
+    }
+    closeErrors.clear()
+    try {
+      await store.close(invoice.id)
+    } catch (error) {
+      if (stillMounted()) {
+        const errors = target.value === invoice ? closeErrors : { run }
+        await errors.run(() => Promise.reject(error))
+      }
+      return
+    }
+    if (target.value === invoice) {
       target.value = null
-      showSuccess(
-        'credit-card-invoice.toast.closed',
-        'credit-card-invoice.toast.closed-detail',
-        true,
-        { value: i18n.global.n(invoice.value, 'currency') },
-      )
+    }
+    showSuccess(
+      'credit-card-invoice.toast.closed',
+      'credit-card-invoice.toast.closed-detail',
+      true,
+      { value: i18n.global.n(invoice.value, 'currency') },
+    )
+    if (stillMounted()) {
       await onClosed()
     }
   }

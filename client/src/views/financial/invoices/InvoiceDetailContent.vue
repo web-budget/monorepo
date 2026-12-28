@@ -30,6 +30,7 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useInvoicePurchaseFilters } from '@/composables/useInvoicePurchaseFilters'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useMovementsStore } from '@/stores/movements'
 import { markHandled } from '@/utils/handledErrors'
@@ -44,6 +45,7 @@ const { purchases: loadedPurchases, purchasesInvoice } = storeToRefs(store)
 const { confirm } = useConfirmDialog()
 const { showSuccess } = useNotification()
 const { messages, run } = useServerErrors()
+const stillMounted = useStillMounted()
 const purchases = computed(() => (purchasesInvoice.value === props.id ? loadedPurchases.value : []))
 const purchaseFilters = useInvoicePurchaseFilters(purchases)
 
@@ -110,7 +112,9 @@ async function deletePayment() {
   })
   if (confirmed && target && (await run(() => movements.remove(target.id)))) {
     showSuccess('credit-card-invoice.toast.reopened', 'credit-card-invoice.toast.reopened-detail')
-    await run(() => load(props.id))
+    if (stillMounted()) {
+      await run(() => load(props.id))
+    }
   }
 }
 </script>

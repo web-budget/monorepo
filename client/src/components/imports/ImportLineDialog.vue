@@ -177,17 +177,25 @@ watch(
   { immediate: true },
 )
 
+function isShown(lineId: string) {
+  return props.line?.id === lineId
+}
+
 async function changeAction(value: string) {
   if (value === '' || value === action.value) {
     return
   }
+  const lineId = working.value!.id
   const saved = await errors.run(async () => {
-    fill(
-      await store.updateLine(props.importId, working.value!.id, { action: value as ImportAction }),
-    )
+    const update = await store.updateLine(props.importId, lineId, {
+      action: value as ImportAction,
+    })
+    if (isShown(lineId)) {
+      fill(update)
+      changed.value = true
+    }
   })
-  if (saved) {
-    changed.value = true
+  if (saved && isShown(lineId)) {
     await loadCandidates()
   }
 }
@@ -223,24 +231,27 @@ async function dismiss() {
     emit('close', false)
     return
   }
-  const { action, link, wallet, compartment } = original.value!
+  const { id, action, link, wallet, compartment } = original.value!
   const reverted = await errors.run(() =>
-    store.updateLine(props.importId, original.value!.id, {
+    store.updateLine(props.importId, id, {
       action,
       link: link ? { kind: link.kind, id: link.id } : undefined,
       wallet: wallet?.id,
       compartment: compartment?.id,
     }),
   )
-  if (reverted) {
+  if (reverted && isShown(id)) {
     emit('close', true)
   }
 }
 
 async function save() {
+  const lineId = working.value!.id
   await errors.run(async () => {
-    const update = await store.updateLine(props.importId, working.value!.id, payload())
-    emit('close', true, update)
+    const update = await store.updateLine(props.importId, lineId, payload())
+    if (isShown(lineId)) {
+      emit('close', true, update)
+    }
   })
 }
 </script>
@@ -257,6 +268,7 @@ async function save() {
     :confirm-icon="Check"
     :confirm-disabled="installmentsInvalid"
     :loading="store.loading"
+    :dismiss-disabled="store.loading"
     form
     data-slot="line-dialog"
     @close="dismiss()"
@@ -290,6 +302,7 @@ async function save() {
           :label="$t('imports.draft.fields.action')"
           :options="actionOptions"
           :model-value="working.action"
+          :disabled="store.loading"
           @update:model-value="changeAction"
         />
         <SegmentedField
