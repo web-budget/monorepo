@@ -53,6 +53,7 @@ describe('TotpVerifyStep', () => {
 
   it('never sends on its own when the code is pasted', async () => {
     const wrapper = render()
+    await settle()
 
     await wrapper
       .find('input[autocomplete="one-time-code"]')
