@@ -5,6 +5,7 @@ import { filterFields } from '@/test/combobox'
 import { Dialog } from '@/components/ui/dialog'
 import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
 import { problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { createTestPlugins } from '@/test/mounting'
 import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
 import type {
@@ -777,5 +778,77 @@ describe('ImportLineDialog', () => {
     await flushPromises()
 
     expect(dialog()).toBeNull()
+  })
+})
+
+describe('ImportLineDialog with a request in flight', () => {
+  const other = line({ id: 'l-2', name: 'Posto Estrela', value: -90 })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.mocked(importsApi.candidates).mockResolvedValue(candidates)
+  })
+
+  function closeButton() {
+    return document.body.querySelector<HTMLButtonElement>('[data-slot="dialog-close"]')!
+  }
+
+  function nameField() {
+    return (document.body.querySelector('#import-line-name') as HTMLInputElement).value
+  }
+
+  async function changingAction() {
+    const late = deferred<ImportLineUpdateView>()
+    vi.mocked(importsApi.updateLine).mockReturnValue(late.promise)
+    const wrapper = render(line())
+    await flushPromises()
+    await choose(wrapper, 0, 'IGNORE')
+    return { wrapper, late }
+  }
+
+  it('does not let the dialog be closed nor the action be changed until the answer', async () => {
+    const { wrapper, late } = await changingAction()
+
+    expect(dialogButton('Cancelar').disabled).toBe(true)
+    expect(closeButton().disabled).toBe(true)
+    expect(selects(wrapper)[0]!.find('button').attributes('disabled')).toBeDefined()
+    wrapper.findComponent(Dialog).vm.$emit('update:open', false)
+    await flushPromises()
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    late.resolve(updated({ action: 'IGNORE' }))
+    await flushPromises()
+    expect(dialogButton('Cancelar').disabled).toBe(false)
+    expect(closeButton().disabled).toBe(false)
+  })
+
+  it('keeps the data of the line opened next when the change of the previous one answers', async () => {
+    const { wrapper, late } = await changingAction()
+
+    await wrapper.setProps({ line: null })
+    await wrapper.setProps({ line: other })
+    await flushPromises()
+    late.resolve(updated({ action: 'IGNORE' }))
+    await flushPromises()
+
+    expect(nameField()).toBe('Posto Estrela')
+  })
+
+  it('does not close the line opened next when the saving of the previous one answers', async () => {
+    const late = deferred<ImportLineUpdateView>()
+    vi.mocked(importsApi.updateLine).mockReturnValue(late.promise)
+    const wrapper = render(line())
+    await flushPromises()
+    dialogButton('Salvar').click()
+    await flushPromises()
+
+    await wrapper.setProps({ line: null })
+    await wrapper.setProps({ line: other })
+    await flushPromises()
+    late.resolve(updated())
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
   })
 })
