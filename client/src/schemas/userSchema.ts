@@ -1,5 +1,6 @@
 import { toTypedSchema } from '@/schemas/typedSchema'
 import { z } from 'zod'
+import { fitsPasswordBytes } from '@/utils/passwordRules'
 import type { Language, UserCreateForm, UserUpdateForm, UserView } from '@/types'
 
 export const LANGUAGES = ['PT_BR', 'EN_US'] as const
@@ -8,7 +9,7 @@ const baseSchema = z.object({
   active: z.boolean(),
   name: z.string().min(2).max(150),
   email: z.string().max(150),
-  password: z.string().max(100),
+  password: z.string().refine(fitsPasswordBytes, { params: { i18n: 'password-too-long' } }),
   defaultLanguage: z.enum(LANGUAGES),
   roles: z.array(z.string()).refine((roles) => roles.length > 0, {
     params: { i18n: 'roles-required' },
@@ -18,7 +19,10 @@ const baseSchema = z.object({
 
 export const userCreateSchema = baseSchema.extend({
   email: z.string().min(1).max(150).email(),
-  password: z.string().min(8).max(100),
+  password: z
+    .string()
+    .min(8)
+    .refine(fitsPasswordBytes, { params: { i18n: 'password-too-long' } }),
 })
 
 export const userUpdateSchema = baseSchema
@@ -70,7 +74,10 @@ export function toUserFormValues(user: UserView): Partial<UserFormValues> {
 
 export const userPasswordSchema = z
   .object({
-    password: z.string().min(8).max(100),
+    password: z
+      .string()
+      .min(8)
+      .refine(fitsPasswordBytes, { params: { i18n: 'password-too-long' } }),
     confirmation: z.string().min(1),
   })
   .refine((values) => values.password === values.confirmation, {

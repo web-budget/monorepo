@@ -618,3 +618,29 @@ describe('InvoiceListView', () => {
     })
   })
 })
+
+describe('InvoiceListView reached again through its menu link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each([undefined, '/invoices?period=all&status=OPEN'])(
+    'reapplies the default period and lists it once coming from %s',
+    async (location) => {
+      const { router } = await render(location ?? '/invoices')
+      await settle()
+      vi.mocked(invoicesApi.findAll).mockClear()
+      vi.mocked(invoicesApi.counts).mockClear()
+
+      await router.push('/invoices')
+      await settle()
+
+      expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+      expect(listCalls()).toHaveLength(1)
+      expect(lastQuery().financialPeriod).toBe('p-11')
+      expect(lastQuery().statuses).toBeUndefined()
+      expect(invoicesApi.counts).toHaveBeenCalledTimes(1)
+    },
+  )
+})

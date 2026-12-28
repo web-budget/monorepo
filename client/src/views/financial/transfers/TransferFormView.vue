@@ -130,12 +130,7 @@ onMounted(async () => {
     <FormSection :title="$t('transfer.sections.value')">
       <div class="grid content-start gap-4">
         <MoneyField name="value" :label="$t('transfer.form.value')" required />
-        <InputField
-          name="description"
-          :label="$t('transfer.form.note')"
-          :placeholder="$t('transfer.form.note-placeholder')"
-          multiline
-        />
+        <InputField name="description" :label="$t('transfer.form.note')" multiline />
       </div>
       <TransferStatement
         :title="$t('transfer.statement.title')"

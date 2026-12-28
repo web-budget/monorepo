@@ -2,12 +2,17 @@ package br.com.webbudget.server.application.controllers.financial
 
 import br.com.webbudget.server.domain.entities.financial.Movement
 import br.com.webbudget.server.domain.entities.financial.Payment
+import br.com.webbudget.server.domain.exceptions.DomainException
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.CONCURRENT_UPDATE
+import br.com.webbudget.server.infrastructure.repository.financial.MovementRepository
 import br.com.webbudget.server.jooq.financial.tables.references.MOVEMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.PAYMENTS
 import br.com.webbudget.server.jooq.financial.tables.references.WALLET_ENTRIES
 import br.com.webbudget.server.jooq.registration.tables.references.FINANCIAL_PERIODS
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD
@@ -20,6 +25,9 @@ import java.util.concurrent.Executors
 @Sql("/sql/financial/clear-tables.sql", "/sql/financial/create-registration-data.sql", "/sql/financial/create-movements.sql")
 @Sql("/sql/financial/clear-tables.sql", executionPhase = AFTER_TEST_METHOD)
 class MovementPaymentTest : BaseMovementTest() {
+
+    @Autowired
+    private lateinit var movementRepository: MovementRepository
 
     @Test
     fun `should pay an expense with a discount and debit the wallet`() {
@@ -239,6 +247,51 @@ class MovementPaymentTest : BaseMovementTest() {
             .exchange()
             .expectStatus().isOk
     }
+
+    @Test
+    fun `should answer concurrent update to the second of two crossed payments of a movement`() {
+
+        val first = findMovement(GYM_ID)
+        val second = findMovement(GYM_ID)
+
+        movementService.pay(first, paymentOfToday(), LocalDate.now())
+
+        assertThatThrownBy { movementService.pay(second, paymentOfToday(), LocalDate.now()) }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", CONCURRENT_UPDATE)
+
+        assertThat(dsl.fetchCount(PAYMENTS)).isEqualTo(1)
+        assertThat(dsl.fetchCount(WALLET_ENTRIES)).isEqualTo(1)
+        assertThat(balanceOf(WALLET_DATABASE_ID)).isEqualByComparingTo("-320.00")
+    }
+
+    @Test
+    fun `should refuse the whole batch with concurrent update when a movement was paid meanwhile`() {
+
+        val first = findMovement(GYM_ID)
+        val stale = findMovement(GYM_ID)
+        val untouched = findMovement(GROCERIES_ID)
+
+        movementService.pay(first, paymentOfToday(), LocalDate.now())
+
+        assertThatThrownBy {
+            movementService.payAll(listOf(untouched to paymentOfToday(), stale to paymentOfToday()), LocalDate.now())
+        }
+            .isInstanceOf(DomainException::class.java)
+            .hasFieldOrPropertyWithValue("error", CONCURRENT_UPDATE)
+
+        assertThat(findMovement(GROCERIES_ID).status).isEqualTo(Movement.Status.OPEN)
+        assertThat(dsl.fetchCount(PAYMENTS)).isEqualTo(1)
+        assertThat(dsl.fetchCount(WALLET_ENTRIES)).isEqualTo(1)
+        assertThat(balanceOf(WALLET_DATABASE_ID)).isEqualByComparingTo("-320.00")
+    }
+
+    private fun findMovement(externalId: String) = movementRepository.findByExternalId(UUID.fromString(externalId))!!
+
+    private fun paymentOfToday() = Payment(
+        movementReferenceRepository.findWallet(UUID.fromString(WALLET))!!,
+        LocalDate.now()
+    )
 
     @Test
     fun `should keep the balance of the wallet consistent with its last entry under concurrent payments`() {

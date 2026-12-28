@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
+import { useCompact } from '@/composables/useCompact'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListPage } from '@/composables/useListPage'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
@@ -62,6 +63,7 @@ const ADVANCED_CHIP_KEYS: Record<string, readonly string[]> = {
 
 const { t, n } = useI18n()
 const router = useRouter()
+const compact = useCompact()
 
 const store = useStatementStore()
 const transfers = useTransfersStore()
@@ -128,6 +130,7 @@ const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSort
   statuses,
   sortFields: ['name', 'createdOn', 'value', 'origin', 'direction'],
   extra: { keys: STATEMENT_FILTER_KEYS, values: filters, sanitize: sanitizeStatementFilters },
+  applyDefaults: applyDefaultWallet,
   onExternalChange: reload,
   fetch: store.findAll,
   ready,
@@ -258,7 +261,7 @@ const columns = computed(() => [
     truncate: true,
     header: t('statement.table-columns.name'),
     sortable: true,
-    class: 'max-w-[24rem]',
+    class: 'max-w-[24rem] xl:[&>span]:min-w-24',
     mobile: 'title' as const,
   },
   {
@@ -280,13 +283,16 @@ const columns = computed(() => [
     align: 'end' as const,
     mobile: 'line' as const,
   },
-  {
-    field: 'reference',
-    header: t('statement.open-origin-header'),
-    srOnly: true,
-    mobile: 'line' as const,
-    mobileLabel: false,
-  },
+  ...(compact.value
+    ? [
+        {
+          field: 'reference',
+          header: t('statement.open-origin-header'),
+          mobile: 'line' as const,
+          mobileLabel: false,
+        },
+      ]
+    : []),
 ])
 
 const REFERENCE_PATHS = { MOVEMENT: 'movements', TRANSFER: 'transfers' } as const
@@ -336,7 +342,11 @@ function canGiveBack(entry: WalletEntryView) {
   return entry.reference?.returnable === true
 }
 
-const hasGiveBack = computed(() => pageResponse.value.content.some(canGiveBack))
+const hasRowActions = computed(
+  () =>
+    pageResponse.value.content.length === 0 ||
+    pageResponse.value.content.some((entry) => canGiveBack(entry) || originPath(entry) !== null),
+)
 
 function startGiveBack(entry: WalletEntryView) {
   return actionErrors.run(async () => {
@@ -500,7 +510,8 @@ const reconciliation = useReconciliation(async () => {
         :columns="columns"
         :show-status="false"
         focusable-rows
-        :hide-actions="!hasGiveBack"
+        class="[&_td]:px-2 [&_th]:px-2 [&_tr>:first-child]:pl-4 [&_tr>:last-child]:pr-4"
+        :hide-actions="!hasRowActions"
         :marked-row="(entry: WalletEntryView) => entry.origin === 'REVERSAL'"
         :loading="busy"
         :current-page="pageRequest.current"
@@ -554,33 +565,43 @@ const reconciliation = useReconciliation(async () => {
             v-if="isReconciled(item) && originPath(item)"
             :to="originPath(item)!"
             :aria-label="$t('statement.open-reconciliation', { name: entryLabel(item, t) })"
-            class="text-muted-foreground hover:text-foreground max-md:text-primary inline-flex items-center gap-0.5"
+            class="text-primary hover:text-foreground inline-flex items-center gap-0.5"
             @click.stop
           >
-            <span class="md:hidden">{{ $t('statement.view-reconciliation') }}</span>
-            <ArrowUpRight class="size-4 max-md:size-3.5" />
+            <span>{{ $t('statement.view-reconciliation') }}</span>
+            <ArrowUpRight class="size-3.5" />
           </RouterLink>
-          <RouterLink
-            v-else-if="originPath(item)"
-            :to="originPath(item)!"
-            :aria-label="$t('statement.open-origin', { name: entryLabel(item, t) })"
-            class="text-muted-foreground hover:text-foreground inline-flex max-md:hidden"
-            @click.stop
-          >
-            <ArrowUpRight class="size-4" />
-          </RouterLink>
-          <span v-else class="text-muted-foreground max-md:hidden">—</span>
+          <span v-else />
         </template>
         <template #actions="{ item }">
-          <Button
-            v-if="canGiveBack(item)"
-            type="button"
-            variant="outline"
-            size="sm"
-            @click="startGiveBack(item)"
-          >
-            <Undo2 />{{ $t('transfer.actions.give-back') }}
-          </Button>
+          <div :class="compact ? 'contents' : 'flex items-center justify-end gap-2'">
+            <Button
+              v-if="canGiveBack(item)"
+              type="button"
+              variant="outline"
+              size="sm"
+              @click="startGiveBack(item)"
+            >
+              <Undo2 />{{ $t('transfer.actions.give-back') }}
+            </Button>
+            <template v-if="!compact">
+              <RouterLink
+                v-if="originPath(item)"
+                :to="originPath(item)!"
+                :aria-label="
+                  $t(
+                    isReconciled(item) ? 'statement.open-reconciliation' : 'statement.open-origin',
+                    { name: entryLabel(item, t) },
+                  )
+                "
+                class="text-muted-foreground hover:text-foreground inline-flex"
+                @click.stop
+              >
+                <ArrowUpRight class="size-4" />
+              </RouterLink>
+              <span v-else class="text-muted-foreground inline-flex w-4 justify-center">—</span>
+            </template>
+          </div>
         </template>
       </ItemsTable>
     </div>

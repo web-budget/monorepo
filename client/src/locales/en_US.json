@@ -890,7 +890,7 @@
       "current": "Current value {value}.",
       "reason": "Reason",
       "confirm": "Readjust",
-      "reason-example": "Optional. E.g.: annual readjustment"
+      "reason-example": "E.g.: annual readjustment"
     },
     "launch-extra": {
       "title": "Launch “{name}” in the period",
@@ -2521,8 +2521,7 @@
       "value": "Value",
       "note": "Note",
       "submit": "Transfer",
-      "title": "New transfer",
-      "note-placeholder": "Optional"
+      "title": "New transfer"
     },
     "sections": {
       "wallets": "Wallets",

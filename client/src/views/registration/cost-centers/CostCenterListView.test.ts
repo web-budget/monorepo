@@ -196,6 +196,10 @@ describe('CostCenterListView', () => {
   it('removes a cost center after confirmation, naming it', async () => {
     const { wrapper } = await render()
     vi.mocked(costCentersApi.remove).mockResolvedValue(undefined)
+    serveListing(
+      costCentersApi,
+      costCenters.filter((costCenter) => costCenter.id !== 'cc-2'),
+    )
     const dialog = useConfirmDialog()
 
     await chooseRowAction(wrapper, 1, 'Excluir')

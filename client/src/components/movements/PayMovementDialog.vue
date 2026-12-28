@@ -13,6 +13,7 @@ import MoneyField from '@/components/forms/MoneyField.vue'
 import SelectField from '@/components/forms/SelectField.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useConditionalFields } from '@/composables/useConditionalFields'
+import { useLastPresent } from '@/composables/useLastPresent'
 import { useOpenInvoice } from '@/composables/useOpenInvoice'
 import { usePaymentAmounts } from '@/composables/usePaymentAmounts'
 import { usePending } from '@/composables/usePending'
@@ -50,11 +51,12 @@ const { t } = useI18n()
 const balanceErrors = useServerErrors()
 const openInvoice = useOpenInvoice()
 
-const movementValue = computed(() => props.movement?.value ?? 0)
-const estimated = computed(() => props.movement?.estimated ?? false)
+const shownMovement = useLastPresent(() => props.movement)
+const movementValue = computed(() => shownMovement.value?.value ?? 0)
+const estimated = computed(() => shownMovement.value?.estimated ?? false)
 
 function initialValues() {
-  const suggestedCard = props.movement?.suggestedCard
+  const suggestedCard = shownMovement.value?.suggestedCard
   return {
     paidOn: formatLocalDate(new Date()),
     via: suggestedCard ? ('CARD' as const) : ('WALLET' as const),
@@ -68,7 +70,7 @@ function initialValues() {
 const form = useForm({
   validationSchema: createPaymentSchema(
     () => movementValue.value,
-    () => props.movement?.type === 'INCOME',
+    () => shownMovement.value?.type === 'INCOME',
     () => estimated.value,
   ),
   initialValues: initialValues(),
@@ -80,7 +82,7 @@ const loadBalance = usePending().latestOnly()
 
 const onCard = computed(() => form.values.via === 'CARD')
 const cardAllowed = computed(
-  () => props.movement?.type === 'EXPENSE' && !props.movement.invoicePayment,
+  () => shownMovement.value?.type === 'EXPENSE' && !shownMovement.value.invoicePayment,
 )
 const methodOptions = computed(() =>
   PAYMENT_METHODS.map((method) => ({
@@ -91,11 +93,11 @@ const methodOptions = computed(() =>
 )
 const selectedCard = computed(() => props.cards.find((card) => card.id === form.values.card))
 const invoiceLabel = computed(() => {
-  const month = monthOf(props.movement?.financialPeriod?.name)
+  const month = monthOf(shownMovement.value?.financialPeriod?.name)
   return `${selectedCard.value?.name ?? ''}, ${month}`
 })
 const cardOptions = computed(() => choicesOfCards(props.cards))
-const receiving = computed(() => props.movement?.type === 'INCOME')
+const receiving = computed(() => shownMovement.value?.type === 'INCOME')
 const walletOptions = computed(() => choicesOfWallets(props.wallets))
 const discount = computed(() => Number(form.values.discount))
 const amount = computed(() =>
@@ -112,10 +114,12 @@ const balanceAfter = computed(() =>
 
 watch(
   () => props.movement,
-  () =>
-    form.resetForm({
-      values: initialValues(),
-    }),
+  (movement) => {
+    if (movement) {
+      form.resetForm({ values: initialValues() })
+      openInvoice.clear()
+    }
+  },
 )
 
 usePaymentAmounts(
@@ -132,10 +136,11 @@ useConditionalFields(form, [
 watch(
   () => [form.values.wallet, props.movement] as const,
   async ([walletId, movement]) => {
+    if (!movement) return
     balance.value = null
     await balanceErrors.run(() =>
       loadBalance(
-        async () => (movement && walletId ? await props.balanceOf(walletId) : null),
+        async () => (walletId ? await props.balanceOf(walletId) : null),
         (found) => {
           balance.value = found
         },
@@ -145,16 +150,20 @@ watch(
 )
 
 watch(
-  () => [onCard.value, form.values.card, props.movement?.financialPeriod?.id] as const,
-  ([cardSelected, card, financialPeriod]) =>
-    openInvoice.check(cardSelected ? card : null, financialPeriod),
+  () => [onCard.value, form.values.card, props.movement] as const,
+  ([cardSelected, card, movement]) => {
+    if (movement) {
+      openInvoice.check(cardSelected ? card : null, movement.financialPeriod?.id)
+    }
+  },
   { immediate: true },
 )
 
 const submit = form.handleSubmit((values) => {
+  if (!props.movement) return
   emit(
     'pay',
-    props.movement as PayableMovement,
+    props.movement,
     toPaymentForm(values as never, estimated.value ? paidMovementValue.value : undefined),
   )
 })
@@ -165,10 +174,10 @@ const submit = form.handleSubmit((values) => {
     :open="movement !== null"
     :title="
       t(receiving ? 'movement.pay.title-receive' : 'movement.pay.title-pay', {
-        name: movement?.name,
+        name: shownMovement?.name,
       })
     "
-    :description="movement?.name"
+    :description="shownMovement?.name"
     description-hidden
     width="lg"
     :messages="[...messages, ...balanceErrors.messages.value]"
@@ -185,7 +194,7 @@ const submit = form.handleSubmit((values) => {
       v-if="cardAllowed"
       name="via"
       :label="t('movement.pay.method.label')"
-      class="[&>div]:w-full [&>div>button]:flex-1"
+      class="[&>div]:w-full [&>div>button]:min-w-min [&>div>button]:flex-1 [&>div>button]:whitespace-nowrap"
       :options="methodOptions"
       required
     />
@@ -206,7 +215,7 @@ const submit = form.handleSubmit((values) => {
         {{
           t('movement.form.no-open-invoice', {
             card: selectedCard?.name,
-            period: movement?.financialPeriod?.name,
+            period: shownMovement?.financialPeriod?.name,
           })
         }}
       </AlertTitle>

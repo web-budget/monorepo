@@ -211,23 +211,51 @@ class OfxReaderTest {
     @Test
     fun `should accept an amount of exactly the limit and refuse a longer one in a line and in the balance`() {
 
-        val limit = OfxReader.AMOUNT_MAX_LENGTH
+        val atLimit = "1".padStart(OfxReader.AMOUNT_MAX_LENGTH, '0')
 
-        fun line(amount: String) = card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
-        fun balance(amount: String) = line("-1.00")
-            .replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>$amount</LEDGERBAL>")
+        assertThat(reader.read(line(atLimit).toByteArray()).transactions.single().amount).isEqualByComparingTo("1")
+        assertThat(reader.read(balance(atLimit).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo("1")
 
-        val atLimit = "1".repeat(limit)
-        val overLimit = "1".repeat(limit + 1)
-
-        assertThat(reader.read(line(atLimit).toByteArray()).transactions.single().amount).isEqualByComparingTo(atLimit)
-        assertThat(reader.read(balance(atLimit).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(atLimit)
-
-        listOf(line(overLimit), balance(overLimit)).forEach { content ->
+        listOf(line("0$atLimit"), balance("0$atLimit")).forEach { content ->
             assertThatThrownBy { reader.read(content.toByteArray()) }
                 .isInstanceOf(DomainException::class.java)
                 .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
         }
+    }
+
+    @Test
+    fun `should refuse an amount that does not fit in the database in a line and in the balance`() {
+
+        val largest = "-9999999999999.99"
+
+        assertThat(reader.read(line(largest).toByteArray()).transactions.single().amount).isEqualByComparingTo(largest)
+        assertThat(reader.read(balance(largest).toByteArray()).ledgerBalance?.amount).isEqualByComparingTo(largest)
+
+        listOf("10000000000000", "-10000000000000.00", "9999999999999.995").forEach { amount ->
+            listOf(line(amount), balance(amount)).forEach { content ->
+                assertThatThrownBy { reader.read(content.toByteArray()) }
+                    .isInstanceOf(DomainException::class.java)
+                    .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+            }
+        }
+    }
+
+    @Test
+    fun `should leave out the lines that are worth no cent and keep a zero balance`() {
+
+        val content = card(
+            """
+            <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>0.00<FITID>1<MEMO>Zero</STMTTRN>
+            <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-0.004<FITID>2<MEMO>Under a cent</STMTTRN>
+            <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>0<FITID>3</STMTTRN>
+            <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-0.005<FITID>4<MEMO>One cent</STMTTRN>
+            """
+        ).replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>0.00</LEDGERBAL>")
+
+        val statement = reader.read(content.toByteArray())
+
+        assertThat(statement.transactions.map { it.fitId }).containsExactly("4")
+        assertThat(statement.ledgerBalance?.amount).isEqualByComparingTo("0")
     }
 
     @Test
@@ -331,6 +359,12 @@ class OfxReaderTest {
             .isInstanceOf(DomainException::class.java)
             .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
     }
+
+    private fun line(amount: String) =
+        card("<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>$amount<FITID>1<MEMO>X</STMTTRN>")
+
+    private fun balance(amount: String) = line("-1.00")
+        .replace("</BANKTRANLIST>", "</BANKTRANLIST><LEDGERBAL><BALAMT>$amount</LEDGERBAL>")
 
     private fun card(transactions: String) = """
         OFXHEADER:100

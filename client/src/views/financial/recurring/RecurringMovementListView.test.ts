@@ -352,6 +352,7 @@ describe('RecurringMovementListView', () => {
     const { wrapper } = await render()
     vi.mocked(recurringMovementsApi.remove).mockResolvedValue(undefined)
     vi.mocked(recurringMovementsApi.counts).mockClear()
+    vi.mocked(recurringMovementsApi.findAll).mockResolvedValue(pageOf([phone, energy]))
     const dialog = useConfirmDialog()
 
     await chooseRowAction(wrapper, 0, 'Excluir')

@@ -195,9 +195,23 @@ class ImportControllerTest : ImportTestSupport() {
         assertFailure("card-statement.ofx", "card-statement-on-wallet", wallet = WALLET)
         assertFailure("not-an-ofx.txt", "invalid-ofx-file", wallet = WALLET)
         assertFailure("investment-statement.ofx", "unsupported-ofx-type", wallet = WALLET)
-        assertFailure("huge-amount.ofx", "import-processing-failed", card = CARD, content = hugeAmountOfx())
+        assertFailure("huge-amount.ofx", "invalid-ofx-file", card = CARD, content = hugeAmountOfx())
+        assertFailure("impossible-installment.ofx", "import-processing-failed", card = CARD, content = impossibleInstallmentOfx())
 
         upload("account-statement.ofx", wallet = WALLET)
+    }
+
+    @Test
+    fun `should import the other lines of a file that has a line of zero value`() {
+
+        val content = statement(
+            Entry("1", "2024-11-03", "0.00", "Ajuste Exemplo"),
+            Entry("2", "2024-11-04", "-10.00", "Loja Exemplo")
+        )
+
+        val id = upload("zero-line.ofx", card = CARD, content = content)
+
+        assertImportReady(id, 1)
     }
 
     @Test
@@ -780,7 +794,10 @@ class ImportControllerTest : ImportTestSupport() {
         *(1..count).map { index -> Entry("$index", "2024-11-%02d".format(index % 28 + 1), "-10.00", "Compra Exemplo $index") }.toTypedArray()
     )
 
-    private fun hugeAmountOfx(): ByteArray = statement(Entry("1", "2024-11-03", "-100000000000000.00", "Loja Exemplo"))
+    private fun hugeAmountOfx(): ByteArray = statement(Entry("1", "2024-11-03", "-10000000000000.00", "Loja Exemplo"))
+
+    private fun impossibleInstallmentOfx(): ByteArray =
+        statement(Entry("1", "2024-11-03", "-10.00", "Loja Exemplo - Parcela 3/2"))
 
     private fun importStatus(id: Long): Pair<String, String?> {
         val record = dsl.selectFrom(IMPORTS).where(IMPORTS.ID.eq(id)).fetchSingle()
