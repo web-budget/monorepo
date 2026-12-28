@@ -210,12 +210,16 @@ const columns = computed(() => [
 async function load(fetch: () => Promise<void>) {
   await ready
   writeRoute()
-  loadFailed.value = !(await loadErrors.run(fetch))
+  const read = await loadErrors.run(fetch)
+  loadFailed.value = !read
   initializing.value = false
+  return read
 }
 
-function reload() {
-  return load(async () => {
+let outdated = false
+
+async function reload() {
+  outdated = !(await load(async () => {
     const loaded = await store.findOne(props.id)
     if (loaded.id !== props.id) {
       return
@@ -225,10 +229,13 @@ function reload() {
       return
     }
     await store.findLines(props.id)
-  })
+  }))
 }
 
 function reloadLines() {
+  if (outdated) {
+    return reload()
+  }
   return load(() => store.findLines(props.id))
 }
 

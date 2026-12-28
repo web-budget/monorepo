@@ -131,6 +131,7 @@ async function summarize() {
   summarizedCut = currentCut()
   summaryFailed.value = !(await summaryErrors.run(store.findSummary))
   if (summaryFailed.value) {
+    summarizedCut = ''
     summary.value = null
   }
 }
@@ -157,7 +158,10 @@ onMounted(reload)
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
 )
-const balance = computed(() => wallet.value?.currentBalance ?? null)
+const outdatedBalances = ref(false)
+const balance = computed(() =>
+  outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
+)
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
 const busy = computed(() => loading.value || initializing.value)
 const hasFilters = computed(() => STATEMENT_ADVANCED_KEYS.some((key) => filters.value[key]))
@@ -393,7 +397,14 @@ function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) 
 }
 
 const reconciliation = useReconciliation(async () => {
-  await Promise.all([reload(), actionErrors.run(() => activeWallets.load('ALL'))])
+  outdatedBalances.value = true
+  await Promise.all([
+    reload(),
+    actionErrors.run(async () => {
+      await activeWallets.load('ALL')
+      outdatedBalances.value = false
+    }),
+  ])
 })
 </script>
 
@@ -443,8 +454,10 @@ const reconciliation = useReconciliation(async () => {
         >
           <template #note>
             <template v-if="hasCompartments && wallet">
-              {{ $t('statement.total-label') }}
-              <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              <template v-if="!outdatedBalances">
+                {{ $t('statement.total-label') }}
+                <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              </template>
             </template>
             <template v-else-if="summary?.lastEntryOn">
               {{ $t('statement.updated-on') }}
