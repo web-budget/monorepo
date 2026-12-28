@@ -15,6 +15,7 @@ import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
 import BatchPaymentDialog from '@/components/movements/BatchPaymentDialog.vue'
 import PayMovementDialog from '@/components/movements/PayMovementDialog.vue'
 import ClosePeriodDialog from '@/components/periods/ClosePeriodDialog.vue'
+import MoveMovementDialog from '@/components/periods/MoveMovementDialog.vue'
 import {
   buttonWithText,
   crudTestRoutes,
@@ -436,6 +437,45 @@ describe('PeriodClosingView', () => {
     expect(pendencies.text()).toContain(movements[0]!.name)
     expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(3)
     expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeUndefined()
+  })
+
+  it('drops the move dialog and the selection opened while a reading that fails was running', async () => {
+    const { wrapper } = await render('/financial/closing', ready)
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    const reading = deferred<ClosingSummaryView>()
+    vi.mocked(financialPeriodsApi.findClosing).mockImplementationOnce(() => reading.promise)
+
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    const dialog = wrapper.getComponent(PayMovementDialog)
+    dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+    await settle()
+    await wrapper.get('[data-slot="pendencies"] tbody [role="checkbox"]').trigger('click')
+    await buttonWithText(wrapper, 'Mover').trigger('click')
+    reading.reject(problem(500))
+    await settle()
+
+    expect(wrapper.getComponent(MoveMovementDialog).props('movement')).toBeNull()
+    expect(wrapper.findComponent({ name: 'SelectionBar' }).exists()).toBe(false)
+  })
+
+  it('drops the closing and batch dialogs left open when a reading fails', async () => {
+    const { wrapper } = await render('/financial/closing', ready)
+    vi.mocked(movementsApi.pay).mockResolvedValue({} as never)
+    vi.mocked(financialPeriodsApi.findClosing).mockRejectedValueOnce(problem(500))
+    await wrapper.get('[data-slot="pendencies"] tbody [role="checkbox"]').trigger('click')
+    wrapper.getComponent({ name: 'SelectionBar' }).vm.$emit('pay')
+    await buttonWithText(wrapper, 'Fechar Outubro').trigger('click')
+    await settle()
+    const batch = wrapper.getComponent(BatchPaymentDialog)
+    const closing = wrapper.getComponent(ClosePeriodDialog)
+    expect([batch.props('open'), closing.props('open')]).toEqual([true, true])
+
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+    const dialog = wrapper.getComponent(PayMovementDialog)
+    dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+    await settle()
+
+    expect([batch.props('open'), closing.props('open')]).toEqual([false, false])
   })
 
   it('drops the closing dialog when another period is chosen', async () => {

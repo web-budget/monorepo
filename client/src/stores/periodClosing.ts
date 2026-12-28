@@ -23,7 +23,10 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
   const loadPeriod = latest()
   const invoices = computed(() => summary.value?.invoices ?? [])
 
+  let session = 0
+
   async function load(financialPeriod: string): Promise<void> {
+    const issuedIn = session
     await loadPeriod(
       () =>
         Promise.all([
@@ -46,7 +49,12 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
         accumulated.value = loadedAccumulated
         pendencies.value = openMovements
       },
-    )
+    ).catch((error: unknown) => {
+      if (issuedIn === session) {
+        loadedPeriod.value = ''
+      }
+      throw error
+    })
   }
 
   function move(id: string, financialPeriod: string) {
@@ -61,11 +69,8 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
     return track(() => invoicesApi.close(id))
   }
 
-  function invalidate() {
-    loadedPeriod.value = ''
-  }
-
   function reset() {
+    session++
     discard()
     loadedPeriod.value = ''
     summary.value = null
@@ -86,7 +91,6 @@ export const usePeriodClosingStore = defineStore('periodClosing', () => {
     move,
     close,
     closeInvoice,
-    invalidate,
     reset,
   }
 })
