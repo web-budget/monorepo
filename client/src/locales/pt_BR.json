@@ -30,6 +30,7 @@
         "email": "E-mail \"{value}\" já está em uso"
       },
       "invalid-user-status-transition": "A conta mudou de status enquanto a tela estava aberta. Atualize a lista.",
+      "concurrent-update": "O registro foi alterado enquanto a tela estava aberta. Recarregue a página e tente de novo.",
       "transfer-already-returned": "A transferência já foi devolvida.",
       "reconciliation-balance-changed": "O saldo da carteira mudou enquanto você conciliava",
       "transfer-is-a-return": "Uma devolução não se devolve.",

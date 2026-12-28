@@ -199,6 +199,23 @@ describe('describeApiError', () => {
     })
   })
 
+  it('explains in both languages a record changed while the screen was open', () => {
+    const notice = describeApiError(apiError(409, { error: 'concurrent-update' }))!
+    const key = notice.details[0]!.key
+
+    expect(notice).toEqual({
+      severity: 'warn',
+      title: { key: 'error.conflict.title' },
+      details: [{ key: 'error.conflict.concurrent-update' }],
+    })
+    expect(i18n.global.t(key, {}, { locale: 'pt-BR' })).toBe(
+      'O registro foi alterado enquanto a tela estava aberta. Recarregue a página e tente de novo.',
+    )
+    expect(i18n.global.t(key, {}, { locale: 'en-US' })).toBe(
+      'The record was changed while the screen was open. Reload the page and try again.',
+    )
+  })
+
   it('explains a user whose status changed meanwhile, whatever the parameters say', () => {
     const notice = describeApiError(
       apiError(409, {
