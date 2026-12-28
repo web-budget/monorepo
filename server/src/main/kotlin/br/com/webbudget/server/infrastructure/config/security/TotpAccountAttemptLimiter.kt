@@ -23,4 +23,6 @@ class TotpAccountAttemptLimiter(
     fun recordFailure(accountKey: String) = tracker.recordFailure(accountKey)
 
     fun recordSuccess(accountKey: String) = tracker.recordSuccess(accountKey)
+
+    fun clearFailures(accountKey: String) = tracker.clearFailures(accountKey)
 }
