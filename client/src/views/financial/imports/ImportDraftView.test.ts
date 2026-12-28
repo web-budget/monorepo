@@ -5,7 +5,9 @@ import { importsApi } from '@/api/imports'
 import { walletBalancesApi } from '@/api/walletBalances'
 import { toast } from 'vue-sonner'
 import { filterFields } from '@/test/combobox'
+import SearchControls from '@/components/listing/SearchControls.vue'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
+import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import {
   buttonWithText,
@@ -866,6 +868,28 @@ describe('ImportDraftView', () => {
       expect(vi.mocked(importsApi.findLines).mock.calls.length).toBe(loaded + 1)
     })
 
+    it('reads the whole draft again on the next search while the last reading failed', async () => {
+      const { wrapper } = await render()
+      vi.mocked(importsApi.updateLine).mockResolvedValue(updated())
+      vi.mocked(importsApi.findById).mockRejectedValue(problem(500))
+      await wrapper.findAll('tbody tr')[1]!.trigger('click')
+      await flushPromises()
+      dialogButton('Salvar').click()
+      await flushPromises()
+      vi.mocked(importsApi.findById).mockResolvedValue(
+        draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } }),
+      )
+
+      await buttonWithText(wrapper, 'Todas').trigger('click')
+      await flushPromises()
+
+      expect(buttonWithText(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
+      const read = vi.mocked(importsApi.findById).mock.calls.length
+      await buttonWithText(wrapper, 'Ignoradas').trigger('click')
+      await flushPromises()
+      expect(importsApi.findById).toHaveBeenCalledTimes(read)
+    })
+
     it('reloads the lines and tells how many other lines the edit also filled in', async () => {
       const { wrapper } = await render()
       vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 4))
@@ -1344,5 +1368,18 @@ describe('ImportDraftView reimbursement', () => {
 
       expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(false)
     })
+  })
+
+  it.each([
+    ['turning the page', ItemsTable, 'page-changed', { currentPage: 1, pageSize: 25 }],
+    ['searching', SearchControls, 'on-filter-change', undefined],
+  ])('reads only the lines again when %s', async (_, component, event, payload) => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(component).vm.$emit(event, payload)
+    await flushPromises()
+
+    expect(importsApi.findById).toHaveBeenCalledTimes(1)
+    expect(importsApi.findLines).toHaveBeenCalledTimes(2)
   })
 })

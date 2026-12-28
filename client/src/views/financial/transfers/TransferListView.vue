@@ -369,7 +369,7 @@ function create() {
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="loading"
-      :balance-of="giveBack.balanceOf"
+      :balance-of="activeWallets.balanceOf"
       :messages="giveBack.messages.value"
       @close="giveBack.close()"
       @confirm="giveBack.confirm"

@@ -34,6 +34,24 @@ describe('useMovementFilterOptions', () => {
     )
   })
 
+  it('stays loading until the last of the separate loads ends', async () => {
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
+    let finishCostCenters: () => void = () => undefined
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValue(
+      new Promise((resolve) => (finishCostCenters = () => resolve(pageOf([])))),
+    )
+    const options = useMovementFilterOptions()
+
+    const costCenters = options.loadCostCenters()
+    await options.loadPeriods()
+
+    expect(options.loading.value).toBe(true)
+    finishCostCenters()
+    await costCenters
+    expect(options.loading.value).toBe(false)
+    expect(financialClassificationsApi.findAll).not.toHaveBeenCalled()
+  })
+
   it('loads every page of cost centers and classifications', async () => {
     vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf([]))
     const secondPage = (content: never[]) => ({

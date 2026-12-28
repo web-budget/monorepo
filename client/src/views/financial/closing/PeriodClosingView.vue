@@ -114,13 +114,17 @@ async function reload() {
   return read
 }
 
-const actions = useMovementActions(reload)
+async function reloadAfterPayment() {
+  await Promise.all([reload(), activeWallets.load().catch(() => undefined)])
+}
+
+const actions = useMovementActions(reloadAfterPayment)
 const closeInvoice = useCloseClosingInvoice(reload)
 const pagination = useClientPagination(() => pendencies.value)
 const selection = useMovementSelection(() => pagination.pageItems.value)
 const batch = useBatchPayment(async () => {
   selection.clear()
-  await reload()
+  await reloadAfterPayment()
 })
 
 function removeFromBatch(id: string) {
@@ -143,13 +147,14 @@ async function choose(id: string) {
 }
 
 onMounted(async () => {
-  periodsLoaded.value = await optionErrors.run(options.load)
+  const supportLoaded = supportErrors.run(() =>
+    Promise.all([activeWallets.load(), activeCards.load()]),
+  )
+  periodsLoaded.value = await optionErrors.run(options.loadPeriods)
   const requested = queryValue(route.query.period)
   const known = openPeriods.value.find((period) => period.id === requested)
   await choose(known?.id ?? oldestOpen(options.periods.value)?.id ?? '')
-  await supportErrors.run(async () => {
-    await Promise.all([activeWallets.load(), activeCards.load()])
-  })
+  await supportLoaded
 })
 
 watch(
@@ -279,7 +284,7 @@ async function closePeriod() {
       name: period.name,
       result: formatBalance(n, recordedResult),
     })
-    await optionErrors.run(options.load)
+    await optionErrors.run(options.loadPeriods)
     await choose(oldestOpen(options.periods.value)?.id ?? '')
   }
 }

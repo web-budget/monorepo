@@ -207,10 +207,19 @@ const columns = computed(() => [
   { field: 'edit', header: t('form.edit'), srOnly: true, mobile: 'hide' as const, class: 'w-0' },
 ])
 
-async function reload() {
+async function load(fetch: () => Promise<void>) {
   await ready
   writeRoute()
-  loadFailed.value = !(await loadErrors.run(async () => {
+  const read = await loadErrors.run(fetch)
+  loadFailed.value = !read
+  initializing.value = false
+  return read
+}
+
+let outdated = false
+
+async function reload() {
+  outdated = !(await load(async () => {
     const loaded = await store.findOne(props.id)
     if (loaded.id !== props.id) {
       return
@@ -221,14 +230,20 @@ async function reload() {
     }
     await store.findLines(props.id)
   }))
-  initializing.value = false
+}
+
+function reloadLines() {
+  if (outdated) {
+    return reload()
+  }
+  return load(() => store.findLines(props.id))
 }
 
 onMounted(reload)
 
 function search() {
   lineRequest.value.current = 0
-  return reload()
+  return reloadLines()
 }
 
 function showAll() {
@@ -249,7 +264,7 @@ function onListAction() {
 function onPageChange(event: { currentPage: number; pageSize: number }) {
   lineRequest.value.size = event.pageSize
   lineRequest.value.current = event.currentPage
-  return reload()
+  return reloadLines()
 }
 
 function isSelected(line: ImportLineView) {

@@ -32,6 +32,7 @@ import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useMovementsStore } from '@/stores/movements'
+import { markHandled } from '@/utils/handledErrors'
 
 const props = defineProps<{ id: string }>()
 
@@ -56,11 +57,13 @@ const awaitingPurchases = computed(() => loadingPurchases.value && purchases.val
 async function load(id: string) {
   loadingPurchases.value = true
   try {
+    const purchasesLoaded = store.findPurchases(id)
+    purchasesLoaded.catch(markHandled)
     const loaded = await store.findOne(id)
     if (loaded.id !== id) {
       return
     }
-    await store.findPurchases(id)
+    await purchasesLoaded
   } finally {
     loadingPurchases.value = false
   }

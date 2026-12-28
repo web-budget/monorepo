@@ -58,15 +58,16 @@ const { writeRoute } = useListFilters({
   onExternalChange: reload,
 })
 
-const ready = optionErrors.run(async () => {
+async function loadPeriods() {
   const periodPage = await financialPeriodsApi.findAll({
     status: 'ALL',
     size: OPTIONS_PAGE_SIZE,
     sort: 'startingAt,desc',
   })
   periods.value = periodPage.content
-  await Promise.all([activeCards.load(), activeWallets.load()])
-})
+}
+
+void optionErrors.run(() => Promise.all([loadPeriods(), activeCards.load(), activeWallets.load()]))
 
 const listed = useTabChange(
   () => filters.value.status ?? '',
@@ -77,14 +78,12 @@ const listed = useTabChange(
 )
 
 async function loadCounts() {
-  await ready
   listed.markCounted()
   await store.loadCounts()
 }
 
 async function list() {
   listed.markListed()
-  await ready
   writeRoute()
   loadFailed.value = !(await loadErrors.run(store.findAll))
   initializing.value = false

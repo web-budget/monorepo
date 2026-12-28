@@ -9,7 +9,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
@@ -36,7 +36,6 @@ import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useGiveBack } from '@/composables/useGiveBack'
 import { useListFilters } from '@/composables/useListFilters'
 import { useMovementFilterOptions } from '@/composables/useMovementFilterOptions'
-import { usePending } from '@/composables/usePending'
 import { useReconciliation } from '@/composables/useReconciliation'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
@@ -75,7 +74,6 @@ const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
 
-const balance = ref<number | null>(null)
 const loadFailed = ref(false)
 const summaryFailed = ref(false)
 const initializing = ref(true)
@@ -105,7 +103,7 @@ const { writeRoute } = useListFilters({
 
 const ready = optionErrors
   .run(async () => {
-    await Promise.all([activeWallets.load('ALL'), options.load()])
+    await Promise.all([activeWallets.load('ALL'), options.loadPeriods()])
   })
   .then(applyDefaultWallet)
 
@@ -119,49 +117,58 @@ function applyDefaultWallet() {
   }
 }
 
-async function reload() {
+async function list() {
+  loadFailed.value = !(await loadErrors.run(store.findAll))
+}
+
+let summarizedCut = ''
+const outdatedBalances = ref(false)
+
+function currentCut() {
+  return JSON.stringify([pageRequest.value.status, pageRequest.value.filterText, filters.value])
+}
+
+async function summarize() {
+  summarizedCut = currentCut()
+  summaryFailed.value = !(await summaryErrors.run(store.findSummary))
+  if (summaryFailed.value) {
+    summarizedCut = ''
+    summary.value = null
+  }
+}
+
+async function show(...loads: (() => Promise<void>)[]) {
   await ready
   writeRoute()
-  if (filters.value.wallet === undefined) {
-    initializing.value = false
-    return
-  }
-  const [listed, summarized] = await Promise.all([
-    loadErrors.run(store.findAll),
-    summaryErrors.run(store.findSummary),
-  ])
-  loadFailed.value = !listed
-  summaryFailed.value = !summarized
-  if (!summarized) {
-    summary.value = null
+  if (filters.value.wallet !== undefined) {
+    const pending = outdatedBalances.value ? [...loads, readWallets] : loads
+    await Promise.all(pending.map((load) => load()))
   }
   initializing.value = false
 }
 
-const loadLatestBalance = usePending().latestOnly()
-
-async function loadBalance() {
-  const walletId = filters.value.wallet
-  balance.value = null
-  await actionErrors.run(() =>
-    loadLatestBalance(
-      async () => (walletId ? await activeWallets.balanceOf(walletId) : null),
-      (found) => {
-        balance.value = found
-      },
-    ),
-  )
+async function readWallets() {
+  await actionErrors.run(async () => {
+    await activeWallets.load('ALL')
+    outdatedBalances.value = false
+  })
 }
 
-onMounted(async () => {
-  await reload()
-  await loadBalance()
-})
+function reload() {
+  return show(list, summarize)
+}
 
-watch(() => filters.value.wallet, loadBalance)
+function repage() {
+  return currentCut() === summarizedCut ? show(list) : reload()
+}
+
+onMounted(reload)
 
 const wallet = computed(() =>
   activeWallets.wallets.value.find((candidate) => candidate.id === filters.value.wallet),
+)
+const balance = computed(() =>
+  outdatedBalances.value ? null : (wallet.value?.currentBalance ?? null),
 )
 const hasCompartments = computed(() => (wallet.value?.compartmentCount ?? 0) > 0)
 const busy = computed(() => loading.value || initializing.value)
@@ -388,18 +395,18 @@ function clearAll() {
 function onPageChange(event: { currentPage: number; pageSize: number }) {
   pageRequest.value.size = event.pageSize
   pageRequest.value.current = event.currentPage
-  return reload()
+  return repage()
 }
 
 function onTableSorted(event: { sortField: string; sortOrder: 'asc' | 'desc' }) {
   pageRequest.value.sortField = event.sortField
   pageRequest.value.direction = event.sortOrder
-  return reload()
+  return repage()
 }
 
 const reconciliation = useReconciliation(async () => {
+  outdatedBalances.value = true
   await reload()
-  await loadBalance()
 })
 </script>
 
@@ -449,8 +456,10 @@ const reconciliation = useReconciliation(async () => {
         >
           <template #note>
             <template v-if="hasCompartments && wallet">
-              {{ $t('statement.total-label') }}
-              <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              <template v-if="!outdatedBalances">
+                {{ $t('statement.total-label') }}
+                <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+              </template>
             </template>
             <template v-else-if="summary?.lastEntryOn">
               {{ $t('statement.updated-on') }}
@@ -681,7 +690,7 @@ const reconciliation = useReconciliation(async () => {
     <GiveBackDialog
       :transfer="giveBack.target.value"
       :loading="transfers.loading"
-      :balance-of="giveBack.balanceOf"
+      :balance-of="activeWallets.balanceOf"
       :messages="giveBack.messages.value"
       @close="giveBack.close()"
       @confirm="giveBack.confirm"

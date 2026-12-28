@@ -571,4 +571,15 @@ describe('ImportListView', () => {
       expect(importsApi.counts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'c-1' }))
     })
   })
+
+  it('asks for the list and the counts without waiting for the filter options', async () => {
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValueOnce(new Promise(() => {}))
+
+    await render()
+
+    expect(importsApi.findAll).toHaveBeenCalledTimes(1)
+    expect(importsApi.counts).toHaveBeenCalledTimes(1)
+    expect(financialCardsApi.findAll).toHaveBeenCalledTimes(1)
+    expect(walletBalancesApi.findAll).toHaveBeenCalledTimes(1)
+  })
 })

@@ -87,7 +87,7 @@ useConditionalFields(form, [
   { fields: ['installments', 'firstInstallment'], visible: () => !form.values.indefinite },
 ])
 
-onMounted(() => run(options.load))
+onMounted(() => run(() => Promise.all([options.loadCostCenters(), options.loadClassifications()])))
 </script>
 
 <template>
