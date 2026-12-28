@@ -10,6 +10,7 @@ import br.com.webbudget.server.domain.exceptions.ErrorCodes.FIELD_VALIDATION_FAI
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FILE_TOO_LARGE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.INTERNAL_ERROR
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.RESOURCE_NOT_FOUND
+import br.com.webbudget.server.domain.exceptions.ServerBusyException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.NonTransientDataAccessException
@@ -36,6 +37,14 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
     @ExceptionHandler(DomainException::class)
     fun handle(exception: DomainException): ProblemDetail =
         buildProblem(exception.status, exception.error, exception.message ?: NO_MESSAGE_PROVIDED, exception.parameters)
+
+    @ExceptionHandler(ServerBusyException::class)
+    fun handle(exception: ServerBusyException): ResponseEntity<ProblemDetail> {
+        log.warn { "Too many passwords being hashed at once, refusing the request" }
+        return ResponseEntity.status(exception.status)
+            .header(HttpHeaders.RETRY_AFTER, BUSY_RETRY_AFTER_SECONDS)
+            .body(handle(exception as DomainException))
+    }
 
     @ExceptionHandler(ApplicationException::class)
     fun handle(exception: ApplicationException): ProblemDetail =
@@ -139,6 +148,7 @@ class ExceptionHandlerAdvice : ResponseEntityExceptionHandler() {
     }
 
     companion object {
+        private const val BUSY_RETRY_AFTER_SECONDS = "5"
         private const val NO_MESSAGE_PROVIDED = "No detail message provided"
         private const val GENERIC_BAD_REQUEST_DETAIL = "The request could not be processed"
         private const val GENERIC_DATA_INTEGRITY_DETAIL =

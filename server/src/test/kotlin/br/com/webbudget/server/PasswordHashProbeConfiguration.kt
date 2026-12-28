@@ -1,5 +1,6 @@
 package br.com.webbudget.server
 
+import br.com.webbudget.server.domain.exceptions.ServerBusyException
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.config.BeanPostProcessor
 import org.springframework.boot.test.context.TestConfiguration
@@ -8,16 +9,29 @@ import org.springframework.jdbc.datasource.ConnectionHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 class PasswordHashProbe {
 
     private val connectionHeldOnHash = ConcurrentLinkedQueue<Boolean>()
 
+    private val refusingNextHash = AtomicBoolean(false)
+
+    fun refuseNextHash() = refusingNextHash.set(true)
+
     fun observe() {
+
+        if (refusingNextHash.getAndSet(false)) {
+            throw ServerBusyException()
+        }
+
         connectionHeldOnHash.add(TransactionSynchronizationManager.getResourceMap().values.any { it is ConnectionHolder })
     }
 
-    fun reset() = connectionHeldOnHash.clear()
+    fun reset() {
+        refusingNextHash.set(false)
+        connectionHeldOnHash.clear()
+    }
 
     fun hashes(): Int = connectionHeldOnHash.size
 
