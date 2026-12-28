@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Ellipsis,
-  History,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-vue-next'
+import { ArrowDownToLine, ArrowUpFromLine, History, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import CompartmentGoalInfo from '@/components/compartments/CompartmentGoalInfo.vue'
@@ -16,13 +8,7 @@ import CompartmentTypeBadge from '@/components/compartments/CompartmentTypeBadge
 import ListStateCompact from '@/components/listing/ListStateCompact.vue'
 import RowActionsMenu from '@/components/listing/RowActionsMenu.vue'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { CompartmentView } from '@/types'
 
 defineProps<{ compartments: CompartmentView[]; walletActive: boolean }>()
@@ -114,34 +100,20 @@ const compact = useMediaQuery('(max-width: 767px)')
         </div>
         <div class="min-w-0"><CompartmentGoalInfo :compartment="compartment" /></div>
         <div class="absolute right-3 md:static" @click.stop>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="$t('compartment.actions.more', { name: compartment.name })"
-              >
-                <Ellipsis />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="min-w-44">
-              <DropdownMenuItem :disabled="!walletActive" @select="emit('deposit', compartment.id)">
-                <ArrowDownToLine />{{ $t('compartment.actions.deposit') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                :disabled="!walletActive"
-                @select="emit('withdraw', compartment.id)"
-              >
-                <ArrowUpFromLine />{{ $t('compartment.actions.withdraw') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem @select="emit('history', compartment.id)">
-                <History />{{ $t('compartment.actions.history') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem :disabled="!walletActive" @select="emit('edit', compartment.id)">
-                <Pencil />{{ $t('compartment.actions.edit') }}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+          <RowActionsMenu :label="$t('compartment.actions.more', { name: compartment.name })">
+            <DropdownMenuItem :disabled="!walletActive" @select="emit('deposit', compartment.id)">
+              <ArrowDownToLine />{{ $t('compartment.actions.deposit') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem :disabled="!walletActive" @select="emit('withdraw', compartment.id)">
+              <ArrowUpFromLine />{{ $t('compartment.actions.withdraw') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem @select="emit('history', compartment.id)">
+              <History />{{ $t('compartment.actions.history') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem :disabled="!walletActive" @select="emit('edit', compartment.id)">
+              <Pencil />{{ $t('compartment.actions.edit') }}
+            </DropdownMenuItem>
+            <template #danger>
               <DropdownMenuItem
                 variant="destructive"
                 :disabled="!walletActive"
@@ -149,8 +121,8 @@ const compact = useMediaQuery('(max-width: 767px)')
               >
                 <Trash2 />{{ $t('compartment.actions.remove') }}
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </template>
+          </RowActionsMenu>
         </div>
       </div>
     </div>

@@ -68,7 +68,6 @@ function costCenterInput(costCenter: CompositionCostCenter): RankInput {
   }
 }
 
-/** What a level of the cost center drill-down lists: the roots, the children or the classifications. */
 export function costCenterLevel(view: CompositionView, node: string | null): Level {
   if (node === null) {
     return {
@@ -98,7 +97,6 @@ export function costCenterLevel(view: CompositionView, node: string | null): Lev
   }
 }
 
-/** The expense classifications, each one summed over the cost centers it was posted in. */
 export function classificationLevel(view: CompositionView): Level {
   const totals = new Map<string, RankInput>()
   for (const classification of view.classifications) {
@@ -113,7 +111,6 @@ export function classificationLevel(view: CompositionView): Level {
   return { inputs: [...totals.values()], total: view.expenses, leaf: true }
 }
 
-/** The ten largest rows and, past eleven, one row that folds the others, with their names in `rest`. */
 export function rankRows(
   inputs: RankInput[],
   total: number,
@@ -156,7 +153,6 @@ export function seasonRows(view: CompositionView): SeasonRow[] {
   })
 }
 
-/** One tone, the primary mixed into the card, relative to the row's own lowest and highest month. */
 export function heatColor(value: number, low: number, high: number): string {
   const shade = high - low > high * FLAT_THRESHOLD ? (value - low) / (high - low) : FLAT_SHADE
   return `color-mix(in oklch, var(--primary) ${Math.round(HEAT_FLOOR + HEAT_RANGE * shade)}%, var(--card))`
@@ -171,7 +167,6 @@ export function longMonth(index: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2026, index, 1))
 }
 
-/** Every row, largest first, with its share of the total and nothing folded. */
 export function sortedRows(inputs: RankInput[], total: number): RankRow[] {
   return [...inputs]
     .sort((first, second) => second.value - first.value)
