@@ -225,7 +225,8 @@ describe('ImportLineDialog', () => {
     expect(wrapper.emitted('close')).toEqual([[true]])
   })
 
-  it('hands the lines filled in by the save to whoever closed the dialog', async () => {
+  it('tells about the lines filled in by the save and closes', async () => {
+    const success = vi.spyOn(toast, 'success')
     const wrapper = render(line({ pending: ['cost-center'], costCenter: undefined }))
     vi.mocked(importsApi.updateLine).mockResolvedValue(updated({ name: 'Posto Estrela' }, 4))
     await flushPromises()
@@ -234,6 +235,7 @@ describe('ImportLineDialog', () => {
     await flushPromises()
 
     expect(wrapper.emitted('close')).toEqual([[true]])
+    expect(success).toHaveBeenCalledOnce()
   })
 
   it('keeps the name when it is cleared', async () => {

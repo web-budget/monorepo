@@ -269,7 +269,7 @@ describe('ImportReimbursementDialog answered late', () => {
   }
 
   it.each([
-    ['failure', () => problem(500), 'fatura-exemplo.ofx: '],
+    ['failure', () => problem(500), 'Tente novamente'],
     ['refusal', refusal, '1.204,15'],
   ])('hands the page the %s after the cancel', async (_, failure, expected) => {
     const { wrapper, late } = await saving()

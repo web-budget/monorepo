@@ -7,8 +7,8 @@ import ActionDialog from '@/components/common/ActionDialog.vue'
 import ComboboxField from '@/components/forms/ComboboxField.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
-import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import {
   importReimbursementFormSchema,
   MAX_REIMBURSEMENT_NAME,
@@ -35,7 +35,7 @@ const { n, t } = useI18n()
 const store = useImportsStore()
 const errors = useServerErrors()
 const lateErrors = useServerErrors()
-const { answer, stillMounted } = useDialogAnswers(lateErrors)
+const stillMounted = useStillMounted()
 const form = useForm({ validationSchema: importReimbursementFormSchema })
 
 const editing = ref(false)
@@ -83,8 +83,12 @@ async function showFailure(error: unknown, about: string) {
   const isOpen = () => props.open
   const refusal = reimbursementRefusalOf(error)
   if (!refusal) {
-    lateErrors.clear()
-    await answer(() => Promise.reject(error), { errors, about, isOpen })
+    const failure = () => Promise.reject(error)
+    if (isOpen()) {
+      await errors.run(failure)
+      return
+    }
+    await lateErrors.run(failure, about)
     if (lateErrors.messages.value.length > 0) {
       emit('failed', lateErrors.messages.value)
     }

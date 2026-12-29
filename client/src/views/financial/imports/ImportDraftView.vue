@@ -305,6 +305,7 @@ async function applyBulk(change: {
   costCenter?: string
   classification?: string
 }) {
+  lateFailures.value = []
   const accepted = selectedLines.value.filter((line) => accepts(line, change))
   const skipped = selectedLines.value.length - accepted.length
   const done = await answer(
@@ -343,6 +344,7 @@ async function save() {
   rejections.value = {}
   reimbursementRefusal.value = null
   let done = false
+  lateFailures.value = []
   try {
     actionErrors.clear()
     await store.save(props.id)
@@ -382,6 +384,7 @@ function openReimbursement() {
 
 async function removeReimbursement() {
   reimbursementRefusal.value = null
+  lateFailures.value = []
   await answer(() => store.removeReimbursement(props.id), { errors: actionErrors })
 }
 
@@ -395,6 +398,7 @@ async function discard() {
   if (!confirmed) {
     return
   }
+  lateFailures.value = []
   const done = await answer(() => store.remove(props.id), { errors: actionErrors })
   if (done) {
     showSuccess('imports.draft.discard.done')

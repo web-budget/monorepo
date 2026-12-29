@@ -186,10 +186,10 @@ function isShown(lineId: string) {
 }
 
 async function send(lineId: string, about: string, action: () => Promise<unknown>) {
-  lateErrors.clear()
   const sent = await answer(action, { errors, about, isOpen: () => isShown(lineId) })
   if (lateErrors.messages.value.length > 0) {
     emit('failed', lateErrors.messages.value)
+    lateErrors.clear()
   }
   return sent
 }

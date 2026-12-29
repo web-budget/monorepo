@@ -10,6 +10,7 @@ import { filterFields } from '@/test/combobox'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
 import ImportReimbursementDialog from '@/components/imports/ImportReimbursementDialog.vue'
+import ImportReimbursementBand from '@/components/imports/ImportReimbursementBand.vue'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -1591,5 +1592,63 @@ describe('ImportDraftView failures of its dialogs', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it('drops the late failure when the reimbursement dialog is opened', async () => {
+    const { wrapper } = await render()
+    wrapper.getComponent(ImportLineDialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+
+    wrapper.getComponent(ImportReimbursementBand).vm.$emit('inform')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  async function lateFailure(item = draft()) {
+    const { wrapper } = await render(undefined, item)
+    wrapper.getComponent(ImportLineDialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+    return wrapper
+  }
+
+  it('drops the late failure when a saving starts', async () => {
+    const wrapper = await lateFailure(
+      draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } }),
+    )
+
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when the discard is confirmed', async () => {
+    const wrapper = await lateFailure()
+
+    await buttonWithText(wrapper, 'Descartar').trigger('click')
+    useConfirmDialog().accept()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when a batch change starts', async () => {
+    const wrapper = await lateFailure()
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when the reimbursement is removed', async () => {
+    const wrapper = await lateFailure()
+
+    wrapper.getComponent(ImportReimbursementBand).vm.$emit('remove')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
   })
 })
