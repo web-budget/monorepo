@@ -479,6 +479,24 @@ class CardImportSaveTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should recognize a line with a long name that was already imported under another identifier`() {
+
+        val memo = "Loja -- " + "exemplo ".repeat(30).trim()
+
+        val first = upload("card.ofx", card = CARD, content = statement(Entry("long-1", "2024-11-15", "-10.00", memo)))
+
+        patchLine(first, lines(first)[0], """{"costCenter": "$HOME_COST_CENTER", "classification": "$EXPENSE_CLASSIFICATION"}""")
+            .expectStatus().isOk
+        restTestClient.post().uri("$IMPORTS_URL/$first/save").exchange().expectStatus().isOk
+
+        val next = upload("card.ofx", card = CARD, content = statement(Entry("long-2", "2024-11-15", "-10.00", memo)))
+        val line = lines(next)[0]
+
+        assertThat(line["alreadyImported"]).isEqualTo(true)
+        assertThat(line["action"]).isEqualTo("IGNORE")
+    }
+
+    @Test
     fun `should refuse to undo and list what prevents it`() {
 
         val id = draft()

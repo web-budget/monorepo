@@ -12,7 +12,8 @@ class ImportTotals(
     val lines: Int,
     val pending: Int,
     val ignored: Int,
-    val byAction: Map<ImportAction, Int>
+    val byAction: Map<ImportAction, Int>,
+    val linkedTransfers: Int
 ) {
 
     companion object {
@@ -25,7 +26,8 @@ class ImportTotals(
                 lines = lines.size,
                 pending = lines.count { it.pendingReasons().isNotEmpty() },
                 ignored = byAction[ImportAction.IGNORE] ?: 0,
-                byAction = byAction
+                byAction = byAction,
+                linkedTransfers = lines.count { it.action == ImportAction.LINK && it.link?.kind == ImportCandidateKind.TRANSFER }
             )
         }
     }
