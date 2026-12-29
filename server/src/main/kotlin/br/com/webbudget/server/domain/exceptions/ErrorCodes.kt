@@ -32,6 +32,7 @@ object ErrorCodes {
     const val TOO_MANY_TOTP_ATTEMPTS = "too_many_totp_attempts"
     const val INVALID_CURRENT_PASSWORD = "invalid_current_password"
     const val TOO_MANY_PASSWORD_CHANGE_ATTEMPTS = "too_many_password_change_attempts"
+    const val SERVER_BUSY = "server_busy"
     const val ACCOUNT_WITHOUT_PASSWORD = "account_without_password"
     const val INVALID_GOOGLE_LINK_TOKEN = "invalid_google_link_token"
     const val SELF_ACTION_NOT_ALLOWED = "self-action-not-allowed"

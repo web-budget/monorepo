@@ -319,6 +319,18 @@ class GoogleAuthenticationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should keep the link token when the server is busy`() {
+
+        createLoginUser(EMAIL, PASSWORD, "FINANCIAL")
+        val token = startLink(EMAIL)
+
+        passwordHashProbe.refuseNextHash()
+
+        postLink(token, PASSWORD).expectStatus().isEqualTo(503)
+        postLink(token, PASSWORD).expectStatus().isOk
+    }
+
+    @Test
     fun `should link the account with the password and replace it with the google identity`() {
 
         val user = createLoginUser(EMAIL, PASSWORD, "FINANCIAL")
