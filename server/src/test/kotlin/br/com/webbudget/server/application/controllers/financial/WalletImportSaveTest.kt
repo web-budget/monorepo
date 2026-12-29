@@ -225,7 +225,7 @@ class WalletImportSaveTest : ImportTestSupport() {
     }
 
     @Test
-    fun `should give the estimate back after the movement was paid again with another value`() {
+    fun `should block the undo when the estimate was paid again with another value`() {
 
         val gas = launchEstimate("Gas Exemplo", "100.00")
 
@@ -241,9 +241,103 @@ class WalletImportSaveTest : ImportTestSupport() {
 
         payAgainWithAnotherValue(gas, "135.00", """"wallet": "$WALLET"""")
 
-        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+        assertBlockers(id, "linked-entry-changed")
+        assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(gas.movementId)).fetchSingle().valuePaid)
+            .isEqualByComparingTo("135.00")
+    }
 
-        assertOpenEstimate(gas)
+    @Test
+    fun `should block the undo when a payment of the import was redone with another date or value`() {
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        val energy = dsl.select(MOVEMENTS.ID).from(MOVEMENTS).where(MOVEMENTS.NAME.eq("ENERGIA FICTÍCIA S.A.")).fetchSingle().value1()!!
+
+        listOf(energy to "created-movement-changed", 9202L to "linked-entry-changed", 9203L to "linked-entry-changed")
+            .forEach { (movementId, reason) ->
+                val payment = dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).fetchSingle()
+                val paidOn = payment.paidOn!!
+                val valuePaid = payment.valuePaid!!
+
+                dsl.update(PAYMENTS).set(PAYMENTS.PAID_ON, paidOn.plusDays(1)).where(PAYMENTS.ID_MOVEMENT.eq(movementId)).execute()
+
+                assertBlockers(id, reason)
+
+                dsl.update(PAYMENTS)
+                    .set(PAYMENTS.PAID_ON, paidOn)
+                    .set(PAYMENTS.DISCOUNT, BigDecimal.ONE)
+                    .set(PAYMENTS.VALUE_PAID, valuePaid.subtract(BigDecimal.ONE))
+                    .where(PAYMENTS.ID_MOVEMENT.eq(movementId))
+                    .execute()
+
+                assertBlockers(id, reason)
+
+                dsl.update(PAYMENTS)
+                    .set(PAYMENTS.DISCOUNT, BigDecimal.ZERO)
+                    .set(PAYMENTS.VALUE_PAID, valuePaid)
+                    .where(PAYMENTS.ID_MOVEMENT.eq(movementId))
+                    .execute()
+            }
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+    }
+
+    @Test
+    fun `should undo an untouched invoice payment of a value different from the line`() {
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+        val all = lines(id)
+
+        patchLine(id, all[5], """{"action": "IGNORE"}""").expectStatus().isOk
+        patchLine(id, all[4], """{"action": "INVOICE_PAYMENT", "link": {"kind": "MOVEMENT", "id": "$INVOICE_PAYMENT_MOVEMENT"}}""")
+            .expectStatus().isOk
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        assertThat(dsl.selectFrom(PAYMENTS).where(PAYMENTS.ID_MOVEMENT.eq(9203L)).fetchSingle().valuePaid)
+            .isEqualByComparingTo("1500.00")
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+    }
+
+    @Test
+    fun `should block the undo when a wallet of a created transfer was deactivated`() {
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        listOf(9101L, 9103L).forEach { walletId ->
+            dsl.update(WALLETS).set(WALLETS.ACTIVE, false).where(WALLETS.ID.eq(walletId)).execute()
+
+            restTestClient.get().uri("$IMPORTS_URL/$id").exchange()
+                .expectStatus().isOk
+                .expectBody()
+                .jsonPath("$.undoBlockers.length()").isEqualTo(1)
+                .jsonPath("$.undoBlockers[0].reason").isEqualTo("created-transfer-wallet-inactive")
+                .jsonPath("$.undoBlockers[0].position").isEqualTo(1)
+                .jsonPath("$.undoBlockers[0].name").isNotEmpty
+
+            assertBlockers(id, "created-transfer-wallet-inactive")
+
+            dsl.update(WALLETS).set(WALLETS.ACTIVE, true).where(WALLETS.ID.eq(walletId)).execute()
+        }
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+    }
+
+    @Test
+    fun `should block the undo when a created movement was moved to a period that was closed`() {
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        dsl.update(MOVEMENTS).set(MOVEMENTS.ID_FINANCIAL_PERIOD, 9102L).where(MOVEMENTS.NAME.eq("ENERGIA FICTÍCIA S.A.")).execute()
+
+        assertBlockers(id, "created-period-not-open")
     }
 
     private fun assertUndoGivesTheEstimatesBack(change: () -> Unit) {

@@ -86,6 +86,9 @@ class ImportLine(
         else -> true
     }
 
+    fun isSettledBy(payment: Payment, value: BigDecimal): Boolean =
+        payment.paidOn == postedOn && payment.valuePaid.compareTo(value) == 0
+
     fun refreshDifferentValue() {
         differentValue = isLinkedToValue() && link!!.value.compareTo(absoluteValue) != 0
     }
