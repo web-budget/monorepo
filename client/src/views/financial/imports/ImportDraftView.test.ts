@@ -1444,18 +1444,64 @@ describe('ImportDraftView after being left', () => {
 
   it.each([
     ['a failure', problem(500)],
-    ['a refused line', problem(400, { error: 'invoice-not-open' } as never)],
+    [
+      'a compartment refusal',
+      problem(422, { error: 'import-compartment-balance-exceeded' } as never),
+    ],
+    [
+      'a reimbursement refusal',
+      problem(422, { error: 'import-reimbursement-exceeds-invoice' } as never),
+    ],
   ])('leaves %s of a late saving to the general notice', async (_, failure) => {
     const { wrapper } = await render(undefined, resolved())
     const late = deferred<ImportView>()
     vi.mocked(importsApi.save).mockReturnValue(late.promise)
     await buttonWithText(wrapper, 'Salvar').trigger('click')
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
     wrapper.unmount()
 
     late.reject(failure)
     await flushPromises()
 
     expect(isHandled(failure)).toBe(false)
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  it('reads nothing when left while the options are still coming', async () => {
+    serve(draft(), lines, lines.length)
+    const late = deferred<never>()
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValue(late.promise)
+    const { wrapper } = await mountView(
+      ImportDraftScreen,
+      'imports',
+      { id: 'i-1' },
+      {},
+      undefined,
+      namedTestRoutes('imports.draft'),
+    )
+    wrapper.unmount()
+
+    late.resolve(pageOf([]) as never)
+    await flushPromises()
+
+    expect(importsApi.findById).not.toHaveBeenCalled()
+  })
+
+  it('tells about a late bulk change without reading again', async () => {
+    const { wrapper } = await render()
+    const late = deferred<never>()
+    vi.mocked(importsApi.updateLines).mockReturnValue(late.promise)
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
+    wrapper.unmount()
+
+    late.resolve(undefined as never)
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
   })
 
   async function discardThenLeave() {

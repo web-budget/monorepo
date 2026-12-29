@@ -209,6 +209,9 @@ let outdated = false
 
 async function reload() {
   await load(async () => {
+    if (!stillMounted()) {
+      return
+    }
     const loaded = await store.findOne(props.id)
     if (!stillMounted() || loaded.id !== props.id) {
       return

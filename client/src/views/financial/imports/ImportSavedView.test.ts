@@ -1,3 +1,4 @@
+import { toast } from 'vue-sonner'
 import { isHandled } from '@/utils/handledErrors'
 import { deferred } from '@/test/deferred'
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
@@ -8,6 +9,9 @@ import type { ImportCandidateView, ImportLineQuery, ImportLineView, ImportView }
 import ImportDetailScreen from '@/views/financial/imports/ImportDetailView.vue'
 
 vi.mock('@/api/imports')
+vi.mock('vue-sonner', () => ({
+  toast: { success: vi.fn<() => void>(), warning: vi.fn<() => void>(), error: vi.fn<() => void>() },
+}))
 
 const period = { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false }
 const visa = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -972,6 +976,21 @@ describe('ImportSavedView undoing answered late', () => {
 
     expect(isHandled(failure)).toBe(false)
     expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  it.each(['left', 'cancelled'])('still tells about the undoing after it was %s', async (how) => {
+    const { wrapper, late } = await undoing()
+    if (how === 'left') {
+      wrapper.unmount()
+    } else {
+      dialogButton('Cancelar').click()
+      await flushPromises()
+    }
+
+    late.resolve(entry({ status: 'UNDONE' }))
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
   })
 
   it('names the file on the screen when the dialog was cancelled', async () => {
