@@ -57,6 +57,22 @@ describe('describeApiError', () => {
     })
   })
 
+  it('warns that the server is busy, in both languages', () => {
+    const notice = describeApiError(apiError(503, { error: 'server_busy' }))!
+
+    expect(notice.severity).toBe('warn')
+    const texts = (locale: 'pt-BR' | 'en-US') =>
+      [notice.title, ...notice.details].map(({ key }) => i18n.global.t(key, {}, { locale }))
+    expect(texts('pt-BR')).toEqual([
+      'Servidor ocupado',
+      'Muitos acessos ao mesmo tempo. Tente de novo em instantes.',
+    ])
+    expect(texts('en-US')).toEqual([
+      'Server busy',
+      'Too many requests at the same time. Try again in a moment.',
+    ])
+  })
+
   it('warns about a bad request using its error code and parameters', () => {
     const notice = describeApiError(
       apiError(400, { error: 'invalid-invoice-payment-day', parameters: { 'payment-day': 31 } }),

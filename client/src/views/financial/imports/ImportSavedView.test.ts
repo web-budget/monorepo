@@ -637,6 +637,9 @@ describe('ImportSavedView', () => {
       { reason: 'created-movement-changed', position: 7, name: 'Padaria' },
       { reason: 'linked-period-not-open', position: 8, name: 'Aluguel' },
       { reason: 'created-transfer-changed', position: 9, name: 'Fundo' },
+      { reason: 'created-transfer-wallet-inactive', position: 11, name: 'Poupança' },
+      { reason: 'linked-purchase-registration-inactive', position: 12, name: 'Mercado' },
+      { reason: 'created-period-not-open', position: 13, name: 'Farmácia' },
       { reason: 'something-new', position: 10, name: 'Outro' },
     ]
 
@@ -655,6 +658,9 @@ describe('ImportSavedView', () => {
         'O movimento criado por “Padaria” (linha 7) foi alterado depois de salvo.',
         'O período do lançamento vinculado a “Aluguel” (linha 8) não está aberto.',
         'A transferência criada por “Fundo” (linha 9) foi alterada depois de salva.',
+        'A carteira da transferência “Poupança” (linha 11) está inativa.',
+        '“Mercado” (linha 12) usa uma classificação ou um centro de custo inativo.',
+        'O período do movimento criado por “Farmácia” (linha 13) não está aberto.',
         'Algo mudou depois do salvamento.',
       ])
       expect(wrapper.find('[data-slot="undo-blocked"]').text()).toContain('Desfazer está bloqueado')

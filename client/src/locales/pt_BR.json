@@ -137,6 +137,10 @@
       "title": "Indisponível na demonstração",
       "details": "Esta ação não está disponível no modo de demonstração"
     },
+    "server-busy": {
+      "title": "Servidor ocupado",
+      "details": "Muitos acessos ao mesmo tempo. Tente de novo em instantes."
+    },
     "file-too-large": {
       "title": "Arquivo grande demais",
       "details": "O arquivo passa do limite de envio. Envie um arquivo menor."
@@ -1323,11 +1327,14 @@
         "invoice-not-open": "A fatura de {period} do {card} não está aberta.",
         "created-purchase-changed": "A compra criada por “{name}” (linha {position}) foi alterada depois de salva.",
         "linked-entry-changed": "O lançamento vinculado a “{name}” (linha {position}) foi alterado depois de salvo.",
+        "linked-purchase-registration-inactive": "“{name}” (linha {position}) usa uma classificação ou um centro de custo inativo.",
         "launched-movement-changed": "O lançamento da parcela de “{name}” (linha {position}) foi alterado depois de salvo.",
         "recurring-launched-elsewhere": "O recorrente de “{name}” (linha {position}) já lançou parcelas em outro período.",
         "created-movement-changed": "O movimento criado por “{name}” (linha {position}) foi alterado depois de salvo.",
         "linked-period-not-open": "O período do lançamento vinculado a “{name}” (linha {position}) não está aberto.",
+        "created-period-not-open": "O período do movimento criado por “{name}” (linha {position}) não está aberto.",
         "created-transfer-changed": "A transferência criada por “{name}” (linha {position}) foi alterada depois de salva.",
+        "created-transfer-wallet-inactive": "A carteira da transferência “{name}” (linha {position}) está inativa.",
         "created-compartment-deleted": "O cofrinho {compartment} foi excluído.",
         "compartment-balance-insufficient": "O cofrinho {compartment} ficaria com {value}.",
         "wallet-inactive": "A carteira {wallet} está inativa.",
