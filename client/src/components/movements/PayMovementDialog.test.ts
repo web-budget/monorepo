@@ -38,9 +38,13 @@ const twoCards = [
   { id: 'k-2', name: 'Master Gold' },
 ] as never[]
 
+function balanceOfMock() {
+  return vi.fn<(walletId: string) => Promise<number>>()
+}
+
 async function render(
   movement: Payable | null,
-  balanceOf = vi.fn<(id: string) => Promise<number>>(),
+  balanceOf = balanceOfMock(),
   options: { wallets?: never[]; cards?: never[]; messages?: string[] } = {},
 ) {
   installZodErrorMap()
@@ -118,7 +122,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('shows the payment errors from the server in the dialog', async () => {
-    await render(expense, vi.fn().mockResolvedValue(100), {
+    await render(expense, balanceOfMock().mockResolvedValue(100), {
       messages: ['A data do pagamento não pode ser futura'],
     })
 
@@ -166,7 +170,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('sums up the payment, with the balance of the chosen wallet', async () => {
-    const { wrapper, balanceOf } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper, balanceOf } = await render(expense, balanceOfMock().mockResolvedValue(1000))
 
     lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
@@ -179,7 +183,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('reads the balance of the default wallet again when the dialog opens for another movement', async () => {
-    const balanceOf = vi.fn<(id: string) => Promise<number>>()
+    const balanceOf = balanceOfMock()
     balanceOf.mockResolvedValueOnce(1000).mockResolvedValueOnce(900)
     const { wrapper } = await render(null, balanceOf)
 
@@ -195,7 +199,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('keeps the movement on screen while it closes', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(1000))
     const shown = summary()
 
     await wrapper.setProps({ movement: null })
@@ -205,7 +209,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('pays nothing while it closes', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(1000))
 
     await wrapper.setProps({ movement: null })
     await submit()
@@ -214,7 +218,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('starts over when the same movement opens again', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(1000))
     await type('discount', '500')
 
     await wrapper.setProps({ movement: null })
@@ -241,7 +245,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('counts a cleared discount as zero', async () => {
-    await render(expense, vi.fn().mockResolvedValue(1000))
+    await render(expense, balanceOfMock().mockResolvedValue(1000))
     await type('discount', '500')
 
     await type('discount', '')
@@ -250,7 +254,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('adds an income to the balance', async () => {
-    const { wrapper } = await render(income, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(income, balanceOfMock().mockResolvedValue(1000))
 
     lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
@@ -260,7 +264,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('hides the balance until it is read and when it cannot be read', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockRejectedValue(problem(500)))
+    const { wrapper } = await render(expense, balanceOfMock().mockRejectedValue(problem(500)))
 
     expect(summary()).not.toContain('Saldo da carteira')
     lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
@@ -271,7 +275,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('forgets the balance when the wallet is cleared', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(1000))
     lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
     expect(summary()).toContain('Saldo da carteira')
@@ -283,7 +287,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('opens with no wallet and no card when there are none', async () => {
-    const { wrapper } = await render(expense, vi.fn(), { wallets: [], cards: [] })
+    const { wrapper } = await render(expense, balanceOfMock(), { wallets: [], cards: [] })
 
     await submit()
 
@@ -303,7 +307,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('refuses a discount as big as the value', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('discount', '10000')
 
     await submit()
@@ -313,7 +317,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('emits the payment with the date, the preselected wallet and the discount', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('discount', '500')
 
     await submit()
@@ -326,7 +330,7 @@ describe('PayMovementDialog', () => {
   it('does not pay with a payment date that is not a date, and says so', async () => {
     // Vue drops events fired at the frozen fake Date, and this test needs the blur to reach the field
     vi.useRealTimers()
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('paidOn', '31022026')
     input('paidOn').focus()
     input('paidOn').blur()
@@ -355,7 +359,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('fills the discount and the summary from the amount to pay', async () => {
-    await render(expense, vi.fn().mockResolvedValue(0))
+    await render(expense, balanceOfMock().mockResolvedValue(0))
 
     await type('amountToPay', '9250')
 
@@ -365,7 +369,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('fills the amount to pay from the discount', async () => {
-    await render(expense, vi.fn().mockResolvedValue(0))
+    await render(expense, balanceOfMock().mockResolvedValue(0))
 
     await type('discount', '1000')
 
@@ -373,7 +377,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('treats a cleared discount as no discount for the amount to pay', async () => {
-    await render(expense, vi.fn().mockResolvedValue(0))
+    await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('discount', '1000')
 
     await type('discount', '')
@@ -382,7 +386,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('drops the discount when the amount to pay is cleared', async () => {
-    await render(expense, vi.fn().mockResolvedValue(0))
+    await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('amountToPay', '9250')
 
     await type('amountToPay', '')
@@ -393,7 +397,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('asks for the amount to pay before paying', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('amountToPay', '')
 
     await submit()
@@ -403,7 +407,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('refuses an amount to pay above the movement value, typed digit by digit', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
 
     await typeByKey('amountToPay', '12000')
     await submit()
@@ -416,7 +420,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('asks to edit the movement to receive more on an income', async () => {
-    const { wrapper } = await render(income, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(income, balanceOfMock().mockResolvedValue(0))
 
     await type('amountToPay', '900000')
     await submit()
@@ -428,7 +432,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('clears the error of the amount to pay when the discount fixes it', async () => {
-    await render(expense, vi.fn().mockResolvedValue(0))
+    await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('amountToPay', '12000')
     await submit()
 
@@ -440,7 +444,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('does not fill the amount to pay from a discount above the movement value', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
 
     await typeByKey('discount', '15000')
     await submit()
@@ -451,7 +455,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('sends only the discount computed from the amount to pay', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('amountToPay', '9250')
 
     await submit()
@@ -462,7 +466,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('converts the amount to pay on the card payment too', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await payByCard()
     await type('amountToPay', '9000')
 
@@ -485,7 +489,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('brings the default card back after going to the wallet and returning', async () => {
-    const { wrapper } = await render(expense, vi.fn(), { cards: twoCards })
+    const { wrapper } = await render(expense, balanceOfMock(), { cards: twoCards })
     await payByCard()
     lastSelect(wrapper).vm.$emit('update:modelValue', 'k-2')
     await flushPromises()
@@ -516,7 +520,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('pays on the card, showing the invoice instead of the balance and the wallet', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(1000))
 
     await payByCard()
     await type('discount', '500')
@@ -543,7 +547,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('names the invoice without a period or card when they are unknown', async () => {
-    await render({ id: 'm-3', name: 'Sem período', type: 'EXPENSE', value: 10 }, vi.fn(), {
+    await render({ id: 'm-3', name: 'Sem período', type: 'EXPENSE', value: 10 }, balanceOfMock(), {
       cards: [],
     })
 
@@ -632,7 +636,7 @@ describe('PayMovementDialog', () => {
   })
 
   it('starts over when another movement opens it', async () => {
-    const { wrapper } = await render(expense, vi.fn().mockResolvedValue(0))
+    const { wrapper } = await render(expense, balanceOfMock().mockResolvedValue(0))
     await type('discount', '500')
 
     await wrapper.setProps({ movement: income })
@@ -651,10 +655,7 @@ describe('PayMovementDialog', () => {
     }
 
     it('keeps the amount and the discount independent and totals them', async () => {
-      const { wrapper } = await render(
-        null,
-        vi.fn<(id: string) => Promise<number>>().mockResolvedValue(1000),
-      )
+      const { wrapper } = await render(null, balanceOfMock().mockResolvedValue(1000))
       await wrapper.setProps({ movement: estimate })
       await flushPromises()
 
@@ -730,7 +731,7 @@ describe('PayMovementDialog with a suggested card', () => {
   })
 
   it('keeps the suggested card as the default after going to the wallet and returning', async () => {
-    const { wrapper } = await render({ ...expense, suggestedCard: 'k-2' }, vi.fn(), {
+    const { wrapper } = await render({ ...expense, suggestedCard: 'k-2' }, balanceOfMock(), {
       cards: twoCards,
     })
     lastSelect(wrapper).vm.$emit('update:modelValue', 'k-1')

@@ -37,6 +37,7 @@ function accountDialog() {
 describe('App', () => {
   afterEach(() => {
     useAccountDialog().close()
+    vi.restoreAllMocks()
     sessionStorage.clear()
     vi.clearAllMocks()
   })
@@ -138,6 +139,20 @@ describe('App', () => {
 
     expect(useAccountDialog().open.value).toBe(false)
     expect(sessionStorage.getItem('webbudget.account-reload')).toBe('')
+  })
+
+  it('opens the account dialog when the browser blocks the storage', async () => {
+    for (const operation of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(Storage.prototype, operation).mockImplementation(() => {
+        throw new DOMException('The operation is insecure.', 'SecurityError')
+      })
+    }
+    await mountSignedIn()
+
+    useAccountDialog().show('profile')
+
+    await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+    expect(showError).not.toHaveBeenCalled()
   })
 
   it('closes the account dialog when the session ends, even before it has loaded', async () => {
