@@ -1,3 +1,4 @@
+import { isHandled } from '@/utils/handledErrors'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -540,5 +541,43 @@ describe('ImportFormView', () => {
     const { wrapper } = await mountView(ImportFormScreen, 'imports')
 
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+  })
+})
+
+describe('ImportFormView after being left', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  async function sendThenLeave() {
+    const { wrapper, router } = await render()
+    const late = deferred<{ id: string }>()
+    vi.mocked(importsApi.create).mockReturnValue(late.promise as never)
+    await chooseFile(wrapper, ofx)
+    await wrapper.find('form').trigger('submit')
+    await settle()
+    const push = vi.spyOn(router, 'push')
+    wrapper.unmount()
+    return { late, push }
+  }
+
+  it('tells about an import sent late without moving', async () => {
+    const { late, push } = await sendThenLeave()
+
+    late.resolve({ id: 'new-1' })
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('leaves the failure of a late sending to the general notice', async () => {
+    const { late } = await sendThenLeave()
+    const failure = problem(500)
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
   })
 })

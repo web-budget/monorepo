@@ -39,6 +39,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useCompact } from '@/composables/useCompact'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -77,6 +78,7 @@ const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
+const { answer, stillMounted } = useDialogAnswers(actionErrors)
 const activeWallets = useActiveWallets()
 
 const costCenters = ref<CostCenterListView[]>([])
@@ -208,7 +210,7 @@ let outdated = false
 async function reload() {
   await load(async () => {
     const loaded = await store.findOne(props.id)
-    if (loaded.id !== props.id) {
+    if (!stillMounted() || loaded.id !== props.id) {
       return
     }
     if (loaded.status !== 'READY') {
@@ -293,11 +295,14 @@ async function applyBulk(change: {
 }) {
   const accepted = selectedLines.value.filter((line) => accepts(line, change))
   const skipped = selectedLines.value.length - accepted.length
-  const done = await actionErrors.run(async () => {
-    if (accepted.length > 0) {
-      await store.updateLines(props.id, { lines: accepted.map((line) => line.id), ...change })
-    }
-  })
+  const done = await answer(
+    async () => {
+      if (accepted.length > 0) {
+        await store.updateLines(props.id, { lines: accepted.map((line) => line.id), ...change })
+      }
+    },
+    { errors: actionErrors },
+  )
   if (done) {
     showSuccess(
       t('imports.draft.bulk.changed', accepted.length),
@@ -305,7 +310,9 @@ async function applyBulk(change: {
       false,
     )
     clearSelection()
-    await reload()
+    if (stillMounted()) {
+      await reload()
+    }
   }
 }
 
@@ -335,6 +342,9 @@ async function save() {
     await store.save(props.id)
     done = true
   } catch (error) {
+    if (!stillMounted()) {
+      return
+    }
     const refused = rejectionsOf(error)
     const reimbursementRefused = reimbursementRefusalOf(error)
     if (reimbursementRefused) {
@@ -352,7 +362,9 @@ async function save() {
   }
   if (done) {
     showSuccess('imports.draft.saved')
-    await router.push({ name: 'imports.detail', params: { id: props.id } })
+    if (stillMounted()) {
+      await router.push({ name: 'imports.detail', params: { id: props.id } })
+    }
   }
 }
 
@@ -364,7 +376,7 @@ function openReimbursement() {
 
 async function removeReimbursement() {
   reimbursementRefusal.value = null
-  await actionErrors.run(() => store.removeReimbursement(props.id))
+  await answer(() => store.removeReimbursement(props.id), { errors: actionErrors })
 }
 
 async function discard() {
@@ -377,10 +389,12 @@ async function discard() {
   if (!confirmed) {
     return
   }
-  const done = await actionErrors.run(() => store.remove(props.id))
+  const done = await answer(() => store.remove(props.id), { errors: actionErrors })
   if (done) {
     showSuccess('imports.draft.discard.done')
-    await router.push({ name: 'imports' })
+    if (stillMounted()) {
+      await router.push({ name: 'imports' })
+    }
   }
 }
 </script>

@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
@@ -1381,5 +1383,141 @@ describe('ImportDraftView reimbursement', () => {
 
     expect(importsApi.findById).toHaveBeenCalledTimes(1)
     expect(importsApi.findLines).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ImportDraftView after being left', () => {
+  const resolved = () => draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } })
+  const reimbursement = {
+    name: 'Reembolso exemplo',
+    value: 120,
+    costCenter: { id: 'cc-1', name: 'Pessoal', fullName: 'Pessoal' },
+    classification: { id: 'cl-2', name: 'Freelas', type: 'INCOME' as const },
+    movement: null,
+    state: null,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each(['READY', 'PROCESSING'] as const)(
+    'neither moves nor reads the lines when the import arrives %s',
+    async (status) => {
+      serve(draft(), lines, lines.length)
+      const late = deferred<ImportView>()
+      vi.mocked(importsApi.findById).mockReturnValue(late.promise)
+      const { wrapper, router } = await mountView(
+        ImportDraftScreen,
+        'imports',
+        { id: 'i-1' },
+        {},
+        undefined,
+        namedTestRoutes('imports.draft'),
+      )
+      const replace = vi.spyOn(router, 'replace')
+      wrapper.unmount()
+
+      late.resolve(draft({ status }))
+      await flushPromises()
+
+      expect(replace).not.toHaveBeenCalled()
+      expect(importsApi.findLines).not.toHaveBeenCalled()
+    },
+  )
+
+  it('tells about a saving answered late without moving', async () => {
+    const { wrapper, router } = await render(undefined, resolved())
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.save).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    const push = vi.spyOn(router, 'push')
+    wrapper.unmount()
+
+    late.resolve(draft({ status: 'SAVED' }))
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a failure', problem(500)],
+    ['a refused line', problem(400, { error: 'invoice-not-open' } as never)],
+  ])('leaves %s of a late saving to the general notice', async (_, failure) => {
+    const { wrapper } = await render(undefined, resolved())
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.save).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  async function discardThenLeave() {
+    const { wrapper, router } = await render()
+    const late = deferred<void>()
+    vi.mocked(importsApi.remove).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Descartar').trigger('click')
+    await flushPromises()
+    useConfirmDialog().accept()
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+    wrapper.unmount()
+    return { late, push }
+  }
+
+  it('tells about a discard answered late without moving', async () => {
+    const { late, push } = await discardThenLeave()
+
+    late.resolve()
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('leaves the failure of a late discard to the general notice', async () => {
+    const { late } = await discardThenLeave()
+    const failure = problem(500)
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  it('leaves the failure of a late bulk change to the general notice', async () => {
+    const { wrapper } = await render()
+    const late = deferred<never>()
+    vi.mocked(importsApi.updateLines).mockReturnValue(late.promise)
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  it('leaves the failure of a late reimbursement removal to the general notice', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement }))
+    const late = deferred<never>()
+    vi.mocked(importsApi.removeReimbursement).mockReturnValue(late.promise)
+    await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
   })
 })

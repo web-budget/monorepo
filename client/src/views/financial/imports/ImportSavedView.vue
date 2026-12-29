@@ -7,6 +7,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import DateTimeDisplay from '@/components/common/DateTimeDisplay.vue'
 import SummaryCard from '@/components/common/SummaryCard.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ImportDestination from '@/components/imports/ImportDestination.vue'
 import ImportReimbursementBand from '@/components/imports/ImportReimbursementBand.vue'
 import ImportLineResult from '@/components/imports/ImportLineResult.vue'
@@ -19,6 +20,7 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import type { StatusOption } from '@/components/listing/statusOptions'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -39,6 +41,8 @@ const { resultRequest, resultResponse, loading } = storeToRefs(store)
 
 const undoErrors = useServerErrors()
 const refreshErrors = useServerErrors()
+const lateErrors = useServerErrors()
+const { answer, stillMounted } = useDialogAnswers(lateErrors)
 
 const undoing = ref(false)
 
@@ -158,11 +162,16 @@ function importAgain() {
 
 function openUndo() {
   undoErrors.clear()
+  lateErrors.clear()
   undoing.value = true
 }
 
 async function undo() {
-  const done = await undoErrors.run(() => store.undo(props.item.id))
+  const done = await answer(() => store.undo(props.item.id), {
+    errors: undoErrors,
+    isOpen: () => undoing.value,
+    about: props.item.fileName,
+  })
   if (done) {
     undoing.value = false
     showSuccess(
@@ -171,7 +180,7 @@ async function undo() {
       true,
       { period: monthOf(props.item.financialPeriod.name), wallet: props.item.wallet?.name },
     )
-  } else {
+  } else if (stillMounted()) {
     await refreshErrors.run(() => store.findOne(props.item.id, true))
   }
 }
@@ -203,6 +212,7 @@ function openable(line: ImportLineView) {
     {{ $t('imports.saved.saved-on') }}
     <DateTimeDisplay v-if="item.savedOn" with-time :value="item.savedOn" />
   </p>
+  <ServerErrorAlert :messages="lateErrors.messages.value" />
   <Alert v-if="undone" data-slot="undone-alert">
     <Undo2 />
     <AlertTitle>
