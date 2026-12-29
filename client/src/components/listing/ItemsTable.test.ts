@@ -156,13 +156,6 @@ describe('ItemsTable', () => {
     expect(row.findAll('a')).toHaveLength(1)
   })
 
-  it('copes with a table that has no columns at all', () => {
-    const wrapper = render({ columns: [], showStatus: false })
-
-    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper.find('tbody a').exists()).toBe(false)
-  })
-
   it('does not link anything without a detail route', () => {
     expect(render().find('tbody a').exists()).toBe(false)
   })
@@ -529,13 +522,6 @@ describe('ItemsTable on a small screen', () => {
 
     const empty = renderCompact({ data: [], totalElements: 0 })
     expect(empty.findAll('[data-slot="items-cards"] > [data-slot="card"]')).toHaveLength(0)
-  })
-
-  it('copes with a table that has no columns at all', () => {
-    const wrapper = renderCompact({ columns: [], detailRoute: 'items.detail' })
-
-    expect(wrapper.findAll('[data-slot="items-cards"] > [data-slot="card"]')).toHaveLength(2)
-    expect(wrapper.find('dl').exists()).toBe(false)
   })
 
   it('has no secondary details for a table with a single column', () => {

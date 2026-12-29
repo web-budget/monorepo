@@ -427,6 +427,7 @@ describe('MailSettingsView', () => {
     it('drops the hint once a new password is typed', async () => {
       const { wrapper } = await render()
 
+      expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(true)
       await field(wrapper, 'password').setValue('nova')
 
       expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(false)
@@ -495,6 +496,10 @@ describe('MailSettingsView', () => {
       const { wrapper } = await render()
 
       await field(wrapper, 'username').setValue('outro@example.com')
+      await settle()
+      expect(wrapper.find('[data-slot="password-hint"]').text()).toBe(
+        'A senha salva sai ao salvar com outro usuário.',
+      )
       await field(wrapper, 'password').setValue('nova')
 
       expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(false)

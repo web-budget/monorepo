@@ -274,6 +274,7 @@ describe('PayMovementDialog', () => {
     const { wrapper } = await render(expense, vi.fn().mockResolvedValue(1000))
     lastSelect(wrapper).vm.$emit('update:modelValue', 'w-2')
     await flushPromises()
+    expect(summary()).toContain('Saldo da carteira')
 
     lastSelect(wrapper).vm.$emit('update:modelValue', '')
     await flushPromises()

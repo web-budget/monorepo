@@ -1150,6 +1150,7 @@ describe('ImportDraftView', () => {
       it('clears the refusals when it saves again', async () => {
         const { wrapper } = await refused()
         vi.mocked(importsApi.save).mockResolvedValue(draft({ status: 'SAVED' }))
+        expect(wrapper.find('[data-slot="save-rejections"]').exists()).toBe(true)
 
         await buttonWithText(wrapper, 'Salvar').trigger('click')
         await flushPromises()
@@ -1344,6 +1345,7 @@ describe('ImportDraftView reimbursement', () => {
       vi.mocked(importsApi.removeReimbursement).mockResolvedValue(
         draft({ ...readyToSave, reimbursement: null }),
       )
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(true)
 
       await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
       await flushPromises()
@@ -1353,6 +1355,7 @@ describe('ImportDraftView reimbursement', () => {
 
     it('clears the alert when the reimbursement is edited and when it saves again', async () => {
       const { wrapper } = await refused()
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(true)
 
       await wrapper.find('[data-slot="reimbursement-edit"]').trigger('click')
       await flushPromises()
@@ -1362,6 +1365,7 @@ describe('ImportDraftView reimbursement', () => {
       vi.mocked(importsApi.save).mockRejectedValue(refusal)
       await buttonWithText(wrapper, 'Salvar').trigger('click')
       await flushPromises()
+      expect(wrapper.find('[data-slot="reimbursement-refused"]').exists()).toBe(true)
       vi.mocked(importsApi.save).mockResolvedValue(draft({ status: 'SAVED' }))
       await buttonWithText(wrapper, 'Salvar').trigger('click')
       await flushPromises()

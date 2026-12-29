@@ -30,7 +30,6 @@ describe('statement labels of the piggy bank operation', () => {
     value: 1,
     previousBalance: 1,
     resultingBalance: 0,
-    financialPeriod: null,
     reference: null,
   }
 

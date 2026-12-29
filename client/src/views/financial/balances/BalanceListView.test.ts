@@ -561,7 +561,7 @@ describe('BalanceListView', () => {
       expect(wrapper.getComponent(WalletWarningsDialog).props('wallet')).toBeNull()
     })
 
-    it('does nothing from the dialog once the wallet is gone', async () => {
+    it('opens a transfer without a wallet from the dialog once the wallet is gone', async () => {
       const { wrapper, router } = await render()
       const dialog = wrapper.getComponent(WalletWarningsDialog)
 

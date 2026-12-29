@@ -169,6 +169,10 @@ describe('ImportReimbursementDialog', () => {
     await submit()
 
     expect(importsApi.saveReimbursement).not.toHaveBeenCalled()
+    const value = input('value').closest('[data-slot="form-item"]')!
+    expect(value.querySelector('[data-slot="form-message"]')!.textContent).toContain(
+      'O valor mínimo é 0',
+    )
   })
 
   it('saves the reimbursement and closes', async () => {
@@ -227,6 +231,7 @@ describe('ImportReimbursementDialog', () => {
 
     await type('value', '12000')
     await submit()
+    expect(document.body.querySelector('[data-slot="server-error"]')).not.toBeNull()
     await wrapper.setProps({ open: false })
     await wrapper.setProps({ open: true })
     await flushPromises()

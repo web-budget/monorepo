@@ -249,6 +249,7 @@ describe('LoginView', () => {
     vi.mocked(auth.login).mockRejectedValueOnce(new ApiError(null, 401))
 
     await submit(wrapper, 'ana@example.com', 'wrong')
+    expect(wrapper.find('[data-slot="login-failure"]').exists()).toBe(true)
     await submit(wrapper, 'ana@example.com', 'secret')
 
     expect(wrapper.find('[data-slot="login-failure"]').exists()).toBe(false)

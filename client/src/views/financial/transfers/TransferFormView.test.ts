@@ -341,13 +341,13 @@ describe('TransferFormView', () => {
     expect(router.currentRoute.value.name).not.toBe('transfers')
   })
 
-  it('leaves for the financial module from the cancel button', async () => {
-    const { wrapper } = await render()
+  it('goes to the list of transfers from the cancel button', async () => {
+    const { wrapper, router } = await render()
 
     await buttonWithText(wrapper, 'Cancelar').trigger('click')
     await flushPromises()
 
-    expect(wrapper.exists()).toBe(true)
+    expect(router.currentRoute.value.name).toBe('transfers')
   })
 
   it('clears the form at once and shows no old balance while the new ones do not come', async () => {

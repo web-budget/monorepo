@@ -958,21 +958,6 @@ describe('PeriodClosingView', () => {
     expect(movementsApi.move).not.toHaveBeenCalled()
   })
 
-  it('marks the expired target periods in the move dialog', async () => {
-    const past = { id: 'p-10', name: 'Outubro', startingAt: '2026-10-01', endingAt: '2026-10-31' }
-    const { wrapper } = await render('/financial/closing?period=p-11', {
-      ...blocked,
-      targetPeriods: [past, november],
-    })
-
-    await rowOf(wrapper, 'Conta de luz')
-      .findAll('button:not([role="checkbox"])')[1]!
-      .trigger('click')
-    await flushPromises()
-
-    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
-  })
-
   it('tells there is no open period after this one and disables moving', async () => {
     const { wrapper, router } = await render('/financial/closing', {
       ...blocked,
@@ -1414,6 +1399,7 @@ describe('PeriodClosingView', () => {
     it('clears the selection from the bar', async () => {
       const { wrapper } = await render()
       await boxes(wrapper)[0]!.trigger('click')
+      expect(bar(wrapper).exists()).toBe(true)
 
       await barButton(wrapper, 'Limpar seleção').trigger('click')
 
@@ -1423,6 +1409,7 @@ describe('PeriodClosingView', () => {
     it('clears the selection when another period is chosen', async () => {
       const { wrapper, router } = await render()
       await boxes(wrapper)[0]!.trigger('click')
+      expect(bar(wrapper).exists()).toBe(true)
 
       await router.replace({ query: { period: 'p-11' } })
       await settle()

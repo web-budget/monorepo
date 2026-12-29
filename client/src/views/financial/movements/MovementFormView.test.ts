@@ -384,6 +384,10 @@ describe('MovementFormView', () => {
     await submit(wrapper)
 
     expect(movementsApi.create).not.toHaveBeenCalled()
+    const paidOn = wrapper
+      .findAll('[data-slot="form-item"]')
+      .find((item) => item.find('[name="paidOn"]').exists())!
+    expect(paidOn.find('[data-slot="form-message"]').text()).toBe('Campo obrigatório')
   })
 
   it('does not post a movement whose due date is not a date, and says so', async () => {

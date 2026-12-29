@@ -32,7 +32,6 @@ const entry: WalletEntryView = {
   value: 0.03,
   previousBalance: 4812.34,
   resultingBalance: 4812.37,
-  financialPeriod: null,
   reference: null,
   wallet: { id: 'w-1', name: 'Conta corrente' },
 }

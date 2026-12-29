@@ -466,7 +466,7 @@ const submit = form.handleSubmit((values) => {
                   t('movement.batch.discount')
                 }}</span>
                 <MoneyInput
-                  class="w-full!"
+                  class="w-full"
                   :model-value="line.discount"
                   :label="`${t('movement.batch.discount')}: ${line.movement.name}`"
                   @update:model-value="
@@ -481,7 +481,7 @@ const submit = form.handleSubmit((values) => {
                   }}
                 </span>
                 <MoneyInput
-                  class="w-full!"
+                  class="w-full"
                   :model-value="line.amountToPay"
                   :label="`${t(receiving ? 'movement.batch.amount-received' : 'movement.batch.amount-paid')}: ${line.movement.name}`"
                   @update:model-value="

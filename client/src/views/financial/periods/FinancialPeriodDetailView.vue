@@ -156,10 +156,10 @@ onMounted(loadExtras)
           <DateTimeDisplay fix-time :value="financialPeriod.endingAt" />
         </DetailField>
         <DetailField :label="$t('financial-period.form.revenues-goal')" mono>
-          <CurrencyDisplay :value="financialPeriod.revenuesGoal" zero-if-null />
+          <CurrencyDisplay :value="financialPeriod.revenuesGoal ?? null" zero-if-null />
         </DetailField>
         <DetailField :label="$t('financial-period.form.expenses-goal')" mono>
-          <CurrencyDisplay :value="financialPeriod.expensesGoal" zero-if-null />
+          <CurrencyDisplay :value="financialPeriod.expensesGoal ?? null" zero-if-null />
         </DetailField>
       </DetailSection>
       <DetailSection

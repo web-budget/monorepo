@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { flushPromises } from '@vue/test-utils'
@@ -86,6 +86,25 @@ describe('FinancialPeriodDetailView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('shows zero, without warnings, for the goals the server omits', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const { wrapper } = await render({
+      ...period,
+      revenuesGoal: undefined,
+      expensesGoal: undefined,
+    })
+
+    const goals = wrapper
+      .findAll('[data-slot="currency"]')
+      .filter((value) => /^R\$\s0,00$/.test(value.text()))
+    expect(goals).toHaveLength(2)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('shows the period with its status next to the title, then identification, result and movements', async () => {
