@@ -110,6 +110,7 @@ const accumulatedValue = computed(() =>
 )
 
 const failedPeriod = ref('')
+const periodsFailed = ref(false)
 const loadFailed = computed(() => !loaded.value && failedPeriod.value === selectedId.value)
 
 async function reload() {
@@ -204,14 +205,23 @@ function periodToShow(requested: string): string {
   return known?.id ?? oldestOpen(options.periods.value)?.id ?? ''
 }
 
-onMounted(async () => {
-  const supportLoaded = supportErrors.run(() =>
-    Promise.all([activeWallets.load(), activeCards.load()]),
-  )
-  periodsLoaded.value = await optionErrors.run(options.loadPeriods)
-  await choose(periodToShow(queryValue(route.query.period)))
-  await supportLoaded
-})
+function readEverything() {
+  return Promise.all([
+    supportErrors.run(() => Promise.all([activeWallets.load(), activeCards.load()])),
+    readPeriods(),
+  ])
+}
+
+onMounted(readEverything)
+
+async function readPeriods() {
+  const read = await optionErrors.run(options.loadPeriods)
+  periodsFailed.value = !read
+  periodsLoaded.value = read
+  if (read) {
+    await choose(periodToShow(queryValue(route.query.period)))
+  }
+}
 
 const closingPath = route.path
 
@@ -405,16 +415,22 @@ function createPeriod() {
     </PageHeader>
     <ServerErrorAlert
       :messages="[
-        ...optionErrors.messages.value,
-        ...supportErrors.messages.value,
+        ...(periodsFailed ? [] : [...optionErrors.messages.value, ...supportErrors.messages.value]),
         ...actions.messages.value,
         ...closeInvoice.messages.value,
         ...lateErrors.messages.value,
         ...batch.lateMessages.value,
       ]"
     />
+    <Card v-if="periodsFailed" class="gap-0 py-0">
+      <ItemsTableState
+        kind="error"
+        :message="optionErrors.messages.value[0] ?? $t('crud.list.error.description')"
+        @retry="readEverything"
+      />
+    </Card>
     <ListState
-      v-if="periodsLoaded && !selected && openPeriods.length === 0"
+      v-else-if="periodsLoaded && !selected && openPeriods.length === 0"
       kind="empty"
       entity="period-closing"
       :icon="LockKeyhole"

@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -183,5 +185,29 @@ describe('WalletDetailView', () => {
     expect(wrapper.find('[data-slot="detail-skeleton"]').exists()).toBe(false)
     expect(wrapper.find('a').text()).toBe('Voltar')
     expect(wrapper.find('a').attributes('href')).toBe('/wallets')
+  })
+})
+
+describe('WalletDetailView after being left', () => {
+  it.each(['succeeds', 'fails'])('stays put when the removal %s late', async (outcome) => {
+    const late = deferred<void>()
+    vi.mocked(walletsApi.remove).mockReturnValue(late.promise)
+    const { wrapper, router } = await render()
+    await buttonWithText(wrapper, 'Excluir').trigger('click')
+    useConfirmDialog().accept()
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    if (outcome === 'succeeds') {
+      late.resolve()
+    } else {
+      late.reject(failure)
+    }
+    await flushPromises()
+
+    expect(push).not.toHaveBeenCalled()
+    expect(isHandled(failure)).toBe(false)
   })
 })

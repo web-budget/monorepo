@@ -1,8 +1,8 @@
 import { ref } from 'vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
-import { useStillMounted } from '@/composables/useStillMounted'
 import { movementsApi } from '@/api/movements'
 import { useMovementsStore } from '@/stores/movements'
 import type { MovementType, MovementView, PaymentForm } from '@/types'
@@ -24,7 +24,9 @@ export function useMovementActions(
 ) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
-  const { messages, run, clear: clearMessages } = useServerErrors()
+  const pageErrors = useServerErrors()
+  const { messages, run, clear: clearMessages } = pageErrors
+  const { answer, stillMounted } = useDialogAnswers(pageErrors)
   const payErrors = useServerErrors()
   const undoErrors = useServerErrors()
   const informValueErrors = useServerErrors()
@@ -32,8 +34,6 @@ export function useMovementActions(
   const payTarget = ref<MovementTarget | null>(null)
   const undoTarget = ref<MovementView | null>(null)
   const informValueTarget = ref<MovementTarget | null>(null)
-  let informValueOpening = 0
-  const stillMounted = useStillMounted()
   const dialogs = usePending().dismissible()
 
   function openPay(target: MovementTarget) {
@@ -57,25 +57,6 @@ export function useMovementActions(
     )
   }
 
-  async function answer(
-    action: () => Promise<unknown>,
-    isOpen: () => boolean,
-    dialogErrors: ReturnType<typeof useServerErrors>,
-    about: string,
-  ) {
-    dialogErrors.clear()
-    try {
-      await action()
-      return true
-    } catch (error) {
-      if (stillMounted()) {
-        const failure = () => Promise.reject(error)
-        await (isOpen() ? dialogErrors.run(failure) : run(failure, about))
-      }
-      return false
-    }
-  }
-
   async function pay(target: MovementTarget, form: PaymentForm) {
     let paid: MovementView | undefined
     const isOpen = () => payTarget.value?.id === target.id
@@ -83,9 +64,7 @@ export function useMovementActions(
       async () => {
         paid = await store.pay(target.id, form)
       },
-      isOpen,
-      payErrors,
-      target.name,
+      { isOpen, errors: payErrors, about: target.name },
     )
     if (done) {
       if (isOpen()) {
@@ -111,36 +90,33 @@ export function useMovementActions(
 
   function openInformValue(target: MovementTarget) {
     dialogs.dismiss()
-    informValueOpening++
     clearMessages()
     informValueErrors.clear()
     informValueTarget.value = target
   }
 
   function closeInformValue() {
-    informValueOpening++
     informValueTarget.value = null
   }
 
-  async function informValue(target: Pick<MovementTarget, 'id'>, value: number) {
-    const opening = informValueOpening
-    informValueErrors.clear()
-    let informed: MovementView
-    try {
-      informed = await store.informValue(target.id, value)
-    } catch (error) {
-      if (opening === informValueOpening) {
-        await informValueErrors.run(() => Promise.reject(error))
+  async function informValue(target: Pick<MovementTarget, 'id' | 'name'>, value: number) {
+    const isOpen = () => informValueTarget.value?.id === target.id
+    let informed: MovementView | undefined
+    const done = await answer(
+      async () => {
+        informed = await store.informValue(target.id, value)
+      },
+      { isOpen, errors: informValueErrors, about: target.name },
+    )
+    if (done) {
+      if (isOpen()) {
+        closeInformValue()
       }
-      return
-    }
-    if (opening === informValueOpening) {
-      closeInformValue()
-    }
-    showSuccess('movement.toast.value-informed')
-    onValueInformed(informed)
-    if (stillMounted()) {
-      await reload()
+      showSuccess('movement.toast.value-informed')
+      onValueInformed(informed!)
+      if (stillMounted()) {
+        await reload()
+      }
     }
   }
 
@@ -163,7 +139,11 @@ export function useMovementActions(
 
   async function undoPayment(target: MovementView) {
     const isOpen = () => undoTarget.value?.id === target.id
-    const done = await answer(() => store.undoPayment(target.id), isOpen, undoErrors, target.name)
+    const done = await answer(() => store.undoPayment(target.id), {
+      isOpen,
+      errors: undoErrors,
+      about: target.name,
+    })
     if (done) {
       if (isOpen()) {
         closeUndo()

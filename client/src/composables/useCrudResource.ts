@@ -19,10 +19,13 @@ export interface CrudApi<L, V, C, U> {
   remove(id: string): Promise<void>
 }
 
-export function useCrudResource<L extends { id: string }, V, C, U, S extends string>(
-  api: CrudApi<L, V, C, U>,
-  initialPageRequest: () => PageRequest<S>,
-) {
+export function useCrudResource<
+  L extends { id: string },
+  V extends { id: string },
+  C,
+  U,
+  S extends string,
+>(api: CrudApi<L, V, C, U>, initialPageRequest: () => PageRequest<S>) {
   const pageRequest = ref(initialPageRequest()) as Ref<PageRequest<S>>
   const pageResponse = ref(createPageResponse<L>()) as Ref<PageResponse<L>>
   const current = ref(null) as Ref<V | null>
@@ -68,7 +71,9 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
     return write(
       () => api.update(id, form),
       (updated) => {
-        current.value = updated
+        if (current.value?.id === updated.id) {
+          current.value = updated
+        }
       },
     )
   }
@@ -84,7 +89,9 @@ export function useCrudResource<L extends { id: string }, V, C, U, S extends str
           content: remaining,
           totalElements: pageResponse.value.totalElements - removed,
         }
-        current.value = null
+        if (current.value?.id === id) {
+          current.value = null
+        }
       },
     )
   }

@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { financialClassificationsApi, financialCostCentersApi } from '@/api/financialLookups'
@@ -6,6 +8,9 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import { toast } from 'vue-sonner'
 import { filterFields } from '@/test/combobox'
 import SearchControls from '@/components/listing/SearchControls.vue'
+import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
+import ImportReimbursementDialog from '@/components/imports/ImportReimbursementDialog.vue'
+import ImportReimbursementBand from '@/components/imports/ImportReimbursementBand.vue'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -1445,5 +1450,269 @@ describe('ImportDraftView reimbursement', () => {
 
     expect(importsApi.findById).toHaveBeenCalledTimes(1)
     expect(importsApi.findLines).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ImportDraftView after being left', () => {
+  const resolved = () => draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } })
+  const reimbursement = {
+    name: 'Reembolso exemplo',
+    value: 120,
+    costCenter: { id: 'cc-1', name: 'Pessoal', fullName: 'Pessoal' },
+    classification: { id: 'cl-2', name: 'Freelas', type: 'INCOME' as const },
+    movement: null,
+    state: null,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each(['READY', 'PROCESSING'] as const)(
+    'neither moves nor reads the lines when the import arrives %s',
+    async (status) => {
+      serve(draft(), lines, lines.length)
+      const late = deferred<ImportView>()
+      vi.mocked(importsApi.findById).mockReturnValue(late.promise)
+      const { wrapper, router } = await mountView(
+        ImportDraftScreen,
+        'imports',
+        { id: 'i-1' },
+        {},
+        undefined,
+        namedTestRoutes('imports.draft'),
+      )
+      const replace = vi.spyOn(router, 'replace')
+      wrapper.unmount()
+
+      late.resolve(draft({ status }))
+      await flushPromises()
+
+      expect(replace).not.toHaveBeenCalled()
+      expect(importsApi.findLines).not.toHaveBeenCalled()
+    },
+  )
+
+  it('tells about a saving answered late without moving', async () => {
+    const { wrapper, router } = await render(undefined, resolved())
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.save).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    const push = vi.spyOn(router, 'push')
+    wrapper.unmount()
+
+    late.resolve(draft({ status: 'SAVED' }))
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a failure', problem(500)],
+    [
+      'a compartment refusal',
+      problem(422, { error: 'import-compartment-balance-exceeded' } as never),
+    ],
+    [
+      'a reimbursement refusal',
+      problem(422, { error: 'import-reimbursement-exceeds-invoice' } as never),
+    ],
+  ])('leaves %s of a late saving to the general notice', async (_, failure) => {
+    const { wrapper } = await render(undefined, resolved())
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.save).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  it('reads nothing when left while the options are still coming', async () => {
+    serve(draft(), lines, lines.length)
+    const late = deferred<never>()
+    vi.mocked(financialCostCentersApi.findAll).mockReturnValue(late.promise)
+    const { wrapper } = await mountView(
+      ImportDraftScreen,
+      'imports',
+      { id: 'i-1' },
+      {},
+      undefined,
+      namedTestRoutes('imports.draft'),
+    )
+    wrapper.unmount()
+
+    late.resolve(pageOf([]) as never)
+    await flushPromises()
+
+    expect(importsApi.findById).not.toHaveBeenCalled()
+  })
+
+  it('tells about a late bulk change without reading again', async () => {
+    const { wrapper } = await render()
+    const late = deferred<never>()
+    vi.mocked(importsApi.updateLines).mockReturnValue(late.promise)
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
+    wrapper.unmount()
+
+    late.resolve(undefined as never)
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  async function discardThenLeave() {
+    const { wrapper, router } = await render()
+    const late = deferred<void>()
+    vi.mocked(importsApi.remove).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Descartar').trigger('click')
+    await flushPromises()
+    useConfirmDialog().accept()
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+    wrapper.unmount()
+    return { late, push }
+  }
+
+  it('tells about a discard answered late without moving', async () => {
+    const { late, push } = await discardThenLeave()
+
+    late.resolve()
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('leaves the failure of a late discard to the general notice', async () => {
+    const { late } = await discardThenLeave()
+    const failure = problem(500)
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  it('leaves the failure of a late bulk change to the general notice', async () => {
+    const { wrapper } = await render()
+    const late = deferred<never>()
+    vi.mocked(importsApi.updateLines).mockReturnValue(late.promise)
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+
+  it('leaves the failure of a late reimbursement removal to the general notice', async () => {
+    const { wrapper } = await render(undefined, draft({ reimbursement }))
+    const late = deferred<never>()
+    vi.mocked(importsApi.removeReimbursement).mockReturnValue(late.promise)
+    await wrapper.find('[data-slot="reimbursement-remove"]').trigger('click')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+  })
+})
+
+describe('ImportDraftView failures of its dialogs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each([
+    ['line', ImportLineDialog],
+    ['reimbursement', ImportReimbursementDialog],
+  ])('shows the late failure of the %s until a dialog is opened again', async (_, dialog) => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(dialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Linha exemplo: recusada')
+
+    await wrapper.findAll('tbody tr')[0]!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it('drops the late failure when the reimbursement dialog is opened', async () => {
+    const { wrapper } = await render()
+    wrapper.getComponent(ImportLineDialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+
+    wrapper.getComponent(ImportReimbursementBand).vm.$emit('inform')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  async function lateFailure(item = draft()) {
+    const { wrapper } = await render(undefined, item)
+    wrapper.getComponent(ImportLineDialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+    return wrapper
+  }
+
+  it('drops the late failure when a saving starts', async () => {
+    const wrapper = await lateFailure(
+      draft({ totals: { lines: 6, pending: 0, ignored: 2, byAction: {} } }),
+    )
+
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when the discard is confirmed', async () => {
+    const wrapper = await lateFailure()
+
+    await buttonWithText(wrapper, 'Descartar').trigger('click')
+    useConfirmDialog().accept()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when a batch change starts', async () => {
+    const wrapper = await lateFailure()
+    await wrapper.find('tbody [role="checkbox"]').trigger('click')
+
+    wrapper.getComponent(ImportBulkBar).vm.$emit('apply', {})
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+
+  it('drops the late failure when the reimbursement is removed', async () => {
+    const wrapper = await lateFailure()
+
+    wrapper.getComponent(ImportReimbursementBand).vm.$emit('remove')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
   })
 })

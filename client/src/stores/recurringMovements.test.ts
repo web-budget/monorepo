@@ -78,11 +78,24 @@ describe('useRecurringMovementsStore', () => {
   it('keeps the readjusted recurring movement', async () => {
     const readjusted = { ...view, value: 1500 } as RecurringMovementView
     vi.mocked(recurringMovementsApi.readjust).mockResolvedValue(readjusted)
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue(view)
     const store = useRecurringMovementsStore()
+    await store.findOne('r-1')
 
     await expect(store.readjust('r-1', { value: 1500, reason: null })).resolves.toEqual(readjusted)
 
     expect(store.recurringMovement).toEqual(readjusted)
+  })
+
+  it('keeps the movement on the screen when another one is readjusted', async () => {
+    vi.mocked(recurringMovementsApi.findById).mockResolvedValue({ ...view, id: 'r-2' })
+    vi.mocked(recurringMovementsApi.readjust).mockResolvedValue(view)
+    const store = useRecurringMovementsStore()
+    await store.findOne('r-2')
+
+    await store.readjust('r-1', { value: 1500, reason: null })
+
+    expect(store.recurringMovement?.id).toBe('r-2')
   })
 
   it('launches extra and keeps the report', async () => {

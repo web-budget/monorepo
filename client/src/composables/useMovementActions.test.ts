@@ -187,3 +187,32 @@ describe('useMovementActions late messages', () => {
     expect(actions.messages.value).toEqual([])
   })
 })
+
+describe('useMovementActions late value to inform', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it.each([
+    ['was cancelled', () => undefined],
+    [
+      'gave way to the one of another movement',
+      (actions: ReturnType<typeof setup>['actions']) => actions.openInformValue(movementOf('m-2')),
+    ],
+  ])('names the movement on the page when the dialog %s', async (_, then) => {
+    const late = deferred<MovementView>()
+    vi.mocked(movementsApi.informValue).mockReturnValue(late.promise)
+    const { actions } = setup()
+    actions.openInformValue(movementOf('m-1'))
+    const informed = actions.informValue(movementOf('m-1'), 10)
+    actions.closeInformValue()
+    then(actions)
+
+    late.reject(problem(500))
+    await informed
+
+    expect(actions.informValueMessages.value).toEqual([])
+    expect(actions.messages.value).toEqual([expect.stringMatching(/^Conta m-1: /)])
+  })
+})

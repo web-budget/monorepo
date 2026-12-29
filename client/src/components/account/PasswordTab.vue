@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/form'
 import { useDemoMode } from '@/composables/useDemoMode'
 import { useNotification } from '@/composables/useNotification'
+import { useStillMounted } from '@/composables/useStillMounted'
 import { ApiError } from '@/api/client'
 import { changePasswordFormSchema } from '@/schemas/changePasswordSchema'
 import { useAuthStore } from '@/stores/auth'
@@ -35,6 +36,7 @@ const auth = useAuthStore()
 const { showSuccess } = useNotification()
 const { ownAccountProtected: locked } = useDemoMode()
 const failure = ref<Failure | null>(null)
+const stillMounted = useStillMounted()
 
 const { handleSubmit, isSubmitting, values, resetForm } = useForm({
   validationSchema: changePasswordFormSchema,
@@ -56,7 +58,7 @@ const submit = handleSubmit(async ({ currentPassword, newPassword }) => {
     await auth.changePassword({ currentPassword, newPassword })
   } catch (error) {
     const known = error instanceof ApiError && error.error ? FAILURES[error.error] : undefined
-    if (known) {
+    if (known && stillMounted()) {
       markHandled(error)
       failure.value = known
     }

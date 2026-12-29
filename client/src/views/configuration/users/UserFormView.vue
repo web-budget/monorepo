@@ -23,7 +23,9 @@ import UserStatusBadge from '@/components/users/UserStatusBadge.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useCrudForm } from '@/composables/useCrudForm'
 import { useDemoMode } from '@/composables/useDemoMode'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
+import { useServerErrors } from '@/composables/useServerErrors'
 import { useUserActions } from '@/composables/useUserActions'
 import {
   LANGUAGES,
@@ -58,6 +60,9 @@ const protectedTarget = computed(
 const ownAccount = computed(() => loadedUser.value?.email === auth.session?.email)
 const restricted = computed(() => protectedTarget.value || ownAccount.value)
 const passwordTarget = ref<UserView | null>(null)
+const passwordFailures = ref<string[]>([])
+const removeErrors = useServerErrors()
+const { answer: answerRemoval, stillMounted } = useDialogAnswers(removeErrors)
 
 const form = useForm({
   validationSchema: computed(() => (updating.value ? userUpdateFormSchema : userCreateFormSchema)),
@@ -92,14 +97,21 @@ const languages = computed(() =>
 )
 const roleOptions = computed(() => roleChoices(t, roles.value))
 
+function openPasswordReset(target: UserView) {
+  passwordFailures.value = []
+  passwordTarget.value = target
+}
+
 async function removeUser(target: UserView) {
   if (!(await confirmRemoval('users', target.name))) {
     return
   }
-  if (await run(() => store.remove(target.id))) {
+  if (await answerRemoval(() => store.remove(target.id), { errors: removeErrors })) {
     showSuccess('users.toast.removed', 'users.toast.removed-detail', true, { name: target.name })
     form.resetForm({ values: form.values })
-    await changeToList()
+    if (stillMounted()) {
+      await changeToList()
+    }
   }
 }
 
@@ -128,7 +140,7 @@ type AsideActionId = (typeof ASIDE_ACTIONS)[number]
 
 const asideHandlers: Record<AsideActionId, (target: UserView) => unknown> = {
   approve: openApprove,
-  resetPassword: (target) => (passwordTarget.value = target),
+  resetPassword: openPasswordReset,
   resetTotp,
   block,
   unblock,
@@ -165,7 +177,12 @@ onMounted(() => run(store.findRoles))
     :submitting="submitting"
     :dirty="dirty"
     :readonly="protectedTarget"
-    :messages="[...messages, ...actionMessages]"
+    :messages="[
+      ...messages,
+      ...actionMessages,
+      ...removeErrors.messages.value,
+      ...passwordFailures,
+    ]"
     :fields="fields"
     :submit-label="updating ? $t('form.save') : $t('form.create')"
     @submit="onSubmit"
@@ -271,7 +288,11 @@ onMounted(() => run(store.findRoles))
       </Card>
     </template>
   </FormCard>
-  <ResetPasswordDialog :user="passwordTarget" @close="passwordTarget = null" />
+  <ResetPasswordDialog
+    :user="passwordTarget"
+    @close="passwordTarget = null"
+    @failed="passwordFailures = $event"
+  />
   <ApproveUserDialog
     :user="approveTarget"
     :roles="roles"

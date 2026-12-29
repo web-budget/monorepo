@@ -145,7 +145,14 @@ function accountLine(current: WalletBalanceView) {
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="[...reloadErrors.messages.value, ...pageHistoryMessages]" />
+    <ServerErrorAlert
+      :messages="[
+        ...reloadErrors.messages.value,
+        ...pageHistoryMessages,
+        ...actions.lateMessages.value,
+        ...reconciliation.lateMessages.value,
+      ]"
+    />
     <template v-if="wallet">
       <Alert v-if="uncovered.length > 0" variant="attention" data-slot="shortfall-alert">
         <TriangleAlert />

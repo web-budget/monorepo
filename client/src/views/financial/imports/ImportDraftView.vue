@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { findAllPages } from '@/api/allPages'
@@ -39,6 +39,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useCompact } from '@/composables/useCompact'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -51,7 +52,6 @@ import type {
   ImportAction,
   ImportCompartmentRejection,
   ImportLineStatusFilter,
-  ImportLineUpdateView,
   ImportLineView,
 } from '@/types'
 import {
@@ -77,6 +77,7 @@ const { current, lineRequest, lineResponse, loading } = storeToRefs(store)
 
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
+const { answer, stillMounted } = useDialogAnswers(actionErrors)
 const activeWallets = useActiveWallets()
 
 const costCenters = ref<CostCenterListView[]>([])
@@ -87,6 +88,16 @@ const selected = ref<Record<string, ImportLineView>>({})
 const rejections = ref<Record<string, ImportCompartmentRejection>>({})
 const reimbursementOpen = ref(false)
 const reimbursementRefusal = ref<ReimbursementRefusal | null>(null)
+const lateFailures = ref<string[]>([])
+
+watch(
+  () => editing.value !== null || reimbursementOpen.value,
+  (opened) => {
+    if (opened) {
+      lateFailures.value = []
+    }
+  },
+)
 
 const statusOptions: StatusOption<ImportLineStatusFilter>[] = [
   { label: 'imports.draft.tabs.PENDING', value: 'PENDING' },
@@ -207,8 +218,11 @@ let outdated = false
 
 async function reload() {
   await load(async () => {
+    if (!stillMounted()) {
+      return
+    }
     const loaded = await store.findOne(props.id)
-    if (loaded.id !== props.id) {
+    if (!stillMounted() || loaded.id !== props.id) {
       return
     }
     if (loaded.status !== 'READY') {
@@ -291,13 +305,17 @@ async function applyBulk(change: {
   costCenter?: string
   classification?: string
 }) {
+  lateFailures.value = []
   const accepted = selectedLines.value.filter((line) => accepts(line, change))
   const skipped = selectedLines.value.length - accepted.length
-  const done = await actionErrors.run(async () => {
-    if (accepted.length > 0) {
-      await store.updateLines(props.id, { lines: accepted.map((line) => line.id), ...change })
-    }
-  })
+  const done = await answer(
+    async () => {
+      if (accepted.length > 0) {
+        await store.updateLines(props.id, { lines: accepted.map((line) => line.id), ...change })
+      }
+    },
+    { errors: actionErrors },
+  )
   if (done) {
     showSuccess(
       t('imports.draft.bulk.changed', accepted.length),
@@ -305,11 +323,13 @@ async function applyBulk(change: {
       false,
     )
     clearSelection()
-    await reload()
+    if (stillMounted()) {
+      await reload()
+    }
   }
 }
 
-async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
+async function closeLine(changed: boolean) {
   const line = editing.value!
   editing.value = null
   if (changed) {
@@ -318,23 +338,21 @@ async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
     )
     await reload()
   }
-  if (update?.propagatedLines) {
-    showSuccess('imports.draft.propagated', undefined, true, {
-      count: update.propagatedLines,
-      name: update.name,
-    })
-  }
 }
 
 async function save() {
   rejections.value = {}
   reimbursementRefusal.value = null
   let done = false
+  lateFailures.value = []
   try {
     actionErrors.clear()
     await store.save(props.id)
     done = true
   } catch (error) {
+    if (!stillMounted()) {
+      return
+    }
     const refused = rejectionsOf(error)
     const reimbursementRefused = reimbursementRefusalOf(error)
     if (reimbursementRefused) {
@@ -352,7 +370,9 @@ async function save() {
   }
   if (done) {
     showSuccess('imports.draft.saved')
-    await router.push({ name: 'imports.detail', params: { id: props.id } })
+    if (stillMounted()) {
+      await router.push({ name: 'imports.detail', params: { id: props.id } })
+    }
   }
 }
 
@@ -364,7 +384,8 @@ function openReimbursement() {
 
 async function removeReimbursement() {
   reimbursementRefusal.value = null
-  await actionErrors.run(() => store.removeReimbursement(props.id))
+  lateFailures.value = []
+  await answer(() => store.removeReimbursement(props.id), { errors: actionErrors })
 }
 
 async function discard() {
@@ -377,10 +398,13 @@ async function discard() {
   if (!confirmed) {
     return
   }
-  const done = await actionErrors.run(() => store.remove(props.id))
+  lateFailures.value = []
+  const done = await answer(() => store.remove(props.id), { errors: actionErrors })
   if (done) {
     showSuccess('imports.draft.discard.done')
-    await router.push({ name: 'imports' })
+    if (stillMounted()) {
+      await router.push({ name: 'imports' })
+    }
   }
 }
 </script>
@@ -388,7 +412,7 @@ async function discard() {
 <template>
   <PageContainer class="gap-5">
     <ServerErrorAlert
-      :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
+      :messages="[...optionErrors.messages.value, ...actionErrors.messages.value, ...lateFailures]"
     />
     <Alert v-if="reimbursementRefusal" variant="destructive" data-slot="reimbursement-refused">
       <CircleAlert />
@@ -601,6 +625,7 @@ async function discard() {
         :wallets="transferWallets"
         :balance-error="editing ? rejections[editing.id]?.compartment : undefined"
         @close="closeLine"
+        @failed="lateFailures = $event"
       />
       <ImportReimbursementDialog
         :open="reimbursementOpen"
@@ -608,6 +633,7 @@ async function discard() {
         :cost-centers="costCenters"
         :classifications="classifications"
         @close="reimbursementOpen = false"
+        @failed="lateFailures = $event"
       />
       <UnlinkedRecurringDialog
         :open="showingRecurring"

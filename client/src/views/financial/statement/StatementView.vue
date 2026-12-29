@@ -72,7 +72,7 @@ const { pageRequest, pageResponse, loading, filters, summary } = storeToRefs(sto
 
 const activeWallets = useActiveWallets()
 const options = useMovementFilterOptions()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(reload)
 const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
@@ -502,6 +502,8 @@ const reconciliation = useReconciliation(async () => {
         :messages="[
           ...optionErrors.messages.value,
           ...actionErrors.messages.value,
+          ...reconciliation.lateMessages.value,
+          ...giveBack.lateMessages.value,
           ...(loadFailed ? [] : summaryErrors.messages.value),
         ]"
       />

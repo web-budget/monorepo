@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MovementRequest } from '@/components/compartments/CompartmentMovementDialog.vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import type { CompartmentFormValues } from '@/schemas/compartmentSchema'
@@ -25,6 +26,10 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
   const store = useCompartmentsStore()
   const { showSuccess } = useNotification()
 
+  const lateErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(lateErrors)
+
+  let formOpening: object = {}
   const formOpen = ref(false)
   const formTarget = ref<CompartmentView | null>(null)
   const formErrors = useServerErrors()
@@ -45,12 +50,16 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
 
   function openCreate() {
     formErrors.clear()
+    lateErrors.clear()
+    formOpening = {}
     formTarget.value = null
     formOpen.value = true
   }
 
   function openEdit(id: string) {
     formErrors.clear()
+    lateErrors.clear()
+    formOpening = {}
     formTarget.value = findCompartment(id)
     formOpen.value = true
   }
@@ -62,25 +71,34 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
   async function submitForm(values: CompartmentFormValues) {
     const target = formTarget.value
     const params = { name: values.name.trim(), wallet: options.walletName() }
-    const done = await formErrors.run(() =>
-      target
-        ? store.update(options.walletId(), target.id, toCompartmentUpdateForm(values))
-        : store.create(options.walletId(), toCompartmentCreateForm(values)),
+    const opening = formOpening
+    const isOpen = () => formOpen.value && formOpening === opening
+    const done = await answer(
+      () =>
+        target
+          ? store.update(options.walletId(), target.id, toCompartmentUpdateForm(values))
+          : store.create(options.walletId(), toCompartmentCreateForm(values)),
+      { errors: formErrors, isOpen, about: target?.name ?? params.name },
     )
     if (!done) {
       return
     }
-    formOpen.value = false
+    if (isOpen()) {
+      closeForm()
+    }
     if (target) {
       showSuccess('compartment.toast.updated', 'compartment.toast.updated-detail', true, params)
     } else {
       showSuccess('compartment.toast.created', 'compartment.toast.created-detail', true, params)
     }
-    await options.reload()
+    if (stillMounted()) {
+      await options.reload()
+    }
   }
 
   function openRemove(id: string) {
     removeErrors.clear()
+    lateErrors.clear()
     removeTarget.value = findCompartment(id)
   }
 
@@ -90,18 +108,29 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
 
   async function confirmRemove() {
     const target = removeTarget.value
-    if (target && (await removeErrors.run(() => store.remove(options.walletId(), target.id)))) {
-      removeTarget.value = null
+    if (!target) {
+      return
+    }
+    const wallet = options.walletName()
+    const isOpen = () => removeTarget.value?.id === target.id
+    const request = { errors: removeErrors, isOpen, about: target.name }
+    if (await answer(() => store.remove(options.walletId(), target.id), request)) {
+      if (isOpen()) {
+        closeRemove()
+      }
       showSuccess('compartment.toast.removed', 'compartment.toast.removed-detail', true, {
         name: target.name,
-        wallet: options.walletName(),
+        wallet,
       })
-      await (options.onRemoved ?? options.reload)()
+      if (stillMounted()) {
+        await (options.onRemoved ?? options.reload)()
+      }
     }
   }
 
   function openMovement(direction: CompartmentMovementDirection, id?: string, value?: number) {
     movementErrors.clear()
+    lateErrors.clear()
     movementRequest.value = { direction, compartmentId: id, value }
   }
 
@@ -119,16 +148,24 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
 
   async function move(compartmentId: string, form: CompartmentMovementForm) {
     const target = findCompartment(compartmentId)
-    if (await movementErrors.run(() => store.move(options.walletId(), compartmentId, form))) {
-      movementRequest.value = null
+    const wallet = options.walletName()
+    const opening = movementRequest.value
+    const isOpen = () => movementRequest.value === opening
+    const request = { errors: movementErrors, isOpen, about: target?.name ?? wallet }
+    if (await answer(() => store.move(options.walletId(), compartmentId, form), request)) {
+      if (isOpen()) {
+        closeMovement()
+      }
       const deposit = form.direction === 'DEPOSIT'
       showSuccess(
         deposit ? 'compartment.toast.deposited' : 'compartment.toast.withdrawn',
         deposit ? 'compartment.toast.deposited-detail' : 'compartment.toast.withdrawn-detail',
         true,
-        { name: target?.name, amount: money(form.value), wallet: options.walletName() },
+        { name: target?.name, amount: money(form.value), wallet },
       )
-      await options.reload()
+      if (stillMounted()) {
+        await options.reload()
+      }
     }
   }
 
@@ -140,6 +177,7 @@ export function useCompartmentActions(options: CompartmentActionsOptions) {
     removeErrors,
     movementRequest,
     movementErrors,
+    lateMessages: lateErrors.messages,
     openCreate,
     openEdit,
     closeForm,

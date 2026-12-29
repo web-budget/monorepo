@@ -1,3 +1,4 @@
+import { isHandled } from '@/utils/handledErrors'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -902,5 +903,29 @@ describe('WalletListView rereading the page after a removal', () => {
 
     expect(listing().map(([query]) => query.page)).toEqual([1, 2])
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
+  })
+})
+
+describe('WalletListView after being left', () => {
+  it.each(['succeeds', 'fails'])('reads nothing when the removal %s late', async (outcome) => {
+    const late = deferred<void>()
+    vi.mocked(walletsApi.remove).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await flushPromises()
+    const reads = listing().length
+    const failure = problem(500)
+    wrapper.unmount()
+
+    if (outcome === 'succeeds') {
+      late.resolve()
+    } else {
+      late.reject(failure)
+    }
+    await flushPromises()
+
+    expect(listing()).toHaveLength(reads)
+    expect(isHandled(failure)).toBe(false)
   })
 })

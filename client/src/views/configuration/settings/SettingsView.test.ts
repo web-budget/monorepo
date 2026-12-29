@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -170,5 +172,22 @@ describe('SettingsView', () => {
 
     expect(router.currentRoute.value.name).toBe('settings')
     expect(useConfirmDialog().state.open).toBe(false)
+  })
+})
+
+describe('SettingsView after being left', () => {
+  it('leaves the failure of the saving to the general notice', async () => {
+    const late = deferred<never>()
+    vi.mocked(settingsApi.update).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    await monthsField(wrapper).setValue(12)
+    await submit(wrapper)
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await settle()
+
+    expect(isHandled(failure)).toBe(false)
   })
 })

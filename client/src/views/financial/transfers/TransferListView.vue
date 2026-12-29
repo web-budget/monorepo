@@ -46,7 +46,7 @@ const { pageRequest, pageResponse, loading, filters } = storeToRefs(store)
 
 const activeWallets = useActiveWallets()
 const optionErrors = useServerErrors()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(reload)
 
 const advancedOpen = ref(false)
 
@@ -226,7 +226,9 @@ function create() {
           />
         </template>
       </SearchControls>
-      <ServerErrorAlert :messages="optionErrors.messages.value" />
+      <ServerErrorAlert
+        :messages="[...optionErrors.messages.value, ...giveBack.lateMessages.value]"
+      />
       <ListState
         v-if="listState !== 'table'"
         :kind="listState"

@@ -6,6 +6,7 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useNotification } from '@/composables/useNotification'
 import type { ExtraFilters } from '@/composables/useListFilters'
 import { useListPage } from '@/composables/useListPage'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { usePending } from '@/composables/usePending'
 import { useTabChange } from '@/composables/useTabChange'
@@ -45,6 +46,7 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
   const { confirmRemoval } = useConfirmDialog()
   const { showSuccess } = useNotification()
   const actionErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(actionErrors)
   const allStatus = options.allStatus ?? ('ALL' as S)
 
   const counts = ref({}) as Ref<StatusCounts<S>>
@@ -181,14 +183,16 @@ export function useCrudList<S extends string>(options: CrudListOptions<S>) {
       return
     }
     const removedFrom = listedRequest
-    if (await actionErrors.run(() => options.remove(row.id))) {
+    if (await answer(() => options.remove(row.id), { errors: actionErrors })) {
       showSuccess(
         `${options.entity}.toast.removed`,
         `${options.entity}.toast.removed-detail`,
         true,
         { name: row.name },
       )
-      await reloadAfterRemoval(removedFrom)
+      if (stillMounted()) {
+        await reloadAfterRemoval(removedFrom)
+      }
     }
   }
 

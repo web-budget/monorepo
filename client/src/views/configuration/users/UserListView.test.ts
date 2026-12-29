@@ -1,3 +1,4 @@
+import ResetPasswordDialog from '@/components/users/ResetPasswordDialog.vue'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -970,6 +971,15 @@ describe('UserListView', () => {
         'O recurso solicitado não existe',
       )
       expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('shows on the page the failure of a password reset whose dialog was left', async () => {
+      const wrapper = await open()
+
+      wrapper.getComponent(ResetPasswordDialog).vm.$emit('failed', ['Bruno: recusado'])
+      await settle()
+
+      expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Bruno: recusado')
     })
 
     it('closes when the dialog is dismissed with Escape', async () => {

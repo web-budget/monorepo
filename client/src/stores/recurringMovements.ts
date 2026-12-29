@@ -83,7 +83,9 @@ export const useRecurringMovementsStore = defineStore('recurringMovements', () =
     return resource.write(
       () => recurringMovementsApi.readjust(id, form),
       (readjusted) => {
-        resource.current.value = readjusted
+        if (resource.current.value?.id === readjusted.id) {
+          resource.current.value = readjusted
+        }
       },
     )
   }

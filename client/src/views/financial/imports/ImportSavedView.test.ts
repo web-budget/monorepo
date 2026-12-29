@@ -1,3 +1,6 @@
+import { toast } from 'vue-sonner'
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
@@ -6,6 +9,9 @@ import type { ImportCandidateView, ImportLineQuery, ImportLineView, ImportView }
 import ImportDetailScreen from '@/views/financial/imports/ImportDetailView.vue'
 
 vi.mock('@/api/imports')
+vi.mock('vue-sonner', () => ({
+  toast: { success: vi.fn<() => void>(), warning: vi.fn<() => void>(), error: vi.fn<() => void>() },
+}))
 
 const period = { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false }
 const visa = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -981,5 +987,62 @@ describe('ImportSavedView reimbursement', () => {
     expect(dialogText().replace(/\s/g, ' ')).toContain(
       'Exclui o reembolso “Reembolso da fatura Visa, novembro”, de R$ 1.386,40.',
     )
+  })
+})
+
+describe('ImportSavedView undoing answered late', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function undoing() {
+    const { wrapper } = await render()
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.undo).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Desfazer importação').trigger('click')
+    await flushPromises()
+    dialogButton('Desfazer').click()
+    await flushPromises()
+    return { wrapper, late }
+  }
+
+  it('leaves the failure to the general notice and reads nothing after being left', async () => {
+    const { wrapper, late } = await undoing()
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  it.each(['left', 'cancelled'])('still tells about the undoing after it was %s', async (how) => {
+    const { wrapper, late } = await undoing()
+    if (how === 'left') {
+      wrapper.unmount()
+    } else {
+      dialogButton('Cancelar').click()
+      await flushPromises()
+    }
+
+    late.resolve(entry({ status: 'UNDONE' }))
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+  })
+
+  it('names the file on the screen when the dialog was cancelled', async () => {
+    const { wrapper, late } = await undoing()
+    dialogButton('Cancelar').click()
+    await flushPromises()
+
+    late.reject(problem(500))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('fatura-visa-novembro.ofx')
   })
 })

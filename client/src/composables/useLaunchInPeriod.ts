@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -8,15 +9,18 @@ import type { RecurringExtraLaunchForm, RecurringMovementView } from '@/types'
 export function useLaunchInPeriod(reload: () => Promise<unknown> | unknown) {
   const store = useRecurringMovementsStore()
   const { showSuccess } = useNotification()
-  const { messages, clear, run } = useServerErrors()
+  const errors = useServerErrors()
+  const lateErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(lateErrors)
   const openPeriods = useOpenPeriods()
 
   const target = ref<RecurringMovementView | null>(null)
 
   async function open(recurringMovement: RecurringMovementView) {
-    clear()
+    errors.clear()
+    lateErrors.clear()
     target.value = recurringMovement
-    await run(openPeriods.load)
+    await errors.run(openPeriods.load)
   }
 
   function close() {
@@ -25,26 +29,35 @@ export function useLaunchInPeriod(reload: () => Promise<unknown> | unknown) {
 
   async function confirm(recurringMovement: RecurringMovementView, form: RecurringExtraLaunchForm) {
     let created = 0
-    const succeeded = await run(async () => {
-      const report = await store.launchExtra(recurringMovement.id, form)
-      created = report.launched.length
-    })
+    const isOpen = () => target.value?.id === recurringMovement.id
+    const succeeded = await answer(
+      async () => {
+        const report = await store.launchExtra(recurringMovement.id, form)
+        created = report.launched.length
+      },
+      { errors, isOpen, about: recurringMovement.name },
+    )
     if (!succeeded) {
       return
     }
     const period = openPeriods.periods.value.find((item) => item.id === form.financialPeriod)
-    close()
+    if (isOpen()) {
+      close()
+    }
     showSuccess(
       'recurrent-movement.toast.extra-launched',
       'recurrent-movement.toast.launched-detail',
       true,
       { count: created, period: period?.name },
     )
-    await reload()
+    if (stillMounted()) {
+      await reload()
+    }
   }
 
   return {
-    messages,
+    messages: errors.messages,
+    lateMessages: lateErrors.messages,
     target,
     periods: openPeriods.periods,
     periodsLoaded: openPeriods.loaded,

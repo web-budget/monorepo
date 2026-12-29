@@ -64,6 +64,7 @@ describe('useImportsStore results', () => {
     const undone = { id: 'i-1', status: 'UNDONE' } as ImportView
     vi.mocked(importsApi.undo).mockResolvedValue(undone)
     const store = useImportsStore()
+    store.current = { id: 'i-1' } as ImportView
 
     expect(await store.undo('i-1')).toEqual(undone)
     expect(store.current).toEqual(undone)
