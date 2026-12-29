@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { findAllPages } from '@/api/allPages'
@@ -52,7 +52,6 @@ import type {
   ImportAction,
   ImportCompartmentRejection,
   ImportLineStatusFilter,
-  ImportLineUpdateView,
   ImportLineView,
 } from '@/types'
 import {
@@ -89,6 +88,16 @@ const selected = ref<Record<string, ImportLineView>>({})
 const rejections = ref<Record<string, ImportCompartmentRejection>>({})
 const reimbursementOpen = ref(false)
 const reimbursementRefusal = ref<ReimbursementRefusal | null>(null)
+const lateFailures = ref<string[]>([])
+
+watch(
+  () => editing.value !== null || reimbursementOpen.value,
+  (opened) => {
+    if (opened) {
+      lateFailures.value = []
+    }
+  },
+)
 
 const statusOptions: StatusOption<ImportLineStatusFilter>[] = [
   { label: 'imports.draft.tabs.PENDING', value: 'PENDING' },
@@ -319,7 +328,7 @@ async function applyBulk(change: {
   }
 }
 
-async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
+async function closeLine(changed: boolean) {
   const line = editing.value!
   editing.value = null
   if (changed) {
@@ -327,12 +336,6 @@ async function closeLine(changed: boolean, update?: ImportLineUpdateView) {
       Object.entries(rejections.value).filter(([id]) => id !== line.id),
     )
     await reload()
-  }
-  if (update?.propagatedLines) {
-    showSuccess('imports.draft.propagated', undefined, true, {
-      count: update.propagatedLines,
-      name: update.name,
-    })
   }
 }
 
@@ -405,7 +408,7 @@ async function discard() {
 <template>
   <PageContainer class="gap-5">
     <ServerErrorAlert
-      :messages="[...optionErrors.messages.value, ...actionErrors.messages.value]"
+      :messages="[...optionErrors.messages.value, ...actionErrors.messages.value, ...lateFailures]"
     />
     <Alert v-if="reimbursementRefusal" variant="destructive" data-slot="reimbursement-refused">
       <CircleAlert />
@@ -618,6 +621,7 @@ async function discard() {
         :wallets="transferWallets"
         :balance-error="editing ? rejections[editing.id]?.compartment : undefined"
         @close="closeLine"
+        @failed="lateFailures = $event"
       />
       <ImportReimbursementDialog
         :open="reimbursementOpen"
@@ -625,6 +629,7 @@ async function discard() {
         :cost-centers="costCenters"
         :classifications="classifications"
         @close="reimbursementOpen = false"
+        @failed="lateFailures = $event"
       />
       <UnlinkedRecurringDialog
         :open="showingRecurring"

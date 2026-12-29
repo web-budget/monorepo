@@ -8,6 +8,8 @@ import { walletBalancesApi } from '@/api/walletBalances'
 import { toast } from 'vue-sonner'
 import { filterFields } from '@/test/combobox'
 import SearchControls from '@/components/listing/SearchControls.vue'
+import ImportLineDialog from '@/components/imports/ImportLineDialog.vue'
+import ImportReimbursementDialog from '@/components/imports/ImportReimbursementDialog.vue'
 import ImportBulkBar from '@/components/imports/ImportBulkBar.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -1565,5 +1567,29 @@ describe('ImportDraftView after being left', () => {
     await flushPromises()
 
     expect(isHandled(failure)).toBe(false)
+  })
+})
+
+describe('ImportDraftView failures of its dialogs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it.each([
+    ['line', ImportLineDialog],
+    ['reimbursement', ImportReimbursementDialog],
+  ])('shows the late failure of the %s until a dialog is opened again', async (_, dialog) => {
+    const { wrapper } = await render()
+
+    wrapper.getComponent(dialog).vm.$emit('failed', ['Linha exemplo: recusada'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Linha exemplo: recusada')
+
+    await wrapper.findAll('tbody tr')[0]!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
   })
 })

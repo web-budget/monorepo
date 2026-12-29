@@ -1,3 +1,5 @@
+import { toast } from 'vue-sonner'
+import { isHandled } from '@/utils/handledErrors'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
@@ -220,7 +222,7 @@ describe('ImportLineDialog', () => {
       costCenter: 'cc-1',
       classification: 'cl-1',
     })
-    expect(wrapper.emitted('close')).toEqual([[true, updated()]])
+    expect(wrapper.emitted('close')).toEqual([[true]])
   })
 
   it('hands the lines filled in by the save to whoever closed the dialog', async () => {
@@ -231,7 +233,7 @@ describe('ImportLineDialog', () => {
     dialogButton('Salvar').click()
     await flushPromises()
 
-    expect(wrapper.emitted('close')).toEqual([[true, updated({ name: 'Posto Estrela' }, 4)]])
+    expect(wrapper.emitted('close')).toEqual([[true]])
   })
 
   it('keeps the name when it is cleared', async () => {
@@ -850,5 +852,91 @@ describe('ImportLineDialog with a request in flight', () => {
     await flushPromises()
 
     expect(wrapper.emitted('close')).toBeUndefined()
+  })
+})
+
+describe('ImportLineDialog answered late', () => {
+  const other = line({ id: 'l-2', name: 'Posto Estrela', value: -90 })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.mocked(importsApi.candidates).mockResolvedValue(candidates)
+  })
+
+  async function sending(call: 'action' | 'saving' | 'reverting') {
+    const late = deferred<ImportLineUpdateView>()
+    const wrapper = render(line())
+    await flushPromises()
+    if (call === 'reverting') {
+      vi.mocked(importsApi.updateLine).mockResolvedValueOnce(updated({ action: 'IGNORE' }))
+      await choose(wrapper, 0, 'IGNORE')
+    }
+    vi.mocked(importsApi.updateLine).mockReturnValue(late.promise)
+    if (call === 'action') {
+      await choose(wrapper, 0, 'IGNORE')
+    } else {
+      dialogButton(call === 'saving' ? 'Salvar' : 'Cancelar').click()
+      await flushPromises()
+    }
+    return { wrapper, late }
+  }
+
+  it.each(['action', 'saving', 'reverting'] as const)(
+    'hands the page the failure of the %s under the name of its line',
+    async (call) => {
+      const { wrapper, late } = await sending(call)
+      await wrapper.setProps({ line: null })
+      await wrapper.setProps({ line: other })
+      await flushPromises()
+
+      late.reject(problem(500))
+      await flushPromises()
+
+      expect(wrapper.emitted<[string[]]>('failed')![0]![0][0]).toContain(
+        'Supermercado Boa Compra: ',
+      )
+      expect(dialog()!.querySelector('[data-slot="server-error"]')).toBeNull()
+      expect(wrapper.emitted('close')).toBeUndefined()
+    },
+  )
+
+  it.each(['action', 'saving', 'reverting'] as const)(
+    'leaves the failure of the %s to the general notice after the screen was left',
+    async (call) => {
+      const { wrapper, late } = await sending(call)
+      const failure = problem(500)
+      wrapper.unmount()
+
+      late.reject(failure)
+      await flushPromises()
+
+      expect(isHandled(failure)).toBe(false)
+    },
+  )
+
+  it('does not read the candidates of a line whose screen was left', async () => {
+    const late = deferred<ImportLineUpdateView>()
+    vi.mocked(importsApi.updateLine).mockReturnValue(late.promise)
+    const wrapper = render(line())
+    await flushPromises()
+    await choose(wrapper, 0, 'LAUNCH_RECURRING')
+    wrapper.unmount()
+
+    late.resolve(updated({ action: 'LAUNCH_RECURRING' }))
+    await flushPromises()
+
+    expect(importsApi.candidates).not.toHaveBeenCalled()
+  })
+
+  it('still tells about the lines changed along after the screen was left', async () => {
+    const { wrapper, late } = await sending('saving')
+    const success = vi.spyOn(toast, 'success')
+    wrapper.unmount()
+
+    late.resolve(updated({ name: 'Posto Estrela' }, 4))
+    await flushPromises()
+
+    expect(success).toHaveBeenCalledOnce()
   })
 })

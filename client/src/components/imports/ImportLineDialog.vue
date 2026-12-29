@@ -12,6 +12,8 @@ import ImportLineValue from '@/components/imports/ImportLineValue.vue'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
+import { useNotification } from '@/composables/useNotification'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useImportsStore } from '@/stores/imports'
@@ -22,7 +24,6 @@ import type {
   ImportAction,
   ImportCandidateView,
   ImportLineUpdateForm,
-  ImportLineUpdateView,
   ImportLineView,
   WalletListView,
 } from '@/types'
@@ -42,7 +43,7 @@ const props = defineProps<{
   wallets: WalletListView[]
 }>()
 
-const emit = defineEmits<{ close: [changed: boolean, update?: ImportLineUpdateView] }>()
+const emit = defineEmits<{ close: [changed: boolean]; failed: [messages: string[]] }>()
 
 const { t, n, locale } = useI18n()
 
@@ -51,6 +52,9 @@ function plain(value: number) {
 }
 const store = useImportsStore()
 const errors = useServerErrors()
+const lateErrors = useServerErrors()
+const { answer, stillMounted } = useDialogAnswers(lateErrors)
+const { showSuccess } = useNotification()
 
 const original = ref<ImportLineView | null>(null)
 const working = ref<ImportLineView | null>(null)
@@ -181,12 +185,21 @@ function isShown(lineId: string) {
   return props.line?.id === lineId
 }
 
+async function send(lineId: string, about: string, action: () => Promise<unknown>) {
+  lateErrors.clear()
+  const sent = await answer(action, { errors, about, isOpen: () => isShown(lineId) })
+  if (lateErrors.messages.value.length > 0) {
+    emit('failed', lateErrors.messages.value)
+  }
+  return sent
+}
+
 async function changeAction(value: string) {
   if (value === '' || value === action.value) {
     return
   }
-  const lineId = working.value!.id
-  const saved = await errors.run(async () => {
+  const { id: lineId, name: lineName } = working.value!
+  const saved = await send(lineId, lineName, async () => {
     const update = await store.updateLine(props.importId, lineId, {
       action: value as ImportAction,
     })
@@ -195,7 +208,7 @@ async function changeAction(value: string) {
       changed.value = true
     }
   })
-  if (saved && isShown(lineId)) {
+  if (saved && stillMounted() && isShown(lineId)) {
     await loadCandidates()
   }
 }
@@ -231,8 +244,8 @@ async function dismiss() {
     emit('close', false)
     return
   }
-  const { id, action, link, wallet, compartment } = original.value!
-  const reverted = await errors.run(() =>
+  const { id, name: lineName, action, link, wallet, compartment } = original.value!
+  const reverted = await send(id, lineName, () =>
     store.updateLine(props.importId, id, {
       action,
       link: link ? { kind: link.kind, id: link.id } : undefined,
@@ -246,11 +259,17 @@ async function dismiss() {
 }
 
 async function save() {
-  const lineId = working.value!.id
-  await errors.run(async () => {
+  const { id: lineId, name: lineName } = working.value!
+  await send(lineId, lineName, async () => {
     const update = await store.updateLine(props.importId, lineId, payload())
+    if (update.propagatedLines) {
+      showSuccess('imports.draft.propagated', undefined, true, {
+        count: update.propagatedLines,
+        name: update.name,
+      })
+    }
     if (isShown(lineId)) {
-      emit('close', true, update)
+      emit('close', true)
     }
   })
 }
