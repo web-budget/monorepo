@@ -8,6 +8,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.Semaphore
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 class LimitedPasswordEncoder(
@@ -18,10 +19,10 @@ class LimitedPasswordEncoder(
 
     private val slots = Semaphore(permits, true)
 
-    private val hashThreads = Executors.newFixedThreadPool(
+    private val hashThreads = (Executors.newFixedThreadPool(
         permits,
         Thread.ofPlatform().daemon().name("password-hash-", 0).factory()
-    )
+    ) as ThreadPoolExecutor).apply { prestartAllCoreThreads() }
 
     override fun encode(rawPassword: CharSequence?): String? = inSlot { delegate.encode(rawPassword) }
 
