@@ -852,6 +852,28 @@ describe('ItemsTable header options', () => {
     expect(picked!.classes()).not.toContain('bg-card')
   })
 
+  it('pins a column that asks for it, as it does with the actions', () => {
+    const wrapper = render({
+      columns: [
+        { field: 'name', header: 'Nome' },
+        { field: 'bank', header: 'Banco', pinned: true },
+      ],
+      pickedRow: (item: { id: string }) => item.id === '2',
+      showStatus: false,
+    })
+
+    const header = wrapper.findAll('thead th').slice(-1)[0]!
+    const [plain, picked] = wrapper
+      .findAll('tbody tr')
+      .map((row) => row.findAll('td').slice(-1)[0]!)
+    for (const cell of [header, plain!, picked!]) {
+      expect(cell.classes()).toEqual(expect.arrayContaining(['sticky', 'right-0']))
+    }
+    expect(plain!.classes()).toContain('bg-card')
+    expect(picked!.classes()).toContain('bg-accent')
+    expect(wrapper.findAll('thead th')[0]!.classes()).not.toContain('sticky')
+  })
+
   it('leaves the actions column out when asked to', async () => {
     const wrapper = render({ hideActions: true }, { actions: () => h('button', 'Editar') })
 

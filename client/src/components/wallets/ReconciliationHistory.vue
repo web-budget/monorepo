@@ -63,6 +63,7 @@ const columns = computed<ItemsTableColumn[]>(() => [
   {
     field: 'adjustment',
     header: t('wallet.history.adjustment'),
+    pinned: true,
     mobile: 'line',
     mobileLabel: false,
   },

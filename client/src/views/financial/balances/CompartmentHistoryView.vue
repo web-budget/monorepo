@@ -185,6 +185,7 @@ const columns = computed(() => [
   {
     field: 'origin',
     header: t('compartment.history.table-columns.origin'),
+    pinned: true,
     mobile: 'line' as const,
     mobileLabel: false,
   },

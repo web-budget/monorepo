@@ -11,6 +11,7 @@ export interface ItemsTableColumn {
   mobileClass?: string
   srOnly?: boolean
   truncate?: boolean
+  pinned?: boolean
 }
 
 export interface ItemsTableItem {

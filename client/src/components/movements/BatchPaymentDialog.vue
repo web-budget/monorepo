@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, CircleAlert, CreditCard, Wallet, X } from 'lucide-vue-next'
 import { useForm } from 'vee-validate'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import InputField from '@/components/forms/InputField.vue'
@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog'
 import { useCompact } from '@/composables/useCompact'
 import { useConditionalFields } from '@/composables/useConditionalFields'
+import { useFitSteps } from '@/composables/useFitSteps'
 import { useOpenInvoices } from '@/composables/useOpenInvoices'
 import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
@@ -79,6 +80,12 @@ const openInvoices = useOpenInvoices()
 const lines = ref<BatchLine[]>([])
 const balance = ref<number | null>(null)
 const loadBalance = usePending().latestOnly()
+// The dialog drops its transition: duration-200 would animate max-height and skew the measure.
+useFitSteps(useTemplateRef<HTMLFormElement>('batchForm'), [
+  'data-tight',
+  'data-compact',
+  'data-short',
+])
 
 function initialValues() {
   return {
@@ -238,9 +245,14 @@ const submit = form.handleSubmit((values) => {
 <template>
   <Dialog :open="open" @update:open="emit('close')">
     <DialogContent
-      class="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto sm:max-w-[720px]"
+      class="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto transition-none sm:max-w-[720px]"
     >
-      <form class="flex min-h-0 flex-col gap-4 *:shrink-0" novalidate @submit.prevent="submit">
+      <form
+        ref="batchForm"
+        class="group/fit flex min-h-0 flex-col gap-4 *:shrink-0 data-tight:gap-2"
+        novalidate
+        @submit.prevent="submit"
+      >
         <DialogHeader>
           <DialogTitle>
             {{
@@ -279,7 +291,10 @@ const submit = form.handleSubmit((values) => {
           </AlertDescription>
         </Alert>
         <ServerErrorAlert :messages="[...messages, ...balanceErrors.messages.value]" />
-        <div class="grid gap-4 sm:grid-cols-[200px_1fr]" data-slot="common-fields">
+        <div
+          class="grid gap-4 group-data-tight/fit:gap-2 sm:grid-cols-[200px_1fr]"
+          data-slot="common-fields"
+        >
           <InputField name="paidOn" type="date" :label="t('movement.pay.paid-on')" required />
           <SegmentedField
             v-if="!receiving"
@@ -319,7 +334,7 @@ const submit = form.handleSubmit((values) => {
         </Alert>
         <div
           v-if="!compact"
-          class="max-h-[296px] min-h-40 shrink! overflow-y-auto rounded-md border"
+          class="max-h-[296px] min-h-40 shrink! overflow-y-auto rounded-md border group-data-short/fit:min-h-22"
           data-slot="batch-lines"
         >
           <table class="w-full text-sm">
@@ -410,7 +425,7 @@ const submit = form.handleSubmit((values) => {
         </div>
         <div
           v-else
-          class="grid max-h-[330px] min-h-40 shrink! content-start gap-2 overflow-y-auto"
+          class="grid max-h-[330px] min-h-40 shrink! content-start gap-2 overflow-y-auto group-data-short/fit:min-h-32"
           data-slot="batch-lines"
         >
           <div
@@ -484,31 +499,38 @@ const submit = form.handleSubmit((values) => {
           </div>
         </div>
         <dl
-          class="bg-muted/50 grid gap-1.5 rounded-md border p-3 text-sm"
+          class="bg-muted/50 grid gap-1.5 rounded-md border p-3 text-sm group-data-compact/fit:flex group-data-compact/fit:flex-wrap group-data-compact/fit:justify-between group-data-compact/fit:gap-x-4 group-data-compact/fit:gap-y-0.5 group-data-compact/fit:p-2 group-data-compact/fit:text-xs"
           data-slot="payment-summary"
         >
           <div v-if="onCard" class="flex justify-between gap-3" data-slot="invoice-line">
             <dt class="text-muted-foreground">{{ t('movement.pay.invoice') }}</dt>
             <dd>{{ selectedCard?.name }}, {{ invoiceMonths }}</dd>
           </div>
-          <div v-else-if="balance !== null" class="flex justify-between gap-3">
+          <div
+            v-else-if="balance !== null"
+            class="flex justify-between gap-3 group-data-compact/fit:hidden"
+          >
             <dt class="text-muted-foreground">{{ t('movement.pay.wallet-balance') }}</dt>
             <dd><CurrencyDisplay :value="balance" :signed="balance < 0" glued /></dd>
           </div>
-          <div class="flex justify-between gap-3">
+          <div class="flex justify-between gap-3 group-data-compact/fit:hidden">
             <dt class="text-muted-foreground">{{ t('movement.batch.expected-total') }}</dt>
             <dd><CurrencyDisplay :value="totals.value" /></dd>
           </div>
-          <div v-if="anyEstimated" class="flex justify-between gap-3" data-slot="movements-total">
+          <div
+            v-if="anyEstimated"
+            class="flex justify-between gap-3 group-data-compact/fit:hidden"
+            data-slot="movements-total"
+          >
             <dt class="text-muted-foreground">{{ t('movement.batch.movements-total') }}</dt>
             <dd><CurrencyDisplay :value="totals.movements" /></dd>
           </div>
-          <div class="flex justify-between gap-3">
+          <div class="flex justify-between gap-3 group-data-compact/fit:hidden">
             <dt class="text-muted-foreground">{{ t('movement.batch.discount-total') }}</dt>
             <dd><CurrencyDisplay :value="totals.discount" /></dd>
           </div>
           <div
-            class="flex justify-between gap-3 border-t pt-1.5 font-semibold"
+            class="flex justify-between gap-3 border-t pt-1.5 font-semibold group-data-compact/fit:border-t-0 group-data-compact/fit:pt-0"
             data-slot="paid-total"
           >
             <dt>
