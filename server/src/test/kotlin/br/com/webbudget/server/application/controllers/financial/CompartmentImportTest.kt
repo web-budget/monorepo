@@ -391,6 +391,34 @@ class CompartmentImportTest : ImportTestSupport() {
     }
 
     @Test
+    fun `should undo giving back to the compartment before taking from it`() {
+
+        dsl.update(COMPARTMENTS).set(COMPARTMENTS.BALANCE, BigDecimal("10.10")).where(COMPARTMENTS.ID.eq(9301L)).execute()
+
+        val id = upload("account-statement.ofx", wallet = WALLET)
+        val all = lines(id)
+        val freeBefore = walletBalance(9101L)
+
+        patchLine(id, all[2], """{"action": "COMPARTMENT", "compartment": "$EMERGENCY"}""").expectStatus().isOk
+        patchLine(id, all[3], """{"action": "COMPARTMENT", "compartment": "$EMERGENCY"}""").expectStatus().isOk
+        restTestClient.post().uri("$IMPORTS_URL/$id/save").exchange().expectStatus().isOk
+
+        restTestClient.post()
+            .uri("/private/v1/financial/wallets/$WALLET/compartments/$EMERGENCY/movements")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"direction": "WITHDRAWAL", "value": 5.00}""")
+            .exchange()
+            .expectStatus().isCreated
+
+        assertThat(importBlockers(id)).isEmpty()
+
+        restTestClient.post().uri("$IMPORTS_URL/$id/undo").exchange().expectStatus().isOk
+
+        assertThat(compartmentBalance(9301L)).isEqualByComparingTo("5.10")
+        assertThat(walletBalance(9101L)).isEqualByComparingTo(freeBefore.add(BigDecimal("5.00")))
+    }
+
+    @Test
     fun `should block the undo when the compartment was deleted, would go negative or the wallet is inactive`() {
 
         val id = upload("account-statement.ofx", wallet = WALLET)

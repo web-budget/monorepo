@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { financialPeriodsApi } from '@/api/financialPeriods'
 import { movementsApi } from '@/api/movements'
 import { flushPromises } from '@vue/test-utils'
 import { toast } from 'vue-sonner'
 import { mountView, problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
+import DeletePeriodDialog from '@/components/periods/DeletePeriodDialog.vue'
 import { usePeriodDashboardStore } from '@/stores/periodDashboard'
 import type { FinancialPeriodView } from '@/types'
 import FinancialPeriodDetailView from '@/views/financial/periods/FinancialPeriodDetailView.vue'
@@ -86,6 +88,25 @@ describe('FinancialPeriodDetailView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.replaceChildren()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('shows zero, without warnings, for the goals the server omits', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const { wrapper } = await render({
+      ...period,
+      revenuesGoal: undefined,
+      expensesGoal: undefined,
+    })
+
+    const goals = wrapper
+      .findAll('[data-slot="currency"]')
+      .filter((value) => /^R\$\s0,00$/.test(value.text()))
+    expect(goals).toHaveLength(2)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('shows the period with its status next to the title, then identification, result and movements', async () => {
@@ -450,7 +471,8 @@ describe('FinancialPeriodDetailView', () => {
       'financial-period-with-undoable-imports',
       'O período tem importação que ainda pode ser desfeita.',
     ],
-  ])('keeps the dialog open and explains the refusal %s', async (code, message) => {
+    ['financial-period-not-open', 'O período financeiro não está aberto'],
+  ])('explains the refusal %s and offers only to close', async (code, message) => {
     serveNoMovements()
     vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
     vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
@@ -471,12 +493,87 @@ describe('FinancialPeriodDetailView', () => {
     expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
     expect(toast.success).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
+    expect(dialogButton('Excluir')).toBeUndefined()
+    expect(dialogButton('Cancelar')).toBeUndefined()
+    expect(document.body.querySelector('[role="dialog"]')!.textContent).not.toContain(
+      'também serão excluídas',
+    )
 
-    dialogButton('Cancelar').click()
+    dialogButton('Fechar').click()
     await flushPromises()
     await deleteButton(wrapper)!.trigger('click')
     await flushPromises()
     expect(document.body.querySelector('[role="dialog"] [data-slot="server-error"]')).toBeNull()
+    expect(dialogButton('Excluir')).toBeDefined()
+  })
+
+  async function deleteWithLateAnswer() {
+    const late = deferred<void>()
+    vi.mocked(financialPeriodsApi.remove).mockReturnValue(late.promise)
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    const rendered = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+    await deleteButton(rendered.wrapper)!.trigger('click')
+    await flushPromises()
+    dialogButton('Excluir').click()
+    await flushPromises()
+    return { ...rendered, late }
+  }
+
+  it('names the period on the page when the cancelled deletion is refused', async () => {
+    const { wrapper, late } = await deleteWithLateAnswer()
+    wrapper.getComponent(DeletePeriodDialog).vm.$emit('close')
+    await flushPromises()
+
+    late.reject(problem(400, { error: 'financial-period-with-movements' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'January: O período tem movimentos.',
+    )
+  })
+
+  it.each([
+    ['leaves for the list when the period deleted is still on the screen', false],
+    ['only tells about a period deleted after the screen was left', true],
+  ])('%s', async (_, left) => {
+    const { wrapper, router, late } = await deleteWithLateAnswer()
+    const push = vi.spyOn(router, 'push')
+    const forget = vi.spyOn(usePeriodDashboardStore(), 'reset')
+    if (left) {
+      wrapper.unmount()
+    }
+
+    late.resolve()
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalled()
+    expect(push).toHaveBeenCalledTimes(left ? 0 : 1)
+    expect(forget).toHaveBeenCalledTimes(left ? 0 : 1)
+  })
+
+  it.each([
+    ['the server fails', 500, {}],
+    ['the demonstration refuses it', 403, { error: 'demo_mode' }],
+  ])('keeps offering to delete when %s', async (_, status, body) => {
+    serveNoMovements()
+    vi.mocked(financialPeriodsApi.findById).mockResolvedValue(period)
+    vi.mocked(financialPeriodsApi.findResult).mockResolvedValue(result)
+    vi.mocked(financialPeriodsApi.remove).mockRejectedValue(problem(status, body))
+    const { wrapper } = await mountView(FinancialPeriodDetailView, 'financial-periods', {
+      id: 'p-1',
+    })
+
+    await deleteButton(wrapper)!.trigger('click')
+    await flushPromises()
+    dialogButton('Excluir').click()
+    await flushPromises()
+
+    expect(dialogButton('Excluir')).toBeDefined()
+    expect(dialogButton('Cancelar')).toBeDefined()
   })
 
   it('disables the removal of a period that is not the latest, saying why', async () => {

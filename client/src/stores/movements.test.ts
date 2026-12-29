@@ -169,7 +169,9 @@ describe('useMovementsStore', () => {
   it('pays a movement and undoes the payment, keeping the answer as the current one', async () => {
     vi.mocked(movementsApi.pay).mockResolvedValue({ ...view, status: 'PAID' })
     vi.mocked(movementsApi.undoPayment).mockResolvedValue({ ...view, status: 'OPEN' })
+    vi.mocked(movementsApi.findById).mockResolvedValue(view)
     const store = useMovementsStore()
+    await store.findOne('m-1')
 
     await store.pay('m-1', { wallet: 'w-1' })
     expect(movementsApi.pay).toHaveBeenCalledWith('m-1', { wallet: 'w-1' })
@@ -177,6 +179,28 @@ describe('useMovementsStore', () => {
 
     await store.undoPayment('m-1')
     expect(store.movement?.status).toBe('OPEN')
+  })
+
+  it('leaves the movement on the screen when another one answers', async () => {
+    vi.mocked(movementsApi.findById).mockResolvedValue({ ...view, id: 'm-2' })
+    vi.mocked(movementsApi.pay).mockResolvedValue({ ...view, status: 'PAID' })
+    const store = useMovementsStore()
+    await store.findOne('m-2')
+
+    await store.pay('m-1', { wallet: 'w-1' })
+
+    expect(store.movement?.id).toBe('m-2')
+  })
+
+  it('shows nothing of another movement while one is still loading', async () => {
+    vi.mocked(movementsApi.findById).mockReturnValue(new Promise(() => {}))
+    vi.mocked(movementsApi.pay).mockResolvedValue({ ...view, status: 'PAID' })
+    const store = useMovementsStore()
+    void store.findOne('m-2')
+
+    await store.pay('m-1', { wallet: 'w-1' })
+
+    expect(store.movement).toBeNull()
   })
 
   it('finds the card a recurring movement suggests, if any', async () => {

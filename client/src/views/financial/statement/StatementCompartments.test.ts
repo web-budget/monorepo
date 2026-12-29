@@ -35,7 +35,6 @@ const deposit: WalletEntryView = {
   value: 350,
   previousBalance: 400,
   resultingBalance: 50,
-  financialPeriod: null,
   reference: { type: 'COMPARTMENT', id: 'k-1', movementId: 'm-1' },
 }
 

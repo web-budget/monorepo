@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -409,5 +411,29 @@ describe('WalletFormView', () => {
         'Revise os dados e tente novamente',
       )
     })
+  })
+})
+
+describe('WalletFormView after being left', () => {
+  it.each(['succeeds', 'fails'])('stays put when the edition %s late', async (outcome) => {
+    const late = deferred<WalletView>()
+    vi.mocked(walletsApi.findById).mockResolvedValue(existing)
+    vi.mocked(walletsApi.update).mockReturnValue(late.promise)
+    const { wrapper, router } = await mountView(WalletFormView, 'wallets', { id: 'w-1' })
+    await settle()
+    await submit(wrapper)
+    const push = vi.spyOn(router, 'push')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    if (outcome === 'succeeds') {
+      late.resolve(existing)
+    } else {
+      late.reject(failure)
+    }
+    await flushPromises()
+
+    expect(push).not.toHaveBeenCalled()
+    expect(isHandled(failure)).toBe(false)
   })
 })

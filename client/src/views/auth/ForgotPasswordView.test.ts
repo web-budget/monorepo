@@ -99,6 +99,7 @@ describe('ForgotPasswordView', () => {
       new ApiError({ error: 'too_many_recovery_attempts' }, 429),
     )
     await submit(wrapper, 'ana@example.com')
+    expect(wrapper.find('[data-slot="step-failure"]').exists()).toBe(true)
 
     vi.mocked(account.forgotPassword).mockRejectedValueOnce(new ApiError(null, 404))
     await submit(wrapper, 'ana@example.com')

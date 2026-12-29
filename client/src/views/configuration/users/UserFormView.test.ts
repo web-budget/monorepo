@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { rolesApi } from '@/api/roles'
@@ -415,6 +417,29 @@ describe('UserFormView', () => {
           'Tente novamente mais tarde',
         )
         expect(router.currentRoute.value.name).not.toBe('users')
+      })
+
+      it.each(['succeeds', 'fails'])('stays put when the removal %s late', async (outcome) => {
+        const late = deferred<void>()
+        vi.mocked(usersApi.remove).mockReturnValue(late.promise)
+        const { wrapper, router } = await renderExisting({ auth: { session } })
+        await buttonWithText(wrapper, 'Excluir usuário').trigger('click')
+        await settle()
+        useConfirmDialog().accept()
+        await settle()
+        const push = vi.spyOn(router, 'push')
+        const failure = problem(500)
+        wrapper.unmount()
+
+        if (outcome === 'succeeds') {
+          late.resolve()
+        } else {
+          late.reject(failure)
+        }
+        await settle()
+
+        expect(push).not.toHaveBeenCalled()
+        expect(isHandled(failure)).toBe(false)
       })
 
       it('offers no action on the account of whoever is logged in', async () => {

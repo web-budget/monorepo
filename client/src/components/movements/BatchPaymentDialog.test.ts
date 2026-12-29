@@ -120,6 +120,7 @@ describe('BatchPaymentDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('stays closed while not open', async () => {
@@ -480,6 +481,18 @@ describe('BatchPaymentDialog', () => {
 
     expect(document.body.textContent).toContain('Valor recebido')
     expect(field('Valor recebido: Salário').value).not.toBe('')
+  })
+
+  it('compacts itself while the form does not fit the screen', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+
+    await render([water, power])
+
+    const form = document.body.querySelector('form')!
+    expect(form.getAttributeNames()).toEqual(
+      expect.arrayContaining(['data-tight', 'data-compact', 'data-short']),
+    )
   })
 
   it('lays the lines out as cards on a small screen', async () => {

@@ -1,5 +1,7 @@
 import { ref } from 'vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
+import { usePending } from '@/composables/usePending'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { movementsApi } from '@/api/movements'
 import { useMovementsStore } from '@/stores/movements'
@@ -22,7 +24,9 @@ export function useMovementActions(
 ) {
   const store = useMovementsStore()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const pageErrors = useServerErrors()
+  const { messages, run, clear: clearMessages } = pageErrors
+  const { answer, stillMounted } = useDialogAnswers(pageErrors)
   const payErrors = useServerErrors()
   const undoErrors = useServerErrors()
   const informValueErrors = useServerErrors()
@@ -30,30 +34,42 @@ export function useMovementActions(
   const payTarget = ref<MovementTarget | null>(null)
   const undoTarget = ref<MovementView | null>(null)
   const informValueTarget = ref<MovementTarget | null>(null)
-  let informValueOpening = 0
+  const dialogs = usePending().dismissible()
 
   function openPay(target: MovementTarget) {
+    dialogs.dismiss()
+    clearMessages()
     payErrors.clear()
     payTarget.value = target
   }
 
   function closePay() {
+    dialogs.dismiss()
     payTarget.value = null
   }
 
   async function openPayWithSuggestion(target: MovementTarget) {
-    await run(async () => {
-      openPay({ ...target, suggestedCard: await store.suggestedCardOf(target.id) })
-    })
+    await run(() =>
+      dialogs.open(
+        () => store.suggestedCardOf(target.id),
+        (suggestedCard) => openPay({ ...target, suggestedCard }),
+      ),
+    )
   }
 
   async function pay(target: MovementTarget, form: PaymentForm) {
     let paid: MovementView | undefined
-    const done = await payErrors.run(async () => {
-      paid = await store.pay(target.id, form)
-    })
+    const isOpen = () => payTarget.value?.id === target.id
+    const done = await answer(
+      async () => {
+        paid = await store.pay(target.id, form)
+      },
+      { isOpen, errors: payErrors, about: target.name },
+    )
     if (done) {
-      closePay()
+      if (isOpen()) {
+        closePay()
+      }
       const income = target.type === 'INCOME'
       const onCard = paid?.payment?.card != null
       showSuccess(
@@ -66,62 +82,82 @@ export function useMovementActions(
         true,
         { wallet: paid?.payment?.wallet?.name, card: paid?.payment?.card?.name },
       )
-      await reload()
+      if (stillMounted()) {
+        await reload()
+      }
     }
   }
 
   function openInformValue(target: MovementTarget) {
-    informValueOpening++
+    dialogs.dismiss()
+    clearMessages()
     informValueErrors.clear()
     informValueTarget.value = target
   }
 
   function closeInformValue() {
-    informValueOpening++
     informValueTarget.value = null
   }
 
-  async function informValue(target: Pick<MovementTarget, 'id'>, value: number) {
-    const opening = informValueOpening
-    informValueErrors.clear()
-    let informed: MovementView
-    try {
-      informed = await store.informValue(target.id, value)
-    } catch (error) {
-      if (opening === informValueOpening) {
-        await informValueErrors.run(() => Promise.reject(error))
+  async function informValue(target: Pick<MovementTarget, 'id' | 'name'>, value: number) {
+    const isOpen = () => informValueTarget.value?.id === target.id
+    let informed: MovementView | undefined
+    const done = await answer(
+      async () => {
+        informed = await store.informValue(target.id, value)
+      },
+      { isOpen, errors: informValueErrors, about: target.name },
+    )
+    if (done) {
+      if (isOpen()) {
+        closeInformValue()
       }
-      return
+      showSuccess('movement.toast.value-informed')
+      onValueInformed(informed!)
+      if (stillMounted()) {
+        await reload()
+      }
     }
-    if (opening === informValueOpening) {
-      closeInformValue()
-    }
-    showSuccess('movement.toast.value-informed')
-    onValueInformed(informed)
-    await reload()
   }
 
   async function openUndo(target: Pick<MovementTarget, 'id'>) {
     undoErrors.clear()
-    await run(async () => {
-      undoTarget.value = await movementsApi.findById(target.id)
-    })
+    await run(() =>
+      dialogs.open(
+        () => movementsApi.findById(target.id),
+        (movement) => {
+          undoTarget.value = movement
+        },
+      ),
+    )
   }
 
   function closeUndo() {
+    dialogs.dismiss()
     undoTarget.value = null
   }
 
   async function undoPayment(target: MovementView) {
-    if (await undoErrors.run(() => store.undoPayment(target.id))) {
-      closeUndo()
+    const isOpen = () => undoTarget.value?.id === target.id
+    const done = await answer(() => store.undoPayment(target.id), {
+      isOpen,
+      errors: undoErrors,
+      about: target.name,
+    })
+    if (done) {
+      if (isOpen()) {
+        closeUndo()
+      }
       showSuccess('movement.toast.payment-undone', 'movement.toast.payment-undone-detail')
-      await reload()
+      if (stillMounted()) {
+        await reload()
+      }
     }
   }
 
   return {
     messages,
+    clearMessages,
     payMessages: payErrors.messages,
     undoMessages: undoErrors.messages,
     informValueMessages: informValueErrors.messages,

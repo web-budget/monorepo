@@ -12,6 +12,7 @@ import TransferStatement from '@/components/transfers/TransferStatement.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useNotification } from '@/composables/useNotification'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
   toTransferForm,
@@ -30,7 +31,9 @@ const router = useRouter()
 const store = useTransfersStore()
 const activeWallets = useActiveWallets()
 const { showSuccess } = useNotification()
-const { messages, fields, clearFields, run } = useServerErrors()
+const errors = useServerErrors()
+const { messages, fields, clearFields, run } = errors
+const { answer, stillMounted } = useDialogAnswers(errors)
 
 const form = useForm({ validationSchema: transferFormSchema })
 
@@ -77,7 +80,7 @@ const onSubmit = form.handleSubmit(async (values) => {
   submitting.value = true
   let created = false
   try {
-    created = await run(() => store.create(toTransferForm(values)))
+    created = await answer(() => store.create(toTransferForm(values)), { errors })
     if (created) {
       showSuccess('transfer.toast.created', 'transfer.toast.created-detail')
       outdatedBalances.value = true
@@ -90,7 +93,7 @@ const onSubmit = form.handleSubmit(async (values) => {
   } finally {
     submitting.value = false
   }
-  if (created) {
+  if (created && stillMounted()) {
     await nextTick(focusFirstControl)
   }
 })

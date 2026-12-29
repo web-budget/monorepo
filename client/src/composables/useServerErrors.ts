@@ -21,7 +21,7 @@ export function useServerErrors() {
     fieldMessages.value = {}
   }
 
-  async function run(action: () => Promise<unknown>): Promise<boolean> {
+  async function run(action: () => Promise<unknown>, about?: string): Promise<boolean> {
     clear()
     try {
       await action()
@@ -29,10 +29,10 @@ export function useServerErrors() {
     } catch (error) {
       markHandled(error)
       const notice = describeApiError(error)
-      const translated = (notice?.details ?? []).map(({ key, params, field }) => ({
-        field,
-        text: i18n.global.t(key, params ?? {}),
-      }))
+      const translated = (notice?.details ?? []).map(({ key, params, field }) => {
+        const text = i18n.global.t(key, params ?? {})
+        return { field, text: about === undefined ? text : `${about}: ${text}` }
+      })
       messages.value = translated.map(({ text }) => text)
       fields.value = translated.flatMap(({ field }) => (field === undefined ? [] : [field]))
       fieldMessages.value = Object.fromEntries(

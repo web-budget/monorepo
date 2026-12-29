@@ -188,7 +188,7 @@ function openDetail(recurringMovement: RecurringMovementView) {
           @update:model-value="changeType"
         />
       </SearchControls>
-      <ServerErrorAlert :messages="messages" />
+      <ServerErrorAlert :messages="[...messages, ...readjust.lateMessages.value]" />
       <ListState
         v-if="listState !== 'table'"
         :kind="listState"

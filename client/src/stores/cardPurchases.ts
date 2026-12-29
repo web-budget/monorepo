@@ -27,7 +27,9 @@ export const useCardPurchasesStore = defineStore('card-purchases', () => {
     return write(
       () => cardPurchasesApi.update(id, form),
       (updated) => {
-        purchase.value = updated
+        if (purchase.value?.id === updated.id) {
+          purchase.value = updated
+        }
       },
     )
   }
@@ -36,7 +38,9 @@ export const useCardPurchasesStore = defineStore('card-purchases', () => {
     await write(
       () => cardPurchasesApi.remove(id),
       () => {
-        purchase.value = null
+        if (purchase.value?.id === id) {
+          purchase.value = null
+        }
       },
     )
   }

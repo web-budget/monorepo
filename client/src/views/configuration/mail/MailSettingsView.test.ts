@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -427,6 +429,7 @@ describe('MailSettingsView', () => {
     it('drops the hint once a new password is typed', async () => {
       const { wrapper } = await render()
 
+      expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(true)
       await field(wrapper, 'password').setValue('nova')
 
       expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(false)
@@ -495,6 +498,10 @@ describe('MailSettingsView', () => {
       const { wrapper } = await render()
 
       await field(wrapper, 'username').setValue('outro@example.com')
+      await settle()
+      expect(wrapper.find('[data-slot="password-hint"]').text()).toBe(
+        'A senha salva sai ao salvar com outro usuário.',
+      )
       await field(wrapper, 'password').setValue('nova')
 
       expect(wrapper.find('[data-slot="password-hint"]').exists()).toBe(false)
@@ -751,5 +758,22 @@ describe('MailSettingsView', () => {
       expect(field(wrapper, 'host').element.value).toBe('smtp.example.com.br')
       expect(mailSettingsApi.find).toHaveBeenCalledTimes(2)
     })
+  })
+})
+
+describe('MailSettingsView after being left', () => {
+  it('leaves the failure of turning the sending on to the general notice', async () => {
+    const late = deferred<never>()
+    vi.mocked(mailSettingsApi.updateEnabled).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    await enabledSwitch(wrapper).trigger('click')
+    await settle()
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await settle()
+
+    expect(isHandled(failure)).toBe(false)
   })
 })

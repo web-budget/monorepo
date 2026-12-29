@@ -20,6 +20,17 @@ describe('MoneyInput', () => {
     expect(wrapper.text()).toBe('R$')
   })
 
+  it('lets the class of the caller replace the fixed width', () => {
+    const wrapper = mount(MoneyInput, {
+      props: { modelValue: null, label: 'Valor' },
+      attrs: { class: 'w-full' },
+      global: { plugins: createTestPlugins().plugins },
+    })
+
+    expect(wrapper.classes()).toContain('w-full')
+    expect(wrapper.classes()).not.toContain('w-36')
+  })
+
   it('shows nothing for an empty value', () => {
     expect((render(null).find('input').element as HTMLInputElement).value).toBe('')
   })

@@ -61,7 +61,7 @@ export function toFinancialPeriodFormValues(
     name: financialPeriod.name,
     startingAt: financialPeriod.startingAt,
     endingAt: financialPeriod.endingAt,
-    revenuesGoal: financialPeriod.revenuesGoal,
-    expensesGoal: financialPeriod.expensesGoal,
+    revenuesGoal: financialPeriod.revenuesGoal ?? null,
+    expensesGoal: financialPeriod.expensesGoal ?? null,
   }
 }

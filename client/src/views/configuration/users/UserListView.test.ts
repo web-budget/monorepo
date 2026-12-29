@@ -1,3 +1,4 @@
+import ResetPasswordDialog from '@/components/users/ResetPasswordDialog.vue'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -789,6 +790,16 @@ describe('UserListView', () => {
       await settle()
     }
 
+    it('names the close button of the sheet in the language of the screen', async () => {
+      const { wrapper } = await render()
+
+      await openSheet(wrapper, 'Bruno')
+
+      expect(
+        document.body.querySelector('[data-slot="sheet-content"] > button .sr-only')!.textContent,
+      ).toBe('Fechar')
+    })
+
     it('opens the actions of a user in a sheet naming the person', async () => {
       const { wrapper, router } = await render()
 
@@ -960,6 +971,15 @@ describe('UserListView', () => {
         'O recurso solicitado não existe',
       )
       expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('shows on the page the failure of a password reset whose dialog was left', async () => {
+      const wrapper = await open()
+
+      wrapper.getComponent(ResetPasswordDialog).vm.$emit('failed', ['Bruno: recusado'])
+      await settle()
+
+      expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Bruno: recusado')
     })
 
     it('closes when the dialog is dismissed with Escape', async () => {

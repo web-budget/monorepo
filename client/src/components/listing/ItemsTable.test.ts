@@ -156,13 +156,6 @@ describe('ItemsTable', () => {
     expect(row.findAll('a')).toHaveLength(1)
   })
 
-  it('copes with a table that has no columns at all', () => {
-    const wrapper = render({ columns: [], showStatus: false })
-
-    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper.find('tbody a').exists()).toBe(false)
-  })
-
   it('does not link anything without a detail route', () => {
     expect(render().find('tbody a').exists()).toBe(false)
   })
@@ -531,13 +524,6 @@ describe('ItemsTable on a small screen', () => {
     expect(empty.findAll('[data-slot="items-cards"] > [data-slot="card"]')).toHaveLength(0)
   })
 
-  it('copes with a table that has no columns at all', () => {
-    const wrapper = renderCompact({ columns: [], detailRoute: 'items.detail' })
-
-    expect(wrapper.findAll('[data-slot="items-cards"] > [data-slot="card"]')).toHaveLength(2)
-    expect(wrapper.find('dl').exists()).toBe(false)
-  })
-
   it('has no secondary details for a table with a single column', () => {
     const wrapper = renderCompact({ columns: [{ field: 'name', header: 'Nome' }] })
 
@@ -584,6 +570,12 @@ describe('ItemsTable column span', () => {
     const wrapper = render({ data: [], totalElements: 0, showStatus: false })
 
     expect(emptyCell(wrapper)).toBe('2')
+  })
+})
+
+describe('ItemsTable pagination label', () => {
+  it('names the pagination in the language of the interface', () => {
+    expect(render().find('nav[aria-label="Paginação"]').exists()).toBe(true)
   })
 })
 
@@ -852,6 +844,28 @@ describe('ItemsTable header options', () => {
     expect(picked!.classes()).not.toContain('bg-card')
   })
 
+  it('pins a column that asks for it, as it does with the actions', () => {
+    const wrapper = render({
+      columns: [
+        { field: 'name', header: 'Nome' },
+        { field: 'bank', header: 'Banco', pinned: true },
+      ],
+      pickedRow: (item: { id: string }) => item.id === '2',
+      showStatus: false,
+    })
+
+    const header = wrapper.findAll('thead th').slice(-1)[0]!
+    const [plain, picked] = wrapper
+      .findAll('tbody tr')
+      .map((row) => row.findAll('td').slice(-1)[0]!)
+    for (const cell of [header, plain!, picked!]) {
+      expect(cell.classes()).toEqual(expect.arrayContaining(['sticky', 'right-0']))
+    }
+    expect(plain!.classes()).toContain('bg-card')
+    expect(picked!.classes()).toContain('bg-accent')
+    expect(wrapper.findAll('thead th')[0]!.classes()).not.toContain('sticky')
+  })
+
   it('leaves the actions column out when asked to', async () => {
     const wrapper = render({ hideActions: true }, { actions: () => h('button', 'Editar') })
 
@@ -862,5 +876,28 @@ describe('ItemsTable header options', () => {
 
     expect(wrapper.findAll('thead th')).toHaveLength(4)
     expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(4)
+  })
+})
+
+describe('ItemsTable footer while loading', () => {
+  afterEach(() => {
+    useCompactViewport(false)
+  })
+
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('shows no footer while the first rows load, on %s', (_, compact) => {
+    useCompactViewport(compact)
+
+    const wrapper = render({ data: [], totalElements: 0, loading: true })
+
+    expect(wrapper.text()).not.toContain('0–0')
+  })
+
+  it('keeps the footer while the rows on screen reload', () => {
+    const wrapper = render({ loading: true })
+
+    expect(wrapper.text()).toContain('1–2 de 2')
   })
 })

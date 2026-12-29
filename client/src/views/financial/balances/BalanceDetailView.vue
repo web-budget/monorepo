@@ -145,7 +145,14 @@ function accountLine(current: WalletBalanceView) {
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="[...reloadErrors.messages.value, ...pageHistoryMessages]" />
+    <ServerErrorAlert
+      :messages="[
+        ...reloadErrors.messages.value,
+        ...pageHistoryMessages,
+        ...actions.lateMessages.value,
+        ...reconciliation.lateMessages.value,
+      ]"
+    />
     <template v-if="wallet">
       <Alert v-if="uncovered.length > 0" variant="attention" data-slot="shortfall-alert">
         <TriangleAlert />
@@ -190,7 +197,7 @@ function accountLine(current: WalletBalanceView) {
       <Card class="gap-0 py-0">
         <DetailSection :title="$t('balance.detail.balance')" columns="md:grid-cols-1">
           <div v-if="hasCompartments" class="grid gap-3.5" data-slot="balance-split">
-            <div class="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3">
+            <div class="flex flex-wrap gap-x-6 gap-y-3 *:flex-1">
               <DetailField :label="$t('balance.detail.free')">
                 <CurrencyDisplay
                   :value="wallet.currentBalance"
@@ -205,7 +212,7 @@ function accountLine(current: WalletBalanceView) {
                   class="text-xl font-semibold"
                 />
               </DetailField>
-              <DetailField :label="$t('balance.detail.total')" class="col-span-2 md:col-span-1">
+              <DetailField :label="$t('balance.detail.total')">
                 <CurrencyDisplay
                   :value="wallet.totalBalance"
                   :signed="wallet.totalBalance < 0"

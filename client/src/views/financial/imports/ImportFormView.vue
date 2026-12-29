@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useActiveCards } from '@/composables/useActiveCards'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useImportDestinationCheck } from '@/composables/useImportDestinationCheck'
 import { useNotification } from '@/composables/useNotification'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
@@ -46,7 +47,9 @@ const { showSuccess } = useNotification()
 const activeCards = useActiveCards()
 const activeWallets = useActiveWallets()
 const openPeriods = useOpenPeriods()
-const { messages, run } = useServerErrors()
+const errors = useServerErrors()
+const { messages, run } = errors
+const { answer, stillMounted } = useDialogAnswers(errors)
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
@@ -141,13 +144,18 @@ function clearFile() {
 const submit = handleSubmit(async (form) => {
   submitting.value = true
   let id = ''
-  const done = await run(async () => {
-    id = await store.create(toImportFormData(form as ImportFormValues))
-  })
+  const done = await answer(
+    async () => {
+      id = await store.create(toImportFormData(form as ImportFormValues))
+    },
+    { errors },
+  )
   submitting.value = false
   if (done) {
     showSuccess('imports.toast.sent')
-    await router.push({ name: 'imports.detail', params: { id } })
+    if (stillMounted()) {
+      await router.push({ name: 'imports.detail', params: { id } })
+    }
   }
 })
 

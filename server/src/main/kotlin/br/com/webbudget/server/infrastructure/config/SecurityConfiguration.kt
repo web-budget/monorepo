@@ -4,6 +4,7 @@ import br.com.webbudget.server.domain.entities.administration.Role
 import br.com.webbudget.server.infrastructure.config.security.CookieOAuth2AuthorizationRequestRepository
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginFailureHandler
 import br.com.webbudget.server.infrastructure.config.security.GoogleLoginSuccessHandler
+import br.com.webbudget.server.infrastructure.config.security.LimitedPasswordEncoder
 import br.com.webbudget.server.infrastructure.config.security.ProblemDetailAccessDeniedHandler
 import br.com.webbudget.server.infrastructure.config.security.ProblemDetailAuthenticationEntryPoint
 import br.com.webbudget.server.infrastructure.config.security.SecurityProperties
@@ -25,6 +26,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.savedrequest.NullRequestCache
+import java.time.Duration
 
 @Configuration
 @EnableWebSecurity
@@ -94,8 +96,11 @@ class SecurityConfiguration {
     fun configureSecurityContextRepository(): SecurityContextRepository = HttpSessionSecurityContextRepository()
 
     @Bean
-    fun configurePasswordEncoder(securityProperties: SecurityProperties): PasswordEncoder =
-        BCryptPasswordEncoder(securityProperties.bcryptStrength)
+    fun configurePasswordEncoder(securityProperties: SecurityProperties): PasswordEncoder = LimitedPasswordEncoder(
+        delegate = BCryptPasswordEncoder(securityProperties.bcryptStrength),
+        permits = LimitedPasswordEncoder.permitsFor(Runtime.getRuntime().availableProcessors()),
+        maxWait = PASSWORD_HASH_MAX_WAIT
+    )
 
     @Bean
     fun configureUserDetailsService(): UserDetailsService = InMemoryUserDetailsManager()
@@ -103,6 +108,7 @@ class SecurityConfiguration {
     companion object {
 
         private const val SAME_SITE_LAX = "Lax"
+        private val PASSWORD_HASH_MAX_WAIT: Duration = Duration.ofSeconds(5)
 
         @Bean
         @JvmStatic

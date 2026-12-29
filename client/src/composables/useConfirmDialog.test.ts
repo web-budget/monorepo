@@ -43,13 +43,17 @@ describe('useConfirmDialog', () => {
     expect(await second).toBe(true)
   })
 
-  it('ignores accept and cancel when nothing is pending', () => {
+  it('ignores accept and cancel when nothing is pending', async () => {
     const dialog = useConfirmDialog()
 
-    expect(() => {
-      dialog.accept()
-      dialog.cancel()
-    }).not.toThrow()
+    dialog.accept()
+    dialog.cancel()
+
+    expect(dialog.state.open).toBe(false)
+    const result = dialog.confirm()
+    expect(dialog.state.open).toBe(true)
+    dialog.accept()
+    expect(await result).toBe(true)
   })
 
   it('asks to confirm the removal of a record, naming it and what happens to its data', async () => {

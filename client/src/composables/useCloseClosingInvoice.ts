@@ -17,11 +17,10 @@ interface ClosablePeriod {
 export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown) {
   const store = usePeriodClosingStore()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const { messages, run, clear: clearMessages } = useServerErrors()
   const closeErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  const opening = usePending()
-  const loadLatest = opening.latestOnly()
+  const opening = usePending().dismissible()
 
   const target = ref<{ invoice: ClosingInvoiceView; period: ClosablePeriod } | null>(null)
   const card = ref<CardView | null>(null)
@@ -36,7 +35,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   async function open(invoice: ClosingInvoiceView, period: ClosablePeriod) {
     closeErrors.clear()
     await run(() =>
-      loadLatest(
+      opening.open(
         () => financialCardsApi.findById(invoice.card.id),
         (loadedCard) => {
           card.value = loadedCard
@@ -47,7 +46,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
   }
 
   function close() {
-    opening.discard()
+    opening.dismiss()
     target.value = null
   }
 
@@ -58,8 +57,10 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
       await store.closeInvoice(current.invoice.id)
     } catch (error) {
       if (stillMounted()) {
-        const errors = target.value?.invoice.id === current.invoice.id ? closeErrors : { run }
-        await errors.run(() => Promise.reject(error))
+        const failure = () => Promise.reject(error)
+        await (target.value?.invoice.id === current.invoice.id
+          ? closeErrors.run(failure)
+          : run(failure, `${current.invoice.card.name} · ${current.period.name}`))
       }
       return
     }
@@ -79,6 +80,7 @@ export function useCloseClosingInvoice(reload: () => Promise<unknown> | unknown)
 
   return {
     messages,
+    clearMessages,
     closeMessages: closeErrors.messages,
     target,
     purchases,

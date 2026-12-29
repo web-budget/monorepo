@@ -167,10 +167,36 @@ describe('useCrudResource', () => {
     const { api, resource } = setup()
     const updated = { ...viewA, name: 'Edited' }
     api.update.mockResolvedValue(updated)
+    api.findById.mockResolvedValue(viewA)
+    await resource.findOne('a')
 
     await expect(resource.update('a', { name: 'Edited' })).resolves.toEqual(updated)
     expect(api.update).toHaveBeenCalledWith('a', { name: 'Edited' })
     expect(resource.current.value).toEqual(updated)
+  })
+
+  it('keeps the record on the screen when another one is removed', async () => {
+    const { api, resource } = setup()
+    api.findById.mockResolvedValue(viewA)
+    api.remove.mockResolvedValue(undefined)
+    await resource.findOne('a')
+
+    await resource.remove('b')
+    expect(resource.current.value).toEqual(viewA)
+
+    await resource.remove('a')
+    expect(resource.current.value).toBeNull()
+  })
+
+  it('does not put the answer of an update over another record', async () => {
+    const { api, resource } = setup()
+    api.findById.mockResolvedValue({ ...viewA, id: 'b' })
+    api.update.mockResolvedValue(viewA)
+    await resource.findOne('b')
+
+    await resource.update('a', { name: 'Edited' })
+
+    expect(resource.current.value?.id).toBe('b')
   })
 
   it('keeps the current record when the update fails', async () => {

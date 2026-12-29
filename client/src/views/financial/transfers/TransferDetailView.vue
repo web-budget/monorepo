@@ -17,7 +17,7 @@ const props = defineProps<{ id: string }>()
 
 const store = useTransfersStore()
 const { messages, run } = useServerErrors()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(() => run(() => store.findOne(props.id)))
 
 const transfer = computed(() => (store.transfer?.id === props.id ? store.transfer : null))
 
@@ -37,7 +37,7 @@ watch(
     "
     :loaded="Boolean(transfer)"
     :back="{ name: 'transfers' }"
-    :messages="messages"
+    :messages="[...messages, ...giveBack.lateMessages.value]"
     readonly
   >
     <template v-if="transfer && (transfer.returnOf || transfer.returnedBy)" #badge>

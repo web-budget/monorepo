@@ -264,7 +264,7 @@ function createPeriod() {
         @reset="clearFilters()"
       >
         <BarFilter
-          class="md:w-65"
+          class="md:max-w-65 md:grow md:basis-45"
           :label="$t('credit-card-invoice.filters.period')"
           :all-label="$t('credit-card-invoice.filters.all-periods')"
           :search-placeholder="$t('credit-card-invoice.filters.search-period')"
@@ -273,7 +273,7 @@ function createPeriod() {
           @update:model-value="changePeriod"
         />
         <BarFilter
-          class="md:w-65"
+          class="md:max-w-65 md:grow md:basis-45"
           :label="$t('credit-card-invoice.filters.card')"
           :all-label="$t('search-control.feminine.all')"
           :search-placeholder="$t('credit-card-invoice.filters.search-card')"

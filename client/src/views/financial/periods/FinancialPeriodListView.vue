@@ -201,7 +201,9 @@ const listCopy = computed(() => ({
         @on-filter-reset="search()"
         @reset="search()"
       />
-      <ServerErrorAlert :messages="[...messages, ...expiredErrors.messages.value]" />
+      <ServerErrorAlert
+        :messages="[...messages, ...expiredErrors.messages.value, ...reopening.lateMessages.value]"
+      />
       <ListState
         v-if="listState !== 'table'"
         :kind="listState"

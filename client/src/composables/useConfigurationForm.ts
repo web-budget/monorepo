@@ -1,5 +1,6 @@
 import type { FormContext, GenericObject } from 'vee-validate'
 import { computed, nextTick, ref } from 'vue'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { focusFirstInvalidControl } from '@/utils/focusFirstControl'
@@ -21,7 +22,13 @@ export function useConfigurationForm<
   Output extends GenericObject,
   Saved,
 >(options: ConfigurationFormOptions<Values, Output, Saved>) {
-  const { messages, fields, run } = useServerErrors()
+  const errors = useServerErrors()
+  const { messages, fields, run } = errors
+  const { answer } = useDialogAnswers(errors)
+
+  function write(action: () => Promise<unknown>) {
+    return answer(action, { errors })
+  }
 
   const submitting = ref(false)
   const loadingRecord = ref(false)
@@ -52,7 +59,7 @@ export function useConfigurationForm<
     async (values) => {
       submitting.value = true
       try {
-        await run(async () => {
+        await write(async () => {
           const saved = await options.update(values)
           show(saved)
           options.onSaved(saved)
@@ -71,7 +78,7 @@ export function useConfigurationForm<
   return {
     messages,
     fields,
-    run,
+    write,
     submitting,
     loadingRecord,
     loadFailed,

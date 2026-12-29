@@ -137,6 +137,10 @@
       "title": "Unavailable in the demo",
       "details": "This action is not available in demonstration mode"
     },
+    "server-busy": {
+      "title": "Server busy",
+      "details": "Too many requests at the same time. Try again in a moment."
+    },
     "file-too-large": {
       "title": "File too large",
       "details": "The file is over the upload limit. Send a smaller file."
@@ -487,7 +491,8 @@
     "clear-selection": "Clear selection",
     "combobox": {
       "loading": "Loading…"
-    }
+    },
+    "close": "Close"
   },
   "notification": {
     "success": "Success!",
@@ -548,7 +553,12 @@
       "first": "First page",
       "last": "Last page",
       "page": "Page {page}",
-      "more-pages": "More pages"
+      "more-pages": "More pages",
+      "label": "Pagination",
+      "first-text": "First",
+      "previous-text": "Previous",
+      "next-text": "Next",
+      "last-text": "Last"
     }
   },
   "status": {
@@ -1323,11 +1333,14 @@
         "invoice-not-open": "The {period} invoice of {card} is not open.",
         "created-purchase-changed": "The purchase created by “{name}” (line {position}) was changed after saving.",
         "linked-entry-changed": "The entry linked to “{name}” (line {position}) was changed after saving.",
+        "linked-purchase-registration-inactive": "“{name}” (line {position}) uses an inactive classification or cost center.",
         "launched-movement-changed": "The entry of the installment of “{name}” (line {position}) was changed after saving.",
         "recurring-launched-elsewhere": "The recurring of “{name}” (line {position}) already launched installments in another period.",
         "created-movement-changed": "The movement created by “{name}” (line {position}) was changed after saving.",
         "linked-period-not-open": "The period of the entry linked to “{name}” (line {position}) is not open.",
+        "created-period-not-open": "The period of the movement created by “{name}” (line {position}) is not open.",
         "created-transfer-changed": "The transfer created by “{name}” (line {position}) was changed after saving.",
+        "created-transfer-wallet-inactive": "The wallet of the transfer “{name}” (line {position}) is inactive.",
         "created-compartment-deleted": "The piggy bank {compartment} was deleted.",
         "compartment-balance-insufficient": "The piggy bank {compartment} would be left with {value}.",
         "wallet-inactive": "The wallet {wallet} is inactive.",
@@ -1527,14 +1540,12 @@
       "resolved": "Settled",
       "actions": "What to do",
       "none-title": "No pending items",
-      "error": "Could not load the pending items",
       "due-on": "Due on",
       "noun": "pending item | pending items"
     },
     "invoices": {
       "title": "Invoices",
       "none": "No active card in this period.",
-      "error": "Could not load the invoices",
       "close": "Close invoice",
       "note": {
         "blocking": "Blocks the closing",
@@ -2150,6 +2161,7 @@
   },
   "layout": {
     "toggle-menu": "Toggle side menu",
+    "notifications": "Notifications",
     "main-menu": "Sections",
     "user-menu": "User menu",
     "logout": "Sign out",
@@ -2171,6 +2183,9 @@
   },
   "date-input": {
     "placeholder": "dd/mm/yyyy",
+    "calendar": "Calendar",
+    "previous-month": "Previous month",
+    "next-month": "Next month",
     "open-calendar": "Open calendar"
   },
   "password-input": {
@@ -2188,6 +2203,7 @@
     "string-min": "Enter at least {minimum} characters",
     "string-max": "Enter at most {maximum} characters",
     "number-min": "The minimum value is {minimum}",
+    "number-greater": "Enter a value greater than {minimum}",
     "number-max": "The maximum value is {maximum}",
     "end-before-start": "The end date cannot be before the start date",
     "roles-required": "Choose at least one area.",
@@ -2214,6 +2230,7 @@
     "saving": "Saving…",
     "status": "Status",
     "actions": {
+      "close": "Close",
       "edit": "Edit",
       "remove": "Delete",
       "more": "More actions"
@@ -2507,7 +2524,9 @@
         "financial-period-not-open": "The period of this movement is not open.",
         "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
         "unknown": "This movement could not be paid."
-      }
+      },
+      "late": "Batch payment of {count} movement | Batch payment of {count} movements",
+      "late-refused": "No movement was paid, because some were refused."
     }
   },
   "transfer": {

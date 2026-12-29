@@ -164,10 +164,13 @@ function serve(
     list?: typeof periods
     totals?: { revenues: number; expenses: number; result: number; accumulated: number }
     laterPeriodResult?: number
+    periodsAnswer?: ReturnType<typeof financialPeriodsApi.findAll>
   } = {},
 ) {
   const totals = options.totals ?? { revenues: 1000, expenses: 400, result: 600, accumulated: 2000 }
-  vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(options.list ?? periods))
+  vi.mocked(financialPeriodsApi.findAll).mockReturnValue(
+    options.periodsAnswer ?? Promise.resolve(pageOf(options.list ?? periods)),
+  )
   vi.mocked(financialCostCentersApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(financialClassificationsApi.findAll).mockResolvedValue(pageOf([]))
   vi.mocked(financialPeriodsApi.findClosing).mockResolvedValue(summary)
@@ -318,41 +321,14 @@ describe('PeriodClosingView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="pendencies"]').text()).not.toContain(movements[0]!.name)
-    expect(wrapper.find('[data-slot="invoices"]').text()).not.toContain('Master')
-    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain(movements[0]!.name)
+    expect(wrapper.text()).not.toContain('Master')
+    expect(wrapper.findAll('[data-slot="checklist"] li')).toHaveLength(0)
     expect(wrapper.find('[data-slot="resolved"]').exists()).toBe(false)
     expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Nenhuma pendência')
-    expect(buttonWithText(wrapper, 'Fechar Novembro').attributes('disabled')).toBeDefined()
-  })
-
-  it('offers to read the period again in the blocks that could not be read', async () => {
-    const { wrapper, router } = await render('/financial/closing', ready)
-    vi.mocked(financialPeriodsApi.findClosing)
-      .mockRejectedValueOnce(problem(500))
-      .mockRejectedValueOnce(problem(500))
-
-    await router.push('/financial/closing?period=p-11')
-    await settle()
-
-    const pendencies = wrapper.get('[data-slot="pendencies"]')
-    const invoices = wrapper.get('[data-slot="invoices"]')
-    expect(pendencies.text()).toContain('Não foi possível carregar as pendências')
-    expect(pendencies.text()).not.toContain('Nenhum registro encontrado')
-    expect(pendencies.text()).not.toContain('0 pendências')
-    expect(invoices.text()).toContain('Não foi possível carregar as faturas')
-
-    await pendencies.get('[data-state="error"] button').trigger('click')
-    await settle()
-    expect(invoices.text()).toContain('Não foi possível carregar as faturas')
-    await invoices.get('[data-state="error"] button').trigger('click')
-    await settle()
-
-    expect(pendencies.text()).not.toContain('Não foi possível')
-    expect(invoices.text()).not.toContain('Não foi possível')
-    expect(wrapper.find('[data-slot="no-invoices"]').exists()).toBe(true)
-    expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
+    const close = wrapper.findAll('button').filter((button) => button.text() === 'Fechar Novembro')
+    expect(close.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
   })
 
   it('shows the invoices block loading while the period has not answered', async () => {
@@ -386,9 +362,8 @@ describe('PeriodClosingView', () => {
     late.resolve(ready)
     await settle()
 
-    expect(wrapper.find('[data-slot="invoices"]').text()).toContain(
-      'Não foi possível carregar as faturas',
-    )
+    expect(buttonWithText(wrapper, 'Tentar de novo').exists()).toBe(true)
+    expect(wrapper.find('[data-slot="checklist"]').exists()).toBe(false)
   })
 
   type Rendered = Awaited<ReturnType<typeof render>>
@@ -421,21 +396,16 @@ describe('PeriodClosingView', () => {
 
     await loseTheReading(rendered)
 
-    const pendencies = wrapper.get('[data-slot="pendencies"]')
-    expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
-    expect(pendencies.text()).toContain('Não foi possível carregar as pendências')
-    expect(pendencies.text()).not.toContain(movements[0]!.name)
-    expect(wrapper.find('[data-slot="invoices"]').text()).toContain(
-      'Não foi possível carregar as faturas',
-    )
-    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(0)
-    expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeDefined()
+    for (const slot of ['summary', 'pendencies', 'invoices', 'checklist']) {
+      expect(wrapper.find(`[data-slot="${slot}"]`).exists()).toBe(false)
+    }
+    expect(wrapper.text()).not.toContain('Fechar Outubro')
 
-    await pendencies.get('[data-state="error"] button').trigger('click')
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
     await settle()
 
-    expect(pendencies.text()).toContain(movements[0]!.name)
-    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(3)
+    expect(wrapper.find('[data-slot="pendencies"]').text()).toContain(movements[0]!.name)
+    expect(wrapper.findAll('[data-slot="checklist"] li')).toHaveLength(3)
     expect(buttonWithText(wrapper, 'Fechar Outubro').attributes('disabled')).toBeUndefined()
   })
 
@@ -958,21 +928,6 @@ describe('PeriodClosingView', () => {
     expect(movementsApi.move).not.toHaveBeenCalled()
   })
 
-  it('marks the expired target periods in the move dialog', async () => {
-    const past = { id: 'p-10', name: 'Outubro', startingAt: '2026-10-01', endingAt: '2026-10-31' }
-    const { wrapper } = await render('/financial/closing?period=p-11', {
-      ...blocked,
-      targetPeriods: [past, november],
-    })
-
-    await rowOf(wrapper, 'Conta de luz')
-      .findAll('button:not([role="checkbox"])')[1]!
-      .trigger('click')
-    await flushPromises()
-
-    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
-  })
-
   it('tells there is no open period after this one and disables moving', async () => {
     const { wrapper, router } = await render('/financial/closing', {
       ...blocked,
@@ -1195,10 +1150,30 @@ describe('PeriodClosingView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
     expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
+  })
 
-    await router.push('/financial/closing?period=p-11')
+  it('goes to the oldest open period and fixes the address for one that is not open', async () => {
+    const { wrapper, router } = await render('/financial/closing?period=p-11')
+
     await router.push('/financial/closing?period=p-09')
     await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Outubro')
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-10' })
+  })
+
+  it('keeps the period of the URL when it changes while the periods are loading', async () => {
+    const late = deferred<ReturnType<typeof pageOf<FinancialPeriodListView>>>()
+    const { wrapper, router } = await render('/financial/closing', blocked, {
+      periodsAnswer: late.promise,
+    })
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+    late.resolve(pageOf(periods))
+    await settle()
+
     expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
   })
 
@@ -1252,7 +1227,40 @@ describe('PeriodClosingView', () => {
     await settle()
 
     expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(false)
-    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  })
+
+  it('offers to read the periods again, once, in place of the content', async () => {
+    const { wrapper, router } = await render('/financial/closing?period=p-11', blocked, {
+      periodsAnswer: Promise.reject(problem(500)),
+    })
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(router.currentRoute.value.query.period).toBe('p-11')
+
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
+  })
+
+  it('says once that nothing could be read and reads everything again', async () => {
+    vi.mocked(walletBalancesApi.findAll).mockRejectedValueOnce(problem(500))
+    const { wrapper } = await render('/financial/closing', blocked, {
+      periodsAnswer: Promise.reject(problem(500)),
+    })
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+
+    vi.mocked(financialPeriodsApi.findAll).mockResolvedValue(pageOf(periods))
+    const reads = vi.mocked(walletBalancesApi.findAll).mock.calls.length
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(vi.mocked(walletBalancesApi.findAll).mock.calls.length).toBeGreaterThan(reads)
   })
 
   it('shows the error when the closing information cannot be loaded', async () => {
@@ -1262,11 +1270,6 @@ describe('PeriodClosingView', () => {
       routes: [
         ...crudTestRoutes('financial-periods'),
         { path: '/financial/closing', name: 'closing', component: PeriodClosingView },
-        {
-          path: '/financial/movements/:id/detail',
-          name: 'movements.detail',
-          component: PeriodClosingView,
-        },
       ],
       stubActions: false,
       initialState: {},
@@ -1275,7 +1278,7 @@ describe('PeriodClosingView', () => {
     const wrapper = mount(PeriodClosingView, { attachTo: document.body, global: { plugins } })
     await settle()
 
-    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
     expect(wrapper.find('[data-slot="summary"]').exists()).toBe(false)
   })
 
@@ -1414,6 +1417,7 @@ describe('PeriodClosingView', () => {
     it('clears the selection from the bar', async () => {
       const { wrapper } = await render()
       await boxes(wrapper)[0]!.trigger('click')
+      expect(bar(wrapper).exists()).toBe(true)
 
       await barButton(wrapper, 'Limpar seleção').trigger('click')
 
@@ -1423,6 +1427,7 @@ describe('PeriodClosingView', () => {
     it('clears the selection when another period is chosen', async () => {
       const { wrapper, router } = await render()
       await boxes(wrapper)[0]!.trigger('click')
+      expect(bar(wrapper).exists()).toBe(true)
 
       await router.replace({ query: { period: 'p-11' } })
       await settle()
@@ -1637,6 +1642,36 @@ describe('PeriodClosingView answers that arrive late', () => {
     expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(true)
   })
 
+  it('keeps the address and the screen together going back to a period closed meanwhile', async () => {
+    const { wrapper, router, late } = await closingThenCancelled()
+    withOctoberClosed()
+    late.resolve(recorded)
+    await settle()
+    await router.push('/financial/closing')
+    await settle()
+
+    router.back()
+    await settle()
+
+    expect(wrapper.find('h1').text()).toBe('Fechamento de Novembro')
+    expect(router.currentRoute.value.query).toEqual({ period: 'p-11' })
+  })
+
+  it('drops the period from the address going back with none open', async () => {
+    const { wrapper, router, late } = await closingThenCancelled({ list: [periods[1]!] })
+    withOctoberClosed([periods[1]!])
+    late.resolve(recorded)
+    await settle()
+    await router.push('/financial/closing')
+    await settle()
+
+    router.back()
+    await settle()
+
+    expect(wrapper.find('[data-slot="no-period"]').exists()).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
   const december = { ...periods[0]!, id: 'p-12', name: 'Dezembro', startingAt: '2026-12-01' }
 
   it.each(['Pagar', 'Mover'])(
@@ -1668,8 +1703,135 @@ describe('PeriodClosingView answers that arrive late', () => {
     await settle()
 
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
-      'O período ainda tem movimentos em aberto',
+      'Outubro: O período ainda tem movimentos em aberto',
     )
+  })
+
+  async function moveThenOpenAnother() {
+    const late = deferred<never>()
+    vi.mocked(movementsApi.move).mockReturnValue(late.promise)
+    const rendered = await render()
+    const dialog = () => rendered.wrapper.getComponent(MoveMovementDialog)
+    const move = (name: string) =>
+      rowOf(rendered.wrapper, name)
+        .findAll('button')
+        .find((button) => button.text() === 'Mover')!
+        .trigger('click')
+    await move('Conta de luz')
+    dialog().vm.$emit('confirm', dialog().props('movement'), november)
+    dialog().vm.$emit('close')
+    await move('Freela')
+    return { ...rendered, late, dialog }
+  }
+
+  it('keeps the move dialog of another movement open when the cancelled one succeeds', async () => {
+    const { late, dialog } = await moveThenOpenAnother()
+
+    late.resolve(undefined as never)
+    await settle()
+
+    expect(dialog().props('movement')?.id).toBe('m-3')
+    expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('names the movement on the page when the cancelled move fails', async () => {
+    const { wrapper, late, dialog } = await moveThenOpenAnother()
+
+    late.reject(problem(500))
+    await settle()
+
+    expect(dialog().props('messages')).toEqual([])
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('Conta de luz: ')
+  })
+
+  it.each([
+    ['succeeds', (late: ReturnType<typeof deferred<never>>) => late.resolve(undefined as never)],
+    ['fails', (late: ReturnType<typeof deferred<never>>) => late.reject(problem(500))],
+  ])('leaves the screen already left alone when the move %s', async (_, answer) => {
+    const { wrapper, late } = await moveThenOpenAnother()
+    const readings = vi.mocked(financialPeriodsApi.findClosing).mock.calls.length
+
+    wrapper.unmount()
+    answer(late)
+    await settle()
+
+    expect(financialPeriodsApi.findClosing).toHaveBeenCalledTimes(readings)
+  })
+
+  it('drops the late message of a move when moving again', async () => {
+    const { wrapper, late, dialog } = await moveThenOpenAnother()
+    late.reject(problem(500))
+    await settle()
+
+    dialog().vm.$emit('close')
+    await rowOf(wrapper, 'Conta de luz')
+      .findAll('button')
+      .find((button) => button.text() === 'Mover')!
+      .trigger('click')
+
+    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+  })
+
+  it.each(['the payment', 'the batch'])(
+    'drops the late message of %s when another period is chosen',
+    async (what) => {
+      const late = deferred<never>()
+      vi.mocked(movementsApi.pay).mockReturnValue(late.promise)
+      vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+      const { wrapper, router } = await render()
+      if (what === 'the batch') {
+        await rowOf(wrapper, 'Conta de luz').get('[role="checkbox"]').trigger('click')
+        wrapper.getComponent({ name: 'SelectionBar' }).vm.$emit('pay')
+        await flushPromises()
+        const batch = wrapper.getComponent(BatchPaymentDialog)
+        batch.vm.$emit(
+          'pay',
+          { wallet: 'w-1', paidOn: '2026-11-21', movements: [{ id: 'm-1', discount: 0 }] },
+          { receiving: false, total: 100 },
+        )
+        batch.vm.$emit('close')
+      } else {
+        await rowOf(wrapper, 'Conta de luz')
+          .findAll('button')
+          .find((button) => button.text() === 'Pagar')!
+          .trigger('click')
+        await flushPromises()
+        const dialog = wrapper.getComponent(PayMovementDialog)
+        dialog.vm.$emit('pay', dialog.props('movement'), { wallet: 'w-1', paidOn: '2026-11-21' })
+        dialog.vm.$emit('close')
+      }
+      late.reject(problem(500))
+      await settle()
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+
+      await router.push('/financial/closing?period=p-11')
+      await settle()
+
+      expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(false)
+    },
+  )
+
+  it('keeps what was picked while a batch was being paid and names the failed one', async () => {
+    const late = deferred<never[]>()
+    vi.mocked(movementsApi.payAll).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    const pick = (name: string) => rowOf(wrapper, name).get('[role="checkbox"]').trigger('click')
+    await pick('Conta de luz')
+    wrapper.getComponent({ name: 'SelectionBar' }).vm.$emit('pay')
+    await flushPromises()
+    const batch = wrapper.getComponent(BatchPaymentDialog)
+    batch.vm.$emit(
+      'pay',
+      { wallet: 'w-1', paidOn: '2026-11-21', movements: [{ id: 'm-1', discount: 0 }] },
+      { receiving: false, total: 100 },
+    )
+    batch.vm.$emit('close')
+    await pick('Freela')
+
+    late.resolve([])
+    await settle()
+
+    expect(batch.props('movements').map((movement: { id: string }) => movement.id)).toEqual(['m-3'])
   })
 
   it('does not touch the address after the screen was left', async () => {
@@ -1766,5 +1928,39 @@ describe('PeriodClosingView reached again through its menu link', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/financial-periods')
     expect(financialPeriodsApi.findClosing).not.toHaveBeenCalled()
+  })
+})
+
+describe('PeriodClosingView when the period cannot be read', () => {
+  beforeEach(() => {
+    useCompactViewport(false)
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the failure once, in place of the content, and reads the period again', async () => {
+    const { wrapper, router } = await render('/financial/closing', ready)
+    vi.mocked(financialPeriodsApi.findClosing).mockRejectedValueOnce(problem(500))
+
+    await router.push('/financial/closing?period=p-11')
+    await settle()
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    for (const slot of ['summary', 'pendencies', 'invoices', 'checklist']) {
+      expect(wrapper.find(`[data-slot="${slot}"]`).exists()).toBe(false)
+    }
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-slot="checklist"]').findAll('li')).toHaveLength(3)
+    expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
   })
 })

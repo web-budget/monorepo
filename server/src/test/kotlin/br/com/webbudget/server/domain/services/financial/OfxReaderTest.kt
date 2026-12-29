@@ -259,7 +259,7 @@ class OfxReaderTest {
     }
 
     @Test
-    fun `should refuse an installment that does not fit in an integer and accept the largest one that does`() {
+    fun `should keep an impossible installment as part of the name and accept the largest possible one`() {
 
         fun line(installment: String) = card(
             "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261101<TRNAMT>-1.00<FITID>1<MEMO>Compra Exemplo - Parcela $installment</STMTTRN>"
@@ -267,13 +267,16 @@ class OfxReaderTest {
 
         val transaction = reader.read(line("${Int.MAX_VALUE}/${Int.MAX_VALUE}").toByteArray()).transactions.single()
 
+        assertThat(transaction.name).isEqualTo("Compra Exemplo")
         assertThat(transaction.installment).isEqualTo(Int.MAX_VALUE)
         assertThat(transaction.installments).isEqualTo(Int.MAX_VALUE)
 
-        listOf("1/99999999999", "99999999999/3", "2147483648/3", "1/2147483648").forEach { installment ->
-            assertThatThrownBy { reader.read(line(installment).toByteArray()) }
-                .isInstanceOf(DomainException::class.java)
-                .hasFieldOrPropertyWithValue("error", INVALID_OFX_FILE)
+        listOf("3/2", "0/3", "1/0", "1/99999999999", "99999999999/3", "2147483648/3", "1/2147483648").forEach { installment ->
+            val impossible = reader.read(line(installment).toByteArray()).transactions.single()
+
+            assertThat(impossible.name).isEqualTo("Compra Exemplo - Parcela $installment")
+            assertThat(impossible.installment).isNull()
+            assertThat(impossible.installments).isNull()
         }
     }
 

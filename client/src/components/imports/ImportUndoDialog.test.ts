@@ -9,13 +9,29 @@ const item = {
   id: 'i-1',
   fileName: 'fatura.ofx',
   target: 'CARD',
-  result: { created: 1, linked: 0, recurring: 0, transfers: 0, compartments: 0, ignored: 0 },
+  result: {
+    created: 1,
+    linked: 0,
+    linkedTransfers: 0,
+    recurring: 0,
+    transfers: 0,
+    compartments: 0,
+    ignored: 0,
+  },
 } as ImportView
 
 const walletItem = {
   ...item,
   target: 'WALLET',
-  result: { created: 1, linked: 0, recurring: 0, transfers: 0, compartments: 2, ignored: 0 },
+  result: {
+    created: 1,
+    linked: 0,
+    linkedTransfers: 0,
+    recurring: 0,
+    transfers: 0,
+    compartments: 2,
+    ignored: 0,
+  },
 } as ImportView
 
 function render(target = item) {
@@ -77,6 +93,63 @@ describe('ImportUndoDialog', () => {
     expect(document.body.querySelector('[data-slot="undo-effects"]')!.textContent).not.toContain(
       'cofrinho',
     )
+  })
+
+  function effects() {
+    return Array.from(document.body.querySelectorAll('[data-slot="undo-effects"] li')).map(
+      (effect) => effect.textContent!.trim(),
+    )
+  }
+
+  it('lists only the transfer in a wallet import that made nothing else', async () => {
+    render({
+      ...walletItem,
+      result: { ...walletItem.result, created: 0, transfers: 1, compartments: 0 },
+    } as ImportView)
+    await flushPromises()
+
+    expect(effects()).toEqual(['Devolve 1 transferência criada pela importação.'])
+  })
+
+  it('says nothing about transfers when none was linked', async () => {
+    render({ ...walletItem, result: { ...walletItem.result, linked: 1 } } as ImportView)
+    await flushPromises()
+
+    expect(effects()).not.toContain(
+      'Vínculos com transferências já registradas só são desfeitos; a transferência fica.',
+    )
+  })
+
+  it('counts only the linked entries as payments undone, not the linked transfers', async () => {
+    render({
+      ...walletItem,
+      result: { ...walletItem.result, created: 0, linked: 3, linkedTransfers: 2, compartments: 0 },
+    } as ImportView)
+    await flushPromises()
+
+    expect(effects()).toEqual([
+      'Desfaz o pagamento de 1 lançamento vinculado, que volta para em aberto.',
+      'Vínculos com transferências já registradas só são desfeitos; a transferência fica.',
+    ])
+  })
+
+  it('talks about no payment when only transfers were linked', async () => {
+    render({
+      ...walletItem,
+      result: { ...walletItem.result, created: 0, linked: 2, linkedTransfers: 2, compartments: 0 },
+    } as ImportView)
+    await flushPromises()
+
+    expect(effects()).toEqual([
+      'Vínculos com transferências já registradas só são desfeitos; a transferência fica.',
+    ])
+  })
+
+  it('leaves the list out when the import has nothing to undo', async () => {
+    render({ ...item, result: { ...item.result, created: 0 }, reimbursement: null } as ImportView)
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-slot="undo-effects"]')).toBeNull()
   })
 
   it('is md wide, by the width rule of the action dialogs', async () => {

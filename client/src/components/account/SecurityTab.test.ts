@@ -1,3 +1,6 @@
+import { problem } from '@/test/crud'
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -242,6 +245,21 @@ describe('SecurityTab', () => {
     expect(useTrustedDevicesStore().revoke).toHaveBeenCalledWith('d-2')
     expect(toast.success).toHaveBeenCalledWith('Dispositivo revogado', expect.anything())
     expect(wrapper.find('[data-slot="revoke-panel"]').exists()).toBe(false)
+  })
+
+  it('leaves the failure of a revocation to the general notice once closed', async () => {
+    const wrapper = await render()
+    const late = deferred<void>()
+    vi.mocked(useTrustedDevicesStore().revoke).mockReturnValue(late.promise)
+    await wrapper.findAll('li')[1]!.get('button').trigger('click')
+    await wrapper.get('[data-slot="confirm-revoke"]').trigger('click')
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await settle()
+
+    expect(isHandled(failure)).toBe(false)
   })
 
   it('revokes all the devices after a confirmation that names the current one too', async () => {

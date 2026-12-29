@@ -132,3 +132,42 @@ describe('useImportsStore', () => {
     expect(store.pageRequest.status).toBe('READY')
   })
 })
+
+describe('useImportsStore late writes', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    [
+      'undo',
+      () => importsApi.undo,
+      (store: ReturnType<typeof useImportsStore>) => store.undo('i-1'),
+    ],
+    [
+      'save',
+      () => importsApi.save,
+      (store: ReturnType<typeof useImportsStore>) => store.save('i-1'),
+    ],
+    [
+      'saveReimbursement',
+      () => importsApi.saveReimbursement,
+      (store: ReturnType<typeof useImportsStore>) => store.saveReimbursement('i-1', {} as never),
+    ],
+    [
+      'removeReimbursement',
+      () => importsApi.removeReimbursement,
+      (store: ReturnType<typeof useImportsStore>) => store.removeReimbursement('i-1'),
+    ],
+  ])('keeps the import on the screen after %s of another one', async (_, call, write) => {
+    vi.mocked(importsApi.findById).mockResolvedValue({ id: 'i-2' } as ImportView)
+    vi.mocked(call()).mockResolvedValue({ id: 'i-1' } as ImportView)
+    const store = useImportsStore()
+    await store.findOne('i-2')
+
+    await write(store)
+
+    expect(store.current?.id).toBe('i-2')
+  })
+})

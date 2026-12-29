@@ -21,12 +21,13 @@ const effects = computed(() => {
   const card = target === 'CARD'
   const prefix = `imports.saved.undo.${card ? 'card' : 'wallet'}`
   const extra = card ? result.recurring : result.transfers
+  const paid = result.linked - result.linkedTransfers
   return [
-    t(`${prefix}.created`, result.created),
-    t(`${prefix}.linked`, result.linked),
+    ...(result.created > 0 ? [t(`${prefix}.created`, result.created)] : []),
+    ...(paid > 0 ? [t(`${prefix}.linked`, paid)] : []),
     ...(extra > 0 ? [t(`${prefix}.extra`, extra)] : []),
     ...(result.compartments > 0 ? [t(`${prefix}.compartments`, result.compartments)] : []),
-    ...(card ? [] : [t(`${prefix}.note`)]),
+    ...(result.linkedTransfers > 0 ? [t(`${prefix}.note`)] : []),
   ]
 })
 const reimbursementEffect = computed(() => {
@@ -53,7 +54,11 @@ const reimbursementEffect = computed(() => {
     @close="$emit('close')"
     @confirm="$emit('confirm')"
   >
-    <ul class="text-muted-foreground grid list-disc gap-1 pl-5 text-sm" data-slot="undo-effects">
+    <ul
+      v-if="effects.length > 0 || reimbursementEffect"
+      class="text-muted-foreground grid list-disc gap-1 pl-5 text-sm"
+      data-slot="undo-effects"
+    >
       <li v-for="effect in effects" :key="effect">{{ effect }}</li>
       <li v-if="reimbursementEffect" class="text-foreground" data-slot="reimbursement-effect">
         {{ reimbursementEffect }}

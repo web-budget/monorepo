@@ -516,6 +516,7 @@ describe('BalanceListView', () => {
     it('closes the dialog', async () => {
       const { wrapper } = await render()
       await wrapper.find('button[aria-label="Avisos de Conta digital"]').trigger('click')
+      expect(wrapper.getComponent(WalletWarningsDialog).props('wallet')).not.toBeNull()
 
       wrapper.getComponent(WalletWarningsDialog).vm.$emit('close')
       await flushPromises()
@@ -561,7 +562,7 @@ describe('BalanceListView', () => {
       expect(wrapper.getComponent(WalletWarningsDialog).props('wallet')).toBeNull()
     })
 
-    it('does nothing from the dialog once the wallet is gone', async () => {
+    it('opens a transfer without a wallet from the dialog once the wallet is gone', async () => {
       const { wrapper, router } = await render()
       const dialog = wrapper.getComponent(WalletWarningsDialog)
 

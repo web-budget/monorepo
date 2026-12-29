@@ -79,7 +79,10 @@ class ImportLineRepository(
 
         val pending = pendingCondition()
 
-        val rows = dsl.select(lines.ACTION, DSL.count(), DSL.count().filterWhere(pending))
+        val linkedTransfer = lines.ACTION.eq(ImportAction.LINK.name).and(lines.ID_TARGET_TRANSFER.isNotNull)
+
+        val rows = dsl
+            .select(lines.ACTION, DSL.count(), DSL.count().filterWhere(pending), DSL.count().filterWhere(linkedTransfer))
             .from(lines)
             .where(lines.ID_IMPORT.eq(importId))
             .groupBy(lines.ACTION)
@@ -91,7 +94,8 @@ class ImportLineRepository(
             lines = byAction.values.sum(),
             pending = rows.sumOf { row -> row.value3()!! },
             ignored = byAction[ImportAction.IGNORE] ?: 0,
-            byAction = byAction
+            byAction = byAction,
+            linkedTransfers = rows.sumOf { row -> row.value4()!! }
         )
     }
 

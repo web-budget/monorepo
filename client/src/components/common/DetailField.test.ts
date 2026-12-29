@@ -10,6 +10,18 @@ describe('DetailField', () => {
     expect(wrapper.find('dd').text()).toBe('Main')
   })
 
+  it('never gets narrower than the money it shows', () => {
+    const wrapper = mount(DetailField, { props: { label: 'Valor' } })
+
+    expect(wrapper.classes()).toContain('has-data-[slot=currency]:min-w-min')
+  })
+
+  it('takes a line of its own when wide', () => {
+    const wrapper = mount(DetailField, { props: { label: 'Descrição', wide: true } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['col-span-full', 'basis-full!']))
+  })
+
   it('shows zero as a value', () => {
     expect(
       mount(DetailField, { props: { label: 'Dia', value: 0 } })

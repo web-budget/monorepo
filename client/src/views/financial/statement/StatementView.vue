@@ -31,6 +31,7 @@ import SearchControls from '@/components/listing/SearchControls.vue'
 import OperationBadge from '@/components/statement/OperationBadge.vue'
 import GiveBackDialog from '@/components/transfers/GiveBackDialog.vue'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import ReconcileDialog from '@/components/wallets/ReconcileDialog.vue'
 import { useActiveWallets } from '@/composables/useActiveWallets'
 import { useAdvancedFilters, withoutKeys } from '@/composables/useAdvancedFilters'
@@ -71,7 +72,7 @@ const { pageRequest, pageResponse, loading, filters, summary } = storeToRefs(sto
 
 const activeWallets = useActiveWallets()
 const options = useMovementFilterOptions()
-const giveBack = useGiveBack()
+const giveBack = useGiveBack(reload)
 const summaryErrors = useServerErrors()
 const optionErrors = useServerErrors()
 const actionErrors = useServerErrors()
@@ -87,12 +88,21 @@ const statusOptions = [
 ]
 
 const advancedOpen = ref(false)
+const readingBalances = ref(true)
 
-const ready = optionErrors
-  .run(async () => {
-    await Promise.all([activeWallets.load('ALL'), options.loadPeriods()])
-  })
-  .then(applyDefaultWallet)
+const ready = optionErrors.run(async () => {
+  const balances = activeWallets
+    .load('ALL')
+    .then(applyDefaultWallet)
+    .finally(() => {
+      readingBalances.value = false
+    })
+  const answers = await Promise.allSettled([balances, options.loadPeriods()])
+  const failed = answers.find((answer) => answer.status === 'rejected')
+  if (failed) {
+    throw failed.reason
+  }
+})
 
 function applyDefaultWallet() {
   if (filters.value.wallet !== undefined) {
@@ -145,10 +155,12 @@ const { busy, loadFailed, listState, loadErrors, load, onPageChange, onTableSort
 
 async function rereadWallets() {
   if (outdatedBalances.value) {
+    readingBalances.value = true
     await actionErrors.run(async () => {
       await activeWallets.load('ALL')
       outdatedBalances.value = false
     })
+    readingBalances.value = false
   }
 }
 
@@ -366,6 +378,7 @@ function changeFilter(key: string, value: string) {
 
 const reconciliation = useReconciliation(async () => {
   outdatedBalances.value = true
+  readingBalances.value = true
   await reload()
 })
 </script>
@@ -393,7 +406,7 @@ const reconciliation = useReconciliation(async () => {
         <Button
           type="button"
           variant="outline"
-          :disabled="!wallet?.active || balance === null"
+          :disabled="!wallet?.active || (balance === null && !readingBalances)"
           @click="reconciliation.open(wallet!)"
         >
           <CheckCheck />{{ $t('statement.actions.reconcile') }}
@@ -414,6 +427,9 @@ const reconciliation = useReconciliation(async () => {
           glued
           data-slot="balance"
         >
+          <template v-if="readingBalances" #value>
+            <Skeleton class="inline-block h-5 w-32" data-slot="balance-loading" />
+          </template>
           <template #note>
             <template v-if="hasCompartments && wallet">
               <template v-if="!outdatedBalances">
@@ -486,6 +502,8 @@ const reconciliation = useReconciliation(async () => {
         :messages="[
           ...optionErrors.messages.value,
           ...actionErrors.messages.value,
+          ...reconciliation.lateMessages.value,
+          ...giveBack.lateMessages.value,
           ...(loadFailed ? [] : summaryErrors.messages.value),
         ]"
       />

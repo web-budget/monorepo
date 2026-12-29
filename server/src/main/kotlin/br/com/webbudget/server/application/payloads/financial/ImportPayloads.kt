@@ -64,6 +64,7 @@ data class ImportLineTotalsView(
 data class ImportResultView(
     val created: Int,
     val linked: Int,
+    val linkedTransfers: Int,
     val recurring: Int,
     val transfers: Int,
     val compartments: Int,

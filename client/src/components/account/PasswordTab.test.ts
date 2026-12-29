@@ -1,3 +1,5 @@
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
@@ -225,5 +227,22 @@ describe('PasswordTab', () => {
     expect(button.attributes('disabled')).toBeDefined()
     expect(button.attributes('aria-busy')).toBe('true')
     expect(wrapper.find('svg.animate-spin').exists()).toBe(true)
+  })
+})
+
+describe('PasswordTab after being closed', () => {
+  it('leaves the refusal of the current password to the general notice', async () => {
+    const wrapper = render()
+    const late = deferred<never>()
+    vi.mocked(useAuthStore().changePassword).mockReturnValue(late.promise)
+    await fill(wrapper)
+    await submit(wrapper)
+    const refusal = new ApiError({ error: 'invalid_current_password' }, 400)
+    wrapper.unmount()
+
+    late.reject(refusal)
+    await settle()
+
+    expect(isHandled(refusal)).toBe(false)
   })
 })

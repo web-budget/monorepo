@@ -1,22 +1,26 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useActiveWallets } from '@/composables/useActiveWallets'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useTransfersStore } from '@/stores/transfers'
 import type { TransferView } from '@/types'
 
-export function useGiveBack() {
+export function useGiveBack(reload: () => Promise<unknown> | unknown) {
   const router = useRouter()
   const store = useTransfersStore()
   const { balanceOf } = useActiveWallets()
   const { showSuccess } = useNotification()
-  const { messages, clear, run } = useServerErrors()
+  const errors = useServerErrors()
+  const lateErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(lateErrors)
 
   const target = ref<TransferView | null>(null)
 
   function open(transfer: TransferView) {
-    clear()
+    errors.clear()
+    lateErrors.clear()
     target.value = transfer
   }
 
@@ -26,12 +30,37 @@ export function useGiveBack() {
 
   async function confirm(transfer: TransferView) {
     let createdId = ''
-    if (await run(async () => (createdId = await store.giveBack(transfer.id)))) {
-      close()
+    const isOpen = () => target.value?.id === transfer.id
+    const about = `${transfer.fromWallet.name} → ${transfer.toWallet.name}`
+    const done = await answer(async () => (createdId = await store.giveBack(transfer.id)), {
+      errors,
+      isOpen,
+      about,
+    })
+    if (done) {
+      const confirming = isOpen()
+      if (confirming) {
+        close()
+      }
       showSuccess('transfer.toast.returned', 'transfer.toast.returned-detail')
-      await router.push({ name: 'transfers.detail', params: { id: createdId } })
+      if (!stillMounted()) {
+        return
+      }
+      if (confirming) {
+        await router.push({ name: 'transfers.detail', params: { id: createdId } })
+      } else {
+        await reload()
+      }
     }
   }
 
-  return { messages, target, balanceOf, open, close, confirm }
+  return {
+    messages: errors.messages,
+    lateMessages: lateErrors.messages,
+    target,
+    balanceOf,
+    open,
+    close,
+    confirm,
+  }
 }

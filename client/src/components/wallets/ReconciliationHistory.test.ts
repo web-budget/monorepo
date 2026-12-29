@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import ItemsTableFooter from '@/components/listing/ItemsTableFooter.vue'
@@ -28,8 +28,8 @@ const reconciliations: ReconciliationView[] = [
   },
 ]
 
-function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$props']> = {}) {
-  const { plugins } = createTestPlugins({
+function statementPlugins() {
+  return createTestPlugins({
     routes: [
       {
         path: '/statement/:wallet/:id/detail',
@@ -38,6 +38,12 @@ function render(props: Partial<InstanceType<typeof ReconciliationHistory>['$prop
       },
     ],
   })
+}
+
+function render(
+  props: Partial<InstanceType<typeof ReconciliationHistory>['$props']> = {},
+  plugins = statementPlugins().plugins,
+) {
   return mount(ReconciliationHistory, {
     props: {
       walletId: 'w-1',
@@ -261,11 +267,15 @@ describe('ReconciliationHistory', () => {
     })
 
     it('opens the adjustment once from the link of the card', async () => {
-      const wrapper = render()
+      const { router, plugins } = statementPlugins()
+      const wrapper = render({}, plugins)
+      const push = vi.spyOn(router, 'push')
 
       await wrapper.find('[data-layout="compact"] a').trigger('click')
+      await flushPromises()
 
-      expect(wrapper.find('[data-layout="compact"]').exists()).toBe(true)
+      expect(push).toHaveBeenCalledTimes(1)
+      expect(router.currentRoute.value.path).toBe('/statement/w-1/e-2/detail')
     })
 
     it('picks the selected card and gives it the id to scroll to', () => {

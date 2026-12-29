@@ -8,6 +8,7 @@ import ComboboxField from '@/components/forms/ComboboxField.vue'
 import InputField from '@/components/forms/InputField.vue'
 import MoneyField from '@/components/forms/MoneyField.vue'
 import { useServerErrors } from '@/composables/useServerErrors'
+import { useStillMounted } from '@/composables/useStillMounted'
 import {
   importReimbursementFormSchema,
   MAX_REIMBURSEMENT_NAME,
@@ -27,12 +28,14 @@ const props = defineProps<{
   classifications: ClassificationListView[]
 }>()
 
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; failed: [messages: string[]] }>()
 
 const { n, t } = useI18n()
 
 const store = useImportsStore()
 const errors = useServerErrors()
+const lateErrors = useServerErrors()
+const stillMounted = useStillMounted()
 const form = useForm({ validationSchema: importReimbursementFormSchema })
 
 const editing = ref(false)
@@ -76,26 +79,46 @@ watch(
   { immediate: true },
 )
 
+async function showFailure(error: unknown, about: string) {
+  const isOpen = () => props.open
+  const refusal = reimbursementRefusalOf(error)
+  if (!refusal) {
+    const failure = () => Promise.reject(error)
+    if (isOpen()) {
+      await errors.run(failure)
+      return
+    }
+    await lateErrors.run(failure, about)
+    if (lateErrors.messages.value.length > 0) {
+      emit('failed', lateErrors.messages.value)
+    }
+    return
+  }
+  markHandled(error)
+  const message = t('imports.reimbursement.exceeds', {
+    invoiceAfterSave: n(refusal.invoiceAfterSave, 'currency'),
+  })
+  if (isOpen()) {
+    form.setFieldError('value', message)
+  } else {
+    emit('failed', [`${about}: ${message}`])
+  }
+}
+
 const submit = form.handleSubmit(async (submitted) => {
+  const { id, fileName } = props.item
   errors.clear()
   try {
     await store.saveReimbursement(
-      props.item.id,
+      id,
       toImportReimbursementForm(submitted as ImportReimbursementFormValues),
     )
-    emit('close')
+    if (props.open) {
+      emit('close')
+    }
   } catch (error) {
-    const refusal = reimbursementRefusalOf(error)
-    if (refusal) {
-      markHandled(error)
-      form.setFieldError(
-        'value',
-        t('imports.reimbursement.exceeds', {
-          invoiceAfterSave: n(refusal.invoiceAfterSave, 'currency'),
-        }),
-      )
-    } else {
-      await errors.run(() => Promise.reject(error))
+    if (stillMounted()) {
+      await showFailure(error, fileName)
     }
   }
 })

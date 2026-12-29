@@ -208,6 +208,7 @@ class ImportMapper(
         return ImportResultView(
             created = count(ImportAction.CREATE),
             linked = count(ImportAction.LINK, ImportAction.INVOICE_PAYMENT),
+            linkedTransfers = totals.linkedTransfers,
             recurring = count(ImportAction.LAUNCH_RECURRING, ImportAction.CREATE_RECURRING),
             transfers = count(ImportAction.TRANSFER),
             compartments = count(ImportAction.COMPARTMENT),

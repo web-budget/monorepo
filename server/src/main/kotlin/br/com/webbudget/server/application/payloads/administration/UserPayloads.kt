@@ -54,7 +54,6 @@ data class UserApproveForm(
 )
 
 data class PasswordResetForm(
-    @field:NotNull(message = IS_NULL)
     val temporary: Boolean,
     @field:NotBlank(message = IS_NULL_OR_BLANK)
     @field:MaxUtf8Bytes(max = MAX_REGISTRATION_PASSWORD_BYTES)

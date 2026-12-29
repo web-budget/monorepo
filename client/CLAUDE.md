@@ -183,7 +183,7 @@ O `plugins/apiErrorHandler.ts` mostra o toast de todo `ApiError`, menos o que um
 
 Confirmações saem pelo `useConfirmDialog()` (`confirm`, `confirmRemoval` e `confirmDiscard`), que resolve uma promessa com `true` ou `false`.
 
-**Erro de uma ação feita num diálogo aparece no próprio diálogo**, num `ServerErrorAlert` no topo do corpo (prop `messages`): o diálogo continua aberto, a página não mostra esse erro, não há toast e abrir o diálogo de novo o limpa. Cada diálogo com ação tem o seu próprio `useServerErrors`, separado do da página; um diálogo que carrega dados ao abrir soma o erro da carga ao da ação. Lacuna conhecida: os diálogos do `useConfirmDialog` fecham antes de a ação rodar e mostram o erro na página.
+**Erro de uma ação feita num diálogo aparece no próprio diálogo**, num `ServerErrorAlert` no topo do corpo (prop `messages`): o diálogo continua aberto, a página não mostra esse erro, não há toast e abrir o diálogo de novo o limpa. Cada diálogo com ação tem o seu próprio `useServerErrors`, separado do da página; um diálogo que carrega dados ao abrir soma o erro da carga ao da ação. Lacuna conhecida: os diálogos do `useConfirmDialog` fecham antes de a ação rodar e mostram o erro na página. Se o diálogo já foi fechado ou é de outro registro quando a resposta chega, o erro vai para a página com o nome do registro (`useDialogAnswers`).
 
 **Todo diálogo renderiza o `DialogDescription`**, escondido com `sr-only` quando o design não mostra descrição, para o leitor de tela anunciar o diálogo (sem ele o Reka UI avisa no console).
 

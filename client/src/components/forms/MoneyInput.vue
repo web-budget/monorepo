@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import type { HTMLAttributes } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { cn } from '@/lib/utils'
 import { parseMoneyInput } from '@/utils/money'
 
-const props = defineProps<{ modelValue: number | null; label: string }>()
+const props = defineProps<{
+  modelValue: number | null
+  label: string
+  class?: HTMLAttributes['class']
+}>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 
@@ -25,7 +31,12 @@ function read(event: Event) {
 <template>
   <div
     data-slot="input-group"
-    class="border-input bg-card ml-auto flex h-8 w-36 items-center overflow-hidden rounded-md border text-sm shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-[3px]"
+    :class="
+      cn(
+        'border-input bg-card ml-auto flex h-8 w-36 items-center overflow-hidden rounded-md border text-sm shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-[3px]',
+        props.class,
+      )
+    "
   >
     <span
       aria-hidden="true"

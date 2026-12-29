@@ -3,6 +3,7 @@ package br.com.webbudget.server.domain.services.administration
 import br.com.webbudget.server.domain.entities.administration.Language
 import br.com.webbudget.server.domain.entities.administration.User
 import br.com.webbudget.server.domain.entities.administration.UserStatus
+import br.com.webbudget.server.domain.exceptions.ServerBusyException
 import br.com.webbudget.server.infrastructure.config.security.RegistrationAttemptLimiter
 import br.com.webbudget.server.infrastructure.repository.administration.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -21,7 +22,24 @@ class AccountRegistrationService(
 
     fun register(name: String, email: String, password: String, language: Language, clientIp: String) {
 
-        registrationAttemptLimiter.checkAndRecord(clientIp)
+        registrationAttemptLimiter.reserve(clientIp).use { attempt ->
+
+            var busy = false
+
+            try {
+                createUnlessRegistered(name, email, password, language)
+            } catch (exception: ServerBusyException) {
+                busy = true
+                throw exception
+            } finally {
+                if (!busy) {
+                    attempt.fail()
+                }
+            }
+        }
+    }
+
+    private fun createUnlessRegistered(name: String, email: String, password: String, language: Language) {
 
         if (userRepository.existsByEmail(email)) {
             logger.info { "Registration attempted for an e-mail that is already registered, ignoring it" }

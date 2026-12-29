@@ -57,7 +57,7 @@ const form = useForm({ validationSchema: mailSettingsFormSchema })
 const {
   messages,
   fields,
-  run,
+  write,
   submitting,
   loadingRecord,
   loadFailed,
@@ -126,7 +126,7 @@ const canTest = computed(
 async function toggleEnabled(enabled: boolean) {
   switching.value = true
   try {
-    await run(async () => {
+    await write(async () => {
       await store.updateEnabled(enabled)
       showSuccess(enabled ? 'mail-settings.toast.enabled' : 'mail-settings.toast.disabled')
     })

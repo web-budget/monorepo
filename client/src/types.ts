@@ -390,8 +390,8 @@ export interface FinancialPeriodView {
   reopenable: boolean
   latest: boolean
   undoableImports?: number
-  revenuesGoal: number | null
-  expensesGoal: number | null
+  revenuesGoal?: number | null
+  expensesGoal?: number | null
 }
 
 export interface FinancialPeriodListView {
@@ -646,7 +646,7 @@ export interface WalletEntryView {
   value: number
   previousBalance: number
   resultingBalance: number
-  financialPeriod: { id: string; name: string } | null
+  financialPeriod?: { id: string; name: string }
   reference: WalletEntryReference | null
   wallet?: { id: string; name: string }
   compartment?: WalletEntryCompartment | null
@@ -1481,6 +1481,7 @@ export interface ImportLineTotals {
 export interface ImportResult {
   created: number
   linked: number
+  linkedTransfers: number
   recurring: number
   transfers: number
   compartments: number

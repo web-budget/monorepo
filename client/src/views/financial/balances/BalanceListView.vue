@@ -124,7 +124,13 @@ function viewFromWarnings() {
         </Button>
       </template>
     </PageHeader>
-    <ServerErrorAlert :messages="actionErrors.messages.value" />
+    <ServerErrorAlert
+      :messages="[
+        ...actionErrors.messages.value,
+        ...actions.lateMessages.value,
+        ...reconciliation.lateMessages.value,
+      ]"
+    />
     <ListState
       v-if="listState === 'error' || listState === 'empty'"
       :kind="listState"

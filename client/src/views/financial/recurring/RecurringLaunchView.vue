@@ -23,6 +23,7 @@ import { useCompact } from '@/composables/useCompact'
 import { useListPage } from '@/composables/useListPage'
 import { useNotification } from '@/composables/useNotification'
 import { useOpenPeriods } from '@/composables/useOpenPeriods'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useServerErrors } from '@/composables/useServerErrors'
 import {
   launchValueOf,
@@ -47,6 +48,7 @@ const { pageRequest, pageResponse, loading, filters, typedValues, selection, sel
 const openPeriods = useOpenPeriods()
 const optionErrors = useServerErrors()
 const launchErrors = useServerErrors()
+const { answer, stillMounted } = useDialogAnswers(launchErrors)
 
 const ready = optionErrors.run(openPeriods.load).then(applyDefaultPeriod)
 
@@ -163,13 +165,16 @@ async function launch() {
   const period = selectedPeriod.value!
   let created = 0
   let skipped = ''
-  const succeeded = await launchErrors.run(async () => {
-    const report = await store.launch(period.id)
-    created = report.launched.length
-    skipped = report.skipped
-      .map((item) => `${item.name} (${t(`recurrent-movement.skipped.${item.reason}`)})`)
-      .join(', ')
-  })
+  const succeeded = await answer(
+    async () => {
+      const report = await store.launch(period.id)
+      created = report.launched.length
+      skipped = report.skipped
+        .map((item) => `${item.name} (${t(`recurrent-movement.skipped.${item.reason}`)})`)
+        .join(', ')
+    },
+    { errors: launchErrors },
+  )
   if (!succeeded) {
     return
   }
@@ -186,7 +191,9 @@ async function launch() {
     showWarn(t('recurrent-movement.toast.skipped'), skipped, false)
   }
   store.clearSelection()
-  await router.push({ name: 'movements', query: { period: period.id } })
+  if (stillMounted()) {
+    await router.push({ name: 'movements', query: { period: period.id } })
+  }
 }
 </script>
 

@@ -84,7 +84,6 @@ const entries: WalletEntryView[] = [
     value: 129.9,
     previousBalance: 4900,
     resultingBalance: 5029.9,
-    financialPeriod: null,
     reference: { type: 'MOVEMENT', id: 'm-2' },
   },
   {
@@ -96,7 +95,6 @@ const entries: WalletEntryView[] = [
     value: 0.03,
     previousBalance: 4899.97,
     resultingBalance: 4900,
-    financialPeriod: null,
     reference: null,
   },
   {
@@ -108,7 +106,6 @@ const entries: WalletEntryView[] = [
     value: 3000,
     previousBalance: 7900,
     resultingBalance: 4900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-1', returnTransfer: false, returnable: true },
   },
   {
@@ -120,7 +117,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7600,
     resultingBalance: 7900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-2', returnTransfer: false, returnable: false },
   },
   {
@@ -132,7 +128,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7900,
     resultingBalance: 7600,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-3', returnTransfer: true, returnable: false },
   },
   {
@@ -144,7 +139,6 @@ const entries: WalletEntryView[] = [
     value: 300,
     previousBalance: 7600,
     resultingBalance: 7900,
-    financialPeriod: null,
     reference: { type: 'TRANSFER', id: 't-4', returnTransfer: true, returnable: false },
   },
 ]
@@ -158,7 +152,6 @@ const reconciledEntry: WalletEntryView = {
   value: 12.4,
   previousBalance: 100,
   resultingBalance: 87.6,
-  financialPeriod: null,
   reference: { type: 'RECONCILIATION', id: 'r-1' },
 }
 
@@ -1413,6 +1406,87 @@ describe('StatementView', () => {
       await flushPromises()
 
       expect(wrapper.find('[data-slot="balance"]').text()).toMatch(/R\$\s4\.794,05/)
+    })
+
+    it('shows the skeleton, not a dash, while the balance is read again', async () => {
+      vi.mocked(reconciliationsApi.reconcile).mockResolvedValue({
+        reconciliation: { difference: 12.4 },
+      } as never)
+      const { wrapper } = await render('/statement?wallet=w-1')
+      await buttonWithText(wrapper, 'Conciliar').trigger('click')
+      await flushPromises()
+      const dialog = wrapper.getComponent(ReconcileDialog)
+      vi.mocked(walletBalancesApi.findAll).mockReturnValue(new Promise(() => {}))
+
+      dialog.vm.$emit('reconcile', dialog.props('wallet'), {
+        informedBalance: 4794.05,
+        shownBalance: 4781.65,
+        reason: 'x',
+      })
+      await flushPromises()
+
+      const balance = wrapper.find('[data-slot="balance"]')
+      expect(balance.find('[data-slot="balance-loading"]').exists()).toBe(true)
+      expect(balance.find('[data-slot="summary-value"]').text()).toBe('')
+      expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeUndefined()
+    })
+
+    it('shows the skeleton while the wallets are being read for the first time', async () => {
+      serve()
+      vi.mocked(walletBalancesApi.findAll).mockReturnValue(new Promise(() => {}))
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        undefined,
+        extraRoutes,
+      )
+
+      expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(true)
+    })
+
+    it('shows the balance as soon as the wallets are read, whatever the periods do', async () => {
+      serve()
+      vi.mocked(financialPeriodsApi.findAll).mockReturnValue(new Promise(() => {}))
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement?wallet=w-1',
+        extraRoutes,
+      )
+
+      expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(false)
+    })
+
+    it.each([
+      ['are slow', () => new Promise<never>(() => {})],
+      ['fail before the wallets answer', () => Promise.reject(problem(500))],
+    ])('shows the default wallet balance when the periods %s', async (_, periods) => {
+      serve()
+      const wallets = vi.mocked(walletBalancesApi.findAll).getMockImplementation()!
+      const late = deferred<void>()
+      vi.mocked(walletBalancesApi.findAll).mockImplementation((query) =>
+        late.promise.then(() => wallets(query)),
+      )
+      vi.mocked(financialPeriodsApi.findAll).mockImplementation(periods)
+      const { wrapper } = await mountView(
+        StatementView,
+        'statement',
+        {},
+        {},
+        '/statement',
+        extraRoutes,
+      )
+
+      late.resolve()
+      await flushPromises()
+
+      expect(wrapper.find('[data-slot="balance-loading"]').exists()).toBe(false)
+      expect(wrapper.find('[data-slot="balance"]').text()).toContain('R$')
+      expect(buttonWithText(wrapper, 'Conciliar').attributes('disabled')).toBeUndefined()
     })
 
     it('keeps the dialog open and shows the error when the reconciliation fails', async () => {

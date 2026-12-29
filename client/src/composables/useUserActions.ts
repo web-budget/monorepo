@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useDialogAnswers } from '@/composables/useDialogAnswers'
 import { useNotification } from '@/composables/useNotification'
 import { useServerErrors } from '@/composables/useServerErrors'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
@@ -11,19 +12,27 @@ export function useUserActions(onChanged: () => Promise<void> | void) {
   const store = useUsersAdminStore()
   const { confirm } = useConfirmDialog()
   const { showSuccess } = useNotification()
-  const { messages, run } = useServerErrors()
+  const pageErrors = useServerErrors()
+  const { answer, stillMounted } = useDialogAnswers(pageErrors)
   const approveErrors = useServerErrors()
 
   const approveTarget = ref<UserView | null>(null)
 
   async function apply(action: () => Promise<void>, toast: string, user: UserView) {
-    if (await run(action)) {
+    if (await answer(action, { errors: pageErrors })) {
       showSuccess(`users.toast.${toast}`, `users.toast.${toast}-detail`, true, { name: user.name })
+      await changed()
+    }
+  }
+
+  async function changed() {
+    if (stillMounted()) {
       await onChanged()
     }
   }
 
   function openApprove(user: UserView) {
+    pageErrors.clear()
     approveErrors.clear()
     approveTarget.value = user
     if (store.roles.length === 0) {
@@ -36,10 +45,14 @@ export function useUserActions(onChanged: () => Promise<void> | void) {
   }
 
   async function approve(user: UserView, roles: string[]) {
-    if (await approveErrors.run(() => store.approve(user, roles))) {
-      closeApprove()
+    const isOpen = () => approveTarget.value?.id === user.id
+    const request = { errors: approveErrors, isOpen, about: user.name }
+    if (await answer(() => store.approve(user, roles), request)) {
+      if (isOpen()) {
+        closeApprove()
+      }
       showSuccess('users.toast.approved', 'users.toast.approved-detail', true, { name: user.name })
-      await onChanged()
+      await changed()
     }
   }
 
@@ -79,7 +92,7 @@ export function useUserActions(onChanged: () => Promise<void> | void) {
   }
 
   return {
-    messages,
+    messages: pageErrors.messages,
     approveMessages: approveErrors.messages,
     approveTarget,
     openApprove,

@@ -230,7 +230,7 @@ class ImportSuggesterDuplicateTest : BaseImportSuggesterTest() {
                     val sameCardLine = import.isCard &&
                         before.postedOn == line.postedOn &&
                         before.value.compareTo(line.value) == 0 &&
-                        ImportNameMemory.normalize(before.name) == ImportNameMemory.normalize(transactions[index].name)
+                        ImportNameMemory.normalize(before.name) == ImportNameMemory.normalize(transactions[index].derivedName)
                     sameIdentity || sameCardLine
                 }
             }

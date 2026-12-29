@@ -1,3 +1,6 @@
+import { toast } from 'vue-sonner'
+import { isHandled } from '@/utils/handledErrors'
+import { deferred } from '@/test/deferred'
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
@@ -6,6 +9,9 @@ import type { ImportCandidateView, ImportLineQuery, ImportLineView, ImportView }
 import ImportDetailScreen from '@/views/financial/imports/ImportDetailView.vue'
 
 vi.mock('@/api/imports')
+vi.mock('vue-sonner', () => ({
+  toast: { success: vi.fn<() => void>(), warning: vi.fn<() => void>(), error: vi.fn<() => void>() },
+}))
 
 const period = { id: 'p-11', name: 'Novembro de 2026', status: 'OPEN', expired: false }
 const visa = { id: 'c-1', name: 'Visa Platinum', lastFourDigits: '4821' }
@@ -22,7 +28,15 @@ function entry(overrides: Partial<ImportView> = {}): ImportView {
     createdOn: '2026-11-26T09:02:00',
     savedOn: '2026-11-26T10:12:00',
     totals: { lines: 5, pending: 0, ignored: 1, byAction: {} },
-    result: { created: 2, linked: 1, recurring: 1, transfers: 0, compartments: 0, ignored: 1 },
+    result: {
+      created: 2,
+      linked: 1,
+      linkedTransfers: 0,
+      recurring: 1,
+      transfers: 0,
+      compartments: 0,
+      ignored: 1,
+    },
     warnings: { unlinkedRecurring: [], afterSave: 0, ignoredCredits: 0 },
     undoBlockers: [],
     ...overrides,
@@ -347,7 +361,15 @@ describe('ImportSavedView', () => {
         target: 'WALLET',
         card: undefined,
         wallet: checking,
-        result: { created: 2, linked: 4, recurring: 0, transfers: 1, compartments: 0, ignored: 2 },
+        result: {
+          created: 2,
+          linked: 4,
+          linkedTransfers: 0,
+          recurring: 0,
+          transfers: 1,
+          compartments: 0,
+          ignored: 2,
+        },
       }),
       walletLines,
       '/imports?status=ALL',
@@ -388,7 +410,15 @@ describe('ImportSavedView', () => {
         target: 'WALLET',
         card: undefined,
         wallet: checking,
-        result: { created: 2, linked: 4, recurring: 0, transfers: 1, compartments: 0, ignored: 2 },
+        result: {
+          created: 2,
+          linked: 4,
+          linkedTransfers: 0,
+          recurring: 0,
+          transfers: 1,
+          compartments: 0,
+          ignored: 2,
+        },
       }),
       walletLines,
     )
@@ -470,6 +500,7 @@ describe('ImportSavedView', () => {
           result: {
             created: 1,
             linked: 1,
+            linkedTransfers: 0,
             recurring: 0,
             transfers: 0,
             compartments: 0,
@@ -493,7 +524,8 @@ describe('ImportSavedView', () => {
           wallet: checking,
           result: {
             created: 2,
-            linked: 1,
+            linked: 2,
+            linkedTransfers: 1,
             recurring: 0,
             transfers: 1,
             compartments: 0,
@@ -521,6 +553,7 @@ describe('ImportSavedView', () => {
           result: {
             created: 2,
             linked: 1,
+            linkedTransfers: 0,
             recurring: 0,
             transfers: 0,
             compartments: 0,
@@ -637,6 +670,9 @@ describe('ImportSavedView', () => {
       { reason: 'created-movement-changed', position: 7, name: 'Padaria' },
       { reason: 'linked-period-not-open', position: 8, name: 'Aluguel' },
       { reason: 'created-transfer-changed', position: 9, name: 'Fundo' },
+      { reason: 'created-transfer-wallet-inactive', position: 11, name: 'Poupança' },
+      { reason: 'linked-purchase-registration-inactive', position: 12, name: 'Mercado' },
+      { reason: 'created-period-not-open', position: 13, name: 'Farmácia' },
       { reason: 'something-new', position: 10, name: 'Outro' },
     ]
 
@@ -655,6 +691,9 @@ describe('ImportSavedView', () => {
         'O movimento criado por “Padaria” (linha 7) foi alterado depois de salvo.',
         'O período do lançamento vinculado a “Aluguel” (linha 8) não está aberto.',
         'A transferência criada por “Fundo” (linha 9) foi alterada depois de salva.',
+        'A carteira da transferência “Poupança” (linha 11) está inativa.',
+        '“Mercado” (linha 12) usa uma classificação ou um centro de custo inativo.',
+        'O período do movimento criado por “Farmácia” (linha 13) não está aberto.',
         'Algo mudou depois do salvamento.',
       ])
       expect(wrapper.find('[data-slot="undo-blocked"]').text()).toContain('Desfazer está bloqueado')
@@ -698,7 +737,15 @@ describe('ImportSavedView', () => {
         target: 'WALLET',
         card: undefined,
         wallet: { ...checking, compartmentCount: 2 },
-        result: { created: 0, linked: 0, recurring: 0, transfers: 0, compartments: 3, ignored: 0 },
+        result: {
+          created: 0,
+          linked: 0,
+          linkedTransfers: 0,
+          recurring: 0,
+          transfers: 0,
+          compartments: 3,
+          ignored: 0,
+        },
         ...overrides,
       })
 
@@ -745,6 +792,7 @@ describe('ImportSavedView', () => {
           result: {
             created: 0,
             linked: 0,
+            linkedTransfers: 0,
             recurring: 0,
             transfers: 0,
             compartments: 0,
@@ -939,5 +987,62 @@ describe('ImportSavedView reimbursement', () => {
     expect(dialogText().replace(/\s/g, ' ')).toContain(
       'Exclui o reembolso “Reembolso da fatura Visa, novembro”, de R$ 1.386,40.',
     )
+  })
+})
+
+describe('ImportSavedView undoing answered late', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function undoing() {
+    const { wrapper } = await render()
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.undo).mockReturnValue(late.promise)
+    await buttonWithText(wrapper, 'Desfazer importação').trigger('click')
+    await flushPromises()
+    dialogButton('Desfazer').click()
+    await flushPromises()
+    return { wrapper, late }
+  }
+
+  it('leaves the failure to the general notice and reads nothing after being left', async () => {
+    const { wrapper, late } = await undoing()
+    const reads = vi.mocked(importsApi.findById).mock.calls.length
+    const failure = problem(500)
+    wrapper.unmount()
+
+    late.reject(failure)
+    await flushPromises()
+
+    expect(isHandled(failure)).toBe(false)
+    expect(importsApi.findById).toHaveBeenCalledTimes(reads)
+  })
+
+  it.each(['left', 'cancelled'])('still tells about the undoing after it was %s', async (how) => {
+    const { wrapper, late } = await undoing()
+    if (how === 'left') {
+      wrapper.unmount()
+    } else {
+      dialogButton('Cancelar').click()
+      await flushPromises()
+    }
+
+    late.resolve(entry({ status: 'UNDONE' }))
+    await flushPromises()
+
+    expect(toast.success).toHaveBeenCalledOnce()
+  })
+
+  it('names the file on the screen when the dialog was cancelled', async () => {
+    const { wrapper, late } = await undoing()
+    dialogButton('Cancelar').click()
+    await flushPromises()
+
+    late.reject(problem(500))
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain('fatura-visa-novembro.ofx')
   })
 })

@@ -33,6 +33,12 @@ const store = useUsersAdminStore()
 const { pageRequest, pageResponse, loading } = storeToRefs(store)
 
 const passwordTarget = ref<UserView | null>(null)
+const passwordFailures = ref<string[]>([])
+
+function openPasswordReset(user: UserView) {
+  passwordFailures.value = []
+  passwordTarget.value = user
+}
 
 const {
   messages,
@@ -137,7 +143,7 @@ onMounted(() => store.findRoles().catch(() => undefined))
           </Button>
         </AlertDescription>
       </Alert>
-      <ServerErrorAlert :messages="[...messages, ...actionMessages]" />
+      <ServerErrorAlert :messages="[...messages, ...actionMessages, ...passwordFailures]" />
       <ListState
         v-if="nobodyIsWaiting"
         kind="empty"
@@ -222,13 +228,17 @@ onMounted(() => store.findRoles().catch(() => undefined))
             @approve="openApprove(item)"
             @block="block(item)"
             @unblock="unblock(item)"
-            @reset-password="passwordTarget = item"
+            @reset-password="openPasswordReset(item)"
             @reset-totp="resetTotp(item)"
             @remove="remove(item)"
           />
         </template>
       </ItemsTable>
-      <ResetPasswordDialog :user="passwordTarget" @close="passwordTarget = null" />
+      <ResetPasswordDialog
+        :user="passwordTarget"
+        @close="passwordTarget = null"
+        @failed="passwordFailures = $event"
+      />
       <ApproveUserDialog
         :user="approveTarget"
         :roles="store.roles"

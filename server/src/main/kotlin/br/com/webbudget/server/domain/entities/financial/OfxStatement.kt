@@ -27,6 +27,7 @@ data class OfxTransaction(
     val fitId: String,
     val memo: String,
     val name: String,
+    val derivedName: String,
     val installment: Int?,
     val installments: Int?,
     val kind: OfxTransactionKind

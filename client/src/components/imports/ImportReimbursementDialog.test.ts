@@ -1,3 +1,5 @@
+import { deferred } from '@/test/deferred'
+import { isHandled } from '@/utils/handledErrors'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importsApi } from '@/api/imports'
@@ -169,6 +171,10 @@ describe('ImportReimbursementDialog', () => {
     await submit()
 
     expect(importsApi.saveReimbursement).not.toHaveBeenCalled()
+    const value = input('value').closest('[data-slot="form-item"]')!
+    expect(value.querySelector('[data-slot="form-message"]')!.textContent).toContain(
+      'O valor mínimo é 0',
+    )
   })
 
   it('saves the reimbursement and closes', async () => {
@@ -227,6 +233,7 @@ describe('ImportReimbursementDialog', () => {
 
     await type('value', '12000')
     await submit()
+    expect(document.body.querySelector('[data-slot="server-error"]')).not.toBeNull()
     await wrapper.setProps({ open: false })
     await wrapper.setProps({ open: true })
     await flushPromises()
@@ -240,5 +247,69 @@ describe('ImportReimbursementDialog', () => {
     button('Cancelar').dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+})
+
+describe('ImportReimbursementDialog answered late', () => {
+  const refusal = () =>
+    problem(422, {
+      error: 'import-reimbursement-exceeds-invoice',
+      parameters: { value: 5200, invoiceAfterSave: 1204.15 },
+    } as never)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function saving() {
+    const late = deferred<ImportView>()
+    vi.mocked(importsApi.saveReimbursement).mockReturnValue(late.promise)
+    const wrapper = await render(item({ fileName: 'fatura-exemplo.ofx' }))
+    await type('value', '12000')
+    pickComboboxValue(wrapper, 'costCenter', 'cc-2')
+    await flushPromises()
+    await submit()
+    return { wrapper, late }
+  }
+
+  it.each([
+    ['failure', () => problem(500), 'Tente novamente'],
+    ['refusal', refusal, '1.204,15'],
+  ])('hands the page the %s after the cancel', async (_, failure, expected) => {
+    const { wrapper, late } = await saving()
+    await wrapper.setProps({ open: false })
+
+    late.reject(failure())
+    await flushPromises()
+
+    const message = wrapper.emitted<[string[]]>('failed')![0]![0][0]!.replace(/\s/g, ' ')
+    expect(message).toContain('fatura-exemplo.ofx: ')
+    expect(message).toContain(expected)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  it.each([
+    ['failure', () => problem(500)],
+    ['refusal', refusal],
+  ])('leaves the %s to the general notice after the screen was left', async (_, failure) => {
+    const { wrapper, late } = await saving()
+    const error = failure()
+    wrapper.unmount()
+
+    late.reject(error)
+    await flushPromises()
+
+    expect(isHandled(error)).toBe(false)
+  })
+
+  it('does not close again what was cancelled when the saving answers', async () => {
+    const { wrapper, late } = await saving()
+    await wrapper.setProps({ open: false })
+
+    late.resolve(saved)
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
   })
 })

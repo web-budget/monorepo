@@ -19,10 +19,26 @@ describe('DetailSection', () => {
 
   it('takes the column layout of the fields', () => {
     const wrapper = mount(DetailSection, {
-      props: { title: 'Dados do banco', columns: 'md:grid-cols-3' },
+      props: { title: 'Dados do banco', columns: 'md:grid-cols-1' },
     })
 
-    expect(wrapper.find('dl').classes()).toContain('md:grid-cols-3')
+    expect(wrapper.find('dl').classes()).toContain('md:grid-cols-1')
     expect(wrapper.find('dl').classes()).not.toContain('md:grid-cols-2')
+  })
+
+  it('lays three columns out as thirds that move to the next line when one needs more', () => {
+    const wrapper = mount(DetailSection, {
+      props: { title: 'Pagamento', columns: 'grid-cols-2 md:grid-cols-3' },
+    })
+
+    expect(wrapper.find('dl').classes()).toEqual(
+      expect.arrayContaining([
+        'grid-cols-2',
+        'md:flex',
+        'md:flex-wrap',
+        'md:*:basis-[calc((100%-3rem)/3)]',
+      ]),
+    )
+    expect(wrapper.find('dl').classes()).not.toContain('md:grid-cols-3')
   })
 })

@@ -1,9 +1,11 @@
+import { isHandled } from '@/utils/handledErrors'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { walletsApi } from '@/api/wallets'
 import { Select } from '@/components/ui/select'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { deferred } from '@/test/deferred'
 import {
   buttonWithText,
   chooseRowAction,
@@ -834,5 +836,96 @@ describe('WalletListView rereading the page after a removal', () => {
 
     expect(listing().map(([query]) => query.page)).toEqual([1, 0])
     expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('stays on the page with the error when reading it again fails', async () => {
+    serve(wallets.slice(0, 1), 51)
+    const { wrapper, router } = await mountView(
+      WalletListView_,
+      'wallets',
+      {},
+      {},
+      '/wallets?page=3',
+    )
+    await settle()
+    vi.mocked(walletsApi.findAll).mockClear()
+    vi.mocked(walletsApi.findAll).mockRejectedValue(problem(503, {}))
+
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await settle()
+
+    expect(listing().map(([query]) => query.page)).toEqual([1])
+    expect(router.currentRoute.value.query).toEqual({ page: '2' })
+    expect(stateOf(wrapper)).toBe('error')
+    expect(buttonWithText(wrapper, 'Tentar de novo').exists()).toBe(true)
+  })
+
+  it('leaves alone the page chosen while the removal was under way', async () => {
+    const removal = deferred<void>()
+    const chosen = deferred<ReturnType<typeof pageOf<WalletListView>>>()
+    vi.mocked(walletsApi.remove).mockReturnValue(removal.promise)
+    const { router } = await removeFirstRow('/wallets?page=2', wallets.slice(0, 1))
+    vi.mocked(walletsApi.findAll).mockReturnValueOnce(chosen.promise)
+
+    await router.push('/wallets?page=3')
+    removal.resolve()
+    await settle()
+    chosen.resolve(pageOf(wallets, 51))
+    await settle()
+
+    expect(listing().map(([query]) => query.page)).toEqual([2, 2])
+    expect(router.currentRoute.value.query).toEqual({ page: '3' })
+  })
+
+  it('leaves alone the page chosen while the list was being read again', async () => {
+    const reread = deferred<ReturnType<typeof pageOf<WalletListView>>>()
+    serve(wallets, 51)
+    const { wrapper, router } = await mountView(
+      WalletListView_,
+      'wallets',
+      {},
+      {},
+      '/wallets?page=2',
+    )
+    await settle()
+    vi.mocked(walletsApi.findAll).mockClear()
+    vi.mocked(walletsApi.findAll).mockReturnValueOnce(reread.promise)
+    vi.mocked(walletsApi.findAll).mockResolvedValueOnce(pageOf([], 25))
+
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await settle()
+    await router.push('/wallets?page=3')
+    await settle()
+    reread.resolve(pageOf(wallets, 51))
+    await settle()
+
+    expect(listing().map(([query]) => query.page)).toEqual([1, 2])
+    expect(router.currentRoute.value.query).toEqual({ page: '3' })
+  })
+})
+
+describe('WalletListView after being left', () => {
+  it.each(['succeeds', 'fails'])('reads nothing when the removal %s late', async (outcome) => {
+    const late = deferred<void>()
+    vi.mocked(walletsApi.remove).mockReturnValue(late.promise)
+    const { wrapper } = await render()
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await flushPromises()
+    const reads = listing().length
+    const failure = problem(500)
+    wrapper.unmount()
+
+    if (outcome === 'succeeds') {
+      late.resolve()
+    } else {
+      late.reject(failure)
+    }
+    await flushPromises()
+
+    expect(listing()).toHaveLength(reads)
+    expect(isHandled(failure)).toBe(false)
   })
 })

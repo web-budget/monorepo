@@ -12,6 +12,10 @@ describe('CurrencyDisplay', () => {
     expect(render({ value: 1234.5 }).text()).toMatch(/^R\$\s*1\.234,50$/)
   })
 
+  it('never breaks the value across lines', () => {
+    expect(render({ value: 98765432.1 }).classes()).toContain('whitespace-nowrap')
+  })
+
   it('formats zero', () => {
     expect(render({ value: 0 }).text()).toMatch(/^R\$\s*0,00$/)
   })

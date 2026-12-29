@@ -7,14 +7,14 @@ import java.time.LocalDate
 
 internal object CardSuggestionRules : ImportSuggestionRules() {
 
-    fun suggest(line: ImportLine, key: String, pair: Pair<String, LocalDate>?, state: ImportSuggestionState): Boolean =
+    fun suggest(line: ImportLine, establishment: Establishment, pair: Pair<String, LocalDate>?, state: ImportSuggestionState): Boolean =
         ignoreCardLine(line, pair) ||
-            linkRecurringLaunch(line, key, state) ||
-            linkByMemory(line, key, state) ||
-            linkCardEstimate(line, key, state) ||
-            linkEstimateByMemory(line, key, state) ||
-            launchRecurring(line, key, state) ||
-            createRecurring(line, key, state)
+            linkRecurringLaunch(line, establishment, state) ||
+            linkByMemory(line, establishment, state) ||
+            linkCardEstimate(line, establishment, state) ||
+            linkEstimateByMemory(line, establishment, state) ||
+            launchRecurring(line, establishment, state) ||
+            createRecurring(line, establishment, state)
 
     private fun ignoreCardLine(line: ImportLine, pair: Pair<String, LocalDate>?): Boolean {
 
@@ -32,7 +32,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
         return true
     }
 
-    private fun linkRecurringLaunch(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun linkRecurringLaunch(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
         val card = state.import.card!!
 
@@ -41,7 +41,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
                 movement.recurringCardId == card.id &&
                 sameValue(movement, line) &&
                 sameInstallment(movement, line) &&
-                (line.installment != null || sameName(movement, key, state))
+                (line.installment != null || sameName(movement, establishment, state))
         } ?: return false
 
         link(line, candidate, state)
@@ -49,7 +49,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
         return true
     }
 
-    private fun linkCardEstimate(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun linkCardEstimate(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
         val card = state.import.card!!
 
@@ -58,7 +58,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
                 movement.estimated &&
                 movement.recurringCardId == card.id &&
                 sameInstallment(movement, line) &&
-                sameName(movement, key, state)
+                sameName(movement, establishment, state)
         } ?: return false
 
         link(line, candidate, state)
@@ -66,7 +66,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
         return true
     }
 
-    private fun launchRecurring(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun launchRecurring(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
         val candidate = state.context.recurringMovements.firstOrNull { recurring ->
             state.isFree(recurring) &&
@@ -74,7 +74,7 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
                 if (line.installment != null) {
                     recurring.installments == line.installments && recurring.installment == line.installment
                 } else {
-                    recurring.installments == null && sameName(recurring, key, state)
+                    recurring.installments == null && sameName(recurring, establishment, state)
                 }
         } ?: return false
 
@@ -85,14 +85,14 @@ internal object CardSuggestionRules : ImportSuggestionRules() {
         return true
     }
 
-    private fun createRecurring(line: ImportLine, key: String, state: ImportSuggestionState): Boolean {
+    private fun createRecurring(line: ImportLine, establishment: Establishment, state: ImportSuggestionState): Boolean {
 
         if (line.installment == null) {
             return false
         }
 
         line.action = ImportAction.CREATE_RECURRING
-        state.applyMemory(line, state.context.memories[key])
+        state.applyMemory(line, establishment.memory)
 
         return true
     }

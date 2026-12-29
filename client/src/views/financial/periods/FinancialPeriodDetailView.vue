@@ -92,6 +92,8 @@ onMounted(loadExtras)
     :messages="[
       ...messages,
       ...reloadErrors.messages.value,
+      ...deletion.lateMessages.value,
+      ...reopening.lateMessages.value,
       ...(financialPeriod ? extraMessages : []),
     ]"
     readonly
@@ -156,10 +158,10 @@ onMounted(loadExtras)
           <DateTimeDisplay fix-time :value="financialPeriod.endingAt" />
         </DetailField>
         <DetailField :label="$t('financial-period.form.revenues-goal')" mono>
-          <CurrencyDisplay :value="financialPeriod.revenuesGoal" zero-if-null />
+          <CurrencyDisplay :value="financialPeriod.revenuesGoal ?? null" zero-if-null />
         </DetailField>
         <DetailField :label="$t('financial-period.form.expenses-goal')" mono>
-          <CurrencyDisplay :value="financialPeriod.expensesGoal" zero-if-null />
+          <CurrencyDisplay :value="financialPeriod.expensesGoal ?? null" zero-if-null />
         </DetailField>
       </DetailSection>
       <DetailSection
@@ -225,6 +227,7 @@ onMounted(loadExtras)
     :undoable-imports="financialPeriod?.undoableImports ?? 0"
     :loading="deletion.loading.value"
     :messages="deletion.messages.value"
+    :refused="deletion.refused.value"
     @close="deletion.close()"
     @confirm="deletion.confirm()"
     @view-movements="viewMovements()"

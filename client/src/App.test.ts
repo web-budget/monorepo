@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { toast } from 'vue-sonner'
 import App from '@/App.vue'
 import { useAccountDialog } from '@/composables/useAccountDialog'
 import * as inactivity from '@/composables/useInactivityLogout'
@@ -36,6 +37,7 @@ function accountDialog() {
 describe('App', () => {
   afterEach(() => {
     useAccountDialog().close()
+    vi.restoreAllMocks()
     sessionStorage.clear()
     vi.clearAllMocks()
   })
@@ -48,7 +50,24 @@ describe('App', () => {
     const wrapper = mount(App, { global: { plugins } })
 
     expect(wrapper.text()).toContain('root')
-    expect(wrapper.find('section[aria-label^="Notifications"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label^="Avisos"]').exists()).toBe(true)
+  })
+
+  it('writes the description of a toast in the text colour of the theme', async () => {
+    const { router, plugins } = createTestPlugins()
+    await router.push('/')
+    await router.isReady()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins } })
+
+    toast('Carteira salva', { description: 'Conta corrente atualizada' })
+
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[data-description]')?.classList).toContain(
+        'text-popover-foreground!',
+      ),
+    )
+    toast.dismiss()
+    wrapper.unmount()
   })
 
   it('covers the page with the loading state while the session is being restored', async () => {
@@ -120,6 +139,20 @@ describe('App', () => {
 
     expect(useAccountDialog().open.value).toBe(false)
     expect(sessionStorage.getItem('webbudget.account-reload')).toBe('')
+  })
+
+  it('opens the account dialog when the browser blocks the storage', async () => {
+    for (const operation of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(Storage.prototype, operation).mockImplementation(() => {
+        throw new DOMException('The operation is insecure.', 'SecurityError')
+      })
+    }
+    await mountSignedIn()
+
+    useAccountDialog().show('profile')
+
+    await vi.waitFor(() => expect(accountDialog()).not.toBeNull())
+    expect(showError).not.toHaveBeenCalled()
   })
 
   it('closes the account dialog when the session ends, even before it has loaded', async () => {

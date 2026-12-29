@@ -126,6 +126,7 @@ abstract class BaseImportSuggesterTest {
         fitId = fitId,
         memo = memo,
         name = memo,
+        derivedName = memo,
         installment = installment,
         installments = installments,
         kind = kind
