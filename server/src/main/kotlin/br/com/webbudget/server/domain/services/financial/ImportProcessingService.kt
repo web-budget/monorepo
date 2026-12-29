@@ -93,8 +93,10 @@ class ImportProcessingService(
 
     private fun loadContext(import: Import, statement: OfxStatement): ImportSuggestionContext {
 
-        val names = statement.transactions.map { ImportNameMemory.normalize(it.name) }.toSet()
-        val memories = importNameMemoryRepository.findByNames(import.target, names)
+        val memories = importNameMemoryRepository.findByNames(
+            import.target,
+            statement.transactions.map { ImportNameMemory.normalize(it.derivedName) }.toSet()
+        )
         val importedBefore = importLineRepository.findImportedBefore(import, statement.transactions).map { before ->
             ImportedLine(
                 fitId = before.fitId,

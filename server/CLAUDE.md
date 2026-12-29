@@ -132,7 +132,7 @@ Os repositórios são classes `@Repository` com o `DSLContext`, em `infrastructu
 
 - **Efeito atômico com a gravação** é um `@EventListener` síncrono, na mesma transação: criar um período publica `FinancialPeriodCreated`, e uma falha num listener desfaz o período inteiro.
 - **Efeito que só sai depois do commit** é um `@TransactionalEventListener(AFTER_COMMIT)` com `@Async`. O que ele grava roda em transação nova (`REQUIRES_NEW`, como o `ImportProcessingService`), e uma falha é registrada em vez de deixar o registro num estado intermediário. No perfil `test` o `@Async` não vale, e o listener roda síncrono.
-- **O agendador** (`DueDateNoticeScheduler`, `web-budget.scheduling.enabled`) só chama o serviço com a data de hoje no fuso de `web-budget.mail.time-zone`; os testes chamam o serviço. Ele, a sessão e os limitadores são de uma instância só.
+- **O agendador** (`DueDateNoticeScheduler`, `web-budget.scheduling.enabled`) só chama o serviço com a data de hoje no fuso de `web-budget.mail.time-zone`; os testes chamam o serviço. Ele, a sessão, os limitadores e a retomada das importações (na subida, uma importação em processamento vira falha) são de uma instância só.
 
 ## Financeiro: regras transversais
 
