@@ -106,6 +106,8 @@ const options = computed<ChartOptions<'bar'>>(() => ({
       sans: colors.value.sans,
     },
     tooltip: {
+      titleFont: { family: colors.value.sans },
+      bodyFont: { family: colors.value.sans },
       callbacks: {
         title: (items: TooltipItem<'bar'>[]) => {
           const year = props.years[items[0]!.dataIndex]!

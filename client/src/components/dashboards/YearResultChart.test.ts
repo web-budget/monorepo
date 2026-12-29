@@ -144,6 +144,14 @@ describe('YearResultChart', () => {
     expect(marks.map((mark: { selected: boolean }) => mark.selected)).toEqual([true, true, true])
   })
 
+  it('writes the tooltip in the interface font', () => {
+    const { bar } = render()
+
+    const { tooltip } = bar().props('options').plugins
+    expect(tooltip.titleFont.family).toBe('IBM Plex Sans')
+    expect(tooltip.bodyFont.family).toBe('IBM Plex Sans')
+  })
+
   it('names the year, the result and the rate in the tooltip, signing only the negative', () => {
     const { bar } = render()
 

@@ -39,7 +39,7 @@ function format(value: number) {
     data-slot="currency"
     :data-direction="color ?? undefined"
     :class="[
-      'font-mono tabular-nums',
+      'font-mono whitespace-nowrap tabular-nums',
       color === 'income' && 'text-income',
       color === 'expense' && 'text-expense',
     ]"

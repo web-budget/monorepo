@@ -39,6 +39,7 @@ const { colors, integer } = useChartTheme({
   border: '--border',
   text: '--muted-foreground',
   mono: '--font-mono',
+  sans: '--font-sans',
 })
 
 const slots = computed(() => flowPeriods(props.periods, locale.value))
@@ -104,7 +105,7 @@ const options = computed<ChartOptions<'bar'>>(() => ({
       grid: { display: false },
       ticks: {
         color: colors.value.text,
-        font: scaledFont(12),
+        font: { ...scaledFont(12), family: colors.value.sans },
         maxRotation: 0,
         autoSkip: !slots.value.some((slot) => slot.label === ''),
         callback(this: { width: number; chart: { width: number } }, value) {
@@ -136,6 +137,8 @@ const options = computed<ChartOptions<'bar'>>(() => ({
       font: colors.value.mono,
     },
     tooltip: {
+      titleFont: { family: colors.value.sans },
+      bodyFont: { family: colors.value.sans },
       callbacks: {
         title: (items: TooltipItem<'bar'>[]) => {
           const slot = slots.value[items[0]!.dataIndex]!

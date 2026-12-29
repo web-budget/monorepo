@@ -51,6 +51,7 @@ const tokens: Record<string, string> = {
   '--border': 'rgb(220, 220, 220)',
   '--muted-foreground': 'rgb(100, 100, 100)',
   '--font-mono': 'IBM Plex Mono',
+  '--font-sans': 'IBM Plex Sans',
 }
 
 function setTokens(values: Record<string, string>) {
@@ -230,7 +231,7 @@ describe('FinancialFlowChart', () => {
     expect(expenses.borderColor).toBe(tokens['--expense'])
   })
 
-  it('draws a round axis in plain numbers, with the mono font, scaled to the chart width', () => {
+  it('draws a round axis in plain numbers, with the interface fonts, scaled to the chart width', () => {
     const { bar } = render()
 
     const { y, x } = bar().props('options').scales
@@ -238,6 +239,10 @@ describe('FinancialFlowChart', () => {
     expect(y.max).toBe(1000)
     expect(y.ticks.stepSize).toBe(250)
     expect(y.ticks.font.family).toBe('IBM Plex Mono')
+    expect(x.ticks.font.family).toBe('IBM Plex Sans')
+    const { tooltip } = bar().props('options').plugins
+    expect(tooltip.titleFont.family).toBe('IBM Plex Sans')
+    expect(tooltip.bodyFont.family).toBe('IBM Plex Sans')
     expect(y.ticks.callback(1500)).toBe('1.500')
     expect(y.grid.color).toBe(tokens['--border'])
     expect(x.ticks.color).toBe(tokens['--muted-foreground'])

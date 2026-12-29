@@ -24,6 +24,10 @@ const props = defineProps<ToasterProps>()
       '--border-radius': 'var(--radius)',
     }"
     v-bind="props"
+    :toast-options="{
+      ...props.toastOptions,
+      classes: { description: 'text-popover-foreground!', ...props.toastOptions?.classes },
+    }"
     :container-aria-label="props.containerAriaLabel ?? $t('layout.notifications')"
   >
     <template #success-icon>

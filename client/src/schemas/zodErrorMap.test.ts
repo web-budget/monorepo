@@ -40,6 +40,10 @@ describe('zodErrorMap', () => {
     expect(firstMessage(z.number().min(5), 1)).toBe('O valor mínimo é 5')
   })
 
+  it('asks for more than an exclusive minimum', () => {
+    expect(firstMessage(z.number().positive(), 0)).toBe('Informe um valor maior que 0')
+  })
+
   it('reports a number above the maximum', () => {
     expect(firstMessage(z.number().max(5), 9)).toBe('O valor máximo é 5')
   })
