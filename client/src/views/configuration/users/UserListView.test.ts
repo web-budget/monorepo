@@ -789,6 +789,16 @@ describe('UserListView', () => {
       await settle()
     }
 
+    it('names the close button of the sheet in the language of the screen', async () => {
+      const { wrapper } = await render()
+
+      await openSheet(wrapper, 'Bruno')
+
+      expect(
+        document.body.querySelector('[data-slot="sheet-content"] > button .sr-only')!.textContent,
+      ).toBe('Fechar')
+    })
+
     it('opens the actions of a user in a sheet naming the person', async () => {
       const { wrapper, router } = await render()
 

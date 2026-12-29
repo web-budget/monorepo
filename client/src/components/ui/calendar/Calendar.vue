@@ -30,6 +30,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   <CalendarRoot
     v-slot="{ grid, weekDays }"
     v-bind="forwarded"
+    :calendar-label="props.calendarLabel ?? $t('date-input.calendar')"
     data-slot="calendar"
     :class="cn('p-3', props.class)"
   >
@@ -38,8 +39,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <nav
         class="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-1"
       >
-        <CalendarPrevButton />
-        <CalendarNextButton />
+        <CalendarPrevButton :aria-label="$t('date-input.previous-month')" />
+        <CalendarNextButton :aria-label="$t('date-input.next-month')" />
       </nav>
     </CalendarHeader>
 

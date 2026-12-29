@@ -24,6 +24,7 @@ const props = defineProps<ToasterProps>()
       '--border-radius': 'var(--radius)',
     }"
     v-bind="props"
+    :container-aria-label="props.containerAriaLabel ?? $t('layout.notifications')"
   >
     <template #success-icon>
       <CircleCheckIcon class="text-income size-4" />

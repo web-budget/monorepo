@@ -2157,6 +2157,7 @@
   },
   "layout": {
     "toggle-menu": "Alternar menu lateral",
+    "notifications": "Avisos",
     "main-menu": "Seções",
     "user-menu": "Menu do usuário",
     "logout": "Sair",
@@ -2178,6 +2179,9 @@
   },
   "date-input": {
     "placeholder": "dd/mm/aaaa",
+    "calendar": "Calendário",
+    "previous-month": "Mês anterior",
+    "next-month": "Próximo mês",
     "open-calendar": "Abrir calendário"
   },
   "password-input": {
@@ -2221,6 +2225,7 @@
     "saving": "Salvando…",
     "status": "Situação",
     "actions": {
+      "close": "Fechar",
       "edit": "Editar",
       "remove": "Excluir",
       "more": "Mais ações"
