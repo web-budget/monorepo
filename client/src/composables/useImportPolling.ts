@@ -57,11 +57,17 @@ export function useImportPolling(id: () => string) {
     }
   }
 
+  function resume() {
+    failures = 0
+    gaveUp.value = false
+    return load()
+  }
+
   onMounted(load)
   onBeforeUnmount(() => {
     left = true
     stop()
   })
 
-  return { messages: errors.messages, gaveUp }
+  return { messages: errors.messages, gaveUp, resume }
 }

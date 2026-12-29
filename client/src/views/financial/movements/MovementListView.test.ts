@@ -2112,3 +2112,46 @@ describe('MovementListView reached again through its menu link', () => {
     expect(router.currentRoute.value.query).toEqual({ period: 'all' })
   })
 })
+
+describe('MovementListView left before the periods are read', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('neither writes the period in the next address nor reads anything for the screen', async () => {
+    const late = deferred<PagedResponse<FinancialPeriodListView>>()
+    serve()
+    vi.mocked(financialPeriodsApi.findAll).mockReturnValue(late.promise)
+    const { wrapper, router } = await mountView(MovementListViewUnderTest, 'movements')
+
+    wrapper.unmount()
+    await router.push('/login')
+    late.resolve(pageOf([november, october]))
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(listing()).toHaveLength(0)
+    expect(financialPeriodsApi.findResult).not.toHaveBeenCalled()
+  })
+})
+
+describe('MovementListView after a removal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('reads the summary of the period again', async () => {
+    vi.mocked(movementsApi.remove).mockResolvedValue(undefined)
+    const { wrapper } = await render()
+    expect(financialPeriodsApi.findResult).toHaveBeenCalledTimes(1)
+
+    await chooseRowAction(wrapper, 0, 'Excluir')
+    useConfirmDialog().accept()
+    await flushPromises()
+
+    expect(financialPeriodsApi.findResult).toHaveBeenCalledTimes(2)
+    expect(financialPeriodsApi.findResult).toHaveBeenLastCalledWith('p-11')
+  })
+})

@@ -185,3 +185,68 @@ describe('usePending', () => {
     await expect(reading).rejects.toBe(failure)
   })
 })
+
+describe('usePending dismissible loads', () => {
+  it('applies the answer of the request still wanted', async () => {
+    const { open } = usePending().dismissible()
+    const applied: string[] = []
+
+    await open(
+      () => Promise.resolve('first'),
+      (value) => applied.push(value),
+    )
+
+    expect(applied).toEqual(['first'])
+  })
+
+  it('fails when the request still wanted fails', async () => {
+    const { open } = usePending().dismissible()
+    const failure = new Error('gone')
+
+    await expect(
+      open(
+        () => Promise.reject(failure),
+        () => undefined,
+      ),
+    ).rejects.toBe(failure)
+  })
+
+  it.each([
+    ['dismissed', (_: ReturnType<typeof usePending>, dismiss: () => void) => dismiss()],
+    ['discarded', (pending: ReturnType<typeof usePending>) => pending.discard()],
+  ])('keeps quiet about the answer of a %s request', async (_, leave) => {
+    const pending = usePending()
+    const { open, dismiss } = pending.dismissible()
+    const succeeding = deferred<string>()
+    const failing = deferred<string>()
+    const failure = new Error('gone')
+    const applied: string[] = []
+    const apply = (value: string) => applied.push(value)
+
+    const first = open(() => succeeding.promise, apply)
+    leave(pending, dismiss)
+    succeeding.resolve('late')
+    await first
+    const second = open(() => failing.promise, apply)
+    leave(pending, dismiss)
+    failing.reject(failure)
+
+    await expect(second).resolves.toBeUndefined()
+    expect(applied).toEqual([])
+    expect(isHandled(failure)).toBe(true)
+  })
+
+  it('wants only the latest request', async () => {
+    const { open } = usePending().dismissible()
+    const older = deferred<string>()
+    const applied: string[] = []
+    const apply = (value: string) => applied.push(value)
+
+    const first = open(() => older.promise, apply)
+    await open(() => Promise.resolve('newer'), apply)
+    older.resolve('older')
+    await first
+
+    expect(applied).toEqual(['newer'])
+  })
+})

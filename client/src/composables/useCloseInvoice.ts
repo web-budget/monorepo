@@ -17,7 +17,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   const { messages, run } = useServerErrors()
   const closeErrors = useServerErrors()
   const stillMounted = useStillMounted()
-  const loadLatest = usePending().latestOnly()
+  const opening = usePending().dismissible()
 
   const target = ref<InvoiceView | null>(null)
   const card = ref<CardView | null>(null)
@@ -43,7 +43,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
     card.value = null
     period.value = null
     await run(() =>
-      loadLatest(
+      opening.open(
         () =>
           Promise.all([
             financialCardsApi.findById(invoice.card.id),
@@ -58,6 +58,7 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
   }
 
   function cancel() {
+    opening.dismiss()
     target.value = null
   }
 
@@ -71,8 +72,10 @@ export function useCloseInvoice(onClosed: () => Promise<unknown> | unknown) {
       await store.close(invoice.id)
     } catch (error) {
       if (stillMounted()) {
-        const errors = target.value?.id === invoice.id ? closeErrors : { run }
-        await errors.run(() => Promise.reject(error))
+        const failure = () => Promise.reject(error)
+        await (target.value?.id === invoice.id
+          ? closeErrors.run(failure)
+          : run(failure, `${invoice.card.name} · ${invoice.financialPeriod.name}`))
       }
       return
     }

@@ -153,6 +153,7 @@ const stateKind = computed(() => {
   const empty = !props.loading && props.data.length === 0
   return empty && props.emptyMessage !== undefined ? 'empty' : null
 })
+const awaitingRows = computed(() => props.loading && props.data.length === 0)
 const tableClass = computed(() =>
   props.title === undefined ? undefined : '[&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5',
 )
@@ -288,7 +289,7 @@ function toggleSort(field: string) {
           </TableRow>
         </TableHeader>
         <TableBody :class="{ 'opacity-60': props.loading && props.data.length > 0 }">
-          <template v-if="props.loading && props.data.length === 0">
+          <template v-if="awaitingRows">
             <TableRow v-for="row in 3" :key="row" :aria-label="$t('items-table.state.loading')">
               <TableCell v-for="cell in columnCount" :key="cell">
                 <Skeleton class="h-3.5 w-full max-w-32" />
@@ -391,7 +392,7 @@ function toggleSort(field: string) {
         <slot name="empty-action" />
       </ItemsTableState>
       <slot v-if="stateKind === null" name="before-cards" />
-      <template v-if="stateKind === null && props.loading && props.data.length === 0">
+      <template v-if="stateKind === null && awaitingRows">
         <div
           v-for="row in 3"
           :key="row"
@@ -486,7 +487,7 @@ function toggleSort(field: string) {
     </Card>
 
     <div v-else class="grid gap-2" data-slot="items-cards">
-      <template v-if="props.loading && props.data.length === 0">
+      <template v-if="awaitingRows">
         <Card
           v-for="row in 3"
           :key="row"
@@ -569,7 +570,7 @@ function toggleSort(field: string) {
     </div>
 
     <ItemsTableFooter
-      v-if="!props.hideFooter && stateKind === null"
+      v-if="!props.hideFooter && stateKind === null && !awaitingRows"
       :total-elements="props.totalElements"
       :page-size="props.pageSize"
       :current-page="props.currentPage"

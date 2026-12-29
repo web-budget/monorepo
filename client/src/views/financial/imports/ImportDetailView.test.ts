@@ -196,7 +196,80 @@ describe('ImportDetailView', () => {
 
     const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
 
-    expect(wrapper.find('[data-slot="server-error"]').exists()).toBe(true)
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
     expect(wrapper.find('h1').exists()).toBe(false)
+  })
+})
+
+describe('ImportDetailView after giving up', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('swaps the processing badge for a way to follow the import again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockResolvedValueOnce(entry({ status: 'PROCESSING' }))
+      .mockRejectedValueOnce(problem(404))
+      .mockResolvedValue(entry({ status: 'PROCESSING' }))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="import-status"]').exists()).toBe(false)
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="import-status"]').text()).toBe('Processando')
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    const asked = vi.mocked(importsApi.findById).mock.calls.length
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL)
+    expect(importsApi.findById).toHaveBeenCalledTimes(asked + 1)
+  })
+
+  it('counts the failures again from the start after trying again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockResolvedValueOnce(entry({ status: 'PROCESSING' }))
+      .mockRejectedValue(problem(503))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+    await vi.advanceTimersByTimeAsync(IMPORT_POLLING_INTERVAL * IMPORT_POLLING_MAX_FAILURES)
+    await flushPromises()
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="processing"]').exists()).toBe(true)
+  })
+
+  it('shows the skeleton while an import never read is read again', async () => {
+    vi.mocked(importsApi.findById)
+      .mockRejectedValueOnce(problem(500))
+      .mockReturnValue(new Promise(() => {}))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="loading"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('offers to try again when the import could not be read at all', async () => {
+    vi.mocked(importsApi.findById)
+      .mockRejectedValueOnce(problem(500))
+      .mockResolvedValue(entry({ status: 'PROCESSING' }))
+    const { wrapper } = await mountView(ImportDetailScreen, 'imports', { id: 'i-1' })
+
+    await buttonWithText(wrapper, 'Tentar de novo').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('h1').text()).toBe('fatura-visa-novembro.ofx')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

@@ -11,8 +11,9 @@ const props = withDefaults(
     undoableImports?: number
     loading: boolean
     messages?: string[]
+    refused?: boolean
   }>(),
-  { messages: () => [], undoableImports: 0 },
+  { messages: () => [], undoableImports: 0, refused: false },
 )
 
 const emit = defineEmits<{ close: []; confirm: []; viewMovements: []; viewImports: [] }>()
@@ -31,6 +32,14 @@ watch(
 )
 
 const action = computed(() => {
+  if (props.refused) {
+    return {
+      cancelLabel: t('form.close'),
+      variant: 'default' as const,
+      removes: false,
+      run: () => undefined,
+    }
+  }
   if (props.undoableImports > 0) {
     return {
       description: t(
@@ -79,6 +88,7 @@ const action = computed(() => {
     :confirm-label="action.label"
     :confirm-icon="action.icon"
     :confirm-variant="action.variant"
+    :cancel-label="action.cancelLabel"
     :loading="action.removes && loading"
     @close="emit('close')"
     @confirm="action.run()"

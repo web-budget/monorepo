@@ -12,6 +12,7 @@ import UndoPaymentDialog from '@/components/movements/UndoPaymentDialog.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { installZodErrorMap } from '@/schemas/zodErrorMap'
 import { buttonWithText, crudTestRoutes, pageOf, problem } from '@/test/crud'
+import { deferred } from '@/test/deferred'
 import { useMovementsStore } from '@/stores/movements'
 import { createTestPlugins } from '@/test/mounting'
 import type { MovementView } from '@/types'
@@ -693,5 +694,36 @@ describe('MovementDetailView', () => {
     await flushPromises()
 
     expect(wrapper.getComponent(PayMovementDialog).props('movement')).toMatchObject({ id: 'm-1' })
+  })
+})
+
+describe('MovementDetailView payment asked before the wallets answer', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.mocked(financialCardsApi.findAll).mockResolvedValue(pageOf([]))
+  })
+
+  it('does not open the payment of the movement left behind', async () => {
+    const late = deferred<never>()
+    vi.mocked(walletBalancesApi.findAll).mockReturnValue(late.promise)
+    const { wrapper } = await render({
+      id: 'm-1',
+      name: 'Conta de luz',
+      type: 'EXPENSE',
+      value: 100,
+      status: 'OPEN',
+      dueDate: '2026-11-25',
+      financialPeriod: { id: 'p-11', name: 'Novembro', status: 'OPEN' },
+      costCenter: { id: 'cc-1', name: 'Casa' },
+      classification: { id: 'cl-1', name: 'Luz' },
+    } as MovementView)
+    await buttonWithText(wrapper, 'Pagar').trigger('click')
+
+    await wrapper.setProps({ id: 'm-2' })
+    late.resolve(pageOf([]) as never)
+    await flushPromises()
+
+    expect(wrapper.getComponent(PayMovementDialog).props('movement')).toBeNull()
   })
 })

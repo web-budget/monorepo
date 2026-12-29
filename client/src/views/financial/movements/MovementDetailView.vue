@@ -83,6 +83,9 @@ async function openPay() {
   const { id, name, type, value, estimated, invoice, financialPeriod, recurringMovement } =
     movement.value!
   await support
+  if (id !== props.id) {
+    return
+  }
   actions.openPay({
     id,
     name,

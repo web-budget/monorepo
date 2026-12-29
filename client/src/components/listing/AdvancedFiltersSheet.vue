@@ -50,6 +50,9 @@ function apply() {
 }
 
 const recount = useDebounceFn(async (ticket: number) => {
+  if (ticket !== latestCount) {
+    return
+  }
   const result = await props.count({ ...draft.value })
   if (ticket === latestCount && result !== null) {
     total.value = result
@@ -63,6 +66,8 @@ watch(open, (isOpen) => {
     total.value = props.currentCount
     draft.value = initial
     version.value++
+  } else {
+    latestCount++
   }
 })
 

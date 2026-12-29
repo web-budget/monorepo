@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, FileUp, LoaderCircle } from 'lucide-vue-next'
+import { CircleAlert, FileUp, LoaderCircle, RotateCw } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -9,6 +9,7 @@ import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ImportDestination from '@/components/imports/ImportDestination.vue'
 import ImportInfo from '@/components/imports/ImportInfo.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
+import ItemsTableState from '@/components/listing/ItemsTableState.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -22,7 +23,7 @@ const props = defineProps<{ id: string }>()
 
 const router = useRouter()
 const { current } = storeToRefs(useImportsStore())
-const { messages, gaveUp } = useImportPolling(() => props.id)
+const { messages, gaveUp, resume } = useImportPolling(() => props.id)
 
 const item = computed(() => (current.value?.id === props.id ? current.value : null))
 const errorCode = computed(() => importErrorCode(item.value!.error))
@@ -45,12 +46,35 @@ function retry() {
 
 <template>
   <PageContainer>
-    <ServerErrorAlert :messages="messages" />
+    <ServerErrorAlert v-if="item || !gaveUp" :messages="messages" />
+    <Card v-else class="gap-0 py-0">
+      <ItemsTableState
+        kind="error"
+        :message="messages[0] ?? $t('crud.list.error.description')"
+        @retry="resume"
+      />
+    </Card>
+    <Card v-if="!item && !gaveUp" class="grid gap-2 p-5" role="status" data-slot="loading">
+      <Skeleton class="h-4 w-full" />
+      <Skeleton class="h-4 w-5/6" />
+      <Skeleton class="h-4 w-2/3" />
+    </Card>
     <template v-if="item">
       <ImportSavedView v-if="saved" :item="item" />
       <template v-else>
         <PageHeader :title="item.fileName">
-          <template #badge><ImportStatusBadge :status="item.status" /></template>
+          <template #badge>
+            <Button
+              v-if="item.status === 'PROCESSING' && gaveUp"
+              type="button"
+              variant="outline"
+              size="sm"
+              @click="resume()"
+            >
+              <RotateCw />{{ $t('crud.list.error.retry') }}
+            </Button>
+            <ImportStatusBadge v-else :status="item.status" />
+          </template>
         </PageHeader>
         <p class="text-muted-foreground -mt-3 flex flex-wrap items-center gap-1.5 text-sm">
           <ImportDestination :source="item" />· {{ item.financialPeriod.name }}

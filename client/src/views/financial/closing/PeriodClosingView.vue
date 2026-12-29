@@ -76,7 +76,7 @@ const optionErrors = useServerErrors()
 const loadErrors = useServerErrors()
 const moveErrors = useServerErrors()
 const closeErrors = useServerErrors()
-const lateCloseErrors = useServerErrors()
+const lateErrors = useServerErrors()
 const stillMounted = useStillMounted()
 const supportErrors = useServerErrors()
 
@@ -137,8 +137,8 @@ const actions = useMovementActions(reloadAfterPayment)
 const closeInvoice = useCloseClosingInvoice(reload)
 const pagination = useClientPagination(() => pendencies.value)
 const selection = useMovementSelection(() => pagination.pageItems.value)
-const batch = useBatchPayment(async () => {
-  selection.clear()
+const batch = useBatchPayment(async (paid) => {
+  paid.forEach(selection.remove)
   await reloadAfterPayment()
 })
 
@@ -160,7 +160,10 @@ async function choose(id: string) {
     return
   }
   closeDialogs()
-  lateCloseErrors.clear()
+  lateErrors.clear()
+  actions.clearMessages()
+  batch.clearLate()
+  closeInvoice.clearMessages()
   selection.clear()
   pagination.reset()
   selectedId.value = id
@@ -275,13 +278,14 @@ function toneOf(movement: MovementListView) {
 }
 
 function openMove(movement: MovementListView) {
+  lateErrors.clear()
   moveErrors.messages.value = []
   moving.value = movement
 }
 
 function openClosing() {
   closeErrors.clear()
-  lateCloseErrors.clear()
+  lateErrors.clear()
   closing.value = selectedId.value
 }
 
@@ -305,15 +309,26 @@ function openPay(movement: MovementListView) {
 }
 
 async function move(movement: { id: string; name: string }, target: ClosingPeriodView) {
-  if (await moveErrors.run(() => store.move(movement.id, target.id))) {
-    moving.value = null
-    selection.remove(movement.id)
-    showSuccess('period-closing.toast.moved', 'period-closing.toast.moved-detail', true, {
-      name: movement.name,
-      period: target.name,
-    })
-    await reload()
+  const isOpen = () => moving.value?.id === movement.id
+  moveErrors.clear()
+  try {
+    await store.move(movement.id, target.id)
+  } catch (error) {
+    if (stillMounted()) {
+      const failure = () => Promise.reject(error)
+      await (isOpen() ? moveErrors.run(failure) : lateErrors.run(failure, movement.name))
+    }
+    return
   }
+  if (isOpen()) {
+    moving.value = null
+  }
+  selection.remove(movement.id)
+  showSuccess('period-closing.toast.moved', 'period-closing.toast.moved-detail', true, {
+    name: movement.name,
+    period: target.name,
+  })
+  await reload()
 }
 
 function invoiceNote(invoice: ClosingInvoiceView) {
@@ -335,8 +350,10 @@ async function closePeriod() {
     recordedResult = (await store.close(period.id)).result
   } catch (error) {
     if (stillMounted()) {
-      const errors = closing.value === period.id ? closeErrors : lateCloseErrors
-      await errors.run(() => Promise.reject(error))
+      const failure = () => Promise.reject(error)
+      await (closing.value === period.id
+        ? closeErrors.run(failure)
+        : lateErrors.run(failure, period.name))
     }
     return
   }
@@ -389,11 +406,11 @@ function createPeriod() {
     <ServerErrorAlert
       :messages="[
         ...optionErrors.messages.value,
-        ...loadErrors.messages.value,
         ...supportErrors.messages.value,
         ...actions.messages.value,
         ...closeInvoice.messages.value,
-        ...lateCloseErrors.messages.value,
+        ...lateErrors.messages.value,
+        ...batch.lateMessages.value,
       ]"
     />
     <ListState
@@ -409,6 +426,13 @@ function createPeriod() {
       }"
       @create="createPeriod()"
     />
+    <Card v-else-if="selected && loadFailed" class="gap-0 py-0">
+      <ItemsTableState
+        kind="error"
+        :message="loadErrors.messages.value[0] ?? $t('crud.list.error.description')"
+        @retry="reload"
+      />
+    </Card>
     <div
       v-else-if="selected"
       class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]"
@@ -456,8 +480,6 @@ function createPeriod() {
           :marked-row="() => true"
           :picked-row="(movement) => selection.isPicked(movement.id)"
           :empty-message="summary ? $t('period-closing.pendencies.none-title') : undefined"
-          :error-message="loadFailed ? $t('period-closing.pendencies.error') : undefined"
-          @retry="reload"
           @page-changed="pagination.change"
           @row-selected="openMovement($event.data)"
         >
@@ -589,16 +611,10 @@ function createPeriod() {
           :total="selection.total.value"
           :loading="loading || batch.loading.value"
           @clear="selection.clear()"
-          @pay="batch.openDialog()"
+          @pay="batch.openDialog(selection.selectedMovements.value.map(({ id }) => id))"
         />
         <SectionCard :title="$t('period-closing.invoices.title')" data-slot="invoices">
-          <ItemsTableState
-            v-if="loadFailed"
-            kind="error"
-            :message="$t('period-closing.invoices.error')"
-            @retry="reload"
-          />
-          <div v-else-if="!summary" class="grid gap-3 px-5 py-4" data-slot="invoices-loading">
+          <div v-if="!summary" class="grid gap-3 px-5 py-4" data-slot="invoices-loading">
             <Skeleton v-for="line in 2" :key="line" class="h-10" />
           </div>
           <ListStateCompact

@@ -491,7 +491,8 @@
     "clear-selection": "Clear selection",
     "combobox": {
       "loading": "Loading…"
-    }
+    },
+    "close": "Close"
   },
   "notification": {
     "success": "Success!",
@@ -1539,14 +1540,12 @@
       "resolved": "Settled",
       "actions": "What to do",
       "none-title": "No pending items",
-      "error": "Could not load the pending items",
       "due-on": "Due on",
       "noun": "pending item | pending items"
     },
     "invoices": {
       "title": "Invoices",
       "none": "No active card in this period.",
-      "error": "Could not load the invoices",
       "close": "Close invoice",
       "note": {
         "blocking": "Blocks the closing",
@@ -2525,7 +2524,9 @@
         "financial-period-not-open": "The period of this movement is not open.",
         "movement-not-estimated": "The movement is no longer estimated. Refresh the screen and check the value.",
         "unknown": "This movement could not be paid."
-      }
+      },
+      "late": "Batch payment of {count} movement | Batch payment of {count} movements",
+      "late-refused": "No movement was paid, because some were refused."
     }
   },
   "transfer": {

@@ -58,7 +58,7 @@ describe('useCloseClosingInvoice', () => {
     await confirmed
 
     expect(closing.closeMessages.value).toEqual([])
-    expect(closing.messages.value).toHaveLength(1)
+    expect(closing.messages.value).toEqual([expect.stringMatching(/^Cartão i-1 · Novembro: /)])
   })
 
   it('closes the dialog opened again for the invoice that was being closed', async () => {
@@ -68,5 +68,25 @@ describe('useCloseClosingInvoice', () => {
     await confirmed
 
     expect(closing.target.value).toBeNull()
+  })
+})
+
+describe('useCloseClosingInvoice cancelled before the card answers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('keeps the late failure off the page', async () => {
+    const late = deferred<CardView>()
+    vi.mocked(financialCardsApi.findById).mockReturnValue(late.promise)
+    const closing = effectScope().run(() => useCloseClosingInvoice(() => undefined))!
+    const opened = closing.open(invoiceOf('i-1'), period)
+
+    closing.close()
+    late.reject(problem(500))
+    await opened
+
+    expect(closing.messages.value).toEqual([])
   })
 })

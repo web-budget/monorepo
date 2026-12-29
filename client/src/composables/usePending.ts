@@ -76,10 +76,36 @@ export function usePending() {
     ): Promise<T> => track(() => load(fetch, apply, onFailure))
   }
 
+  function dismissible() {
+    let requests = 0
+    async function open<T>(fetch: () => Promise<T>, apply: (value: T) => void): Promise<void> {
+      const issuedIn = generation
+      const request = ++requests
+      const wanted = () => issuedIn === generation && request === requests
+      let value: T
+      try {
+        value = await fetch()
+      } catch (error) {
+        if (wanted()) {
+          throw error
+        }
+        markHandled(error)
+        return
+      }
+      if (wanted()) {
+        apply(value)
+      }
+    }
+    function dismiss() {
+      requests++
+    }
+    return { open, dismiss }
+  }
+
   function discard() {
     generation++
     pending.value = 0
   }
 
-  return { loading, track, write, latestOnly, latest, discard }
+  return { loading, track, write, latestOnly, latest, dismissible, discard }
 }
