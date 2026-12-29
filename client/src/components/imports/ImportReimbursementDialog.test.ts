@@ -173,7 +173,7 @@ describe('ImportReimbursementDialog', () => {
     expect(importsApi.saveReimbursement).not.toHaveBeenCalled()
     const value = input('value').closest('[data-slot="form-item"]')!
     expect(value.querySelector('[data-slot="form-message"]')!.textContent).toContain(
-      'O valor mínimo é 0',
+      'Informe um valor maior que 0',
     )
   })
 
