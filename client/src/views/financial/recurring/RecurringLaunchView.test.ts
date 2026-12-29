@@ -543,9 +543,11 @@ describe('RecurringLaunchView after being left', () => {
     const failure = problem(500)
     wrapper.unmount()
 
-    outcome === 'succeeds'
-      ? late.resolve({ launched: [], skipped: [] } as never)
-      : late.reject(failure)
+    if (outcome === 'succeeds') {
+      late.resolve({ launched: [], skipped: [] } as never)
+    } else {
+      late.reject(failure)
+    }
     await flushPromises()
 
     expect(push).not.toHaveBeenCalled()

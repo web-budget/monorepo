@@ -426,7 +426,11 @@ describe('WalletFormView after being left', () => {
     const failure = problem(500)
     wrapper.unmount()
 
-    outcome === 'succeeds' ? late.resolve(existing) : late.reject(failure)
+    if (outcome === 'succeeds') {
+      late.resolve(existing)
+    } else {
+      late.reject(failure)
+    }
     await flushPromises()
 
     expect(push).not.toHaveBeenCalled()

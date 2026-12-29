@@ -918,7 +918,11 @@ describe('WalletListView after being left', () => {
     const failure = problem(500)
     wrapper.unmount()
 
-    outcome === 'succeeds' ? late.resolve() : late.reject(failure)
+    if (outcome === 'succeeds') {
+      late.resolve()
+    } else {
+      late.reject(failure)
+    }
     await flushPromises()
 
     expect(listing()).toHaveLength(reads)
