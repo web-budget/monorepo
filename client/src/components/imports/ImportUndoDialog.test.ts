@@ -79,6 +79,38 @@ describe('ImportUndoDialog', () => {
     )
   })
 
+  function effects() {
+    return Array.from(document.body.querySelectorAll('[data-slot="undo-effects"] li')).map(
+      (effect) => effect.textContent!.trim(),
+    )
+  }
+
+  it('lists only the transfer in a wallet import that made nothing else', async () => {
+    render({
+      ...walletItem,
+      result: { ...walletItem.result, created: 0, transfers: 1, compartments: 0 },
+    } as ImportView)
+    await flushPromises()
+
+    expect(effects()).toEqual(['Devolve 1 transferência criada pela importação.'])
+  })
+
+  it('tells that links to registered transfers are only undone when something was linked', async () => {
+    render({ ...walletItem, result: { ...walletItem.result, linked: 1 } } as ImportView)
+    await flushPromises()
+
+    expect(effects()).toContain(
+      'Vínculos com transferências já registradas só são desfeitos; a transferência fica.',
+    )
+  })
+
+  it('leaves the list out when the import has nothing to undo', async () => {
+    render({ ...item, result: { ...item.result, created: 0 }, reimbursement: null } as ImportView)
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-slot="undo-effects"]')).toBeNull()
+  })
+
   it('is md wide, by the width rule of the action dialogs', async () => {
     render()
     await flushPromises()

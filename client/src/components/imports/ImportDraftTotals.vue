@@ -21,27 +21,38 @@ defineEmits<{
   removeReimbursement: []
 }>()
 
-const { n, d } = useI18n()
+const { n, d, t } = useI18n()
 
 const wallet = computed(() => props.item.target === 'WALLET')
 const before = computed(() =>
-  wallet.value ? (props.item.warnings.ledgerBalance ?? 0) : (props.item.warnings.fileTotal ?? 0),
+  wallet.value ? props.item.warnings.ledgerBalance : (props.item.warnings.fileTotal ?? 0),
 )
-const difference = computed(() => props.item.warnings.afterSave - before.value)
-const differenceText = computed(() => formatBalance(n, difference.value))
-const ledgerDate = computed(() =>
-  props.item.ledgerBalanceOn ? d(parseLocalDate(props.item.ledgerBalanceOn), 'short') : '',
+const differenceText = computed(() =>
+  before.value == null ? null : formatBalance(n, props.item.warnings.afterSave - before.value),
 )
+const beforeNote = computed(() => {
+  if (!wallet.value) {
+    return t('imports.draft.totals.without-payment')
+  }
+  const { ledgerBalanceOn } = props.item
+  return ledgerBalanceOn
+    ? t('imports.draft.totals.ledger-on', { date: d(parseLocalDate(ledgerBalanceOn), 'short') })
+    : ''
+})
 const compartments = computed(() => wallet.value && (props.item.wallet?.compartmentCount ?? 0) > 0)
+const columns = computed(() => {
+  const cards = 3 + Number(before.value != null) + Number(compartments.value)
+  if (cards === 3) {
+    return 'md:grid-cols-3'
+  }
+  return cards === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2 xl:grid-cols-5'
+})
 const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
 </script>
 
 <template>
   <div class="grid gap-3" data-slot="draft-totals">
-    <div
-      class="grid grid-cols-1 gap-3 md:grid-cols-2 *:min-w-0"
-      :class="compartments ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
-    >
+    <div class="grid grid-cols-1 gap-3 *:min-w-0" :class="columns">
       <SummaryCard
         :label="$t('imports.draft.totals.lines')"
         :note="$t('imports.draft.totals.ignored', item.totals.ignored)"
@@ -57,14 +68,11 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
         <template #value>{{ item.totals.pending }}</template>
       </SummaryCard>
       <SummaryCard
+        v-if="before != null"
         :label="$t(wallet ? 'imports.draft.totals.ledger' : 'imports.draft.totals.file')"
         :value="before"
         :signed="before < 0"
-        :note="
-          wallet
-            ? $t('imports.draft.totals.ledger-on', { date: ledgerDate })
-            : $t('imports.draft.totals.without-payment')
-        "
+        :note="beforeNote"
         data-slot="total-before"
       />
       <SummaryCard
@@ -81,7 +89,7 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
         :signed="item.warnings.afterSave < 0"
         data-slot="total-after"
       >
-        <template #note>
+        <template v-if="differenceText !== null" #note>
           {{ $t('imports.draft.totals.difference', { value: differenceText }) }}
           <template v-if="!wallet && item.warnings.ignoredCredits !== 0">
             ·
