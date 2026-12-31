@@ -39,3 +39,13 @@ describe('MiniBars', () => {
     )
   })
 })
+
+describe('MiniBars with a negative total', () => {
+  it('draws it like a zero and writes it with a minus sign in the tooltip', () => {
+    const bars = render([100, -40]).findAll('[data-slot="mini-bar"]')
+
+    expect(bars[1]!.attributes('style')).toBe('height: 8%;')
+    expect(bars[1]!.classes()).toContain('opacity-40')
+    expect(bars[1]!.attributes('title')).toMatch(/^P2 · −R\$\s*40,00$/)
+  })
+})

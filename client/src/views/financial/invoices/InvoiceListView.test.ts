@@ -652,3 +652,11 @@ describe('InvoiceListView reached again through its menu link', () => {
     },
   )
 })
+
+describe('InvoiceListView with refunds', () => {
+  it('writes a negative invoice total with a minus sign', async () => {
+    const { wrapper } = await render(undefined, [{ ...invoices[0]!, value: -40 }])
+
+    expect(wrapper.find('tbody tr').text()).toContain('− 40,00')
+  })
+})

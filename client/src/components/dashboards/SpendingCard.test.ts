@@ -169,3 +169,28 @@ describe('SpendingCard', () => {
     expect(wrapper.find('[data-slot="level-total"]').text()).toContain('0,0%')
   })
 })
+
+describe('SpendingCard with a negative total', () => {
+  const refunded: CompositionView = {
+    ...composition,
+    expenses: -40,
+    costCenters: [{ id: 'warranty', name: 'Garantia', parent: null, value: -40 }],
+    classifications: [{ id: 'c-9', name: 'Serviços', costCenter: 'warranty', value: -40 }],
+  }
+
+  it('writes the header total with a minus sign', () => {
+    const wrapper = render('costCenter', null, refunded)
+
+    expect(wrapper.find('[data-slot="spending-total"]').text().replace(/\s+/g, ' ')).toBe(
+      '− R$ 40,00',
+    )
+  })
+
+  it('writes the total of a level with a minus sign, without a share below zero', () => {
+    const wrapper = render('costCenter', 'warranty', { ...refunded, expenses: 100 })
+
+    expect(wrapper.find('[data-slot="level-total"]').text().replace(/\s+/g, ' ')).toBe(
+      '− 40,00 · 0,0% do total',
+    )
+  })
+})

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import MeterBar from '@/components/dashboards/MeterBar.vue'
 import type { RankRow } from '@/utils/composition'
+import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
 
 const props = defineProps<{ rows: RankRow[] }>()
@@ -13,18 +14,18 @@ const emit = defineEmits<{ drill: [key: string] }>()
 
 const { n, locale } = useI18n()
 
-const largest = computed(() => Math.max(...props.rows.map((row) => row.value)))
+const largest = computed(() => Math.max(0, ...props.rows.map((row) => row.value)))
 
 function share(row: RankRow): string {
   return formatRate(row.share, locale.value)
 }
 
 function width(row: RankRow): number {
-  return (row.value / largest.value) * 100
+  return largest.value > 0 ? (Math.max(0, row.value) / largest.value) * 100 : 0
 }
 
 function title(row: RankRow): string {
-  return `${row.rest ?? row.name} · ${n(row.value, 'currency')} · ${share(row)}`
+  return `${row.rest ?? row.name} · ${formatBalance(n, row.value)} · ${share(row)}`
 }
 </script>
 
@@ -49,7 +50,7 @@ function title(row: RankRow): string {
         </button>
         <span v-else class="min-w-0" data-slot="rank-name">{{ row.name }}</span>
         <span class="flex shrink-0 items-baseline gap-3">
-          <CurrencyDisplay :value="row.value" bare />
+          <CurrencyDisplay :value="row.value" :signed="row.value < 0" bare />
           <span
             class="text-muted-foreground w-14 text-right font-mono text-xs tabular-nums"
             data-slot="rank-share"

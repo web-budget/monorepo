@@ -67,7 +67,9 @@ function bars(card: PeriodCard) {
     <template #header-actions>
       <span class="flex items-baseline gap-2 text-sm">
         <span class="text-muted-foreground">{{ $t('period-dashboard.cards.purchases') }}</span>
-        <span data-slot="cards-total"><CurrencyDisplay :value="total" tone="expense" /></span>
+        <span data-slot="cards-total">
+          <CurrencyDisplay :value="total" :signed="total < 0" tone="expense" />
+        </span>
       </span>
     </template>
     <template #cell-name="{ item }">
@@ -80,7 +82,7 @@ function bars(card: PeriodCard) {
       <InvoiceStatusBadge v-if="item.invoiceStatus !== null" :status="item.invoiceStatus" />
     </template>
     <template #cell-purchases="{ item }">
-      <CurrencyDisplay :value="item.purchases" tone="expense" bare />
+      <CurrencyDisplay :value="item.purchases" :signed="item.purchases < 0" tone="expense" bare />
     </template>
     <template #cell-history="{ item }">
       <MiniBars :bars="bars(item)" :description="`${item.name} ••${item.lastFourDigits}`" />

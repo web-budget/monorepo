@@ -14,6 +14,7 @@ import {
 import { useCompact } from '@/composables/useCompact'
 import type { CompositionView } from '@/types'
 import { heatColor, longMonth, seasonRows, shortMonth, type SeasonRow } from '@/utils/composition'
+import { formatBalance } from '@/utils/money'
 
 const props = defineProps<{ composition: CompositionView; average: boolean; year: string }>()
 
@@ -40,7 +41,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
         month: longMonth(month, locale.value),
         year: props.year,
       })
-  return `${row.name} · ${when} · ${n(value, 'currency')}`
+  return `${row.name} · ${when} · ${formatBalance(n, value)}`
 }
 </script>
 
@@ -97,7 +98,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
             >
           </TableCell>
           <TableCell class="text-right" data-slot="season-total">
-            <CurrencyDisplay :value="row.total" bare />
+            <CurrencyDisplay :value="row.total" :signed="row.total < 0" bare />
           </TableCell>
         </TableRow>
       </TableBody>
@@ -117,7 +118,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
       >
         <div class="flex items-baseline justify-between gap-3 text-sm">
           <span>{{ row.name }}</span>
-          <CurrencyDisplay class="text-xs" :value="row.total" bare />
+          <CurrencyDisplay class="text-xs" :value="row.total" :signed="row.total < 0" bare />
         </div>
         <div class="grid grid-cols-12 gap-0.5">
           <template v-for="month in MONTHS" :key="month">

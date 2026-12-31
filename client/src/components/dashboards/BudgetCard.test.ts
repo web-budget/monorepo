@@ -191,3 +191,28 @@ describe('BudgetCard', () => {
     expect(cards[1]!.find('[data-slot="no-budget"]').exists()).toBe(false)
   })
 })
+
+describe('BudgetCard with a negative total', () => {
+  const refunded: PeriodBudgetLine[] = [
+    {
+      costCenter: { id: 'warranty', name: 'Garantia', parent: null },
+      expense: { budget: 200, used: -40, suggested: null },
+      income: { budget: null, used: 0, suggested: null },
+    },
+  ]
+
+  it.each([
+    ['a wide screen', false, '[data-slot="budget-row"]'],
+    ['a phone', true, '[data-slot="budget-card"]'],
+  ])('writes it with a minus sign, with nothing below zero, on %s', (_, phone, row) => {
+    useCompactViewport(phone)
+    const wrapper = render('expense', refunded)
+    const line = wrapper.find(row)
+
+    expect(line.text().replace(/\s+/g, ' ')).toContain('− 40,00')
+    expect(line.text()).toContain('0%')
+    expect(line.text()).not.toContain('-20%')
+    expect(line.find('[data-slot="meter"]').attributes('aria-label')).toBe('Garantia: 0%')
+    expect(line.find('[data-slot="meter-fill"]').attributes('style')).toContain('width: 0%')
+  })
+})

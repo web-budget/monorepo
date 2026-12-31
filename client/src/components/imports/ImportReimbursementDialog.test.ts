@@ -212,6 +212,21 @@ describe('ImportReimbursementDialog', () => {
     expect(wrapper.emitted('close')).toBeUndefined()
   })
 
+  it('writes the minus sign when the refunds leave the invoice below zero', async () => {
+    vi.mocked(importsApi.saveReimbursement).mockRejectedValue(
+      problem(422, {
+        error: 'import-reimbursement-exceeds-invoice',
+        parameters: { value: 5200, invoiceAfterSave: -40 },
+      } as never),
+    )
+    await render()
+
+    await type('value', '520000')
+    await submit()
+
+    expect(document.body.textContent!.replace(/\s/g, ' ')).toContain('No máximo −R$ 40,00')
+  })
+
   it('shows any other error of the server at the top of the dialog', async () => {
     vi.mocked(importsApi.saveReimbursement).mockRejectedValue(
       problem(409, { error: 'concurrent-update' } as never),

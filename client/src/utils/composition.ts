@@ -111,17 +111,20 @@ export function classificationLevel(view: CompositionView): Level {
   return { inputs: [...totals.values()], total: view.expenses, leaf: true }
 }
 
+function shareOf(value: number, total: number): number {
+  return total > 0 ? Math.max(0, value) / total : 0
+}
+
 export function rankRows(
   inputs: RankInput[],
   total: number,
   restName: (count: number) => string,
 ): RankRow[] {
   const sorted = [...inputs].sort((first, second) => second.value - first.value)
-  const share = (value: number) => (total > 0 ? value / total : 0)
   const shown = sorted.length <= TOP + 1 ? sorted : sorted.slice(0, TOP)
   const rows: RankRow[] = shown.map((input) => ({
     ...input,
-    share: share(input.value),
+    share: shareOf(input.value, total),
     rest: null,
   }))
   if (sorted.length > TOP + 1) {
@@ -132,7 +135,7 @@ export function rankRows(
       name: restName(others.length),
       value,
       drill: null,
-      share: share(value),
+      share: shareOf(value, total),
       rest: others.map((input) => input.name).join(', '),
     })
   }
@@ -154,7 +157,8 @@ export function seasonRows(view: CompositionView): SeasonRow[] {
 }
 
 export function heatColor(value: number, low: number, high: number): string {
-  const shade = high - low > high * FLAT_THRESHOLD ? (value - low) / (high - low) : FLAT_SHADE
+  const flat = high - low <= Math.abs(high) * FLAT_THRESHOLD
+  const shade = flat ? FLAT_SHADE : (value - low) / (high - low)
   return `color-mix(in oklch, var(--primary) ${Math.round(HEAT_FLOOR + HEAT_RANGE * shade)}%, var(--card))`
 }
 
@@ -170,5 +174,5 @@ export function longMonth(index: number, locale: string): string {
 export function sortedRows(inputs: RankInput[], total: number): RankRow[] {
   return [...inputs]
     .sort((first, second) => second.value - first.value)
-    .map((input) => ({ ...input, share: total > 0 ? input.value / total : 0, rest: null }))
+    .map((input) => ({ ...input, share: shareOf(input.value, total), rest: null }))
 }

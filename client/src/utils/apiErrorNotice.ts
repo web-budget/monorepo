@@ -58,6 +58,19 @@ function badRequest(error: ApiError): ApiErrorNotice {
   }
 }
 
+function unprocessableEntity(error: ApiError): ApiErrorNotice {
+  const key = `error.unprocessable-entity.${error.error}`
+  return {
+    severity: 'warn',
+    title: { key: 'error.unprocessable-entity.title' },
+    details: [
+      error.error !== null && isKnownMessage(key)
+        ? { key }
+        : { key: 'error.unprocessable-entity.details' },
+    ],
+  }
+}
+
 function conflictField(parameter: string): string {
   return parameter
     .slice(parameter.indexOf('.') + 1)
@@ -148,11 +161,7 @@ export function describeApiError(error: unknown): ApiErrorNotice | null {
         details: [{ key: 'error.file-too-large.details' }],
       }
     case 422:
-      return {
-        severity: 'warn',
-        title: { key: 'error.unprocessable-entity.title' },
-        details: [{ key: 'error.unprocessable-entity.details' }],
-      }
+      return unprocessableEntity(error)
     default:
       return UNKNOWN
   }

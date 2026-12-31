@@ -97,7 +97,7 @@ function isOpen(group: PurchaseGroup) {
             </button>
           </TableCell>
           <TableCell class="bg-muted h-11 border-b text-right">
-            <CurrencyDisplay :value="group.value" bare />
+            <CurrencyDisplay :value="group.value" :signed="group.value < 0" bare />
           </TableCell>
         </TableRow>
         <template v-if="isOpen(group)">
@@ -126,7 +126,7 @@ function isOpen(group: PurchaseGroup) {
             </TableCell>
             <TableCell class="border-b">{{ purchase[remainingDimension].name }}</TableCell>
             <TableCell class="border-b text-right">
-              <CurrencyDisplay :value="purchase.value" bare />
+              <CurrencyDisplay :value="purchase.value" :signed="purchase.value < 0" bare />
             </TableCell>
           </TableRow>
         </template>
@@ -152,7 +152,7 @@ function isOpen(group: PurchaseGroup) {
           <span class="truncate">{{ group.name }}</span>
           <span class="text-muted-foreground text-[13px] font-normal">{{ group.count }}</span>
         </button>
-        <CurrencyDisplay :value="group.value" bare />
+        <CurrencyDisplay :value="group.value" :signed="group.value < 0" bare />
       </div>
       <template v-if="isOpen(group)">
         <div
@@ -172,7 +172,12 @@ function isOpen(group: PurchaseGroup) {
             </button>
             <PurchaseInstallmentBadge :recurring-movement="purchase.recurringMovement" table />
           </span>
-          <CurrencyDisplay :value="purchase.value" bare class="text-[15px]" />
+          <CurrencyDisplay
+            :value="purchase.value"
+            :signed="purchase.value < 0"
+            bare
+            class="text-[15px]"
+          />
           <span class="text-muted-foreground col-span-full truncate text-xs">
             <DateTimeDisplay fix-time :value="purchase.purchasedOn" />
             · {{ purchase[remainingDimension].name }}

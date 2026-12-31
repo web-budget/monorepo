@@ -90,3 +90,12 @@ describe('CloseInvoiceDialog', () => {
     expect(wrapper.emitted('close')).toHaveLength(2)
   })
 })
+
+describe('CloseInvoiceDialog with refunds', () => {
+  it('writes a negative payment with a minus sign', async () => {
+    document.body.replaceChildren()
+    await render({ value: -40 })
+
+    expect(document.body.textContent!.replace(/\s+/g, ' ')).toContain('− R$ 40,00')
+  })
+})

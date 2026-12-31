@@ -180,3 +180,12 @@ describe('CardPurchaseDetailView', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 })
+
+describe('CardPurchaseDetailView of a refund', () => {
+  it('writes the value with a minus sign', async () => {
+    document.body.replaceChildren()
+    const { wrapper } = await render({ name: 'Estorno da recarga', value: -100 })
+
+    expect(wrapper.findAll('dd')[2]!.text().replace(/\s+/g, ' ')).toBe('− R$ 100,00')
+  })
+})

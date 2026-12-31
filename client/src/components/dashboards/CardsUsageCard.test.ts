@@ -115,3 +115,13 @@ describe('CardsUsageCard', () => {
     expect(name.classes()).not.toContain('md:min-w-36')
   })
 })
+
+describe('CardsUsageCard with a negative total', () => {
+  it('writes the total and the card with a minus sign', () => {
+    useCompactViewport(false)
+    const wrapper = render([card({ purchases: -40 })])
+
+    expect(wrapper.find('[data-slot="cards-total"]').text().replace(/\s+/g, ' ')).toBe('− R$ 40,00')
+    expect(wrapper.find('tbody tr').text().replace(/\s+/g, ' ')).toContain('− 40,00')
+  })
+})

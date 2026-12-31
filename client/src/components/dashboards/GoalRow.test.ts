@@ -72,3 +72,13 @@ describe('GoalRow', () => {
     expect(zero.find('[data-slot="no-goal"]').text()).toBe('Sem meta de despesa')
   })
 })
+
+describe('GoalRow with a negative total', () => {
+  it('writes it with a minus sign and a percentage that stops at zero', () => {
+    const wrapper = render('expense', -40, 1000)
+
+    expect(wrapper.text().replace(/\s+/g, ' ')).toContain('− R$ 40,00')
+    expect(wrapper.find('[data-slot="percentage"]').text()).toBe('0%')
+    expect(wrapper.find('[data-slot="meter-fill"]').attributes('style')).toContain('width: 0%')
+  })
+})

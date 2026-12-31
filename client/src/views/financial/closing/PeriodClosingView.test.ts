@@ -1964,3 +1964,18 @@ describe('PeriodClosingView when the period cannot be read', () => {
     expect(financialPeriodsApi.findClosing).toHaveBeenLastCalledWith('p-11')
   })
 })
+
+describe('PeriodClosingView with refunds', () => {
+  it('writes a negative invoice total with a minus sign', async () => {
+    document.body.replaceChildren()
+    const negative = invoiceOf('i-1', 'Visa', 'OPEN', -40, 1)
+    const { wrapper } = await render('/financial/closing', {
+      ...blocked,
+      invoices: [negative],
+      openInvoices: [negative],
+      emptyInvoices: [],
+    })
+
+    expect(wrapper.find('[data-slot="invoices"] li').text()).toContain('− 40,00')
+  })
+})

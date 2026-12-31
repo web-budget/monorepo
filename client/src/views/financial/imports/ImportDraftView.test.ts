@@ -823,7 +823,10 @@ describe('ImportDraftView', () => {
     })
 
     it('leaves out the lines of another type when the classification is set', async () => {
-      const { wrapper } = await render()
+      const { wrapper } = await render(
+        undefined,
+        draft({ target: 'WALLET', card: undefined, wallet: checking }),
+      )
       vi.mocked(importsApi.updateLines).mockResolvedValue()
       await wrapper.find('thead [data-slot="checkbox"]').trigger('click')
 
@@ -1405,6 +1408,23 @@ describe('ImportDraftView reimbursement', () => {
       expect(router.currentRoute.value.name).not.toBe('imports.detail')
     })
 
+    it('writes the minus sign when the refunds leave the invoice below zero', async () => {
+      const { wrapper } = await render(undefined, draft({ ...readyToSave, reimbursement }))
+      vi.mocked(importsApi.save).mockRejectedValue(
+        problem(422, {
+          error: 'import-reimbursement-exceeds-invoice',
+          parameters: { value: 1386.4, invoiceAfterSave: -40 },
+        } as never),
+      )
+
+      await buttonWithText(wrapper, 'Salvar').trigger('click')
+      await flushPromises()
+
+      expect(
+        wrapper.find('[data-slot="reimbursement-refused"]').text().replace(/\s/g, ' '),
+      ).toContain('de −R$ 40,00.')
+    })
+
     it('clears the alert when the reimbursement is removed', async () => {
       const { wrapper } = await refused()
       vi.mocked(importsApi.removeReimbursement).mockResolvedValue(
@@ -1714,5 +1734,117 @@ describe('ImportDraftView failures of its dialogs', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('Linha exemplo: recusada')
+  })
+})
+
+describe('ImportDraftView card credit', () => {
+  function credit(id: string, name: string, allowedActions: ImportAction[]) {
+    return line({
+      id,
+      name,
+      value: 100,
+      kind: 'CREDIT',
+      action: 'IGNORE',
+      allowedActions,
+      ignoreReason: { code: 'credit' },
+      costCenter: undefined,
+      classification: undefined,
+    })
+  }
+
+  const credits = [
+    credit('l-1', 'Estorno da recarga', ['CREATE', 'IGNORE']),
+    credit('l-2', 'Estorno da garantia', ['CREATE', 'IGNORE']),
+    credit('l-3', 'Pagamento recebido', ['IGNORE']),
+  ]
+
+  const resolved = draft({ totals: { lines: 3, pending: 0, ignored: 3, byAction: {} } })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function applyToAll(wrapper: Rendered, values: Record<number, string>) {
+    await wrapper.find('thead [data-slot="checkbox"]').trigger('click')
+    const selects = filterFields(wrapper.findComponent(ImportBulkBar))
+    for (const [index, value] of Object.entries(values)) {
+      selects[Number(index)]!.vm.$emit('update:modelValue', value)
+    }
+    await flushPromises()
+    await buttonWithText(wrapper, 'Aplicar').trigger('click')
+    await flushPromises()
+  }
+
+  it('creates several card credits in bulk with an expense classification', async () => {
+    const { wrapper } = await render(undefined, resolved, credits)
+    vi.mocked(importsApi.updateLines).mockResolvedValue()
+
+    await applyToAll(wrapper, { 0: 'CREATE', 2: 'cl-1' })
+
+    expect(importsApi.updateLines).toHaveBeenCalledWith('i-1', {
+      lines: ['l-1', 'l-2'],
+      action: 'CREATE',
+      costCenter: undefined,
+      classification: 'cl-1',
+    })
+  })
+
+  it('leaves the money going out of a wallet out of an income classification', async () => {
+    const statement = draft({ target: 'WALLET', card: undefined, wallet: checking })
+    const { wrapper } = await render(undefined, statement, [
+      line({ id: 'l-1', value: -50 }),
+      line({ id: 'l-2', value: 900 }),
+    ])
+    vi.mocked(importsApi.updateLines).mockResolvedValue()
+
+    await applyToAll(wrapper, { 2: 'cl-2' })
+
+    expect(vi.mocked(importsApi.updateLines).mock.calls[0]![1].lines).toEqual(['l-2'])
+  })
+
+  it('tells at the top of the draft that the refunds are larger than the invoice', async () => {
+    const { wrapper, router } = await render(undefined, resolved, credits)
+    vi.mocked(importsApi.save).mockRejectedValue(
+      problem(422, {
+        error: 'import-credits-exceed-invoice',
+        parameters: { invoiceAfterSave: -40 },
+      } as never),
+    )
+
+    await buttonWithText(wrapper, 'Salvar').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
+      'Os estornos lançados passam do valor da fatura.',
+    )
+    expect(router.currentRoute.value.name).not.toBe('imports.detail')
+  })
+
+  it('updates the invoice after saving and the ignored credits when the line is saved', async () => {
+    const { wrapper } = await render(undefined, resolved, credits)
+    vi.mocked(importsApi.updateLine).mockResolvedValue(
+      updated({ ...credits[0]!, action: 'CREATE' }),
+    )
+    vi.mocked(importsApi.candidates).mockResolvedValue([])
+    vi.mocked(importsApi.findById).mockResolvedValue({
+      ...resolved,
+      warnings: { unlinkedRecurring: [], fileTotal: 1000, afterSave: 910, ignoredCredits: 0 },
+    })
+
+    await wrapper.findAll('tbody tr')[0]!.trigger('click')
+    await flushPromises()
+    filterFields(wrapper.findComponent(ImportLineDialog))[0]!.vm.$emit(
+      'update:modelValue',
+      'CREATE',
+    )
+    await flushPromises()
+    dialogButton('Salvar').click()
+    await flushPromises()
+
+    expect(vi.mocked(importsApi.updateLine).mock.calls[0]![2]).toMatchObject({ action: 'CREATE' })
+    const after = wrapper.find('[data-slot="total-after"]').text().replace(/\s/g, ' ')
+    expect(after).toContain('R$ 910,00')
+    expect(after).not.toContain('Créditos')
   })
 })

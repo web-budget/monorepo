@@ -32,7 +32,7 @@ defineProps<{
       <template v-else>{{ $t('credit-card-invoice.detail.purchase-count', total) }}</template>
       <template v-if="filtered">
         ·
-        <CurrencyDisplay :value="sum" class="text-foreground font-medium" />
+        <CurrencyDisplay :value="sum" :signed="sum < 0" class="text-foreground font-medium" />
       </template>
     </span>
     <span v-if="payment" class="flex min-w-0 items-center gap-2" data-slot="payment-link">

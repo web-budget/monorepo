@@ -1262,3 +1262,86 @@ describe('InvoiceDetailView when a load fails', () => {
     expect(words(wrapper.find('[data-slot="summary"]'))).toContain('Compras 5')
   })
 })
+
+describe('InvoiceDetailView with a refund', () => {
+  const refunded = [
+    purchase(
+      'r-1',
+      'Recarga do carro',
+      150,
+      '2026-11-02',
+      ['cc-2', 'Carro'],
+      ['cl-2', 'Transporte'],
+    ),
+    purchase(
+      'r-2',
+      'Estorno da recarga',
+      -100,
+      '2026-11-03',
+      ['cc-2', 'Carro'],
+      ['cl-2', 'Transporte'],
+    ),
+    purchase(
+      'r-3',
+      'Estorno da garantia',
+      -40,
+      '2026-11-04',
+      ['cc-4', 'Aluguéis'],
+      ['cl-4', 'Serviços'],
+    ),
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    useCompactViewport(false)
+  })
+
+  afterEach(() => {
+    useCompactViewport(false)
+  })
+
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('writes the refund with a minus sign and discounts it, on %s', async (_, phone) => {
+    useCompactViewport(phone)
+    const { wrapper } = await render({ value: 10, purchaseCount: 3 }, refunded)
+
+    await buttonWithText(wrapper, 'Expandir').trigger('click')
+
+    const groups = groupRows(wrapper).map((row) => words(row))
+    expect(groups[0]).toMatch(/^Carro 2( compras)? 50,00$/)
+    expect(groups[1]).toMatch(/^Aluguéis 1( compra)? − 40,00$/)
+    expect(words(purchaseRows(wrapper)[0]!)).toContain('− 100,00')
+    expect(words(purchaseRows(wrapper)[1]!)).not.toContain('−')
+    expect(words(purchaseRows(wrapper)[2]!)).toContain('− 40,00')
+  })
+
+  it('leaves the bar of a negative subtotal empty', async () => {
+    const { wrapper } = await render({ value: 10, purchaseCount: 3 }, refunded)
+
+    expect(subtotalTexts(wrapper)).toEqual([
+      'Carro 2 compras R$ 50,00',
+      'Aluguéis 1 compra − R$ 40,00',
+    ])
+    expect(
+      wrapper.findAll('[data-slot="subtotal-bar"]').map((bar) => bar.attributes('style')),
+    ).toEqual(['width: 100%;', 'width: 0%;'])
+  })
+
+  it('writes a negative filtered sum with a minus sign', async () => {
+    const { wrapper } = await render({ value: 10, purchaseCount: 3 }, refunded)
+
+    await choose(wrapper, 0, 'cc-4')
+
+    expect(footer(wrapper)).toBe('1 de 3 compras · − R$ 40,00')
+  })
+
+  it('writes the negative total of the invoice with a minus sign', async () => {
+    const { wrapper } = await render({ value: -40, purchaseCount: 1 }, [refunded[2]!])
+
+    const summaries = wrapper.findAll('[data-slot="summary-value"]').map((value) => words(value))
+    expect(summaries).toContain('− R$ 40,00')
+  })
+})

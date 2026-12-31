@@ -17,6 +17,7 @@ import type {
   ImportCandidateView,
   ImportLineUpdateView,
   ImportLineView,
+  ImportTarget,
   WalletListView,
 } from '@/types'
 
@@ -89,12 +90,17 @@ const wallets = [
   { id: 'w-3', name: 'Carteira física', type: 'PERSONAL', bank: null },
 ] as unknown as WalletListView[]
 
-function render(current: ImportLineView | null, balanceError?: string) {
+function render(
+  current: ImportLineView | null,
+  balanceError?: string,
+  target: ImportTarget = 'CARD',
+) {
   const { plugins } = createTestPlugins({ stubActions: false })
   return mount(ImportLineDialog, {
     props: {
       importId: 'i-1',
       periodId: 'p-11',
+      target,
       line: current,
       balanceError,
       costCenters,
@@ -250,8 +256,8 @@ describe('ImportLineDialog', () => {
     expect(vi.mocked(importsApi.updateLine).mock.calls[0]![2]).toMatchObject({ name: undefined })
   })
 
-  it('offers only the classifications of the type of the line', async () => {
-    const wrapper = render(line({ value: 900 }))
+  it('offers the income classifications to money coming into a wallet', async () => {
+    const wrapper = render(line({ value: 900 }), undefined, 'WALLET')
     await flushPromises()
 
     const options = selects(wrapper)[2]!.props('options') as { label: string }[]
@@ -940,5 +946,57 @@ describe('ImportLineDialog answered late', () => {
     await flushPromises()
 
     expect(success).toHaveBeenCalledOnce()
+  })
+})
+
+describe('ImportLineDialog card credit', () => {
+  const ignoredCredit = line({
+    value: 100,
+    kind: 'CREDIT',
+    name: 'Estorno da recarga',
+    description: 'ESTORNO RECARGA',
+    action: 'IGNORE',
+    allowedActions: ['CREATE', 'IGNORE'],
+    ignoreReason: { code: 'credit' },
+    costCenter: undefined,
+    classification: undefined,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    vi.mocked(importsApi.candidates).mockResolvedValue([])
+  })
+
+  it('offers to create or to ignore it, and classifies the creation as an expense', async () => {
+    vi.mocked(importsApi.updateLine).mockResolvedValue(
+      updated({
+        ...ignoredCredit,
+        action: 'CREATE',
+        ignoreReason: undefined,
+        pending: ['cost-center', 'classification'],
+      }),
+    )
+    const wrapper = render(ignoredCredit)
+    await flushPromises()
+
+    const actions = selects(wrapper)[0]!.props('options') as { label: string }[]
+    expect(actions.map((option) => option.label)).toEqual(['Criar', 'Ignorar'])
+
+    await choose(wrapper, 0, 'CREATE')
+
+    const options = selects(wrapper)[2]!.props('options') as { label: string }[]
+    expect(options.map((option) => option.label)).toEqual(['Mercado'])
+    expect(dialog()!.textContent).toContain('Centro de custo')
+    expect(dialog()!.textContent).toContain('Classificação')
+    expect(dialog()!.textContent).not.toContain('Classificação de receita')
+    expect(dialog()!.textContent).not.toContain('Crédito sem compra')
+  })
+
+  it('does not offer the action field to the payment of the previous invoice', async () => {
+    const wrapper = render(line({ value: 500, action: 'IGNORE', allowedActions: ['IGNORE'] }))
+    await flushPromises()
+
+    expect(selects(wrapper)).toHaveLength(0)
   })
 })

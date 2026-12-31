@@ -8,6 +8,7 @@ import GoalRow from '@/components/dashboards/GoalRow.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { PeriodDashboardGoals, PeriodFixedVsVariable } from '@/types'
+import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
 
 const props = defineProps<{ goals: PeriodDashboardGoals; fixedVsVariable: PeriodFixedVsVariable }>()
@@ -20,11 +21,11 @@ const missingGoal = computed(
   () => props.goals.revenues.goal === null || props.goals.expenses.goal === null,
 )
 
-const total = computed(() => props.fixedVsVariable.fixed + props.fixedVsVariable.variable)
+const fixedPart = computed(() => Math.max(0, props.fixedVsVariable.fixed))
 
-const fixedWidth = computed(() =>
-  total.value > 0 ? (props.fixedVsVariable.fixed / total.value) * 100 : 0,
-)
+const total = computed(() => fixedPart.value + Math.max(0, props.fixedVsVariable.variable))
+
+const fixedWidth = computed(() => (total.value > 0 ? (fixedPart.value / total.value) * 100 : 0))
 
 const variableWidth = computed(() => (total.value > 0 ? 100 - fixedWidth.value : 0))
 
@@ -68,13 +69,13 @@ const summary = computed(() =>
         <span
           class="bg-chart-1"
           :style="{ width: `${fixedWidth}%` }"
-          :title="`${$t('period-dashboard.fixed-vs-variable.fixed')} · ${n(fixedVsVariable.fixed, 'currency')}`"
+          :title="`${$t('period-dashboard.fixed-vs-variable.fixed')} · ${formatBalance(n, fixedVsVariable.fixed)}`"
           data-slot="fixed-part"
         />
         <span
           class="bg-[color-mix(in_oklch,var(--chart-1)_30%,var(--card))]"
           :style="{ width: `${variableWidth}%` }"
-          :title="`${$t('period-dashboard.fixed-vs-variable.variable')} · ${n(fixedVsVariable.variable, 'currency')}`"
+          :title="`${$t('period-dashboard.fixed-vs-variable.variable')} · ${formatBalance(n, fixedVsVariable.variable)}`"
           data-slot="variable-part"
         />
       </div>
@@ -85,7 +86,11 @@ const summary = computed(() =>
             {{ $t('period-dashboard.fixed-vs-variable.fixed') }}
           </dt>
           <dd class="m-0" data-slot="fixed">
-            <CurrencyDisplay :value="fixedVsVariable.fixed" tone="expense" />
+            <CurrencyDisplay
+              :value="fixedVsVariable.fixed"
+              :signed="fixedVsVariable.fixed < 0"
+              tone="expense"
+            />
           </dd>
         </div>
         <div class="flex items-center justify-between gap-3 md:grid md:justify-start md:gap-1">
@@ -96,7 +101,11 @@ const summary = computed(() =>
             {{ $t('period-dashboard.fixed-vs-variable.variable') }}
           </dt>
           <dd class="m-0" data-slot="variable">
-            <CurrencyDisplay :value="fixedVsVariable.variable" tone="expense" />
+            <CurrencyDisplay
+              :value="fixedVsVariable.variable"
+              :signed="fixedVsVariable.variable < 0"
+              tone="expense"
+            />
           </dd>
         </div>
         <div class="flex items-center justify-between gap-3 md:grid md:justify-start md:gap-1">

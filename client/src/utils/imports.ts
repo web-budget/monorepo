@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/client'
 import type {
+  ClassificationType,
   ImportAction,
   ImportCandidateKind,
   ImportCompartmentRejection,
@@ -74,6 +75,13 @@ export const LINKING_ACTIONS: ImportAction[] = ['LINK', 'INVOICE_PAYMENT', 'LAUN
 
 export function isIncoming(line: Pick<ImportLineView, 'value'>): boolean {
   return line.value > 0
+}
+
+export function classificationTypeOf(
+  target: ImportTarget,
+  line: Pick<ImportLineView, 'value'>,
+): ClassificationType {
+  return target === 'WALLET' && isIncoming(line) ? 'INCOME' : 'EXPENSE'
 }
 
 export function actionsOf(target: ImportTarget): ImportAction[] {

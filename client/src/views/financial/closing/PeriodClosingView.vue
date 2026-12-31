@@ -674,7 +674,7 @@ function createPeriod() {
                 <Badge v-else variant="neutral" :data-note="invoiceNote(invoice)">
                   {{ $t(`period-closing.invoices.note.${invoiceNote(invoice)}`) }}
                 </Badge>
-                <CurrencyDisplay :value="invoice.value" bare />
+                <CurrencyDisplay :value="invoice.value" :signed="invoice.value < 0" bare />
                 <Button
                   v-if="invoiceNote(invoice) === 'blocking'"
                   type="button"

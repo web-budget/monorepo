@@ -31,7 +31,7 @@ const marked = computed(() => props.reliability.generic.classifications)
 
 const genericWeight = computed(() => {
   const { value, total } = props.reliability.generic
-  return formatRate(total > 0 ? value / total : 0, locale.value)
+  return formatRate(total > 0 ? Math.max(0, value) / total : 0, locale.value)
 })
 
 const untilTodayNote = computed(() =>
@@ -156,7 +156,10 @@ const figures = computed<Figure[]>(() => [
             </RouterLink>
           </template>
           {{ '·' }}
-          <CurrencyDisplay :value="reliability.generic.value" />
+          <CurrencyDisplay
+            :value="reliability.generic.value"
+            :signed="reliability.generic.value < 0"
+          />
         </template>
         <RouterLink
           v-else

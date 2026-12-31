@@ -84,7 +84,11 @@ const editable = computed(
           <DateTimeDisplay fix-time :value="purchase.purchasedOn" />
         </DetailField>
         <DetailField :label="$t('card-purchase.detail.value')">
-          <CurrencyDisplay :value="purchase.value" class="text-base font-semibold" />
+          <CurrencyDisplay
+            :value="purchase.value"
+            :signed="purchase.value < 0"
+            class="text-base font-semibold"
+          />
         </DetailField>
         <DetailField
           :label="$t('card-purchase.detail.cost-center')"

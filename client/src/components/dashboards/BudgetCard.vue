@@ -36,7 +36,7 @@ function budgetOf(row: BudgetRow): number | null {
 }
 
 function percentageOf(row: BudgetRow): number {
-  return Math.round(goalPercentage(row.figures.used, budgetOf(row)!))
+  return Math.max(0, Math.round(goalPercentage(row.figures.used, budgetOf(row)!)))
 }
 
 function signalOf(row: BudgetRow) {
@@ -111,6 +111,7 @@ function overspent(row: BudgetRow): boolean {
             <CurrencyDisplay
               :class="row.direct && 'text-muted-foreground'"
               :value="row.figures.used"
+              :signed="row.figures.used < 0"
               bare
             />
           </TableCell>
@@ -162,6 +163,7 @@ function overspent(row: BudgetRow): boolean {
           <CurrencyDisplay
             :class="['shrink-0', row.direct && 'text-muted-foreground']"
             :value="row.figures.used"
+            :signed="row.figures.used < 0"
             bare
           />
         </div>
