@@ -282,6 +282,18 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should never suggest a negative budget`() {
+
+        insertPeriod(9104L, "Closed 05/2024", LocalDate.of(2024, 5, 1), LocalDate.of(2024, 5, 31), "CLOSED")
+        insertPeriod(9105L, "Closed 03/2024", LocalDate.of(2024, 3, 1), LocalDate.of(2024, 3, 31), "CLOSED")
+
+        listOf(9102L, 9104L, 9105L).forEach { period -> refundedPurchase(period, "-30.00", HOME_ID) }
+
+        period().expectBody()
+            .jsonPath("$.budget[?(@.costCenter.id == '$HOME')].expense.suggested").isEqualTo(0.0)
+    }
+
+    @Test
     fun `should list the upcoming movements of any open period with the overdue first`() {
 
         val today = LocalDate.now()
@@ -381,6 +393,21 @@ class PeriodDashboardControllerTest : BaseIntegrationTest() {
             SELECT gen_random_uuid(), 0, now(), 'WALLET', current_date, ?::numeric, 0, ?::numeric, id, 9101 FROM inserted
             """.trimIndent(),
             type, value, periodId, classificationId, costCenterId, value, value
+        )
+    }
+
+    private fun refundedPurchase(periodId: Long, value: String, costCenterId: Long) {
+        dsl.execute(
+            """
+            WITH invoice AS (
+                INSERT INTO financial.invoices (external_id, version, created_on, status, id_card, id_financial_period)
+                VALUES (gen_random_uuid(), 0, now(), 'PAID', 9102, ?)
+                RETURNING id
+            )
+            INSERT INTO financial.card_purchases (external_id, version, created_on, name, purchased_on, value, id_invoice, id_classification, id_cost_center)
+            SELECT gen_random_uuid(), 0, now(), 'Refunded purchase', current_date, ?::numeric, id, 9101, ? FROM invoice
+            """.trimIndent(),
+            periodId, value, costCenterId
         )
     }
 

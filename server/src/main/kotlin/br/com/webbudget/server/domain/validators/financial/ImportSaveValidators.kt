@@ -6,6 +6,7 @@ import br.com.webbudget.server.domain.entities.financial.ImportSave
 import br.com.webbudget.server.domain.exceptions.DomainException
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.FINANCIAL_PERIOD_NOT_OPEN
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_COMPARTMENT_BALANCE_EXCEEDED
+import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_CREDITS_EXCEED_INVOICE
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_NOT_READY
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_REIMBURSEMENT_VALUE_MISMATCH
 import br.com.webbudget.server.domain.exceptions.ErrorCodes.IMPORT_WITH_PENDING_LINES
@@ -136,6 +137,33 @@ class ImportSaveReimbursementLinkValidator : ImportSaveValidator {
 
         if (mismatched) {
             throw DomainException("A reimbursement can only be linked to a credit of the same value", IMPORT_REIMBURSEMENT_VALUE_MISMATCH)
+        }
+    }
+}
+
+@Component
+@OnSaveValidation
+class ImportSaveCreditsValidator(
+    private val importInvoiceProjection: ImportInvoiceProjection
+) : ImportSaveValidator {
+
+    override fun validate(value: ImportSave) {
+
+        val invoice = value.invoice ?: return
+
+        if (value.lines.none { it.isCredit && it.action == ImportAction.CREATE }) {
+            return
+        }
+
+        val invoiceAfterSave = importInvoiceProjection.afterSave(invoice, value.lines)
+
+        if (invoiceAfterSave.signum() <= 0) {
+            throw DomainException(
+                "The credits leave the invoice without a positive value",
+                IMPORT_CREDITS_EXCEED_INVOICE,
+                mapOf("invoiceAfterSave" to invoiceAfterSave),
+                HttpStatus.UNPROCESSABLE_CONTENT
+            )
         }
     }
 }

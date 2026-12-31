@@ -23,6 +23,7 @@ import org.jooq.Record
 import org.jooq.impl.DSL
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
@@ -69,6 +70,7 @@ class ImportCandidateRepository(
     fun findLoosePurchases(cardId: Long, financialPeriodId: Long): List<ImportCandidate> = selectPurchases(
         DSL.and(
             purchases.ID_MOVEMENT.isNull,
+            purchases.VALUE.gt(BigDecimal.ZERO),
             invoices.ID_CARD.eq(cardId),
             invoices.ID_FINANCIAL_PERIOD.eq(financialPeriodId)
         )

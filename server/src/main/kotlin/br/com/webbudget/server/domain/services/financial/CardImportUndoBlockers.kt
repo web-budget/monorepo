@@ -99,7 +99,7 @@ class CardImportUndoBlockers(
         val purchase = records.purchases[line.createdPurchaseId]
 
         return PURCHASE_CHANGED.takeUnless {
-            purchase?.value?.compareTo(line.absoluteValue) == 0 && purchase.name == line.name
+            purchase?.value?.compareTo(line.value.negate()) == 0 && purchase.name == line.name
         }
     }
 

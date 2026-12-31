@@ -53,7 +53,7 @@ class ImportLineClassificationValidator : ImportLineValidator {
 
     override fun validate(value: ImportLine) {
 
-        val expectedType = if (value.isCredit) Movement.Type.INCOME else Movement.Type.EXPENSE
+        val expectedType = if (value.isCredit && !value.import.isCard) Movement.Type.INCOME else Movement.Type.EXPENSE
 
         value.classification?.let { ClassificationRules.requireType(it, expectedType) }
         ClassificationRules.requireActive(value.classification, value.costCenter)
