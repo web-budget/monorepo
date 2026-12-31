@@ -17,8 +17,8 @@ import ContextSelect from '@/components/listing/ContextSelect.vue'
 import DateRangeField from '@/components/listing/DateRangeField.vue'
 import FilterChips from '@/components/listing/FilterChips.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState from '@/components/listing/ListState.vue'
+import NameLine from '@/components/listing/NameLine.vue'
 import SearchControls from '@/components/listing/SearchControls.vue'
 import SegmentedFilter from '@/components/listing/SegmentedFilter.vue'
 import SelectionBar from '@/components/listing/SelectionBar.vue'
@@ -600,11 +600,11 @@ onMounted(async () => {
           />
         </template>
         <template #cell-name="{ item }">
-          <span class="inline-flex flex-wrap items-center gap-2 md:flex md:flex-nowrap">
-            <TruncatedText primary>{{ `${item.name} ` }}</TruncatedText>
+          <NameLine class="inline-flex flex-wrap items-center gap-2">
+            <template #name>{{ `${item.name} ` }}</template>
             <InvoicePaymentBadge v-if="item.invoicePayment" />
             <EstimatedBadge v-if="item.estimated" />
-          </span>
+          </NameLine>
         </template>
         <template #cell-dueDate="{ item }">
           <DateTimeDisplay fix-time :value="item.dueDate" class="font-mono tabular-nums" />
