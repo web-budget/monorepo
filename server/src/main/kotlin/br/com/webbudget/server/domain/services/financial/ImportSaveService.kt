@@ -126,7 +126,7 @@ class ImportSaveService(
     private fun remembered(line: ImportLine): Boolean =
         !line.alreadyImported &&
             !line.alreadyRegistered &&
-            !(line.action == ImportAction.IGNORE && line.isCredit) &&
+            !(line.isCredit && (line.import.isCard || line.action == ImportAction.IGNORE)) &&
             !(line.action == ImportAction.IGNORE && line.ignoreReason in PAIR_REASONS)
 
     private fun toMemory(import: Import, line: ImportLine): ImportNameMemory {

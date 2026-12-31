@@ -67,4 +67,9 @@ class CardPurchase(
     val movementId: Long? = null,
     val movementExternalId: UUID? = null,
     val recurring: PurchaseRecurring? = null
-) : PersistentEntity()
+) : PersistentEntity() {
+
+    fun changeAmount(amount: BigDecimal) {
+        value = if (value.signum() < 0) amount.negate() else amount
+    }
+}

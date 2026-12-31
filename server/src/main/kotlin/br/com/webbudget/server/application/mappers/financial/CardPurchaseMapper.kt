@@ -74,7 +74,7 @@ class CardPurchaseMapper(
     fun mapToDomain(form: CardPurchaseUpdateForm, purchase: CardPurchase): CardPurchase = purchase.apply {
         this.name = form.name!!
         this.purchasedOn = form.purchasedOn ?: this.purchasedOn
-        this.value = form.value!!
+        this.changeAmount(form.value!!)
         this.classification = movementReferenceRepository.findClassification(form.classification!!)
             .orNotFound()
         this.costCenter = movementReferenceRepository.findCostCenter(form.costCenter!!)
