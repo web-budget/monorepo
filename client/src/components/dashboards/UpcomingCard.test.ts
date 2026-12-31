@@ -171,4 +171,12 @@ describe('UpcomingCard', () => {
     expect(badged('Energia')).toBe(true)
     expect(badged('Aluguel')).toBe(false)
   })
+
+  it('does not give the name an unconditional minimum width of its own', () => {
+    const wrapper = render()
+
+    const name = wrapper.get('tbody [data-slot="truncated-text"]')
+    expect(name.classes()).toContain('md:min-w-0')
+    expect(name.classes()).not.toContain('md:min-w-36')
+  })
 })
