@@ -12,8 +12,8 @@ import MoneyInput from '@/components/forms/MoneyInput.vue'
 import ServerErrorAlert from '@/components/forms/ServerErrorAlert.vue'
 import ContextSelect from '@/components/listing/ContextSelect.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import TruncatedText from '@/components/listing/TruncatedText.vue'
 import ListState from '@/components/listing/ListState.vue'
+import NameLine from '@/components/listing/NameLine.vue'
 import RecurringValueKindBadge from '@/components/recurring/RecurringValueKindBadge.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -254,26 +254,28 @@ async function launch() {
         @row-selected="toggleRow"
       >
         <template #cell-name="{ item }">
-          <span
-            :class="['inline-flex items-center gap-3 md:flex', isLaunchedIn(item) && 'opacity-60']"
+          <NameLine
+            :class="['inline-flex items-center gap-3', isLaunchedIn(item) && 'opacity-60']"
             data-slot="launch-name"
           >
-            <Checkbox
-              :aria-label="$t('recurrent-movement.launch.select', { name: item.name })"
-              :disabled="isLaunchedIn(item)"
-              :model-value="Boolean(selection[item.id])"
-              @click.stop
-              @update:model-value="(checked) => store.toggle(item, checked === true)"
-            />
-            <TruncatedText primary>
-              <span class="font-medium">{{ item.name }}</span>
-            </TruncatedText>
+            <template #before>
+              <Checkbox
+                :aria-label="$t('recurrent-movement.launch.select', { name: item.name })"
+                :disabled="isLaunchedIn(item)"
+                :model-value="Boolean(selection[item.id])"
+                @click.stop
+                @update:model-value="(checked) => store.toggle(item, checked === true)"
+              />
+            </template>
+            <template #name
+              ><span class="font-medium">{{ item.name }}</span></template
+            >
             <InstallmentBadge
               v-if="item.installments != null && item.nextInstallment != null"
               :installment="item.nextInstallment"
               :installments="item.installments"
             />
-          </span>
+          </NameLine>
         </template>
         <template #cell-valueKind="{ item }">
           <span :class="isLaunchedIn(item) && 'opacity-60'">

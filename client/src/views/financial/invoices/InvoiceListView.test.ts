@@ -617,6 +617,14 @@ describe('InvoiceListView', () => {
       expect(invoicesApi.counts).toHaveBeenLastCalledWith(expect.objectContaining({ card: 'c-1' }))
     })
   })
+
+  it('does not give the name an unconditional minimum width of its own', async () => {
+    const { wrapper } = await render()
+
+    const name = wrapper.get('tbody [data-slot="truncated-text"]')
+    expect(name.classes()).toContain('md:min-w-0')
+    expect(name.classes()).not.toContain('md:min-w-36')
+  })
 })
 
 describe('InvoiceListView reached again through its menu link', () => {

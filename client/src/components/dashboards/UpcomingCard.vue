@@ -4,8 +4,8 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import ItemsTable from '@/components/listing/ItemsTable.vue'
-import TruncatedText from '@/components/listing/TruncatedText.vue'
 import type { ItemsTableColumn } from '@/components/listing/itemsTable'
+import NameLine from '@/components/listing/NameLine.vue'
 import EstimatedBadge from '@/components/movements/EstimatedBadge.vue'
 import InvoicePaymentBadge from '@/components/movements/InvoicePaymentBadge.vue'
 import MovementStatusBadge from '@/components/movements/MovementStatusBadge.vue'
@@ -90,11 +90,11 @@ function tone(item: PeriodUpcomingItem) {
       }}</span>
     </template>
     <template #cell-name="{ item }">
-      <span class="inline-flex min-w-0 flex-wrap items-center gap-2 md:flex md:flex-nowrap">
-        <TruncatedText primary>{{ `${item.name} ` }}</TruncatedText>
+      <NameLine class="inline-flex min-w-0 flex-wrap items-center gap-2">
+        <template #name>{{ `${item.name} ` }}</template>
         <InvoicePaymentBadge v-if="item.invoicePayment" />
         <EstimatedBadge v-if="item.estimated" />
-      </span>
+      </NameLine>
     </template>
     <template #cell-period="{ item }">{{ item.financialPeriod.name }}</template>
     <template #cell-value="{ item }">
