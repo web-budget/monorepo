@@ -190,11 +190,7 @@ function createPeriod() {
             </i18n-t>
           </template>
           <template #value-result>
-            <CurrencyDisplay
-              :value="overview.totals.result"
-              :signed="overview.totals.result < 0"
-              glued
-            />
+            <CurrencyDisplay :value="overview.totals.result" glued />
           </template>
           <template #value-savings-rate>
             <span
@@ -265,7 +261,7 @@ function createPeriod() {
             <Badge v-if="!item.recorded" variant="highlight">
               {{ $t('overview.provisional') }}
             </Badge>
-            <CurrencyDisplay :value="item.result" :signed="item.result < 0" bare glued />
+            <CurrencyDisplay :value="item.result" bare glued />
           </span>
         </template>
       </ItemsTable>

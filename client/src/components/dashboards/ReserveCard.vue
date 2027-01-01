@@ -69,7 +69,7 @@ const shareLabel = computed(() => formatShare(share.value!, locale.value))
     </template>
     <FigureStrip :figures="figures">
       <template #value-accumulated>
-        <CurrencyDisplay :value="accumulated" :signed="accumulated < 0" glued />
+        <CurrencyDisplay :value="accumulated" glued />
       </template>
       <template #value-cost-of-living>
         <CurrencyDisplay v-if="costOfLiving.value !== null" :value="costOfLiving.value" />

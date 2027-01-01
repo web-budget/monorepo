@@ -44,7 +44,6 @@ const bandsLabel = computed(() =>
           <span class="text-muted-foreground text-sm">{{ $t('balance.total-general') }}</span>
           <CurrencyDisplay
             :value="balances.totalBalance"
-            :signed="balances.totalBalance < 0"
             glued
             class="text-3xl font-semibold whitespace-nowrap max-md:text-[26px]"
             data-slot="balance-hero-total"
@@ -55,7 +54,6 @@ const bandsLabel = computed(() =>
             <span class="text-muted-foreground text-sm">{{ $t('balance.detail.free') }}</span>
             <CurrencyDisplay
               :value="balances.currentBalance"
-              :signed="balances.currentBalance < 0"
               glued
               class="text-base font-medium whitespace-nowrap"
             />
@@ -98,12 +96,7 @@ const bandsLabel = computed(() =>
               :class="['size-2 rounded-[1px]', typeColors[band.group.type]]"
             />
             {{ band.name }}
-            <CurrencyDisplay
-              :value="band.group.subtotal"
-              :signed="band.group.subtotal < 0"
-              glued
-              class="text-foreground"
-            />
+            <CurrencyDisplay :value="band.group.subtotal" glued class="text-foreground" />
           </span>
         </div>
       </div>

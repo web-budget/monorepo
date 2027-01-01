@@ -198,11 +198,7 @@ async function deletePayment() {
     </PageHeader>
     <ServerErrorAlert :messages="[...messages, ...closing.messages.value]" />
     <div v-if="invoice" class="grid grid-cols-1 gap-3 md:grid-cols-3 *:min-w-0" data-slot="summary">
-      <SummaryCard
-        :label="$t('credit-card-invoice.detail.total')"
-        :value="invoice.value"
-        :signed="invoice.value < 0"
-      />
+      <SummaryCard :label="$t('credit-card-invoice.detail.total')" :value="invoice.value" />
       <SummaryCard :label="$t('credit-card-invoice.detail.purchases')">
         <template #value>
           {{ awaitingPurchases || loadFailed ? invoice.purchaseCount : purchases.length }}

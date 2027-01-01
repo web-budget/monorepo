@@ -167,16 +167,10 @@ const submit = form.handleSubmit((submitted) => {
     </div>
     <StatementSummary data-slot="movement-summary">
       <StatementRow :label="$t('compartment.movement.free')">
-        <CurrencyDisplay :value="freeBalance" :signed="freeBalance < 0" glued bare />
+        <CurrencyDisplay :value="freeBalance" glued bare />
         <template v-if="freeAfter !== null">
           <ArrowRight class="text-muted-foreground size-3.5" />
-          <CurrencyDisplay
-            :value="freeAfter"
-            :signed="freeAfter < 0"
-            glued
-            bare
-            class="font-semibold"
-          />
+          <CurrencyDisplay :value="freeAfter" glued bare class="font-semibold" />
         </template>
       </StatementRow>
       <StatementRow v-if="selected" :label="selected.name">

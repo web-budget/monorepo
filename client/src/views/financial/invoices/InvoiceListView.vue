@@ -333,9 +333,7 @@ function createPeriod() {
           </span>
           <DateTimeDisplay v-else fix-time :value="item.dueDate" class="font-mono tabular-nums" />
         </template>
-        <template #cell-value="{ item }">
-          <CurrencyDisplay :value="item.value" :signed="item.value < 0" bare />
-        </template>
+        <template #cell-value="{ item }"><CurrencyDisplay :value="item.value" bare /></template>
         <template #cell-status="{ item }"><InvoiceStatusBadge :status="item.status" /></template>
         <template #actions="{ item }">
           <InvoiceRowActions

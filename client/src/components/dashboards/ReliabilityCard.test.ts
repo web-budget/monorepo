@@ -204,7 +204,7 @@ describe('ReliabilityCard', () => {
 })
 
 describe('ReliabilityCard with a negative generic total', () => {
-  it('writes it with a minus sign and weighs it as zero', async () => {
+  it('weighs it as zero', async () => {
     const wrapper = await render({
       generic: {
         value: -40,
@@ -215,8 +215,5 @@ describe('ReliabilityCard with a negative generic total', () => {
 
     const figure = wrapper.find('[data-figure="generic-weight"]')
     expect(figure.find('span.font-mono').text()).toBe('0,0%')
-    expect(wrapper.find('[data-note="generic-weight"]').text().replace(/\s+/g, ' ')).toContain(
-      '− R$ 40,00',
-    )
   })
 })

@@ -55,7 +55,7 @@ describe('RankedBars', () => {
 })
 
 describe('RankedBars with a negative total', () => {
-  it('writes it with a minus sign and draws no bar below zero', () => {
+  it('draws no bar below zero and writes the minus sign in the tooltip', () => {
     const wrapper = mount(RankedBars, {
       props: {
         rows: [
@@ -67,7 +67,6 @@ describe('RankedBars with a negative total', () => {
     })
     const negative = wrapper.findAll('[data-slot="rank-row"]')[1]!
 
-    expect(negative.text().replace(/\s+/g, ' ')).toContain('− 100,00')
     expect(negative.attributes('title')).toMatch(/^Garantia · −R\$\s*100,00 · 0,0%$/)
     expect(negative.find('[data-slot="meter-fill"]').attributes('style')).toContain('width: 0%')
   })

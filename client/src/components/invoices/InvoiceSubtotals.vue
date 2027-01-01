@@ -71,11 +71,7 @@ function share(value: number) {
         >
           {{ $t('credit-card-invoice.detail.purchase-count', subtotal.count) }}
         </span>
-        <CurrencyDisplay
-          :value="subtotal.value"
-          :signed="subtotal.value < 0"
-          class="text-sm font-medium whitespace-nowrap"
-        />
+        <CurrencyDisplay :value="subtotal.value" class="text-sm font-medium whitespace-nowrap" />
         <span class="bg-muted col-span-full h-1 overflow-hidden rounded-full">
           <span
             class="bg-primary block h-full rounded-full"

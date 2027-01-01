@@ -423,7 +423,6 @@ const reconciliation = useReconciliation(async () => {
         <SummaryCard
           :label="hasCompartments ? $t('statement.free-balance') : $t('statement.balance')"
           :value="balance"
-          :signed="balance !== null && balance < 0"
           glued
           data-slot="balance"
         >
@@ -434,7 +433,7 @@ const reconciliation = useReconciliation(async () => {
             <template v-if="hasCompartments && wallet">
               <template v-if="!outdatedBalances">
                 {{ $t('statement.total-label') }}
-                <CurrencyDisplay :value="wallet.totalBalance" :signed="wallet.totalBalance < 0" />
+                <CurrencyDisplay :value="wallet.totalBalance" />
               </template>
             </template>
             <template v-else-if="summary?.lastEntryOn">
@@ -563,20 +562,10 @@ const reconciliation = useReconciliation(async () => {
           </span>
         </template>
         <template #cell-previousBalance="{ item }">
-          <CurrencyDisplay
-            :value="item.previousBalance"
-            :signed="item.previousBalance < 0"
-            bare
-            glued
-          />
+          <CurrencyDisplay :value="item.previousBalance" bare glued />
         </template>
         <template #cell-resultingBalance="{ item }">
-          <CurrencyDisplay
-            :value="item.resultingBalance"
-            :signed="item.resultingBalance < 0"
-            bare
-            glued
-          />
+          <CurrencyDisplay :value="item.resultingBalance" bare glued />
         </template>
         <template #cell-reference="{ item }">
           <RouterLink

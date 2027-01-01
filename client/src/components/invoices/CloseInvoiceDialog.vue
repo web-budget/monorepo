@@ -39,7 +39,7 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
         <span class="font-mono">{{ purchases }}</span>
       </StatementRow>
       <StatementRow :label="$t('credit-card-invoice.close.payment')">
-        <CurrencyDisplay :value="value" :signed="value < 0" />
+        <CurrencyDisplay :value="value" />
       </StatementRow>
       <StatementRow v-if="dueDate" :label="$t('credit-card-invoice.close.due-date')">
         <span class="font-mono"><DateTimeDisplay fix-time :value="dueDate" /></span>

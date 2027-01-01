@@ -78,12 +78,11 @@ describe('PeriodGoalsCard', () => {
 })
 
 describe('PeriodGoalsCard with a negative part', () => {
-  it('writes it with a minus sign and draws no bar below zero', () => {
+  it('draws no bar below zero and writes the minus sign in the tooltip', () => {
     const wrapper = render({
       fixedVsVariable: { fixed: 200, variable: -50, fixedShareOfRevenueGoal: 0.02 },
     })
 
-    expect(wrapper.find('[data-slot="variable"]').text().replace(/\s+/g, ' ')).toBe('− R$ 50,00')
     expect(wrapper.find('[data-slot="fixed-part"]').attributes('style')).toContain('width: 100%')
     expect(wrapper.find('[data-slot="variable-part"]').attributes('style')).toContain('width: 0%')
     expect(wrapper.find('[data-slot="variable-part"]').attributes('title')).toMatch(

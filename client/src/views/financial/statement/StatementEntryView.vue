@@ -87,20 +87,10 @@ watch(
         {{ $t(`statement.origin.${entry.origin}`) }}
       </DetailField>
       <DetailField :label="$t('statement.table-columns.previous-balance')" mono>
-        <CurrencyDisplay
-          :value="entry.previousBalance"
-          :signed="entry.previousBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="entry.previousBalance" bare glued />
       </DetailField>
       <DetailField :label="$t('statement.table-columns.resulting-balance')" mono>
-        <CurrencyDisplay
-          :value="entry.resultingBalance"
-          :signed="entry.resultingBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="entry.resultingBalance" bare glued />
       </DetailField>
     </DetailSection>
     <DetailSection
@@ -137,26 +127,15 @@ watch(
         <DateTimeDisplay with-time :value="entry.reconciliation.createdOn" />
       </DetailField>
       <DetailField :label="$t('wallet.reconcile.informed-balance')" mono>
-        <CurrencyDisplay
-          :value="entry.reconciliation.informedBalance"
-          :signed="entry.reconciliation.informedBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="entry.reconciliation.informedBalance" bare glued />
       </DetailField>
       <DetailField :label="$t('wallet.reconcile.wallet-balance')" mono>
-        <CurrencyDisplay
-          :value="entry.reconciliation.walletBalance"
-          :signed="entry.reconciliation.walletBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="entry.reconciliation.walletBalance" bare glued />
       </DetailField>
       <DetailField :label="$t('wallet.reconcile.difference')">
         <CurrencyDisplay
           :value="entry.reconciliation.difference"
           :tone="entry.reconciliation.difference > 0 ? 'income' : undefined"
-          :signed="entry.reconciliation.difference < 0"
           bare
           glued
         />

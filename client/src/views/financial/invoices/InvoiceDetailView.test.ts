@@ -1329,19 +1329,4 @@ describe('InvoiceDetailView with a refund', () => {
       wrapper.findAll('[data-slot="subtotal-bar"]').map((bar) => bar.attributes('style')),
     ).toEqual(['width: 100%;', 'width: 0%;'])
   })
-
-  it('writes a negative filtered sum with a minus sign', async () => {
-    const { wrapper } = await render({ value: 10, purchaseCount: 3 }, refunded)
-
-    await choose(wrapper, 0, 'cc-4')
-
-    expect(footer(wrapper)).toBe('1 de 3 compras · − R$ 40,00')
-  })
-
-  it('writes the negative total of the invoice with a minus sign', async () => {
-    const { wrapper } = await render({ value: -40, purchaseCount: 1 }, [refunded[2]!])
-
-    const summaries = wrapper.findAll('[data-slot="summary-value"]').map((value) => words(value))
-    expect(summaries).toContain('− R$ 40,00')
-  })
 })

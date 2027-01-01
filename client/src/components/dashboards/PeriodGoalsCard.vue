@@ -86,11 +86,7 @@ const summary = computed(() =>
             {{ $t('period-dashboard.fixed-vs-variable.fixed') }}
           </dt>
           <dd class="m-0" data-slot="fixed">
-            <CurrencyDisplay
-              :value="fixedVsVariable.fixed"
-              :signed="fixedVsVariable.fixed < 0"
-              tone="expense"
-            />
+            <CurrencyDisplay :value="fixedVsVariable.fixed" tone="expense" />
           </dd>
         </div>
         <div class="flex items-center justify-between gap-3 md:grid md:justify-start md:gap-1">
@@ -101,11 +97,7 @@ const summary = computed(() =>
             {{ $t('period-dashboard.fixed-vs-variable.variable') }}
           </dt>
           <dd class="m-0" data-slot="variable">
-            <CurrencyDisplay
-              :value="fixedVsVariable.variable"
-              :signed="fixedVsVariable.variable < 0"
-              tone="expense"
-            />
+            <CurrencyDisplay :value="fixedVsVariable.variable" tone="expense" />
           </dd>
         </div>
         <div class="flex items-center justify-between gap-3 md:grid md:justify-start md:gap-1">

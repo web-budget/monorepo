@@ -111,12 +111,7 @@ const submit = form.handleSubmit((values) => {
         <div class="flex justify-between gap-3">
           <dt class="text-muted-foreground">{{ $t('wallet.reconcile.free-balance') }}</dt>
           <dd>
-            <CurrencyDisplay
-              :value="wallet!.freeBalance"
-              :signed="wallet!.freeBalance < 0"
-              bare
-              glued
-            />
+            <CurrencyDisplay :value="wallet!.freeBalance" bare glued />
           </dd>
         </div>
         <div
@@ -126,12 +121,7 @@ const submit = form.handleSubmit((values) => {
         >
           <dt class="text-muted-foreground">{{ compartment.name }}</dt>
           <dd>
-            <CurrencyDisplay
-              :value="compartment.balance"
-              :signed="compartment.balance < 0"
-              bare
-              glued
-            />
+            <CurrencyDisplay :value="compartment.balance" bare glued />
           </dd>
         </div>
       </dl>
@@ -155,23 +145,16 @@ const submit = form.handleSubmit((values) => {
             : $t('wallet.reconcile.wallet-balance')
         "
       >
-        <CurrencyDisplay :value="walletBalance" :signed="walletBalance < 0" bare glued />
+        <CurrencyDisplay :value="walletBalance" bare glued />
       </StatementRow>
       <StatementRow :label="$t('wallet.reconcile.informed-balance')">
-        <CurrencyDisplay
-          v-if="informedBalance !== null"
-          :value="informedBalance"
-          :signed="informedBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay v-if="informedBalance !== null" :value="informedBalance" bare glued />
         <span v-else class="text-muted-foreground font-mono">—</span>
       </StatementRow>
       <StatementRow :label="$t('wallet.reconcile.difference')" variant="total">
         <CurrencyDisplay
           v-if="difference !== null"
           :value="difference"
-          :signed="difference < 0"
           :tone="difference > 0 ? 'income' : undefined"
           bare
           glued

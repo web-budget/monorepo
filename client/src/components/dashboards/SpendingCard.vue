@@ -72,11 +72,7 @@ function open(key: string) {
   <SectionCard :title="$t('composition.spending.title')" controls data-slot="spending">
     <template #actions>
       <span data-slot="spending-total">
-        <CurrencyDisplay
-          :value="composition.expenses"
-          :signed="composition.expenses < 0"
-          tone="expense"
-        />
+        <CurrencyDisplay :value="composition.expenses" tone="expense" />
       </span>
       <div
         class="bg-muted inline-flex h-9 items-center gap-0.5 rounded-md p-1 max-md:w-full max-md:basis-full"
@@ -140,7 +136,7 @@ function open(key: string) {
           </template>
         </nav>
         <span v-if="node !== null" class="text-muted-foreground text-xs" data-slot="level-total">
-          <CurrencyDisplay :value="level.total" :signed="level.total < 0" bare /> ·
+          <CurrencyDisplay :value="level.total" bare /> ·
           <span class="font-mono">{{ nodeShare }}</span> {{ $t('composition.spending.of-total') }}
         </span>
       </div>

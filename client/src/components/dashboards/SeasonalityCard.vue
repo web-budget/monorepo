@@ -98,7 +98,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
             >
           </TableCell>
           <TableCell class="text-right" data-slot="season-total">
-            <CurrencyDisplay :value="row.total" :signed="row.total < 0" bare />
+            <CurrencyDisplay :value="row.total" bare />
           </TableCell>
         </TableRow>
       </TableBody>
@@ -118,7 +118,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
       >
         <div class="flex items-baseline justify-between gap-3 text-sm">
           <span>{{ row.name }}</span>
-          <CurrencyDisplay class="text-xs" :value="row.total" :signed="row.total < 0" bare />
+          <CurrencyDisplay class="text-xs" :value="row.total" bare />
         </div>
         <div class="grid grid-cols-12 gap-0.5">
           <template v-for="month in MONTHS" :key="month">

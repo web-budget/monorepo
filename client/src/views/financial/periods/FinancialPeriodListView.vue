@@ -251,13 +251,7 @@ const listCopy = computed(() => ({
           <CurrencyDisplay :value="item.expensesGoal ?? null" bare zero-if-null />
         </template>
         <template #cell-result="{ item }">
-          <CurrencyDisplay
-            v-if="item.status === 'CLOSED'"
-            :value="item.result"
-            :signed="(item.result ?? 0) < 0"
-            glued
-            bare
-          />
+          <CurrencyDisplay v-if="item.status === 'CLOSED'" :value="item.result" glued bare />
           <span v-else class="text-muted-foreground">{{
             $t('financial-period.list.provisional')
           }}</span>

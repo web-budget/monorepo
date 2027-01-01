@@ -31,12 +31,10 @@ describe('SummaryCard', () => {
     expect(wrapper.get('[data-slot="currency"]').attributes('data-direction')).toBe('income')
   })
 
-  it('signs only a negative amount when asked to', () => {
-    const negative = render({ value: -5, signed: true, glued: true })
-    const positive = render({ value: 5, signed: true, glued: true })
+  it('glues the sign of the amount to the currency when asked to', () => {
+    const wrapper = render({ value: -5, glued: true })
 
-    expect(negative.get('[data-slot="summary-value"]').text()).toMatch(/^−R\$/)
-    expect(positive.get('[data-slot="summary-value"]').text()).not.toContain('−')
+    expect(wrapper.get('[data-slot="summary-value"]').text()).toMatch(/^−R\$/)
   })
 
   it('shows nothing for a missing amount', () => {

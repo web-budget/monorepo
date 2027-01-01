@@ -162,7 +162,6 @@ function viewFromWarnings() {
           <template #actions>
             <CurrencyDisplay
               :value="group.subtotal"
-              :signed="group.subtotal < 0"
               glued
               class="text-base font-semibold"
               data-slot="balance-subtotal"

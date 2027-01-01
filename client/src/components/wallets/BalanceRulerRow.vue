@@ -82,11 +82,7 @@ const shortfall = computed(() => hasShortfall(props.wallet))
       <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs leading-4">
         <span class="inline-flex items-center gap-1" data-slot="balance-free">
           <span class="text-muted-foreground">{{ $t('balance.detail.free') }}</span>
-          <CurrencyDisplay
-            :value="wallet.currentBalance"
-            :signed="wallet.currentBalance < 0"
-            glued
-          />
+          <CurrencyDisplay :value="wallet.currentBalance" glued />
           <Button
             v-if="shortfall"
             type="button"
@@ -121,7 +117,6 @@ const shortfall = computed(() => hasShortfall(props.wallet))
     </div>
     <CurrencyDisplay
       :value="wallet.totalBalance"
-      :signed="wallet.totalBalance < 0"
       glued
       class="justify-self-end text-xl font-semibold whitespace-nowrap max-md:col-start-2 max-md:row-start-1 max-md:text-lg"
       data-slot="balance-total"

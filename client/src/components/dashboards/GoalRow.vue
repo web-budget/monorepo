@@ -58,7 +58,7 @@ const badge = computed(() => t(`period-dashboard.goals.${props.kind}.${signal.va
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <span class="font-medium">{{ label }}</span>
       <span class="text-sm">
-        <CurrencyDisplay :value="realized" :signed="realized < 0" :tone="kind" />
+        <CurrencyDisplay :value="realized" :tone="kind" />
         <template v-if="goal !== null">
           <span class="text-muted-foreground mx-1">{{ $t('period-dashboard.goals.of') }}</span>
           <CurrencyDisplay :value="goal" />

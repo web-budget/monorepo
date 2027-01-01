@@ -8,7 +8,6 @@ const props = defineProps<{
   label: string
   value?: number | null
   tone?: 'income' | 'expense'
-  signed?: boolean
   glued?: boolean
   note?: string
 }>()
@@ -37,7 +36,7 @@ const hasNote = computed(() => Boolean(slots.note) || Boolean(props.note))
       data-slot="summary-value"
     >
       <slot name="value">
-        <CurrencyDisplay :value="value ?? null" :tone="tone" :signed="signed" :glued="glued" />
+        <CurrencyDisplay :value="value ?? null" :tone="tone" :glued="glued" />
       </slot>
     </span>
     <span

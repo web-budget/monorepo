@@ -50,7 +50,7 @@ function title(row: RankRow): string {
         </button>
         <span v-else class="min-w-0" data-slot="rank-name">{{ row.name }}</span>
         <span class="flex shrink-0 items-baseline gap-3">
-          <CurrencyDisplay :value="row.value" :signed="row.value < 0" bare />
+          <CurrencyDisplay :value="row.value" bare />
           <span
             class="text-muted-foreground w-14 text-right font-mono text-xs tabular-nums"
             data-slot="rank-share"

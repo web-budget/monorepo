@@ -7,19 +7,18 @@ const props = withDefaults(
   defineProps<{
     value: number | null
     zeroIfNull?: boolean
-    signed?: boolean
     bare?: boolean
     glued?: boolean
     tone?: 'income' | 'expense'
   }>(),
-  { zeroIfNull: false, signed: false, bare: false, glued: false },
+  { zeroIfNull: false, bare: false, glued: false },
 )
 
 const { n } = useI18n()
 
 const amount = computed(() => props.value ?? (props.zeroIfNull ? 0 : null))
 
-const negative = computed(() => props.signed && Number(amount.value) < 0)
+const negative = computed(() => Number(amount.value) < 0)
 
 const color = computed(() => (negative.value ? 'expense' : (props.tone ?? null)))
 

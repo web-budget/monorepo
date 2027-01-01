@@ -323,20 +323,10 @@ const columns = computed(() => [
       </template>
       <template #cell-note="{ item }">{{ item.note || '—' }}</template>
       <template #cell-previousBalance="{ item }">
-        <CurrencyDisplay
-          :value="item.previousBalance"
-          :signed="item.previousBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="item.previousBalance" bare glued />
       </template>
       <template #cell-resultingBalance="{ item }">
-        <CurrencyDisplay
-          :value="item.resultingBalance"
-          :signed="item.resultingBalance < 0"
-          bare
-          glued
-        />
+        <CurrencyDisplay :value="item.resultingBalance" bare glued />
       </template>
       <template #cell-origin="{ item }">
         <span class="inline-flex items-center gap-1">
