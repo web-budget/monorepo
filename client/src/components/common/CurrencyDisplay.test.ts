@@ -76,6 +76,23 @@ describe('CurrencyDisplay sign', () => {
     expect(wrapper.classes()).not.toContain('text-income')
   })
 
+  it('keeps the expense color of a negative value over a color given by the screen', () => {
+    const wrapper = mount(CurrencyDisplay, {
+      props: { value: -50 },
+      attrs: { class: 'text-muted-foreground' },
+      global: { plugins: [i18n] },
+    })
+
+    expect(wrapper.classes()).toContain('text-expense!')
+  })
+
+  it('treats what is left of a sum that cancels out as zero', () => {
+    const wrapper = render({ value: 0.3 - 0.1 - 0.2 })
+
+    expect(wrapper.text()).toMatch(/^R\$\s*0,00$/)
+    expect(wrapper.attributes('data-direction')).toBeUndefined()
+  })
+
   it('writes the minus sign before a value without the currency', () => {
     expect(render({ value: -50, bare: true }).text()).toBe('− 50,00')
   })
