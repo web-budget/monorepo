@@ -41,6 +41,15 @@ As âncoras `^…$` são de propósito: o texto do marcador aparece citado neste
 - **Auto mode sem veredito.** Uma chamada que volta com "classifier gave no verdict" não foi executada e não foi julgada perigosa: emita a mesma chamada de novo, sem mudar nada, sozinha na resposta, depois de ver o resultado das outras. Isso não vale para uma chamada recusada: a recusa é uma resposta, e não se reescreve o comando para passar por ela.
 - **Processos órfãos seguram pastas.** O `jwebserver` que serve os mocks HTML, o Vite e o `java` de um `bootRun` descartável continuam rodando quando a sessão acaba. Pare os que a sessão subiu (ache-os pela porta com `Get-NetTCPConnection`) antes de remover a worktree.
 
+## Busca de código com o CodeGraph
+
+O índice do CodeGraph fica em cada camada (`server/.codegraph/` e `client/.codegraph/`) do checkout principal, nunca na raiz. Para entender ou localizar código, consulte-o antes de usar `grep` ou `find` e antes de abrir arquivos.
+
+- **Aponte para a pasta da camada.** Na ferramenta `codegraph_explore`, o `projectPath` é o caminho absoluto de `server/` ou de `client/`; no shell, a partir da raiz do checkout principal, rode `rtk codegraph explore -p server "<símbolos ou pergunta>"`. O erro de projeto não indexado na raiz ou numa worktree quer dizer caminho errado, não falta do CodeGraph.
+- **Server e client são duas consultas.** Uma pergunta que cruza as camadas vai uma vez a cada índice.
+- **Worktree não traz índice**, porque o `.codegraph/` está no `.gitignore`. De dentro dela, passe no `-p` e no `projectPath` o caminho absoluto da camada no checkout principal, que é a primeira linha de `git worktree list`: `rtk codegraph explore -p <checkout principal>/server "<símbolos ou pergunta>"`. O resultado mostra o código da branch aberta lá: o que a sua branch mudou se lê na própria worktree.
+- **Sem índice na camada do checkout principal, use a busca comum.** Quem decide indexar é o usuário: nunca rode `codegraph init`.
+
 ## Idioma
 
 Conversa, issues, PRs, mensagens de commit e os arquivos `CLAUDE.md` são em português. Só o código fica em inglês: identificadores, nomes de arquivo, caminhos de URL e nomes de parâmetro.
