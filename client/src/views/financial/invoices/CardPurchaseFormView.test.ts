@@ -426,6 +426,7 @@ describe('CardPurchaseFormView', () => {
     const { wrapper, router } = await render({ id: 'cp-1' })
 
     expect(wrapper.find('h1').text()).toBe('Editar compra')
+    expect(wrapper.text()).not.toContain('Valor do estorno')
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Parcelamento')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe('Mercado')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Mercado')
@@ -451,6 +452,14 @@ describe('CardPurchaseFormView', () => {
 })
 
 describe('CardPurchaseFormView editing a refund', () => {
+  it('says that it is a refund in the title and in the label of the value', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockResolvedValue({ ...existing, value: -100 })
+    const { wrapper } = await render({ id: 'cp-1' })
+
+    expect(wrapper.find('h1').text()).toBe('Editar estorno')
+    expect(wrapper.text()).toContain('Valor do estorno')
+  })
+
   it('shows the value without a sign and sends it positive when only the name changes', async () => {
     vi.clearAllMocks()
     document.body.replaceChildren()

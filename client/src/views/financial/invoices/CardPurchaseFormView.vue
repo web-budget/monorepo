@@ -79,6 +79,13 @@ const { messages, fields, submitting, loadingRecord, dirty, changeToList, onSubm
   })
 
 const updating = computed(() => props.id !== undefined)
+const refund = computed(() => updating.value && store.purchase !== null && store.purchase.value < 0)
+const title = computed(() => {
+  if (refund.value) {
+    return t('card-purchase.form.title-edit-refund')
+  }
+  return updating.value ? t('card-purchase.form.title-edit') : t('card-purchase.form.title-new')
+})
 const submitLabel = computed(() => {
   if (updating.value) {
     return t('form.save')
@@ -146,7 +153,7 @@ useConditionalFields(form, [
 
 <template>
   <FormCard
-    :title="updating ? $t('card-purchase.form.title-edit') : $t('card-purchase.form.title-new')"
+    :title="title"
     :description="updating ? form.values.name : undefined"
     :loading="loadingRecord"
     :submitting="submitting"
@@ -216,7 +223,11 @@ useConditionalFields(form, [
         mono
         required
       />
-      <MoneyField name="value" :label="$t('card-purchase.form.value')" required />
+      <MoneyField
+        name="value"
+        :label="$t(refund ? 'card-purchase.form.refund-value' : 'card-purchase.form.value')"
+        required
+      />
       <ComboboxField
         name="costCenter"
         :label="$t('card-purchase.form.cost-center')"
