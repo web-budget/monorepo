@@ -31,7 +31,7 @@ export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow
     const childLines = byParent.get(line.costCenter.id) ?? []
     const childrenUsed = childLines.reduce((total, child) => total + child[tab].used, 0)
     const directUsed = line[tab].used - childrenUsed
-    if (childLines.length === 0 || directUsed <= CENT_TOLERANCE) {
+    if (childLines.length === 0 || Math.abs(directUsed) <= CENT_TOLERANCE) {
       return []
     }
     return [
@@ -52,7 +52,7 @@ export function budgetRows(lines: PeriodBudgetLine[], tab: BudgetTab): BudgetRow
       ...directRow(line, depth + 1),
     ]
     const figures = line[tab]
-    const own = figures.budget !== null || figures.used > 0 || figures.suggested !== null
+    const own = figures.budget !== null || figures.used !== 0 || figures.suggested !== null
     if (!own && children.length === 0) {
       return []
     }

@@ -109,6 +109,7 @@ object ErrorCodes {
     const val IMPORT_COMPARTMENT_BALANCE_EXCEEDED = "import-compartment-balance-exceeded"
     const val IMPORT_REIMBURSEMENT_NOT_ALLOWED = "import-reimbursement-not-allowed"
     const val IMPORT_REIMBURSEMENT_EXCEEDS_INVOICE = "import-reimbursement-exceeds-invoice"
+    const val IMPORT_CREDITS_EXCEED_INVOICE = "import-credits-exceed-invoice"
     const val MOVEMENT_IS_IMPORT_REIMBURSEMENT = "movement-is-import-reimbursement"
     const val DUPLICATED_COMPARTMENT_NAME = "duplicated-compartment-name"
     const val COMPARTMENT_GOAL_FIELDS_NOT_ALLOWED = "compartment-goal-fields-not-allowed"

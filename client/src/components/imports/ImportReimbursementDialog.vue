@@ -20,6 +20,7 @@ import { choicesOfCostCenters, choicesByName } from '@/utils/choices'
 import type { ClassificationListView, CostCenterListView, ImportView } from '@/types'
 import { markHandled } from '@/utils/handledErrors'
 import { reimbursementRefusalOf } from '@/utils/imports'
+import { formatBalance } from '@/utils/money'
 
 const props = defineProps<{
   open: boolean
@@ -96,7 +97,7 @@ async function showFailure(error: unknown, about: string) {
   }
   markHandled(error)
   const message = t('imports.reimbursement.exceeds', {
-    invoiceAfterSave: n(refusal.invoiceAfterSave, 'currency'),
+    invoiceAfterSave: formatBalance(n, refusal.invoiceAfterSave),
   })
   if (isOpen()) {
     form.setFieldError('value', message)

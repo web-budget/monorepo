@@ -99,7 +99,7 @@ class CardImportSaver(
             CardPurchase(
                 name = line.name,
                 purchasedOn = line.postedOn,
-                value = line.absoluteValue,
+                value = line.value.negate(),
                 classification = line.classification!!,
                 costCenter = line.costCenter!!,
                 card = import.card!!,

@@ -23,4 +23,8 @@ describe('goalPercentage and meterWidth', () => {
     expect(meterWidth(500, 200)).toBe(100)
     expect(meterWidth(-10, 200)).toBe(0)
   })
+
+  it('never gives a percentage below zero', () => {
+    expect(goalPercentage(-40, 200)).toBe(0)
+  })
 })

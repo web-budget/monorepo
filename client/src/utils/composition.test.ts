@@ -193,3 +193,29 @@ describe('month names', () => {
     expect(longMonth(0, 'en-US')).toBe('January')
   })
 })
+
+describe('composition with a negative total', () => {
+  const inputs = [
+    { key: 'a', name: 'A', value: 200, drill: null },
+    { key: 'b', name: 'B', value: -100, drill: null },
+  ]
+
+  it('never gives a share below zero', () => {
+    expect(rankRows(inputs, 100, () => '').map((row) => row.share)).toEqual([2, 0])
+    expect(sortedRows(inputs, 100).map((row) => row.share)).toEqual([2, 0])
+  })
+
+  it('keeps the heat color valid when the months are negative', () => {
+    for (const [value, low, high] of [
+      [-100, -100, -100],
+      [-100, -100, -20],
+      [-20, -100, -20],
+      [-50, -50, -49],
+      [0, -100, 0],
+    ] as const) {
+      const shade = Number(/primary\) (-?\d+)%/.exec(heatColor(value, low, high))?.[1])
+      expect(shade).toBeGreaterThanOrEqual(8)
+      expect(shade).toBeLessThanOrEqual(95)
+    }
+  })
+})

@@ -8,7 +8,9 @@ import GoalRow from '@/components/dashboards/GoalRow.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { PeriodDashboardGoals, PeriodFixedVsVariable } from '@/types'
+import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
+import { positivePart, shareOf } from '@/utils/share'
 
 const props = defineProps<{ goals: PeriodDashboardGoals; fixedVsVariable: PeriodFixedVsVariable }>()
 
@@ -20,11 +22,11 @@ const missingGoal = computed(
   () => props.goals.revenues.goal === null || props.goals.expenses.goal === null,
 )
 
-const total = computed(() => props.fixedVsVariable.fixed + props.fixedVsVariable.variable)
-
-const fixedWidth = computed(() =>
-  total.value > 0 ? (props.fixedVsVariable.fixed / total.value) * 100 : 0,
+const total = computed(
+  () => positivePart(props.fixedVsVariable.fixed) + positivePart(props.fixedVsVariable.variable),
 )
+
+const fixedWidth = computed(() => shareOf(props.fixedVsVariable.fixed, total.value) * 100)
 
 const variableWidth = computed(() => (total.value > 0 ? 100 - fixedWidth.value : 0))
 
@@ -68,13 +70,13 @@ const summary = computed(() =>
         <span
           class="bg-chart-1"
           :style="{ width: `${fixedWidth}%` }"
-          :title="`${$t('period-dashboard.fixed-vs-variable.fixed')} · ${n(fixedVsVariable.fixed, 'currency')}`"
+          :title="`${$t('period-dashboard.fixed-vs-variable.fixed')} · ${formatBalance(n, fixedVsVariable.fixed)}`"
           data-slot="fixed-part"
         />
         <span
           class="bg-[color-mix(in_oklch,var(--chart-1)_30%,var(--card))]"
           :style="{ width: `${variableWidth}%` }"
-          :title="`${$t('period-dashboard.fixed-vs-variable.variable')} · ${n(fixedVsVariable.variable, 'currency')}`"
+          :title="`${$t('period-dashboard.fixed-vs-variable.variable')} · ${formatBalance(n, fixedVsVariable.variable)}`"
           data-slot="variable-part"
         />
       </div>

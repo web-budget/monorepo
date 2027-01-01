@@ -14,7 +14,8 @@ class ImportInvoiceProjection {
         lines.fold(invoice.value) { total, line -> total.add(invoiceEffect(line)) }
 
     private fun invoiceEffect(line: ImportLine): BigDecimal = when (line.action) {
-        ImportAction.CREATE, ImportAction.CREATE_RECURRING, ImportAction.LAUNCH_RECURRING -> line.absoluteValue
+        ImportAction.CREATE -> line.value.negate()
+        ImportAction.CREATE_RECURRING, ImportAction.LAUNCH_RECURRING -> line.absoluteValue
         ImportAction.LINK -> line.link?.let { link ->
             if (link.kind == ImportCandidateKind.PURCHASE) line.absoluteValue.subtract(link.value) else line.absoluteValue
         } ?: BigDecimal.ZERO

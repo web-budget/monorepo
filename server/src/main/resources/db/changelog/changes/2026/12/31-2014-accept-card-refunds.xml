@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="31-2014-1" author="${claude}">
+        <sql>
+            ALTER TABLE financial.card_purchases
+                DROP CONSTRAINT ck_card_purchases_on_value,
+                ADD CONSTRAINT ck_card_purchases_on_value CHECK (value > 0 OR (value &lt; 0 AND id_movement IS NULL));
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE financial.card_purchases
+                    DROP CONSTRAINT ck_card_purchases_on_value,
+                    ADD CONSTRAINT ck_card_purchases_on_value CHECK (value > 0);
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

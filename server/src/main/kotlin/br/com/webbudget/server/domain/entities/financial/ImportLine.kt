@@ -57,7 +57,8 @@ class ImportLine(
     }
 
     fun allowedActions(): Set<ImportAction> = when {
-        import.isCard && isCredit -> setOf(ImportAction.IGNORE)
+        import.isCard && isCredit && kind == OfxTransactionKind.PAYMENT_RECEIVED -> setOf(ImportAction.IGNORE)
+        import.isCard && isCredit -> setOf(ImportAction.CREATE, ImportAction.IGNORE)
         import.isCard -> setOf(
             ImportAction.CREATE,
             ImportAction.LINK,

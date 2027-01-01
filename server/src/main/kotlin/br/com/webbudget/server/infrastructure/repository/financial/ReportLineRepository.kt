@@ -99,7 +99,7 @@ class ReportLineRepository(
                 SubtreeValue(
                     record.value1()!!,
                     record.value2()!!,
-                    record.value3()!!.setScale(MONEY_SCALE, RoundingMode.HALF_UP)
+                    record.value3()!!.max(BigDecimal.ZERO).setScale(MONEY_SCALE, RoundingMode.HALF_UP)
                 )
             }
     }

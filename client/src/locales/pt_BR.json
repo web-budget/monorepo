@@ -46,6 +46,7 @@
       "movement-is-import-reimbursement": "A receita do reembolso de uma importação não pode ser editada nem movida"
     },
     "unprocessable-entity": {
+      "import-credits-exceed-invoice": "Os estornos lançados zeram ou passam do valor da fatura.",
       "title": "Falha na requisição",
       "details": "Revise os dados e tente novamente"
     },
@@ -2733,7 +2734,9 @@
       "submit-installments": "Criar parcelamento",
       "title-new": "Nova compra no cartão",
       "name-example": "Ex.: Mercado do bairro",
-      "title-edit": "Editar compra"
+      "title-edit": "Editar compra",
+      "title-edit-refund": "Editar estorno",
+      "refund-value": "Valor do estorno"
     },
     "sections": {
       "card": "Cartão e período",

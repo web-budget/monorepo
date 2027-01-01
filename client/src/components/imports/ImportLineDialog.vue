@@ -25,10 +25,11 @@ import type {
   ImportCandidateView,
   ImportLineUpdateForm,
   ImportLineView,
+  ImportTarget,
   WalletListView,
 } from '@/types'
 import { MAX_INSTALLMENTS } from '@/schemas/recurringMovementSchema'
-import { isIncoming, LINKING_ACTIONS } from '@/utils/imports'
+import { classificationTypeOf, isIncoming, LINKING_ACTIONS } from '@/utils/imports'
 import { monthOf } from '@/utils/periods'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
 import { formatBare } from '@/utils/money'
@@ -36,6 +37,7 @@ import { formatBare } from '@/utils/money'
 const props = defineProps<{
   importId: string
   periodId: string
+  target: ImportTarget
   line: ImportLineView | null
   balanceError?: string
   costCenters: CostCenterListView[]
@@ -100,10 +102,10 @@ const actionOptions = computed(() =>
   })),
 )
 const costCenterOptions = computed(() => choicesOfCostCenters(props.costCenters))
-const classificationOptions = computed(() => {
-  const type = isIncoming(working.value!) ? 'INCOME' : 'EXPENSE'
-  return choicesByName(props.classifications.filter((item) => item.type === type))
-})
+const classificationType = computed(() => classificationTypeOf(props.target, working.value!))
+const classificationOptions = computed(() =>
+  choicesByName(props.classifications.filter((item) => item.type === classificationType.value)),
+)
 const walletOptions = computed(() => choicesOfWallets(props.wallets))
 const linkOptions = computed(() => {
   const own = working.value?.link
@@ -377,7 +379,7 @@ async function save() {
             v-model="classification"
             :label="
               $t(
-                isIncoming(working)
+                classificationType === 'INCOME'
                   ? 'imports.draft.fields.income-classification'
                   : 'imports.draft.fields.classification',
               )

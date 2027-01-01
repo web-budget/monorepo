@@ -426,6 +426,7 @@ describe('CardPurchaseFormView', () => {
     const { wrapper, router } = await render({ id: 'cp-1' })
 
     expect(wrapper.find('h1').text()).toBe('Editar compra')
+    expect(wrapper.text()).not.toContain('Valor do estorno')
     expect(wrapper.findAll('h2').map((title) => title.text())).not.toContain('Parcelamento')
     expect(wrapper.find('[data-slot="page-description"]').text()).toBe('Mercado')
     expect((field(wrapper, 'name').element as HTMLInputElement).value).toBe('Mercado')
@@ -447,5 +448,37 @@ describe('CardPurchaseFormView', () => {
     })
     expect(toast.success).toHaveBeenCalledWith('Alterações salvas', expect.anything())
     expect(router.currentRoute.value.name).toBe('purchases.detail')
+  })
+})
+
+describe('CardPurchaseFormView editing a refund', () => {
+  it('says that it is a refund in the title and in the label of the value', async () => {
+    vi.mocked(cardPurchasesApi.findById).mockResolvedValue({ ...existing, value: -100 })
+    const { wrapper } = await render({ id: 'cp-1' })
+
+    expect(wrapper.find('h1').text()).toBe('Editar estorno')
+    expect(wrapper.text()).toContain('Valor do estorno')
+  })
+
+  it('shows the value without a sign and sends it positive when only the name changes', async () => {
+    vi.clearAllMocks()
+    document.body.replaceChildren()
+    const refund = { ...existing, name: 'Estorno da recarga', value: -100 }
+    vi.mocked(cardPurchasesApi.findById).mockResolvedValue(refund)
+    vi.mocked(cardPurchasesApi.update).mockResolvedValue(refund)
+    const { wrapper } = await render({ id: 'cp-1' })
+
+    expect((field(wrapper, 'value').element as HTMLInputElement).value).toBe('100,00')
+
+    await field(wrapper, 'name').setValue('Estorno da recarga do carro')
+    await submit(wrapper)
+
+    expect(cardPurchasesApi.update).toHaveBeenCalledWith('cp-1', {
+      name: 'Estorno da recarga do carro',
+      purchasedOn: '2026-11-02',
+      value: 100,
+      classification: 'cl-1',
+      costCenter: 'cc-1',
+    })
   })
 })

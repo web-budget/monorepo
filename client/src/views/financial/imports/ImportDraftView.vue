@@ -56,13 +56,15 @@ import type {
 } from '@/types'
 import {
   actionsOf,
-  isIncoming,
+  classificationTypeOf,
+  classificationTypesOf,
   rejectionsOf,
   reimbursementRefusalOf,
   timeOf,
   type ReimbursementRefusal,
 } from '@/utils/imports'
 import { formatDayMonth, parseLocalDate } from '@/utils/localDate'
+import { formatBalance } from '@/utils/money'
 
 const props = defineProps<{ id: string }>()
 
@@ -148,6 +150,10 @@ const statusCounts = computed(() => ({
 const savedAt = computed(() =>
   timeOf(item.value!.lastUpdate ?? item.value!.createdOn, locale.value),
 )
+const bulkClassifications = computed(() => {
+  const types = classificationTypesOf(item.value!.target)
+  return classifications.value.filter((classification) => types.includes(classification.type))
+})
 const pending = computed(() => item.value!.totals.pending)
 const visible = computed(() => lineResponse.value.content)
 const rejected = computed(() => Object.values(rejections.value))
@@ -296,7 +302,7 @@ function accepts(
 ): boolean {
   const type = classifications.value.find((entry) => entry.id === change.classification)?.type
   const actionAllowed = change.action === undefined || line.allowedActions.includes(change.action)
-  const typeAllowed = type === undefined || type === (isIncoming(line) ? 'INCOME' : 'EXPENSE')
+  const typeAllowed = type === undefined || type === classificationTypeOf(item.value!.target, line)
   return actionAllowed && typeAllowed
 }
 
@@ -421,7 +427,7 @@ async function discard() {
         {{
           $t('imports.reimbursement.refused.description', {
             value: n(reimbursementRefusal.value, 'currency'),
-            invoiceAfterSave: n(reimbursementRefusal.invoiceAfterSave, 'currency'),
+            invoiceAfterSave: formatBalance(n, reimbursementRefusal.invoiceAfterSave),
           })
         }}
       </AlertDescription>
@@ -486,7 +492,7 @@ async function discard() {
           :count="selectedLines.length"
           :actions="actionsOf(item.target)"
           :cost-centers="costCenters"
-          :classifications="classifications"
+          :classifications="bulkClassifications"
           :busy="loading"
           @apply="applyBulk"
           @clear="clearSelection()"
@@ -619,6 +625,7 @@ async function discard() {
       <ImportLineDialog
         :import-id="id"
         :period-id="item.financialPeriod.id"
+        :target="item.target"
         :line="editing"
         :cost-centers="costCenters"
         :classifications="classifications"

@@ -5,7 +5,9 @@ import { useI18n } from 'vue-i18n'
 import CurrencyDisplay from '@/components/common/CurrencyDisplay.vue'
 import MeterBar from '@/components/dashboards/MeterBar.vue'
 import type { RankRow } from '@/utils/composition'
+import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
+import { shareOf } from '@/utils/share'
 
 const props = defineProps<{ rows: RankRow[] }>()
 
@@ -20,11 +22,11 @@ function share(row: RankRow): string {
 }
 
 function width(row: RankRow): number {
-  return (row.value / largest.value) * 100
+  return shareOf(row.value, largest.value) * 100
 }
 
 function title(row: RankRow): string {
-  return `${row.rest ?? row.name} · ${n(row.value, 'currency')} · ${share(row)}`
+  return `${row.rest ?? row.name} · ${formatBalance(n, row.value)} · ${share(row)}`
 }
 </script>
 
