@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import type { OverviewReliability } from '@/types'
 import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
+import { shareOf } from '@/utils/share'
 
 const CENT_TOLERANCE = 0.005
 
@@ -31,7 +32,7 @@ const marked = computed(() => props.reliability.generic.classifications)
 
 const genericWeight = computed(() => {
   const { value, total } = props.reliability.generic
-  return formatRate(total > 0 ? Math.max(0, value) / total : 0, locale.value)
+  return formatRate(shareOf(value, total), locale.value)
 })
 
 const untilTodayNote = computed(() =>

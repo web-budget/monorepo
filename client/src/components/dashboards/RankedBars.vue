@@ -7,6 +7,7 @@ import MeterBar from '@/components/dashboards/MeterBar.vue'
 import type { RankRow } from '@/utils/composition'
 import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
+import { shareOf } from '@/utils/share'
 
 const props = defineProps<{ rows: RankRow[] }>()
 
@@ -14,14 +15,14 @@ const emit = defineEmits<{ drill: [key: string] }>()
 
 const { n, locale } = useI18n()
 
-const largest = computed(() => Math.max(0, ...props.rows.map((row) => row.value)))
+const largest = computed(() => Math.max(...props.rows.map((row) => row.value)))
 
 function share(row: RankRow): string {
   return formatRate(row.share, locale.value)
 }
 
 function width(row: RankRow): number {
-  return largest.value > 0 ? (Math.max(0, row.value) / largest.value) * 100 : 0
+  return shareOf(row.value, largest.value) * 100
 }
 
 function title(row: RankRow): string {

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useCompact } from '@/composables/useCompact'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
+import { shareOf } from '@/utils/share'
 
 const COMPACT_ROWS = 5
 
@@ -32,7 +33,7 @@ const collapsible = computed(() => compact.value && props.subtotals.length > COM
 const rows = computed(() =>
   collapsible.value && !showingAll.value ? props.subtotals.slice(0, COMPACT_ROWS) : props.subtotals,
 )
-const largest = computed(() => Math.max(0.01, ...props.subtotals.map((subtotal) => subtotal.value)))
+const largest = computed(() => Math.max(...props.subtotals.map((subtotal) => subtotal.value)))
 
 function selectDimension(dimension: string) {
   showingAll.value = false
@@ -40,7 +41,7 @@ function selectDimension(dimension: string) {
 }
 
 function share(value: number) {
-  return `${(Math.max(0, value) / largest.value) * 100}%`
+  return `${shareOf(value, largest.value) * 100}%`
 }
 </script>
 

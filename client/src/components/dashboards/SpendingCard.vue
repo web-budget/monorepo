@@ -15,6 +15,7 @@ import {
   type CompositionBy,
 } from '@/utils/composition'
 import { formatRate } from '@/utils/overview'
+import { shareOf } from '@/utils/share'
 
 const props = defineProps<{
   composition: CompositionView
@@ -55,12 +56,7 @@ const showLevelHeader = computed(() => props.by === 'costCenter' && !rootIsEmpty
 const path = computed(() => costCenterPath(props.composition.costCenters, props.node))
 
 const nodeShare = computed(() =>
-  formatRate(
-    props.composition.expenses > 0
-      ? Math.max(0, level.value.total) / props.composition.expenses
-      : 0,
-    locale.value,
-  ),
+  formatRate(shareOf(level.value.total, props.composition.expenses), locale.value),
 )
 
 function open(key: string) {

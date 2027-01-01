@@ -30,9 +30,7 @@ const signal = computed<GoalSignal | null>(() =>
   hasGoal.value ? goalSignal(props.kind, props.realized, props.goal!) : null,
 )
 
-const percentage = computed(() =>
-  Math.max(0, Math.round(goalPercentage(props.realized, props.goal!))),
-)
+const percentage = computed(() => Math.round(goalPercentage(props.realized, props.goal!)))
 
 const gap = computed(() => Math.abs(props.goal! - props.realized))
 

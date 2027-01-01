@@ -1,5 +1,6 @@
 import type { CompositionCostCenter, CompositionView } from '@/types'
 import { monthLabel } from '@/utils/overview'
+import { shareOf } from '@/utils/share'
 
 export type CompositionBy = 'costCenter' | 'classification'
 
@@ -109,10 +110,6 @@ export function classificationLevel(view: CompositionView): Level {
     })
   }
   return { inputs: [...totals.values()], total: view.expenses, leaf: true }
-}
-
-function shareOf(value: number, total: number): number {
-  return total > 0 ? Math.max(0, value) / total : 0
 }
 
 export function rankRows(

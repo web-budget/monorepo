@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import type { PeriodDashboardGoals, PeriodFixedVsVariable } from '@/types'
 import { formatBalance } from '@/utils/money'
 import { formatRate } from '@/utils/overview'
+import { positivePart, shareOf } from '@/utils/share'
 
 const props = defineProps<{ goals: PeriodDashboardGoals; fixedVsVariable: PeriodFixedVsVariable }>()
 
@@ -21,11 +22,11 @@ const missingGoal = computed(
   () => props.goals.revenues.goal === null || props.goals.expenses.goal === null,
 )
 
-const fixedPart = computed(() => Math.max(0, props.fixedVsVariable.fixed))
+const total = computed(
+  () => positivePart(props.fixedVsVariable.fixed) + positivePart(props.fixedVsVariable.variable),
+)
 
-const total = computed(() => fixedPart.value + Math.max(0, props.fixedVsVariable.variable))
-
-const fixedWidth = computed(() => (total.value > 0 ? (fixedPart.value / total.value) * 100 : 0))
+const fixedWidth = computed(() => shareOf(props.fixedVsVariable.fixed, total.value) * 100)
 
 const variableWidth = computed(() => (total.value > 0 ? 100 - fixedWidth.value : 0))
 

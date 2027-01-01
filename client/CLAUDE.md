@@ -116,6 +116,7 @@ Antes de escrever um utilitário, procure em `src/composables/` e `src/utils/`. 
 - O `utils/apiErrorNotice.ts` (`describeApiError`) traduz um erro em chaves do i18n. Devolve `null` para 401 e 403, tratados por navegação (as exceções são os 403 `invalid-csrf-token` e `demo_mode`, que têm aviso próprio), e cai na mensagem genérica quando o código de erro ou o campo em conflito não tem tradução, para que nenhuma chave crua chegue à tela.
 - Datas `yyyy-mm-dd` da API passam por `parseLocalDate` e `formatLocalDate` (`utils/localDate.ts`), nunca pelo UTC.
 - Dinheiro formatado fora do `CurrencyDisplay` usa `formatBalance` (com o `−` da regra do sinal, nunca o hífen do `Intl`) ou `formatBare` (sem o "R$", nunca um `.replace` à mão), de `utils/money.ts`.
+- A parte de um total (largura de barra, participação) usa `shareOf`, de `utils/share.ts`, que nunca desce de zero: um estorno pode deixar um total negativo.
 - Busca em lista no client usa `utils/comboboxSearch.ts`, que ignora maiúsculas e acentos.
 - Schemas e telas de senha usam `utils/passwordRules.ts`, que inclui o limite de 72 bytes do server.
 - Pagamento e desconto seguem o `utils/paymentAmounts.ts` (um deriva do outro, nunca abaixo de zero). No movimento estimado os dois campos são independentes e o valor do movimento é a soma deles.
@@ -126,6 +127,8 @@ Antes de escrever um utilitário, procure em `src/composables/` e `src/utils/`. 
 ### Componentes
 
 Os componentes se organizam pelo papel, não pela view que primeiro precisou deles: um componente reutilizável e só de apresentação vai num diretório compartilhado (`listing/`, `common/`, `forms/`), e as peças de um domínio ficam em pasta própria. Os de `listing/`, `common/` e `forms/` mantêm as props e os eventos da v4.
+
+O que depende só do valor mostrado (o sinal, a cor, o piso de uma barra ou de um percentual) mora no componente ou no utilitário, nunca em cada tela: uma condição que se repete em duas telas está no lugar errado.
 
 - **`ui/`** tem os primitivos do shadcn-vue ajustados ao Caderno verde (veja [Estilos](#estilos)); fica fora da cobertura, então não escreva testes para eles. **Estão editados à mão:** rodar `shadcn-vue add` sobre um que já existe sobrescreve as variantes do design, então confira o diff e refaça o ajuste. O `combobox/` foi montado à mão sobre o `Combobox` do Reka UI, porque o `shadcn-vue add` dele falha neste projeto.
 - `forms/PasswordInput` repassa os atributos ao `<input>`, então vai dentro de um `FormControl`.
