@@ -112,7 +112,7 @@ export function toCardPurchaseFormValues(
     financialPeriod: purchase.financialPeriod.id,
     name: purchase.name,
     purchasedOn: purchase.purchasedOn,
-    value: purchase.value,
+    value: Math.abs(purchase.value),
     costCenter: purchase.costCenter.id,
     classification: purchase.classification.id,
     installmentPurchase: false,

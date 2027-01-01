@@ -30,7 +30,7 @@ describe('budgetRows', () => {
     line('food', null, { budget: 800, used: 300 }),
     line('market', 'food', { used: 300 }),
     line('home', null, { used: 0 }),
-    line('rent', 'home', {}, { used: 50 }),
+    line('rent', 'home', {}, { budget: 50 }),
     line('salary', null, {}, { budget: 1000, used: 700 }),
     line('idle', null),
   ]
@@ -140,5 +140,26 @@ describe('hasSuggestions', () => {
 describe('formatDate', () => {
   it('writes an ISO date as dd/mm/yyyy', () => {
     expect(formatDate('2026-11-05')).toBe('05/11/2026')
+  })
+})
+
+describe('budgetRows with refunds', () => {
+  it('keeps a cost center whose total is negative', () => {
+    const rows = budgetRows([line('warranty', null, { used: -40 })], 'expense')
+
+    expect(rows.map((row) => [row.id, row.figures.used])).toEqual([['warranty', -40]])
+  })
+
+  it('keeps the direct row of a parent whose own total is negative', () => {
+    const rows = budgetRows(
+      [line('car', null, { used: 60 }), line('fuel', 'car', { used: 100 })],
+      'expense',
+    )
+
+    expect(rows.map((row) => [row.id, row.figures.used])).toEqual([
+      ['car', 60],
+      ['fuel', 100],
+      ['car:direct', -40],
+    ])
   })
 })

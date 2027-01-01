@@ -53,3 +53,32 @@ describe('RankedBars', () => {
     expect(wrapper.emitted('drill')).toEqual([['a']])
   })
 })
+
+describe('RankedBars with a negative total', () => {
+  it('draws no bar below zero and writes the minus sign in the tooltip', () => {
+    const wrapper = mount(RankedBars, {
+      props: {
+        rows: [
+          { key: 'a', name: 'Carro', value: 200, drill: null, share: 2, rest: null },
+          { key: 'b', name: 'Garantia', value: -100, drill: null, share: 0, rest: null },
+        ],
+      },
+      global: { plugins: createTestPlugins().plugins },
+    })
+    const negative = wrapper.findAll('[data-slot="rank-row"]')[1]!
+
+    expect(negative.attributes('title')).toMatch(/^Garantia · −R\$\s*100,00 · 0,0%$/)
+    expect(negative.find('[data-slot="meter-fill"]').attributes('style')).toContain('width: 0%')
+  })
+
+  it('draws no bar when every total is negative', () => {
+    const wrapper = mount(RankedBars, {
+      props: {
+        rows: [{ key: 'b', name: 'Garantia', value: -100, drill: null, share: 0, rest: null }],
+      },
+      global: { plugins: createTestPlugins().plugins },
+    })
+
+    expect(wrapper.find('[data-slot="meter-fill"]').attributes('style')).toContain('width: 0%')
+  })
+})

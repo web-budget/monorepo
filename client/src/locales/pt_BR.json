@@ -46,6 +46,7 @@
       "movement-is-import-reimbursement": "A receita do reembolso de uma importação não pode ser editada nem movida"
     },
     "unprocessable-entity": {
+      "import-credits-exceed-invoice": "Os estornos lançados passam do valor da fatura.",
       "title": "Falha na requisição",
       "details": "Revise os dados e tente novamente"
     },

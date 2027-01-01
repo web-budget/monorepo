@@ -19,7 +19,8 @@ export function parseMoneyInput(text: string, displayed: string): number | null 
 }
 
 export function formatBalance(format: (value: number, key: string) => string, value: number) {
-  return value < 0 ? `−${format(-value, 'currency')}` : format(value, 'currency')
+  const unsigned = format(Math.abs(value), 'currency')
+  return toCents(value) < 0 ? `−${unsigned}` : unsigned
 }
 
 export function formatBare(format: (value: number, key: string) => string, value: number) {

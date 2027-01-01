@@ -14,6 +14,7 @@ import {
 import { useCompact } from '@/composables/useCompact'
 import type { CompositionView } from '@/types'
 import { heatColor, longMonth, seasonRows, shortMonth, type SeasonRow } from '@/utils/composition'
+import { formatBalance } from '@/utils/money'
 
 const props = defineProps<{ composition: CompositionView; average: boolean; year: string }>()
 
@@ -40,7 +41,7 @@ function tip(row: SeasonRow, month: number, value: number | null): string {
         month: longMonth(month, locale.value),
         year: props.year,
       })
-  return `${row.name} · ${when} · ${n(value, 'currency')}`
+  return `${row.name} · ${when} · ${formatBalance(n, value)}`
 }
 </script>
 

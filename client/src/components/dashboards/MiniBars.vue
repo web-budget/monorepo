@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatBalance } from '@/utils/money'
 
 export interface MiniBar {
   label: string
@@ -18,7 +19,7 @@ function height(bar: MiniBar): number {
 }
 
 function title(bar: MiniBar): string {
-  return `${bar.label} · ${n(bar.value, 'currency')}`
+  return `${bar.label} · ${formatBalance(n, bar.value)}`
 }
 </script>
 
@@ -37,7 +38,7 @@ function title(bar: MiniBar): string {
         index === bars.length - 1
           ? 'bg-chart-1'
           : 'bg-[color-mix(in_oklch,var(--chart-1)_35%,var(--card))]',
-        bar.value === 0 && 'opacity-40',
+        bar.value <= 0 && 'opacity-40',
       ]"
       :style="{ height: `${height(bar)}%` }"
       :title="title(bar)"

@@ -113,3 +113,26 @@ describe('SeasonalityCard', () => {
     )
   })
 })
+
+describe('SeasonalityCard with negative months', () => {
+  it('keeps the colors valid and writes the minus sign in the tooltip', () => {
+    useCompactViewport(false)
+    const wrapper = mount(SeasonalityCard, {
+      props: {
+        composition: {
+          ...composition,
+          seasonality: [
+            { id: 'c-3', name: 'Garantia', months: [-40, -40, ...Array(10).fill(null)] },
+          ],
+        },
+        average: false,
+        year: '2026',
+      },
+      global: { plugins: createTestPlugins().plugins },
+    })
+
+    const cell = wrapper.find('[data-slot="season-cell"]')
+    expect(cell.attributes('data-tip')).toMatch(/· −R\$\s*40,00$/)
+    expect(cell.attributes('style')).toMatch(/var\(--primary\) \d+%/)
+  })
+})

@@ -31,6 +31,10 @@ describe('formatBalance', () => {
     expect(formatBalance(format, 0)).toBe('R$ 0.00')
     expect(formatBalance(format, -312.08)).toBe('−R$ 312.08')
   })
+
+  it('treats what is left of a sum that cancels out as zero', () => {
+    expect(formatBalance(format, 0.3 - 0.1 - 0.2)).toBe('R$ 0.00')
+  })
 })
 
 describe('formatBare', () => {

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useCompact } from '@/composables/useCompact'
 import type { PurchaseDimension, PurchaseGroup } from '@/utils/invoicePurchases'
+import { shareOf } from '@/utils/share'
 
 const COMPACT_ROWS = 5
 
@@ -40,7 +41,7 @@ function selectDimension(dimension: string) {
 }
 
 function share(value: number) {
-  return `${(value / largest.value) * 100}%`
+  return `${shareOf(value, largest.value) * 100}%`
 }
 </script>
 

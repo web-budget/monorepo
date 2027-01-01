@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatBare } from '@/utils/money'
+import { formatBare, toCents } from '@/utils/money'
 
 const props = withDefaults(
   defineProps<{
@@ -19,7 +19,7 @@ const { n } = useI18n()
 
 const amount = computed(() => props.value ?? (props.zeroIfNull ? 0 : null))
 
-const negative = computed(() => props.signed && Number(amount.value) < 0)
+const negative = computed(() => toCents(Number(amount.value)) < 0)
 
 const color = computed(() => (negative.value ? 'expense' : (props.tone ?? null)))
 
@@ -28,8 +28,8 @@ function plain(value: number) {
 }
 
 function format(value: number) {
-  if (!negative.value) return plain(value)
-  return `−${props.glued ? '' : ' '}${plain(Math.abs(value))}`
+  const unsigned = plain(Math.abs(value))
+  return negative.value ? `−${unsigned}` : unsigned
 }
 </script>
 
@@ -42,6 +42,7 @@ function format(value: number) {
       'font-mono whitespace-nowrap tabular-nums',
       color === 'income' && 'text-income',
       color === 'expense' && 'text-expense',
+      negative && 'text-expense!',
     ]"
     >{{ format(amount) }}</span
   >

@@ -1,3 +1,5 @@
+import { positivePart } from '@/utils/share'
+
 export type GoalKind = 'income' | 'expense'
 
 export type GoalSignal = 'ok' | 'warn' | 'over'
@@ -15,9 +17,9 @@ export function goalSignal(kind: GoalKind, realized: number, goal: number): Goal
 }
 
 export function goalPercentage(realized: number, goal: number): number {
-  return (realized / goal) * 100
+  return positivePart((realized / goal) * 100)
 }
 
 export function meterWidth(realized: number, goal: number): number {
-  return Math.min(100, Math.max(0, goalPercentage(realized, goal)))
+  return Math.min(100, goalPercentage(realized, goal))
 }
