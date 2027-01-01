@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/api/client'
 import {
   classificationTypeOf,
+  classificationTypesOf,
   destinationName,
   destinationValue,
   fileSize,
@@ -123,5 +124,12 @@ describe('classificationTypeOf', () => {
   it('classifies a wallet line by the direction of the money', () => {
     expect(classificationTypeOf('WALLET', { value: -150 })).toBe('EXPENSE')
     expect(classificationTypeOf('WALLET', { value: 100 })).toBe('INCOME')
+  })
+})
+
+describe('classificationTypesOf', () => {
+  it('accepts only expenses on a card and both types on a wallet', () => {
+    expect(classificationTypesOf('CARD')).toEqual(['EXPENSE'])
+    expect(classificationTypesOf('WALLET')).toEqual(['INCOME', 'EXPENSE'])
   })
 })

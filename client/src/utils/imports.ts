@@ -84,6 +84,10 @@ export function classificationTypeOf(
   return target === 'WALLET' && isIncoming(line) ? 'INCOME' : 'EXPENSE'
 }
 
+export function classificationTypesOf(target: ImportTarget): ClassificationType[] {
+  return target === 'CARD' ? ['EXPENSE'] : ['INCOME', 'EXPENSE']
+}
+
 export function actionsOf(target: ImportTarget): ImportAction[] {
   return target === 'CARD' ? CARD_ACTIONS : WALLET_ACTIONS
 }

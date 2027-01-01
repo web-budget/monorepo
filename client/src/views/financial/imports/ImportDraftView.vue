@@ -57,6 +57,7 @@ import type {
 import {
   actionsOf,
   classificationTypeOf,
+  classificationTypesOf,
   rejectionsOf,
   reimbursementRefusalOf,
   timeOf,
@@ -149,6 +150,10 @@ const statusCounts = computed(() => ({
 const savedAt = computed(() =>
   timeOf(item.value!.lastUpdate ?? item.value!.createdOn, locale.value),
 )
+const bulkClassifications = computed(() => {
+  const types = classificationTypesOf(item.value!.target)
+  return classifications.value.filter((classification) => types.includes(classification.type))
+})
 const pending = computed(() => item.value!.totals.pending)
 const visible = computed(() => lineResponse.value.content)
 const rejected = computed(() => Object.values(rejections.value))
@@ -487,7 +492,7 @@ async function discard() {
           :count="selectedLines.length"
           :actions="actionsOf(item.target)"
           :cost-centers="costCenters"
-          :classifications="classifications"
+          :classifications="bulkClassifications"
           :busy="loading"
           @apply="applyBulk"
           @clear="clearSelection()"

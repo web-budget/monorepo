@@ -1776,6 +1776,14 @@ describe('ImportDraftView card credit', () => {
     await flushPromises()
   }
 
+  async function bulkClassifications(wrapper: Rendered) {
+    await wrapper.find('thead [data-slot="checkbox"]').trigger('click')
+    const options: { value: string }[] = filterFields(
+      wrapper.findComponent(ImportBulkBar),
+    )[2]!.props('options')
+    return options.map((option) => option.value)
+  }
+
   it('creates several card credits in bulk with an expense classification', async () => {
     const { wrapper } = await render(undefined, resolved, credits)
     vi.mocked(importsApi.updateLines).mockResolvedValue()
@@ -1788,6 +1796,19 @@ describe('ImportDraftView card credit', () => {
       costCenter: undefined,
       classification: 'cl-1',
     })
+  })
+
+  it('offers in bulk only the classifications that the lines of the card accept', async () => {
+    const { wrapper } = await render(undefined, resolved, credits)
+
+    expect(await bulkClassifications(wrapper)).toEqual(['cl-1'])
+  })
+
+  it('offers in bulk the classifications of both types for a wallet', async () => {
+    const statement = draft({ target: 'WALLET', card: undefined, wallet: checking })
+    const { wrapper } = await render(undefined, statement)
+
+    expect(await bulkClassifications(wrapper)).toEqual(['cl-1', 'cl-2'])
   })
 
   it('leaves the money going out of a wallet out of an income classification', async () => {
