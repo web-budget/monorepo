@@ -181,6 +181,6 @@ describe('SpendingCard with a negative total', () => {
   it('gives a negative level no share below zero', () => {
     const wrapper = render('costCenter', 'warranty', refunded)
 
-    expect(wrapper.find('[data-slot="level-total"]').text()).toContain('0,0%')
+    expect(wrapper.find('[data-slot="level-total"]').text()).toMatch(/· 0,0% do total$/)
   })
 })

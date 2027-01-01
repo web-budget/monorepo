@@ -286,7 +286,7 @@ describe('describeApiError', () => {
     expect(describeApiError(apiError(409))?.details).toEqual([{ key: 'error.unknown.details' }])
   })
 
-  it('names the refunds that are larger than the invoice', () => {
+  it('names the refunds that leave nothing in the invoice', () => {
     expect(
       describeApiError(apiError(422, { error: 'import-credits-exceed-invoice' }))?.details,
     ).toEqual([{ key: 'error.unprocessable-entity.import-credits-exceed-invoice' }])

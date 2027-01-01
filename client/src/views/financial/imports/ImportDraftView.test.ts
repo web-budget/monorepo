@@ -1803,7 +1803,7 @@ describe('ImportDraftView card credit', () => {
     expect(vi.mocked(importsApi.updateLines).mock.calls[0]![1].lines).toEqual(['l-2'])
   })
 
-  it('tells at the top of the draft that the refunds are larger than the invoice', async () => {
+  it('tells at the top of the draft that the refunds leave nothing in the invoice', async () => {
     const { wrapper, router } = await render(undefined, resolved, credits)
     vi.mocked(importsApi.save).mockRejectedValue(
       problem(422, {
@@ -1816,7 +1816,7 @@ describe('ImportDraftView card credit', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-slot="server-error"]').text()).toContain(
-      'Os estornos lançados passam do valor da fatura.',
+      'Os estornos lançados zeram ou passam do valor da fatura.',
     )
     expect(router.currentRoute.value.name).not.toBe('imports.detail')
   })
