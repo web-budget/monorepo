@@ -6,6 +6,7 @@ import i18n from '@/locales'
 interface Props {
   value: number | null
   zeroIfNull?: boolean
+  signed?: boolean
   bare?: boolean
   glued?: boolean
   tone?: 'income' | 'expense'
@@ -55,7 +56,7 @@ describe('CurrencyDisplay sign', () => {
   it('writes a negative value with a minus sign and the expense color', () => {
     const wrapper = render({ value: -2300 })
 
-    expect(wrapper.text()).toMatch(/^− R\$\s*2\.300,00$/)
+    expect(wrapper.text()).toMatch(/^−R\$\s*2\.300,00$/)
     expect(wrapper.classes()).toContain('text-expense')
     expect(wrapper.attributes('data-direction')).toBe('expense')
   })
@@ -71,7 +72,7 @@ describe('CurrencyDisplay sign', () => {
   it('lets the sign and the color of a negative value win over the tone', () => {
     const wrapper = render({ value: -50, tone: 'income' })
 
-    expect(wrapper.text()).toMatch(/^− R\$\s*50,00$/)
+    expect(wrapper.text()).toMatch(/^−R\$\s*50,00$/)
     expect(wrapper.classes()).toContain('text-expense')
     expect(wrapper.classes()).not.toContain('text-income')
   })
@@ -93,11 +94,18 @@ describe('CurrencyDisplay sign', () => {
     expect(wrapper.attributes('data-direction')).toBeUndefined()
   })
 
-  it('writes the minus sign before a value without the currency', () => {
-    expect(render({ value: -50, bare: true }).text()).toBe('− 50,00')
+  it('glues the minus sign to a value without the currency', () => {
+    expect(render({ value: -50, bare: true }).text()).toBe('−50,00')
   })
 
-  it('glues the minus sign to the currency when asked to', () => {
-    expect(render({ value: -50, glued: true }).text()).toMatch(/^−R\$\s*50,00$/)
+  it.each([
+    ['negative', -50],
+    ['positive', 50],
+  ])('writes a %s value the same way with or without signed and glued', (_, value) => {
+    const expected = render({ value }).html()
+
+    for (const flags of [{ signed: true }, { signed: false }, { glued: true }, { glued: false }]) {
+      expect(render({ value, ...flags }).html()).toBe(expected)
+    }
   })
 })

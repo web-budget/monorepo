@@ -151,7 +151,7 @@ O que depende só do valor mostrado (o sinal, a cor, o piso de uma barra ou de u
 - **`PageHeader`** leva no máximo uma ação primária; as secundárias vão em botão de contorno ou no menu. Só a lista leva descrição; o detalhe mostra o nome e a situação.
 - **`SectionCard`** é o único cartão com título: nunca um `Card` com cabeçalho à mão. As exceções são as que o design desenhou sem o cabeçalho com linha: o resumo de subtotais da fatura (título de 15px com as abas ao lado) e os painéis laterais de resumo com rótulo pequeno em caixa alta (o checklist do Encerramento e a conta no formulário de usuário).
 - **`SummaryCard`** é o único cartão de resumo: nenhuma tela monta um à mão, e o valor nunca é `md:text-2xl`. No celular é um cartão por linha (`grid grid-cols-1 … md:grid-cols-<N> *:min-w-0`). Com o menu lateral aberto sobram cerca de 700px a 1024px: uma linha de 4 ou mais valores usa `md:grid-cols-2 xl:grid-cols-<N>`, e o valor encolhe pela largura do próprio cartão (`@container`), nunca pela da janela.
-- **`CurrencyDisplay`** mostra todo valor em dinheiro e cuida do sinal sozinho: negativo sai com `−` e em vermelho. A tela só informa o `tone`, quando o valor tem cor.
+- **`CurrencyDisplay`** mostra todo valor em dinheiro e cuida do sinal sozinho: negativo sai com o `−` colado e em vermelho. A tela só informa o `tone`, quando o valor tem cor.
 
 **Formulário e detalhe** têm a mesma ordem de blocos: Situação (só na edição), depois o que identifica o registro, depois o que depende do tipo e por fim valores e metas.
 

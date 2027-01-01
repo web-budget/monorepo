@@ -32,6 +32,10 @@ function describe(key: 'from' | 'to', wallet: StatementWallet | null, amount: nu
   }
 }
 
+function isNegative(value: number | null) {
+  return value !== null && value < 0
+}
+
 const sides = computed(() => [
   describe('from', props.from, -props.value || 0),
   describe('to', props.to, props.value),
@@ -58,7 +62,7 @@ const sides = computed(() => [
       :data-side="side.key"
     >
       <StatementRow :label="$t('transfer.statement.before')">
-        <CurrencyDisplay :value="side.before" glued />
+        <CurrencyDisplay :value="side.before" :signed="isNegative(side.before)" glued />
       </StatementRow>
       <StatementRow
         :label="$t(side.key === 'from' ? 'transfer.statement.debit' : 'transfer.statement.credit')"
@@ -69,7 +73,7 @@ const sides = computed(() => [
         />
       </StatementRow>
       <StatementRow :label="$t('transfer.statement.after')" variant="total">
-        <CurrencyDisplay :value="side.after" glued />
+        <CurrencyDisplay :value="side.after" :signed="isNegative(side.after)" glued />
       </StatementRow>
     </StatementGroup>
   </StatementSummary>

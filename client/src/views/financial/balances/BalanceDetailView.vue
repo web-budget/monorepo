@@ -201,6 +201,7 @@ function accountLine(current: WalletBalanceView) {
               <DetailField :label="$t('balance.detail.free')">
                 <CurrencyDisplay
                   :value="wallet.currentBalance"
+                  :signed="wallet.currentBalance < 0"
                   glued
                   class="text-xl font-semibold"
                 />
@@ -212,7 +213,12 @@ function accountLine(current: WalletBalanceView) {
                 />
               </DetailField>
               <DetailField :label="$t('balance.detail.total')">
-                <CurrencyDisplay :value="wallet.totalBalance" glued class="text-xl font-semibold" />
+                <CurrencyDisplay
+                  :value="wallet.totalBalance"
+                  :signed="wallet.totalBalance < 0"
+                  glued
+                  class="text-xl font-semibold"
+                />
               </DetailField>
             </div>
             <div
@@ -244,7 +250,12 @@ function accountLine(current: WalletBalanceView) {
             </div>
           </div>
           <DetailField v-else :label="$t('balance.detail.current')">
-            <CurrencyDisplay :value="wallet.currentBalance" glued class="text-xl font-semibold" />
+            <CurrencyDisplay
+              :value="wallet.currentBalance"
+              :signed="wallet.currentBalance < 0"
+              glued
+              class="text-xl font-semibold"
+            />
           </DetailField>
         </DetailSection>
         <DetailSection :title="$t('balance.detail.movement')">

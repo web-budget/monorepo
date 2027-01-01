@@ -489,6 +489,7 @@ onMounted(async () => {
         <SummaryCard
           :label="$t('movement.summary.result')"
           :value="periodResult.result"
+          :signed="periodResult.result < 0"
           glued
           :note="$t('movement.summary.result-note')"
         />

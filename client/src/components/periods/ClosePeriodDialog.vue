@@ -46,7 +46,7 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
         variant="total"
         :caption="$t('period-closing.close.result-legend')"
       >
-        <CurrencyDisplay :value="result.result" glued />
+        <CurrencyDisplay :value="result.result" :signed="result.result < 0" glued />
       </StatementRow>
     </StatementSummary>
   </ActionDialog>

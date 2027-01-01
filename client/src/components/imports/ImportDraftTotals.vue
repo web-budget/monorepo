@@ -71,6 +71,7 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
         v-if="before != null"
         :label="$t(wallet ? 'imports.draft.totals.ledger' : 'imports.draft.totals.file')"
         :value="before"
+        :signed="before < 0"
         :note="beforeNote"
         data-slot="total-before"
       />
@@ -85,6 +86,7 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
           )
         "
         :value="item.warnings.afterSave"
+        :signed="item.warnings.afterSave < 0"
         data-slot="total-after"
       >
         <template v-if="differenceText !== null" #note>
@@ -103,6 +105,7 @@ const unlinked = computed(() => props.item.warnings.unlinkedRecurring.length)
         v-if="compartments"
         :label="$t('imports.draft.totals.total-after')"
         :value="item.warnings.totalAfterSave!"
+        :signed="item.warnings.totalAfterSave! < 0"
         data-slot="total-after-compartments"
       />
     </div>

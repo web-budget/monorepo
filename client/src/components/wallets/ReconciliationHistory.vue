@@ -117,16 +117,22 @@ function openAdjustment(event: ItemsTableRowEvent<ReconciliationView>) {
     </template>
     <template #cell-informedBalance="{ item, compact }">
       <template v-if="compact">{{ $t('wallet.history.informed') }}: </template>
-      <CurrencyDisplay :value="item.informedBalance" bare glued />
+      <CurrencyDisplay
+        :value="item.informedBalance"
+        :signed="item.informedBalance < 0"
+        bare
+        glued
+      />
     </template>
     <template #cell-walletBalance="{ item, compact }">
       <template v-if="compact">{{ $t('wallet.history.wallet') }}: </template>
-      <CurrencyDisplay :value="item.walletBalance" bare glued />
+      <CurrencyDisplay :value="item.walletBalance" :signed="item.walletBalance < 0" bare glued />
     </template>
     <template #cell-difference="{ item }">
       <CurrencyDisplay
         :value="item.difference"
         :tone="item.difference > 0 ? 'income' : undefined"
+        :signed="item.difference < 0"
         bare
         glued
       />

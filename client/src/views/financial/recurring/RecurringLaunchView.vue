@@ -314,7 +314,7 @@ async function launch() {
               $t('recurrent-movement.launch.selected', { count: selected.length }, selected.length)
             }}</b>
             · {{ $t('recurrent-movement.launch.effect') }}
-            <CurrencyDisplay :value="effect" glued bare />
+            <CurrencyDisplay :value="effect" :signed="effect < 0" glued bare />
           </template>
           <template v-else>{{ $t('recurrent-movement.launch.none-selected') }}</template>
         </span>

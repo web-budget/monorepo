@@ -239,7 +239,7 @@ const submit = form.handleSubmit((values) => {
         {{ invoiceLabel }}
       </StatementRow>
       <StatementRow v-else-if="balance !== null" :label="t('movement.pay.wallet-balance')">
-        <CurrencyDisplay :value="balance" glued />
+        <CurrencyDisplay :value="balance" :signed="balance < 0" glued />
       </StatementRow>
       <StatementRow
         v-if="estimated"
@@ -265,7 +265,7 @@ const submit = form.handleSubmit((values) => {
         :label="t('movement.pay.balance-after')"
         variant="emphasis"
       >
-        <CurrencyDisplay :value="balanceAfter" glued />
+        <CurrencyDisplay :value="balanceAfter" :signed="balanceAfter < 0" glued />
       </StatementRow>
     </StatementSummary>
   </ActionDialog>

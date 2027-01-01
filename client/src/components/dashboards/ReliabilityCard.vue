@@ -99,19 +99,39 @@ const figures = computed<Figure[]>(() => [
     </template>
     <FigureStrip :figures="figures">
       <template #value-accumulated>
-        <CurrencyDisplay :value="reliability.accumulated" glued />
+        <CurrencyDisplay
+          :value="reliability.accumulated"
+          :signed="reliability.accumulated < 0"
+          glued
+        />
       </template>
       <template #value-balances-total>
-        <CurrencyDisplay :value="reliability.balancesTotal" glued />
+        <CurrencyDisplay
+          :value="reliability.balancesTotal"
+          :signed="reliability.balancesTotal < 0"
+          glued
+        />
       </template>
       <template #value-difference>
-        <CurrencyDisplay :value="reliability.difference" glued />
+        <CurrencyDisplay
+          :value="reliability.difference"
+          :signed="reliability.difference < 0"
+          glued
+        />
       </template>
       <template #value-initial-balances>
-        <CurrencyDisplay :value="reliability.initialBalances.total" glued />
+        <CurrencyDisplay
+          :value="reliability.initialBalances.total"
+          :signed="reliability.initialBalances.total < 0"
+          glued
+        />
       </template>
       <template #value-adjustments-total>
-        <CurrencyDisplay :value="reliability.adjustmentsTotal" glued />
+        <CurrencyDisplay
+          :value="reliability.adjustmentsTotal"
+          :signed="reliability.adjustmentsTotal < 0"
+          glued
+        />
       </template>
       <template #value-adjustments>
         <span class="font-mono tabular-nums">{{ reliability.adjustments.count }}</span>

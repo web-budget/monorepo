@@ -469,12 +469,14 @@ function createPeriod() {
             <SummaryCard
               :label="$t('period-closing.summary.result')"
               :value="result.result"
+              :signed="result.result < 0"
               glued
               :note="$t('period-closing.summary.result-note')"
             />
             <SummaryCard
               :label="$t('period-closing.summary.accumulated')"
               :value="accumulatedValue"
+              :signed="accumulatedValue < 0"
               glued
               :note="$t('period-closing.summary.accumulated-note')"
             />

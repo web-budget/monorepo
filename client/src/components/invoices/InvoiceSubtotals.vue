@@ -33,7 +33,7 @@ const collapsible = computed(() => compact.value && props.subtotals.length > COM
 const rows = computed(() =>
   collapsible.value && !showingAll.value ? props.subtotals.slice(0, COMPACT_ROWS) : props.subtotals,
 )
-const largest = computed(() => Math.max(...props.subtotals.map((subtotal) => subtotal.value)))
+const largest = computed(() => Math.max(0.01, ...props.subtotals.map((subtotal) => subtotal.value)))
 
 function selectDimension(dimension: string) {
   showingAll.value = false

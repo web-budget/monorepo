@@ -7,11 +7,12 @@ const props = withDefaults(
   defineProps<{
     value: number | null
     zeroIfNull?: boolean
+    signed?: boolean
     bare?: boolean
     glued?: boolean
     tone?: 'income' | 'expense'
   }>(),
-  { zeroIfNull: false, bare: false, glued: false },
+  { zeroIfNull: false, signed: false, bare: false, glued: false },
 )
 
 const { n } = useI18n()
@@ -28,8 +29,7 @@ function plain(value: number) {
 
 function format(value: number) {
   const unsigned = plain(Math.abs(value))
-  if (!negative.value) return unsigned
-  return `−${props.glued ? '' : ' '}${unsigned}`
+  return negative.value ? `−${unsigned}` : unsigned
 }
 </script>
 

@@ -1312,10 +1312,10 @@ describe('InvoiceDetailView with a refund', () => {
 
     const groups = groupRows(wrapper).map((row) => words(row))
     expect(groups[0]).toMatch(/^Carro 2( compras)? 50,00$/)
-    expect(groups[1]).toMatch(/^Aluguéis 1( compra)? − 40,00$/)
-    expect(words(purchaseRows(wrapper)[0]!)).toContain('− 100,00')
+    expect(groups[1]).toMatch(/^Aluguéis 1( compra)? −40,00$/)
+    expect(words(purchaseRows(wrapper)[0]!)).toContain('−100,00')
     expect(words(purchaseRows(wrapper)[1]!)).not.toContain('−')
-    expect(words(purchaseRows(wrapper)[2]!)).toContain('− 40,00')
+    expect(words(purchaseRows(wrapper)[2]!)).toContain('−40,00')
   })
 
   it('leaves the bar of a negative subtotal empty', async () => {
@@ -1323,7 +1323,7 @@ describe('InvoiceDetailView with a refund', () => {
 
     expect(subtotalTexts(wrapper)).toEqual([
       'Carro 2 compras R$ 50,00',
-      'Aluguéis 1 compra − R$ 40,00',
+      'Aluguéis 1 compra −R$ 40,00',
     ])
     expect(
       wrapper.findAll('[data-slot="subtotal-bar"]').map((bar) => bar.attributes('style')),
